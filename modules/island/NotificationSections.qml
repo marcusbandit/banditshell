@@ -83,12 +83,13 @@ Item {
 
     readonly property var placeKey: [list.implicitHeight, sectionRepeater.count, root.relayOpen]
 
-    onPlaceKeyChanged: measure.restart()
+    onPlaceKeyChanged: if (!measure.running)
+        measure.start()
 
     Timer {
         id: measure
 
-        interval: 80
+        interval: 32
         onTriggered: root.placed = root.measurePlaced()
     }
 

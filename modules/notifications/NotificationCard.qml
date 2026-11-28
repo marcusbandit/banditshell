@@ -95,6 +95,7 @@ Item {
     readonly property string attachment: root.entry?.attachment ?? ""
     readonly property real thumbSize: root.markSize * 1.5
     readonly property bool attached: root.attachment !== "" && root.alert
+    readonly property int parts: (root.attachment !== "" ? 1 : 0) + ((root.entry?.shownBody ?? root.entry?.body ?? "") !== "" ? 1 : 0)
     readonly property real chipRoom: headChip.visible ? headChip.width + Appearance.padding.small - root.closeRoom : 0
     readonly property real thumbRoom: root.attached ? (root.thumbSize + root.gap + Math.max(0, root.chipRoom)) * (1 - openness.value) : 0
     readonly property real textWidth: root.width - root.textX - root.side - root.tileInset - root.closeRoom - root.thumbRoom
@@ -415,7 +416,7 @@ Item {
                 id: words
 
                 x: root.markSize + root.gap
-                y: Math.max(0, (root.markSize - Math.min(root.markSize, implicitHeight)) / 2)
+                y: root.expandsOnTap ? 0 : Math.max(0, (root.markSize - Math.min(root.markSize, implicitHeight)) / 2)
                 width: root.textWidth
                 spacing: Appearance.padding.small / 2
 
@@ -450,7 +451,7 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: -root.closeRoom - root.thumbRoom + glow.value * (root.closeSize * 2 + Appearance.padding.small * 1.5)
                         anchors.top: parent.top
-                        width: (root.count > 1 ? chipCount.implicitWidth : 0) + chipMark.width + Appearance.padding.small * (root.count > 1 ? 2 : 1)
+                        width: (chipCount.text !== "" ? chipCount.implicitWidth : 0) + chipMark.width + Appearance.padding.small * (chipCount.text !== "" ? 2 : 1)
                         height: Appearance.font.line.small
                         visible: headRow.inline && (root.count > 1 || root.expandsOnTap)
 
@@ -465,7 +466,7 @@ Item {
 
                             x: Appearance.padding.small
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.count > 1 ? root.count : ""
+                            text: root.count > 1 ? root.count : root.parts > 1 ? root.parts : ""
                             font.family: root.family
                         }
 
@@ -691,7 +692,7 @@ Item {
 
                     opacity: root.messageReveal * Math.max(0, Math.min(1, 1 - threadReveal.value * 1.5))
 
-                    width: parent.width + root.closeRoom
+                    width: parent.width + (root.thumbRoom > 0.5 ? 0 : root.closeRoom)
                     visible: !!(root.entry?.shownBody ?? root.entry?.body) && !root.threadOpen
 
                     full: root.entry?.shownBody ?? root.entry?.body ?? ""
