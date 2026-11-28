@@ -312,38 +312,108 @@ Item {
                             Repeater {
                                 model: digest.flying
 
-                                NotificationMark {
-                                    id: flyer
+                                Item {
+                                    id: flight
 
                                     required property var modelData
 
-                                    readonly property Item from: digest.faceFor(flyer.modelData)
-                                    readonly property Item to: relayDeck.slotFor(flyer.modelData)?.markItem ?? null
-                                    readonly property real fromSize: flyer.from?.width ?? 0
-                                    readonly property real toSize: flyer.to?.width ?? flyer.fromSize
-                                    readonly property point fromCentre: {
-                                        flyers.visible;
-                                        if (!flyer.from)
+                                    readonly property real t: flyers.t
+                                    readonly property Item line: digest.lineFor(flight.modelData)
+                                    readonly property Item card: relayDeck.slotFor(flight.modelData)?.cardItem ?? null
+
+                                    function from(item: Item): point {
+                                        if (!item)
                                             return Qt.point(0, 0);
-                                        const at = flyer.from.mapToItem(digest, 0, 0);
-                                        return Qt.point(at.x + flyer.fromSize / 2, at.y + Appearance.padding.normal * digest.opening + flyer.fromSize / 2);
-                                    }
-                                    readonly property point toCentre: {
-                                        flyers.visible;
-                                        if (!flyer.to)
-                                            return flyer.fromCentre;
-                                        const at = flyer.to.mapToItem(relayDeck, 0, 0);
-                                        return Qt.point(at.x + flyer.toSize / 2, digest.openHeight + at.y + flyer.toSize / 2);
+                                        const at = item.mapToItem(digest, 0, 0);
+                                        return Qt.point(at.x, at.y + Appearance.padding.normal * digest.opening);
                                     }
 
-                                    entry: flyer.modelData
-                                    decodeSize: Appearance.sizes.notificationBadge * 2
-                                    visible: !!flyer.from
-                                    size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flyers.t
-                                    x: flyer.fromCentre.x + (flyer.toCentre.x - flyer.fromCentre.x) * flyers.t - flyer.size / 2
-                                    y: flyer.fromCentre.y + (flyer.toCentre.y - flyer.fromCentre.y) * flyers.t - flyer.size / 2
-                                    radius: flyer.size / 2 + (Appearance.rounding.normal - flyer.size / 2) * flyers.t
-                                    power: 2 + (Appearance.rounding.power - 2) * flyers.t
+                                    function to(item: Item, fallback: point): point {
+                                        if (!item)
+                                            return fallback;
+                                        const at = item.mapToItem(relayDeck, 0, 0);
+                                        return Qt.point(at.x, digest.openHeight + at.y);
+                                    }
+
+                                    anchors.fill: parent
+                                    visible: !!flight.line
+
+                                    NotificationMark {
+                                        id: flyer
+
+                                        readonly property Item fromItem: flight.line?.faceItem ?? null
+                                        readonly property Item toItem: flight.card?.markItem ?? null
+                                        readonly property real fromSize: flyer.fromItem?.width ?? 0
+                                        readonly property real toSize: flyer.toItem?.width ?? flyer.fromSize
+                                        readonly property point start: {
+                                            flyers.visible;
+                                            return flight.from(flyer.fromItem);
+                                        }
+                                        readonly property point end: {
+                                            flyers.visible;
+                                            return flight.to(flyer.toItem, flyer.start);
+                                        }
+                                        readonly property real cx: flyer.start.x + flyer.fromSize / 2 + (flyer.end.x + flyer.toSize / 2 - flyer.start.x - flyer.fromSize / 2) * flight.t
+                                        readonly property real cy: flyer.start.y + flyer.fromSize / 2 + (flyer.end.y + flyer.toSize / 2 - flyer.start.y - flyer.fromSize / 2) * flight.t
+
+                                        entry: flight.modelData
+                                        decodeSize: Appearance.sizes.notificationBadge * 2
+                                        size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flight.t
+                                        x: flyer.cx - flyer.size / 2
+                                        y: flyer.cy - flyer.size / 2
+                                        radius: flyer.size / 2 + (Appearance.rounding.normal - flyer.size / 2) * flight.t
+                                        power: 2 + (Appearance.rounding.power - 2) * flight.t
+                                    }
+
+                                    StyledText {
+                                        id: nameFlyer
+
+                                        readonly property Item fromItem: flight.line?.nameItem ?? null
+                                        readonly property Item toItem: flight.card?.headingItem ?? null
+                                        readonly property point start: {
+                                            flyers.visible;
+                                            return flight.from(nameFlyer.fromItem);
+                                        }
+                                        readonly property point end: {
+                                            flyers.visible;
+                                            return flight.to(nameFlyer.toItem, nameFlyer.start);
+                                        }
+
+                                        x: nameFlyer.start.x + (nameFlyer.end.x - nameFlyer.start.x) * flight.t
+                                        y: nameFlyer.start.y + (nameFlyer.end.y - nameFlyer.start.y) * flight.t
+                                        width: (nameFlyer.fromItem?.width ?? 0) + ((nameFlyer.toItem?.width ?? 0) - (nameFlyer.fromItem?.width ?? 0)) * flight.t
+                                        text: flight.line?.chat ?? ""
+                                        font.bold: flight.t < 0.5
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+
+                                    StyledText {
+                                        id: previewFlyer
+
+                                        readonly property Item fromItem: flight.line?.previewItem ?? null
+                                        readonly property Item toItem: flight.card?.messageItem ?? null
+                                        readonly property real fromPx: previewFlyer.fromItem?.font.pixelSize ?? Appearance.font.size.normal
+                                        readonly property real toPx: Appearance.font.size.small
+                                        readonly property point start: {
+                                            flyers.visible;
+                                            return flight.from(previewFlyer.fromItem);
+                                        }
+                                        readonly property point end: {
+                                            flyers.visible;
+                                            const at = flight.to(previewFlyer.toItem, previewFlyer.start);
+                                            return Qt.point(at.x, at.y + (previewFlyer.toItem ? previewFlyer.toItem.topPadding : 0));
+                                        }
+
+                                        x: previewFlyer.start.x + (previewFlyer.end.x - previewFlyer.start.x) * flight.t
+                                        y: previewFlyer.start.y + (previewFlyer.end.y - previewFlyer.start.y) * flight.t
+                                        width: (previewFlyer.fromItem?.width ?? 0) + ((previewFlyer.toItem?.width ?? 0) - (previewFlyer.fromItem?.width ?? 0)) * flight.t
+                                        text: flight.line?.preview ?? ""
+                                        color: Appearance.colour.textDim
+                                        font.pixelSize: previewFlyer.fromPx + (previewFlyer.toPx - previewFlyer.fromPx) * flight.t
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
                                 }
                             }
                         }

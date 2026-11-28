@@ -600,6 +600,7 @@ Item {
 
                 readonly property bool leaving: slot.modelData?.leaving ?? false
                 readonly property Item markItem: card.markItem
+                readonly property Item cardItem: card
                 readonly property bool isFront: slot.modelData === root.front
                 readonly property var group: root.groupOf(slot.modelData)
                 readonly property bool head: !!slot.group && slot.group.entries[0] === slot.modelData
@@ -745,6 +746,7 @@ Item {
                     passesWheel: !!root.scroller
                     expandsOnTap: root.briefRest
                     markHidden: root.hideMarks
+                    wordsHidden: root.hideMarks
                     tileless: root.tileless
                     onExpandAsked: root.expandAsked(slot.modelData)
                     tiled: root.grouped

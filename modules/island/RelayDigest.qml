@@ -3,7 +3,6 @@ import qs.config
 import qs.components
 import qs.modules.notifications
 import qs.services
-import "../../components/markup.js" as Markup
 
 Item {
     id: root
@@ -16,13 +15,17 @@ Item {
 
     readonly property var flying: root.heads.slice(0, root.most)
 
-    function faceFor(entry: var): Item {
+    function lineFor(entry: var): Item {
         for (let i = 0; i < faceLines.count; i++) {
             const line = faceLines.itemAt(i);
             if (line?.modelData === entry)
-                return line.faceItem;
+                return line;
         }
         return null;
+    }
+
+    function faceFor(entry: var): Item {
+        return root.lineFor(entry)?.faceItem ?? null;
     }
 
     readonly property int most: 4
@@ -153,7 +156,7 @@ Item {
                 required property var modelData
 
                 width: lines.width
-                height: Math.max(root.faceSize, said.implicitHeight)
+                height: Math.max(root.faceSize, name.implicitHeight)
 
                 readonly property Item faceItem: face
 
@@ -170,17 +173,36 @@ Item {
                     power: 2
                 }
 
+                readonly property string chat: String(line.modelData.summary ?? "").split(" \u2022 ")[0]
+                readonly property string preview: String(line.modelData.shownBody ?? line.modelData.body ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+                readonly property Item nameItem: name
+                readonly property Item previewItem: preview
+
                 StyledText {
-                    id: said
+                    id: name
 
                     anchors.left: face.right
                     anchors.leftMargin: Appearance.padding.small
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, parent.width - x)
+                    text: line.chat
+                    font.bold: true
+                    elide: Text.ElideRight
+                    opacity: root.opening > 0.001 ? 0 : 1
+                }
+
+                StyledText {
+                    id: preview
+
+                    anchors.left: name.right
+                    anchors.leftMargin: Appearance.padding.normal
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    textFormat: Text.StyledText
-                    text: `<b>${Markup.escape(String(line.modelData.summary ?? "").split(" • ")[0])}</b>&nbsp;&nbsp;<font color="${Appearance.colour.textDim}">${String(line.modelData.shownBody ?? line.modelData.body ?? "").replace(/<[^>]*>/g, " ")}</font>`
+                    text: line.preview
+                    color: Appearance.colour.textDim
                     elide: Text.ElideRight
                     maximumLineCount: 1
+                    opacity: root.opening > 0.001 ? 0 : 1
                 }
             }
         }

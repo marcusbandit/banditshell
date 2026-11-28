@@ -25,6 +25,9 @@ Item {
     property bool markHidden: false
     property bool tileless: false
     readonly property Item markItem: mark
+    readonly property Item headingItem: heading
+    readonly property Item messageItem: message
+    property bool wordsHidden: false
     property bool tiled: false
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -456,6 +459,8 @@ Item {
                     StyledText {
                         id: heading
 
+                        opacity: root.wordsHidden ? 0 : 1
+
                         width: headRow.room
                         visible: root.alert && text !== ""
                         text: root.entry?.summary || (!root.entry?.body ? "(no message)" : "")
@@ -531,6 +536,8 @@ Item {
 
                 FoldedText {
                     id: message
+
+                    opacity: root.wordsHidden ? 0 : 1
 
                     width: parent.width + root.closeRoom
                     visible: !!(root.entry?.shownBody ?? root.entry?.body)
