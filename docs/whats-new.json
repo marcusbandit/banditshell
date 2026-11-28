@@ -45,6 +45,16 @@
           "text": "A new Beeper message stands open on top until you have seen it"
         },
         {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A chat's count opens its conversation, with each sender's picture"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Notification groups have no headings, and times sit by the name"
+        },
+        {
           "type": "bugs",
           "severity": "minor",
           "text": "Scrolling the island's notifications no longer closes them"

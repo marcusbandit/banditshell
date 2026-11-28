@@ -43,6 +43,7 @@ Item {
     }
 
     property bool relayOpen: false
+    property var openThreads: []
 
     onWatchedChanged: {
         if (root.watched) {
@@ -198,14 +199,7 @@ Item {
                     readonly property real rowsTop: holderColumn.y
 
                     width: list.width
-                    spacing: Appearance.padding.small
-
-                    StyledText {
-                        x: root.contentLead
-                        text: section.modelData.title
-                        color: Appearance.colour.textFaint
-                        font.pixelSize: Appearance.font.size.small
-                    }
+                    spacing: Appearance.stroke.line
 
                     PictureOffer {
                         width: parent.width
@@ -233,6 +227,9 @@ Item {
                         onKept: entry => Notifications.forget(entry)
                         onLifted: root.lifted()
                         onExpandAsked: entry => root.picked = entry
+                        threads: true
+                        openThreads: root.openThreads
+                        onThreadToggled: key => root.openThreads = root.openThreads.includes(key) ? root.openThreads.filter(k => k !== key) : [...root.openThreads, key]
                     }
 
                     Item {
@@ -270,9 +267,9 @@ Item {
                                 readonly property real reveal: digest.opening
 
                                 width: parent.width
-                                height: relayDeck.implicitHeight * relayHolder.reveal
-                                visible: relayHolder.reveal > 0.001 && section.modelData.relayed.length > 0
-                                clip: relayHolder.reveal < 0.999
+                                height: relayDeck.implicitHeight * Math.max(0, relayHolder.reveal)
+                                visible: (digest.moving || root.relayOpen) && section.modelData.relayed.length > 0
+                                clip: digest.moving
 
                                 AlertDeck {
                                     id: relayDeck
@@ -289,8 +286,11 @@ Item {
                                     briefRest: true
                                     opened: root.opened
                                     scroller: scroller
-                                    hideMarks: digest.opening < 0.999
+                                    hideMarks: digest.moving || !root.relayOpen
                                 tileless: true
+                                threads: true
+                                openThreads: root.openThreads
+                                onThreadToggled: key => root.openThreads = root.openThreads.includes(key) ? root.openThreads.filter(k => k !== key) : [...root.openThreads, key]
 
                                     onDismissed: entry => Notifications.forget(entry)
                                     onKept: entry => Notifications.forget(entry)
@@ -307,7 +307,7 @@ Item {
 
                             anchors.fill: parent
                             z: 2
-                            visible: flyers.t > 0.001 && flyers.t < 0.999
+                            visible: digest.moving
 
                             Repeater {
                                 model: digest.flying
@@ -410,6 +410,7 @@ Item {
                                         width: (previewFlyer.fromItem?.width ?? 0) + ((previewFlyer.toItem?.width ?? 0) - (previewFlyer.fromItem?.width ?? 0)) * flight.t
                                         text: flight.line?.preview ?? ""
                                         color: Appearance.colour.textDim
+                                        opacity: previewFlyer.toItem?.visible ?? true ? 1 : Math.max(0, 1 - flight.t)
                                         font.pixelSize: previewFlyer.fromPx + (previewFlyer.toPx - previewFlyer.fromPx) * flight.t
                                         elide: Text.ElideRight
                                         maximumLineCount: 1

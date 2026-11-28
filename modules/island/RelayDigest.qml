@@ -42,16 +42,20 @@ Item {
     readonly property real opening: shift.value
     readonly property real openHeight: root.pad * 2 + Math.max(root.markSize, head.height)
 
-    Travel {
+    readonly property bool moving: !shift.settled
+
+    Spring {
         id: shift
 
-        epsilon: 0.004
+        stiffness: 260
+        damping: 22
+        epsilon: 0.002
         target: root.open ? 1 : 0
         Component.onCompleted: shift.snap()
     }
 
     implicitHeight: root.pad * 2 + Math.max(root.markSize, head.height + (lines.implicitHeight + Appearance.padding.small) * (1 - root.opening))
-    clip: root.opening > 0.001 && root.opening < 0.999
+    clip: root.moving
 
     SquircleRect {
         x: root.inset
@@ -95,7 +99,7 @@ Item {
             anchors.right: chip.left
             anchors.rightMargin: Appearance.padding.small
             anchors.verticalCenter: parent.verticalCenter
-            text: root.newest ? `${root.app} · ${Notifications.ageOf(root.newest.time)}` : root.app
+            text: root.newest ? `${root.app}\u2009\u2022\u2009${Notifications.ageOf(root.newest.time)}` : root.app
             color: Appearance.colour.textDim
             elide: Text.ElideRight
         }
@@ -163,7 +167,7 @@ Item {
                 NotificationMark {
                     id: face
 
-                    opacity: root.opening > 0.001 ? 0 : 1
+                    opacity: root.moving || root.open ? 0 : 1
 
                     anchors.verticalCenter: parent.verticalCenter
                     entry: line.modelData
@@ -178,17 +182,24 @@ Item {
                 readonly property Item nameItem: name
                 readonly property Item previewItem: preview
 
+                TextMetrics {
+                    id: nameSize
+
+                    font: name.font
+                    text: line.chat
+                }
+
                 StyledText {
                     id: name
 
                     anchors.left: face.right
                     anchors.leftMargin: Appearance.padding.small
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width - x)
+                    width: Math.min(Math.ceil(nameSize.advanceWidth) + 1, line.width * 0.6)
                     text: line.chat
                     font.bold: true
                     elide: Text.ElideRight
-                    opacity: root.opening > 0.001 ? 0 : 1
+                    opacity: root.moving || root.open ? 0 : 1
                 }
 
                 StyledText {
@@ -202,7 +213,7 @@ Item {
                     color: Appearance.colour.textDim
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    opacity: root.opening > 0.001 ? 0 : 1
+                    opacity: root.moving || root.open ? 0 : 1
                 }
             }
         }

@@ -29,15 +29,17 @@ def rows(root, since, until):
         select t.accountID, coalesce(json_extract(t.thread, '$.title'), ''), m.timestamp, m.message,
             coalesce(json_extract(t.thread, '$.imgURL'),
                 (select p.img_url from participants p where p.room_id = t.threadID and coalesce(p.is_self, 0) = 0
-                    and p.img_url is not null limit 1), '')
+                    and p.img_url is not null limit 1), ''),
+            coalesce(s.full_name, ''), coalesce(s.img_url, '')
         from mx_room_messages m join threads t on t.threadID = m.roomID
+        left join participants s on s.room_id = m.roomID and s.id = m.senderContactID
         where m.isSentByMe = 0 and m.isDeleted = 0 and m.timestamp between ? and ?
         order by m.timestamp desc limit 200
         """,
         (since, until),
     ).fetchall()
     out = []
-    for account, title, stamp, raw, avatar in found:
+    for account, title, stamp, raw, avatar, sender, sender_avatar in found:
         media = ""
         try:
             for attachment in json.loads(raw).get("attachments") or []:
@@ -47,7 +49,8 @@ def rows(root, since, until):
         except (ValueError, AttributeError):
             pass
         out.append({"account": account or "", "title": title, "time": stamp, "media": media, "picture": local(root, media),
-                    "avatar": avatar or "", "face": local(root, avatar or "")})
+                    "avatar": avatar or "", "face": local(root, avatar or ""),
+                    "sender": sender or "", "senderAvatar": sender_avatar or "", "senderFace": local(root, sender_avatar or "")})
     return out
 
 

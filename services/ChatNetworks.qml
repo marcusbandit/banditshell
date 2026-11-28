@@ -79,6 +79,9 @@ Singleton {
             entry.chatPicture = row.picture ? `file://${row.picture}` : "";
             entry.chatAvatarMedia = row.avatar ?? "";
             entry.chatAvatar = row.face ? `file://${row.face}` : "";
+            entry.chatSender = row.sender ?? "";
+            entry.chatSenderMedia = row.senderAvatar ?? "";
+            entry.chatSenderFace = row.senderFace ? `file://${row.senderFace}` : "";
             if (root.lacks(entry))
                 wants.push(entry);
         }
@@ -93,7 +96,7 @@ Singleton {
     }
 
     function lacks(entry: var): bool {
-        return !!entry.chatMedia && !entry.chatPicture || !!entry.chatAvatarMedia && !entry.chatAvatar;
+        return !!entry.chatMedia && !entry.chatPicture || !!entry.chatAvatarMedia && !entry.chatAvatar || !!entry.chatSenderMedia && !entry.chatSenderFace;
     }
 
     readonly property bool picturesMissing: root.wanting.some(e => !!e.chatMedia && !e.chatPicture)
@@ -112,7 +115,7 @@ Singleton {
             return;
         const urls = [];
         for (const entry of root.wanting)
-            for (const url of [entry.chatPicture ? "" : entry.chatMedia, entry.chatAvatar ? "" : entry.chatAvatarMedia])
+            for (const url of [entry.chatPicture ? "" : entry.chatMedia, entry.chatAvatar ? "" : entry.chatAvatarMedia, entry.chatSenderFace ? "" : entry.chatSenderMedia])
                 if (url && !urls.includes(url))
                     urls.push(url);
         fetcher.command = ["python3", "-I", root.script, "fetch", root.folder, root.tokenFile, ...urls];
@@ -132,6 +135,8 @@ Singleton {
                 entry.chatPicture = `file://${pictures[entry.chatMedia]}`;
             if (pictures[entry.chatAvatarMedia])
                 entry.chatAvatar = `file://${pictures[entry.chatAvatarMedia]}`;
+            if (pictures[entry.chatSenderMedia])
+                entry.chatSenderFace = `file://${pictures[entry.chatSenderMedia]}`;
         }
         root.wanting = root.wanting.filter(e => root.lacks(e));
         if (reply.state === "signed-out")

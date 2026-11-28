@@ -53,6 +53,10 @@ Item {
     property bool hideMarks: false
     property bool tileless: false
     property bool fades: true
+    property bool threads: false
+    property var openThreads: []
+
+    signal threadToggled(string key)
 
     signal dismissed(var entry)
     signal kept(var entry)
@@ -739,10 +743,15 @@ Item {
                     width: slot.width
                     contentLead: root.contentLead
                     entry: slot.modelData
+                    readonly property bool threaded: root.threads && slot.head && slot.tally > 1
+                    readonly property bool threadShown: card.threaded && root.openThreads.includes(slot.group.key)
+
                     count: slot.tally
-                    countOpen: slot.spread
-                    folded: slot.tally > 1 && !slot.spread
-                    collapsed: root.briefRest && slot.modelData !== root.opened
+                    countOpen: card.threaded ? card.threadShown : slot.spread
+                    folded: !card.threaded && slot.tally > 1 && !slot.spread
+                    collapsed: root.briefRest && slot.modelData !== root.opened && !card.threadShown
+                    thread: card.threaded ? slot.group.entries.filter(e => !e.leaving).slice().reverse() : []
+                    threadOpen: card.threadShown
                     passesWheel: !!root.scroller
                     expandsOnTap: root.briefRest
                     markHidden: root.hideMarks
@@ -756,7 +765,7 @@ Item {
                     belowLoose: slot.below?.loose ?? false
                     tug: root.grouped ? ((slot.above?.pull ?? 0) + (slot.below?.pull ?? 0)) * root.tugNear + ((slot.above?.above?.pull ?? 0) + (slot.below?.below?.pull ?? 0)) * root.tugFar : 0
 
-                    onCountTapped: root.toggle(slot.group)
+                    onCountTapped: card.threaded ? root.threadToggled(slot.group.key) : root.toggle(slot.group)
                     onReleased: root.part(slot.modelData, false)
                     onKept: root.part(slot.modelData, true)
                     onScrolled: by => {

@@ -20,6 +20,8 @@ Item {
     property bool countOpen: false
     property bool folded: false
     property bool collapsed: false
+    property var thread: []
+    property bool threadOpen: false
     property bool passesWheel: false
     property bool expandsOnTap: false
     property bool markHidden: false
@@ -158,18 +160,22 @@ Item {
 
     readonly property real naturalHeight: (root.compact ? slim.height : full.implicitHeight) + root.pad * 2 + root.tileGap * 2
 
-    Travel {
+    Spring {
         id: grow
 
+        stiffness: 260
+        damping: 22
         epsilon: 0.5
         target: root.naturalHeight
         Component.onCompleted: grow.snap()
     }
 
-    Travel {
+    Spring {
         id: openness
 
-        epsilon: 0.004
+        stiffness: 260
+        damping: 22
+        epsilon: 0.002
         target: root.collapsed ? 0 : 1
         Component.onCompleted: openness.snap()
     }
@@ -410,7 +416,8 @@ Item {
                 Item {
                     id: headRow
 
-                    readonly property real ageRoom: Math.max(ageText.text ? ageText.implicitWidth : 0, root.roomy ? root.closeSize : 0)
+                    readonly property bool inline: root.alert && heading.visible
+                    readonly property real ageRoom: headRow.inline ? headChip.room : Math.max(ageText.text ? ageText.implicitWidth : 0, root.roomy ? root.closeSize : 0)
                     readonly property real room: headRow.width - (headRow.ageRoom ? headRow.ageRoom + Appearance.padding.small : 0) - (pinMark.visible ? pinMark.width + Appearance.padding.small : 0)
 
                     width: parent.width
@@ -419,14 +426,62 @@ Item {
                     StyledText {
                         id: ageText
 
-                        anchors.right: parent.right
+                        x: headRow.inline ? Math.min(heading.implicitWidth, heading.width) : headRow.width - width
                         anchors.top: parent.top
                         height: Appearance.font.line.small
                         verticalAlignment: Text.AlignVCenter
-                        text: root.age
+                        text: headRow.inline && root.age ? `\u2009\u2022\u2009${root.age}` : root.age
                         color: Appearance.colour.textFaint
                         font.family: root.family
-                        opacity: root.roomy ? 1 - hushButton.opacity : 1
+                        opacity: root.roomy && !headRow.inline ? 1 - hushButton.opacity : 1
+                    }
+
+                    Item {
+                        id: headChip
+
+                        readonly property real room: headChip.visible ? headChip.width : 0
+
+                        anchors.right: parent.right
+                        anchors.rightMargin: -root.closeRoom + glow.value * (root.closeSize * 2 + Appearance.padding.small * 1.5)
+                        anchors.top: parent.top
+                        width: chipCount.implicitWidth + chipMark.width + Appearance.padding.small * 2
+                        height: Appearance.font.line.small
+                        visible: headRow.inline && root.count > 1
+
+                        SquircleRect {
+                            anchors.fill: parent
+                            pill: "object"
+                            color: chipArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+                        }
+
+                        StyledText {
+                            id: chipCount
+
+                            x: Appearance.padding.small
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.count
+                            font.family: root.family
+                        }
+
+                        Icon {
+                            id: chipMark
+
+                            anchors.left: chipCount.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "expand_more"
+                            size: Appearance.font.size.small
+                            rotation: root.countOpen ? 180 : 0
+                            color: Appearance.colour.textDim
+                        }
+
+                        MouseArea {
+                            id: chipArea
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.countTapped()
+                        }
                     }
 
                     Icon {
@@ -461,7 +516,7 @@ Item {
 
                         opacity: root.wordsHidden ? 0 : 1
 
-                        width: headRow.room
+                        width: headRow.inline ? Math.max(0, headRow.room - ageText.implicitWidth) : headRow.room
                         visible: root.alert && text !== ""
                         text: root.entry?.summary || (!root.entry?.body ? "(no message)" : "")
                         font.family: root.family
@@ -534,13 +589,89 @@ Item {
                     }
                 }
 
+                Column {
+                    id: threadList
+
+                    width: parent.width + root.closeRoom
+                    spacing: Appearance.padding.normal
+                    topPadding: Appearance.padding.small
+                    visible: root.threadOpen && root.thread.length > 0
+                    opacity: Math.min(1, Math.max(0, threadReveal.value))
+
+                    Spring {
+                        id: threadReveal
+
+                        stiffness: 260
+                        damping: 22
+                        epsilon: 0.002
+                        target: root.threadOpen ? 1 : 0
+                    }
+
+                    Repeater {
+                        model: root.threadOpen ? root.thread : []
+
+                        Item {
+                            id: said
+
+                            required property var modelData
+                            required property int index
+
+                            readonly property real face: Appearance.font.line.small + Appearance.padding.small
+
+                            width: threadList.width
+                            height: Math.max(said.face, saidWords.implicitHeight)
+                            transform: Translate {
+                                y: -Appearance.padding.large * (1 - threadReveal.value) * (root.thread.length - said.index) / Math.max(1, root.thread.length)
+                            }
+
+                            SquircleImage {
+                                id: saidFace
+
+                                width: said.face
+                                height: said.face
+                                source: said.modelData.chatSenderFace ?? ""
+                                radius: said.face / 2
+                                power: 2
+                                visible: saidFace.source !== ""
+                            }
+
+                            Column {
+                                id: saidWords
+
+                                anchors.left: saidFace.right
+                                anchors.leftMargin: Appearance.padding.normal
+                                anchors.right: parent.right
+                                spacing: Appearance.padding.hair
+
+                                StyledText {
+                                    width: parent.width
+                                    text: said.modelData.spoken?.who ?? ""
+                                    font.bold: true
+                                    font.pixelSize: Appearance.font.size.small
+                                    elide: Text.ElideRight
+                                }
+
+                                StyledText {
+                                    width: parent.width
+                                    text: said.modelData.spoken?.text ?? ""
+                                    color: Appearance.colour.textDim
+                                    font.pixelSize: Appearance.font.size.small
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+                    }
+                }
+
                 FoldedText {
                     id: message
 
                     opacity: root.wordsHidden ? 0 : 1
 
                     width: parent.width + root.closeRoom
-                    visible: !!(root.entry?.shownBody ?? root.entry?.body)
+                    visible: !!(root.entry?.shownBody ?? root.entry?.body) && !threadList.visible
 
                     full: root.entry?.shownBody ?? root.entry?.body ?? ""
                     brief: root.entry?.brief ?? ""
@@ -560,7 +691,7 @@ Item {
 
                     width: parent.width + root.closeRoom
                     height: Appearance.font.line.small + Appearance.padding.small / 2
-                    visible: root.count > 1 || !!root.entry?.appName && !root.collapsed && !root.entry?.relayed
+                    visible: !headRow.inline && root.count > 1 || !!root.entry?.appName && !root.collapsed && !root.entry?.relayed
 
                     Item {
                         id: tally
@@ -569,7 +700,7 @@ Item {
                         anchors.bottom: parent.bottom
                         width: tally.visible ? tallyCount.implicitWidth + tallyMark.width + Appearance.padding.small * 2 : 0
                         height: Appearance.font.line.small
-                        visible: root.count > 1
+                        visible: root.count > 1 && !headRow.inline
 
                         SquircleRect {
                             anchors.fill: parent

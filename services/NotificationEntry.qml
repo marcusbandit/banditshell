@@ -43,6 +43,17 @@ QtObject {
     property bool glimpsed: false
     property string chatAvatar: ""
     property string chatAvatarMedia: ""
+    property string chatSender: ""
+    property string chatSenderMedia: ""
+    property string chatSenderFace: ""
+
+    readonly property var spoken: {
+        const text = root.shownBody;
+        const said = /^([^:<>]{1,40}):\s+([\s\S]*)$/.exec(text);
+        if (said && (!root.chatSender || said[1].trim() === root.chatSender))
+            return { who: said[1].trim(), text: said[2] };
+        return { who: root.chatSender || String(root.summary).split(" \u2022 ")[0], text: text };
+    }
 
     readonly property bool relayed: root.appName.toLowerCase().includes("beeper") || root.desktopEntry.toLowerCase().includes("beeper") || root.appIcon.toLowerCase().includes("beeper")
     readonly property string attachment: root.chatPicture
