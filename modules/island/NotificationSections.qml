@@ -308,7 +308,7 @@ Item {
                         visible: section.modelData.relayed.length > 0
 
                         SquircleRect {
-                            readonly property real upperCorner: scroller.cutItem === digest ? scroller.footCorner : freshDeck.visible ? 0 : Appearance.rounding.normal
+                            readonly property real upperCorner: freshDeck.visible ? 0 : scroller.cutItem === digest ? scroller.footCorner : Appearance.rounding.normal
                             readonly property real lowerCorner: holderColumn.visible || deck.visible ? 0 : Appearance.rounding.normal
 
                             x: Appearance.padding.small

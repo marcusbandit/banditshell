@@ -25,8 +25,8 @@ Item {
         x: root.inset
         width: root.width - root.inset * 2
         height: root.height
-        topLeftRadius: root.cutRound >= 0 ? root.cutRound : root.joinedAbove ? root.seam : Appearance.rounding.normal
-        topRightRadius: root.cutRound >= 0 ? root.cutRound : root.joinedAbove ? root.seam : Appearance.rounding.normal
+        topLeftRadius: root.joinedAbove ? root.seam : root.cutRound >= 0 ? root.cutRound : Appearance.rounding.normal
+        topRightRadius: root.joinedAbove ? root.seam : root.cutRound >= 0 ? root.cutRound : Appearance.rounding.normal
         bottomLeftRadius: root.joinedBelow ? root.seam : Appearance.rounding.normal
         bottomRightRadius: root.joinedBelow ? root.seam : Appearance.rounding.normal
         color: area.containsMouse && root.holder?.kind === "mic" ? Appearance.colour.fill : Appearance.colour.tile
