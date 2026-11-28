@@ -376,7 +376,7 @@ Item {
                 width: root.thumbSize + (inline.across - root.thumbSize) * picture.t
                 height: root.thumbSize + (inline.fullHeight - root.thumbSize) * picture.t
                 decodeWidth: Math.max(inline.across, root.thumbSize)
-                decodeHeight: Math.max(inline.across * inline.ratio, root.thumbSize)
+                decodeHeight: Math.max(root.markSize * 6, root.thumbSize)
                 z: 1
                 visible: root.attached
                 source: root.attached ? root.attachment : ""
@@ -520,9 +520,9 @@ Item {
                     id: message
 
                     width: parent.width + root.closeRoom
-                    visible: !!root.entry?.body
+                    visible: !!(root.entry?.shownBody ?? root.entry?.body)
 
-                    full: root.attached ? String(root.entry?.body ?? "").replace(/^\s*\uD83D\uDDBC\uFE0F?\s*\[Picture\]\s*/, "") : root.entry?.body ?? ""
+                    full: root.entry?.shownBody ?? root.entry?.body ?? ""
                     brief: root.entry?.brief ?? ""
                     textFormat: Text.StyledText
                     unfolded: root.page && root.unfolded

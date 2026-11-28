@@ -44,6 +44,7 @@ QtObject {
 
     readonly property bool relayed: root.appName.toLowerCase().includes("beeper") || root.desktopEntry.toLowerCase().includes("beeper") || root.appIcon.toLowerCase().includes("beeper")
     readonly property string attachment: root.chatPicture
+    readonly property string shownBody: root.relayed ? root.body.replace(/\s*\uD83D\uDDBC\uFE0F?\s*\[(Picture|Image|Photo)\]\s*/g, " ").trim() : root.body
     property bool chatTried: false
 
     property string cacheDir: ""

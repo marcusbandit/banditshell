@@ -47,6 +47,9 @@ Item {
         fillMode: Image.PreserveAspectCrop
         radius: root.radius
         power: root.power
+        notchX: corner.x + corner.width / 2
+        notchY: corner.y + corner.height / 2
+        notchRadius: corner.visible ? corner.width / 2 : 0
     }
 
     SquircleRect {
@@ -68,12 +71,6 @@ Item {
         width: corner.across
         height: corner.across
         visible: root.pictured && root.badged && root.spec !== ""
-
-        SquircleRect {
-            anchors.fill: parent
-            pill: "object"
-            color: Appearance.colour.ink
-        }
 
         AppMark {
             anchors.centerIn: parent

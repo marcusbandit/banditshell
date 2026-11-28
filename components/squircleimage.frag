@@ -14,6 +14,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 extent;
 
     vec4 crop;
+
+    vec4 notch;
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -25,6 +27,11 @@ void main() {
     float d = min(max(q.x, q.y), 0.0) + pow(pow(m.x, n) + pow(m.y, n), 1.0 / n) - corner;
 
     float cover = clamp(0.5 - d / max(fwidth(d), 0.0001), 0.0, 1.0);
+
+    if (notch.z > 0.0) {
+        float h = notch.z - length(qt_TexCoord0 * extent - notch.xy);
+        cover *= clamp(0.5 - h / max(fwidth(h), 0.0001), 0.0, 1.0);
+    }
 
     fragColor = texture(source, crop.xy + qt_TexCoord0 * crop.zw) * cover * qt_Opacity;
 }

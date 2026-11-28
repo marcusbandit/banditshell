@@ -157,7 +157,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.StyledText
-                    text: `<b>${Markup.escape(String(line.modelData.summary ?? "").split(" • ")[0])}</b>&nbsp;&nbsp;<font color="${Appearance.colour.textDim}">${String(line.modelData.body ?? "").replace(/<[^>]*>/g, " ")}</font>`
+                    text: `<b>${Markup.escape(String(line.modelData.summary ?? "").split(" • ")[0])}</b>&nbsp;&nbsp;<font color="${Appearance.colour.textDim}">${String(line.modelData.shownBody ?? line.modelData.body ?? "").replace(/<[^>]*>/g, " ")}</font>`
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }

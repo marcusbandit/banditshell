@@ -180,7 +180,7 @@ Item {
             property vector2d extent: Qt.vector2d(width, height)
             property vector4d crop: Qt.vector4d(0, 0, 1, 1)
 
-            fragmentShader: Qt.resolvedUrl("../../components/squircle.frag.qsb")
+            fragmentShader: Qt.resolvedUrl("../../components/squircleimage.frag.qsb")
         }
 
         Item {
