@@ -194,6 +194,12 @@ Item {
                     items.push(section.rows.itemAt(h));
                 items.push(...section.deck.placed.map(p => p.item));
             }
+            let groupTop = -1;
+            for (let i = 0; i < sectionRepeater.count; i++) {
+                const section = sectionRepeater.itemAt(i);
+                if (section && section.y < bottom && section.y + section.height > bottom)
+                    groupTop = section.y;
+            }
             for (const item of items) {
                 if (!item || item.height <= 0.5)
                     continue;
@@ -201,10 +207,22 @@ Item {
                 if (top < bottom && top + item.height > bottom)
                     return {
                         item: item,
-                        radius: Math.max(0, Math.min(Appearance.rounding.normal, (bottom - top) / 2))
+                        radius: Math.max(0, Math.min(Appearance.rounding.normal, (bottom - (groupTop >= 0 ? groupTop : top)) / 2))
                     };
             }
             return null;
+        }
+        readonly property real headCorner: {
+            if (!root.overflows || !root.watched || scroller.contentY < 0.5)
+                return 0;
+            list.implicitHeight;
+            const edge = scroller.contentY;
+            for (let i = 0; i < sectionRepeater.count; i++) {
+                const section = sectionRepeater.itemAt(i);
+                if (section && section.y < edge && section.y + section.height > edge)
+                    return Math.max(0, Math.min(Appearance.rounding.normal, (section.y + section.height - edge) / 2));
+            }
+            return 0;
         }
         readonly property Item cutItem: scroller.footCut?.item ?? null
         readonly property real footCorner: scroller.footCut?.radius ?? 0
@@ -216,13 +234,15 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: root.overflows
 
-        layer.enabled: scroller.footCorner > 0.5
+        layer.enabled: scroller.footCorner > 0.5 || scroller.headCorner > 0.5
         layer.effect: ShaderEffect {
             property vector4d box: Qt.vector4d(Appearance.padding.small, scroller.width - Appearance.padding.small, scroller.width, scroller.height)
             property real corner: scroller.footCorner
             property real power: 2 + (Appearance.rounding.power - 2) * Math.min(1, scroller.footCorner / Appearance.rounding.normal)
+            property real head: scroller.headCorner
+            property real headPower: 2 + (Appearance.rounding.power - 2) * Math.min(1, scroller.headCorner / Appearance.rounding.normal)
 
-            fragmentShader: Qt.resolvedUrl("../../components/roundedfoot.frag.qsb")
+            fragmentShader: Qt.resolvedUrl("../../components/roundedends.frag.qsb")
         }
 
         WheelStep {

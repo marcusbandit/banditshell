@@ -12,6 +12,10 @@ layout(std140, binding = 0) uniform buf {
     float corner;
 
     float power;
+
+    float head;
+
+    float headPower;
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -32,6 +36,14 @@ void main() {
             cover = cut(vec2(box.x + corner - p.x, dy), corner, n);
         else if (p.x > box.y - corner)
             cover = cut(vec2(p.x - (box.y - corner), dy), corner, n);
+    }
+    if (head > 0.0 && p.y < head) {
+        float n = clamp(headPower, 2.0, 12.0);
+        float dy = head - p.y;
+        if (p.x < box.x + head)
+            cover *= cut(vec2(box.x + head - p.x, dy), head, n);
+        else if (p.x > box.y - head)
+            cover *= cut(vec2(p.x - (box.y - head), dy), head, n);
     }
     fragColor = texture(source, qt_TexCoord0) * cover * qt_Opacity;
 }
