@@ -14,6 +14,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 extent;
 
     vec4 crop;
+
+    vec4 notch;
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -23,6 +25,13 @@ void main() {
     vec2 m = max(q, vec2(0.0));
     float n = clamp(power, 2.0, 12.0);
     float d = min(max(q.x, q.y), 0.0) + pow(pow(m.x, n) + pow(m.y, n), 1.0 / n) - corner;
+
+    if (notch.z > 0.0) {
+        float h = notch.z - length(qt_TexCoord0 * extent - notch.xy);
+        float k = max(notch.w, 0.0001);
+        float t = max(k - abs(d - h), 0.0) / k;
+        d = max(d, h) + t * t * k * 0.25;
+    }
 
     float cover = clamp(0.5 - d / max(fwidth(d), 0.0001), 0.0, 1.0);
 

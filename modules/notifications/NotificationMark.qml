@@ -12,8 +12,11 @@ Item {
     property real size: Appearance.sizes.notificationBadge
     property real radius: Appearance.rounding.normal
     property real power: Appearance.rounding.power
+    property real decodeSize: root.size
 
     readonly property bool badged: root.size >= Appearance.sizes.notificationBadge
+    property real badging: -1
+    readonly property real badgeLevel: root.badging >= 0 ? Math.max(0, Math.min(1, root.badging)) : root.badged ? 1 : 0
 
     readonly property bool urgent: root.entry?.urgency === NotificationUrgency.Critical
 
@@ -22,8 +25,9 @@ Item {
 
     readonly property bool pictured: root.picture !== "" && art.ready
 
-    readonly property real badgeSize: Math.round(root.size * 0.4)
+    readonly property real badgeSize: root.badging >= 0 ? root.size * 0.4 : Math.round(root.size * 0.4)
     readonly property real ring: Math.max(2, Math.round(root.size / 16))
+    readonly property real gap: Math.max(1, root.size / 28)
 
     implicitWidth: root.size
     implicitHeight: root.size
@@ -47,6 +51,11 @@ Item {
         fillMode: Image.PreserveAspectCrop
         radius: root.radius
         power: root.power
+        decodeWidth: root.decodeSize
+        decodeHeight: root.decodeSize
+        notchX: corner.x + corner.width / 2
+        notchY: corner.y + corner.height / 2
+        notchRadius: corner.visible ? (root.badgeSize / 2 + root.gap) * root.badgeLevel : 0
     }
 
     SquircleRect {
@@ -67,13 +76,9 @@ Item {
         y: root.height - corner.across + root.ring
         width: corner.across
         height: corner.across
-        visible: root.pictured && root.badged && root.spec !== ""
-
-        SquircleRect {
-            anchors.fill: parent
-            pill: "object"
-            color: Appearance.colour.ink
-        }
+        visible: root.pictured && root.badgeLevel > 0.001 && root.spec !== ""
+        opacity: root.badgeLevel
+        scale: 0.5 + 0.5 * root.badgeLevel
 
         AppMark {
             anchors.centerIn: parent

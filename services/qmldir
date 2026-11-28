@@ -13,6 +13,7 @@ singleton Bluetooth 1.0 Bluetooth.qml
 singleton BrowserPlaces 1.0 BrowserPlaces.qml
 singleton Calculator 1.0 Calculator.qml
 singleton ChargeLimit 1.0 ChargeLimit.qml
+singleton ChatNetworks 1.0 ChatNetworks.qml
 singleton CliMigration 1.0 CliMigration.qml
 singleton Clipboard 1.0 Clipboard.qml
 singleton Clock 1.0 Clock.qml

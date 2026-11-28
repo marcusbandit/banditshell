@@ -36,6 +36,30 @@ QtObject {
 
     property string category: ""
 
+    property string network: ""
+    property string chatPicture: ""
+    property string chatMedia: ""
+    property bool fresh: false
+    property bool glimpsed: false
+    property string chatAvatar: ""
+    property string chatAvatarMedia: ""
+    property string chatSender: ""
+    property string chatSenderMedia: ""
+    property string chatSenderFace: ""
+
+    readonly property var spoken: {
+        const text = root.shownBody;
+        const said = /^([^:<>]{1,40}):\s+([\s\S]*)$/.exec(text);
+        if (said && (!root.chatSender || said[1].trim() === root.chatSender))
+            return { who: said[1].trim(), text: said[2] };
+        return { who: root.chatSender || String(root.summary).split(" \u2022 ")[0], text: text };
+    }
+
+    readonly property bool relayed: root.appName.toLowerCase().includes("beeper") || root.desktopEntry.toLowerCase().includes("beeper") || root.appIcon.toLowerCase().includes("beeper")
+    readonly property string attachment: root.chatPicture
+    readonly property string shownBody: root.relayed ? root.body.replace(/\s*\uD83D\uDDBC\uFE0F?\s*\[(Picture|Image|Photo)\]\s*/g, " ").trim() : root.body
+    property bool chatTried: false
+
     property string cacheDir: ""
 
     property bool live: false
@@ -80,7 +104,7 @@ QtObject {
         root.cached = "";
     }
 
-    readonly property string picture: (root.live || !root.cached) ? root.image : root.cached
+    readonly property string picture: ((root.live || !root.cached) ? root.image : root.cached) || root.chatAvatar
 
     readonly property string mark: root.markFor()
 
@@ -110,6 +134,9 @@ QtObject {
     readonly property string markSpec: root.markSpecFor()
 
     function markSpecFor(): string {
+        const relayed = root.network ? AppIcons.markFor(root.network, Config.values.sidebar.workspaces.iconMode) : "";
+        if (relayed)
+            return relayed;
         const file = root.appIcon.startsWith("/") || root.appIcon.startsWith("file:");
         const chosen = file || !root.appKey ? "" : AppIcons.markFor(root.appKey, Config.values.sidebar.workspaces.iconMode);
         if (chosen)

@@ -186,7 +186,9 @@ const PAGES_SOURCE = {
             { t: "The island", rows: [
                 { n: [], icon: "download_done", label: "Downloads", k: "islandDownloads", kind: "toggle", cfg: "island.downloads", state: s => s.v("islandDownloads") ? "says when a file lands" : "says nothing", kw: "island finished downloads announce" },
                 { n: [], icon: "music_note", label: "Now playing", k: "islandMusic", kind: "toggle", cfg: "island.nowPlaying", state: s => s.v("islandMusic") ? "shows a new track unless its app is in front" : "only when you go up to it", kw: "island now playing track change music song" },
-                { n: [], icon: "hourglass_bottom", label: "Says it for", k: "islandGlance", kind: "step", min: 2, max: 30, unit: " s", cfg: "island.glanceSeconds", kw: "island notice glance time" }
+                { n: [], icon: "hourglass_bottom", label: "Says it for", k: "islandGlance", kind: "step", min: 2, max: 30, unit: " s", cfg: "island.glanceSeconds", kw: "island notice glance time" },
+                { n: [], icon: "width", label: "Width", k: "islandWidth", kind: "slider", min: 360, max: 600, step: 10, fmt: v => `${Math.round(v)} px`, cfg: "island.width", kw: "island width size wide narrow" },
+                { n: [], icon: "height", label: "List height", k: "islandList", kind: "slider", min: 40, max: 90, step: 5, fmt: v => `${Math.round(v)}%`, cfg: "island.listHeight", kw: "island notification list height tall screen" }
             ] }
         ]
     },

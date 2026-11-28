@@ -15,6 +15,10 @@ Item {
     readonly property int implicitSourceWidth: image.implicitWidth
     readonly property int implicitSourceHeight: image.implicitHeight
 
+    property real notchX: 0
+    property real notchY: 0
+    property real notchRadius: 0
+
     property real decodeWidth: root.width
     property real decodeHeight: root.height
 
@@ -64,7 +68,8 @@ Item {
         property real power: root.power
         property vector2d extent: Qt.vector2d(width, height)
         property vector4d crop: root.crop
+        property vector4d notch: Qt.vector4d(root.notchX - x, root.notchY - y, root.notchRadius, root.notchRadius * 0.5)
 
-        fragmentShader: Qt.resolvedUrl("squircle.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("cutoutsquircle.frag.qsb")
     }
 }

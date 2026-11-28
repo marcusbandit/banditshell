@@ -71,17 +71,39 @@ Item {
                 Repeater {
                     model: root.rows
 
-                    Column {
+                    Item {
                         id: row
 
                         required property var modelData
 
+                        readonly property var app: Privacy.known(row.modelData.name)
+
                         width: parent.width
-                        spacing: Appearance.padding.hair
+                        implicitHeight: Math.max(mark.height, words.implicitHeight)
+
+                        AppMark {
+                            id: mark
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            spec: row.app.spec
+                            fallback: "mic"
+                            size: Appearance.sizes.notificationBadge
+                            color: Appearance.colour.text
+                            fits: AppIcons.fits
+                        }
+
+                        Column {
+                            id: words
+
+                            anchors.left: mark.right
+                            anchors.leftMargin: Appearance.padding.normal
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Appearance.padding.hair
 
                         StyledText {
                             width: parent.width
-                            text: row.modelData.name
+                            text: row.app.name
                             elide: Text.ElideRight
                         }
 
@@ -92,6 +114,7 @@ Item {
                             color: Appearance.colour.textDim
                             font.pixelSize: Appearance.font.size.small
                             elide: Text.ElideMiddle
+                        }
                         }
                     }
                 }

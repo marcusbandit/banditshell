@@ -322,7 +322,9 @@ Singleton {
         })
 
     readonly property var drawnMarks: ({
-            "^kitty$": "Kitty"
+            "^kitty$": "Kitty",
+            "^(signal|signal-desktop|org\\.signal\\.signal)$": "Signal",
+            "^(whatsapp|whatsapp-for-linux|zapzap)$": "WhatsApp"
         })
 
     function drawnFor(appClass: string): string {

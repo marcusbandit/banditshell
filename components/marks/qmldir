@@ -1,2 +1,4 @@
 module qs.components.marks
 Kitty 1.0 Kitty.qml
+Signal 1.0 Signal.qml
+WhatsApp 1.0 WhatsApp.qml

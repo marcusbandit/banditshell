@@ -23,7 +23,9 @@ Item {
     implicitHeight: size
 
     readonly property var drawnMarks: ({
-            Kitty: kittyMark
+            Kitty: kittyMark,
+            Signal: signalMark,
+            WhatsApp: whatsAppMark
         })
 
     Loader {
@@ -43,6 +45,18 @@ Item {
         id: kittyMark
 
         Kitty {}
+    }
+
+    Component {
+        id: signalMark
+
+        Signal {}
+    }
+
+    Component {
+        id: whatsAppMark
+
+        WhatsApp {}
     }
 
     Icon {

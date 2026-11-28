@@ -220,16 +220,20 @@ QtObject {
                 ringValue: Math.max(0, a.progress)
             };
         }
-        case "privacy":
+        case "privacy": {
+            const holding = Privacy.holders.filter(h => h.kind === a.data?.privacy);
+            const only = holding.length === 1 ? holding[0] : null;
             return {
                 icon: a.icon,
+                app: only?.spec || undefined,
                 tone: Appearance.colour.alarm,
-                text: a.text,
-                detail: a.detail,
+                text: only ? only.name : a.text,
+                detail: only ? only.line : a.detail,
                 trailing: "icon",
                 trailingIcon: "fiber_manual_record",
                 trailingTone: Appearance.colour.alarm
             };
+        }
         case "timer":
             return {
                 icon: a.paused ? "pause" : "timer",

@@ -12,6 +12,72 @@
       ]
     },
     {
+      "id": "2026-11-28-island-sections",
+      "date": "2026-11-28",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The island sorts notifications into Messages, Apps and Silent"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A bar under the list shows the apps still further down"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Apps on your mic show by name and icon, with Using microphone"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Beeper messages show the Discord, Signal or Telegram icon"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Connect Beeper once and picture messages show a preview"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Beeper folds into one card with a line per chat, like Android"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Tap a chat to open it: its picture grows out of the thumbnail"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A new Beeper message stands open on top until you have seen it"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A chat's count opens its conversation, with each sender's picture"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Notification groups have no headings, and times sit by the name"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Settings set the island's width and how tall its list grows"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Scrolling the island's notifications no longer closes them"
+        }
+      ]
+    },
+    {
       "id": "2026-11-28-limits-pace",
       "date": "2026-11-28",
       "changes": [

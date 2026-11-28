@@ -279,6 +279,8 @@ Singleton {
             islandDownloads: "island.downloads",
             islandMusic: "island.nowPlaying",
             islandGlance: "island.glanceSeconds",
+            islandWidth: "island.width",
+            islandList: "island.listHeight",
             kernelEvery: "packages.interval",
             upgradeCmd: "packages.upgrade",
             dnd: "notifications.quiet",

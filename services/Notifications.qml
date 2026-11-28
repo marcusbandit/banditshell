@@ -735,6 +735,7 @@ Singleton {
     }
 
     function adopt(entry: var): void {
+        ChatNetworks.ask(entry);
         entry.orphaned.connect(path => root.erase(path));
         entry.pinnedChanged.connect(root.save);
         entry.updated.connect(() => root.updatedOnShelf(entry));
@@ -936,6 +937,7 @@ Singleton {
                 time: arrived,
                 timeout: root.timeoutFor(notification),
                 durable: true,
+                fresh: true,
 
                 cacheDir: root.pictures
             });

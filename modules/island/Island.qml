@@ -117,11 +117,7 @@ Item {
 
     readonly property var alerts: root.deckEntries.filter(e => !e.leaving)
 
-    readonly property int recentMax: 3
     readonly property var appGroups: root.offStage ? Notifications.byApp(Notifications.history.filter(e => !root.deckEntries.includes(e))) : []
-    readonly property var recentGroups: root.appGroups.slice(0, root.recentMax)
-    readonly property var recent: root.recentGroups.map(g => g.entries[0])
-    readonly property int unlisted: root.appGroups.slice(root.recentMax).reduce((sum, g) => sum + g.entries.filter(e => !e.leaving).length, 0)
 
     readonly property var overviewRows: [...root.activities.filter(a => a.kind !== "music" && a.kind !== "level"), ...(root.lifting ? [
                 {
@@ -133,13 +129,6 @@ Item {
                     key: "quiet",
                     kind: "quiet",
                     text: Notifications.quietLine
-                }
-            ] : []), ...(root.unlisted > 0 ? [
-                {
-                    key: "notifications",
-                    kind: "notifications",
-                    count: root.unlisted,
-                    more: root.recent.length > 0
                 }
             ] : [])]
 
@@ -356,10 +345,11 @@ Item {
 
     readonly property real compactHeight: Appearance.font.line.small + Appearance.padding.small * 2
     readonly property real slot: Appearance.font.line.small
-    readonly property real largeWidth: Config.values.island.width
+    readonly property real largeWidth: Math.max(360, Math.min(600, Config.values.island.width ?? 440))
     readonly property real taskSpan: taskView.item?.span ?? 1
     readonly property real taskWidth: Math.min(Math.round(root.largeWidth * root.taskSpan), (root.host?.width ?? root.largeWidth * 2) - (root.border + Appearance.padding.large) * 2)
     readonly property real taskRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * 0.7)
+    readonly property real overviewRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * Math.max(40, Math.min(90, Config.values.island.listHeight ?? 60)) / 100)
     readonly property real taskHeight: taskView.item?.implicitHeight ?? 0
     readonly property real islandTop: root.edge + Appearance.padding.small
     readonly property real budGap: Appearance.padding.normal
@@ -1510,8 +1500,9 @@ Item {
                     y: root.pillY
                     width: root.largeWidth
                     activities: root.overviewRows
-                    notifications: root.recentGroups
-                    room: root.taskRoom
+                    notifications: root.appGroups
+                    holders: root.offStage ? Privacy.holders : []
+                    room: root.overviewRoom
                     watched: overviewFade.value > 0.01 && taskFade.value < 0.99
                     arrivals: root.deckEntries.length > 0 ? deck.implicitHeight : 0
                     carried: root.stackKeys

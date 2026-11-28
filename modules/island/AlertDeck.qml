@@ -47,11 +47,29 @@ Item {
 
     property bool clearQuiet: false
 
+    property bool briefRest: false
+    property var opened: null
+    property var scroller: null
+    property bool hideMarks: false
+    property bool tileless: false
+    property bool fades: true
+    property bool threads: false
+    property real messageReveal: 1
+    property bool joinedTop: false
+    property Item cutSlot: null
+    property real cutRound: -1
+    property bool joinedBottom: false
+    property var openThreads: []
+
+    signal threadToggled(string key)
+
     signal dismissed(var entry)
     signal kept(var entry)
     signal history
     signal advanced(bool forward, int count, var previous)
     signal lifted
+    signal expandAsked(var entry)
+    signal collapseAsked(var entry)
 
     readonly property real shuffleSpeed: Appearance.animation.revealSpeed * 0.45
     readonly property real notch: Appearance.font.line.small * 4
@@ -285,6 +303,22 @@ Item {
     }
 
     readonly property real listHeight: root.tops[root.tops.length - 1]
+
+    readonly property var placed: {
+        root.reshaped;
+        const out = [];
+        for (let i = 0; i < slots.count; i++) {
+            const slot = slots.itemAt(i);
+            if (slot && !slot.leaving && !slot.tucks && slot.height > 0.5)
+                out.push({
+                    entry: slot.modelData,
+                    item: slot,
+                    top: slot.y,
+                    height: slot.height
+                });
+        }
+        return out;
+    }
 
     readonly property real foldedHeight: {
         root.reshaped;
@@ -527,7 +561,7 @@ Item {
         clip: true
         opacity: root.liftFade
 
-        layer.enabled: root.fanned > 0 && (root.grouped || root.scrollMax > 0)
+        layer.enabled: root.fades && root.fanned > 0 && (root.grouped || root.scrollMax > 0)
         layer.effect: ShaderEffect {
             id: edges
 
@@ -576,6 +610,8 @@ Item {
                 }
 
                 readonly property bool leaving: slot.modelData?.leaving ?? false
+                readonly property Item markItem: card.markItem
+                readonly property Item cardItem: card
                 readonly property bool isFront: slot.modelData === root.front
                 readonly property var group: root.groupOf(slot.modelData)
                 readonly property bool head: !!slot.group && slot.group.entries[0] === slot.modelData
@@ -714,21 +750,44 @@ Item {
                     width: slot.width
                     contentLead: root.contentLead
                     entry: slot.modelData
+                    readonly property bool threaded: root.threads && slot.head && slot.tally > 1
+                    readonly property bool threadShown: card.threaded && root.openThreads.includes(slot.group.key)
+
                     count: slot.tally
-                    countOpen: slot.spread
-                    folded: slot.tally > 1 && !slot.spread
+                    countOpen: card.threaded ? card.threadShown : slot.spread
+                    folded: !card.threaded && slot.tally > 1 && !slot.spread
+                    collapsed: root.briefRest && slot.modelData !== root.opened && !card.threadShown
+                    thread: card.threaded ? slot.group.entries.filter(e => !e.leaving).slice().reverse() : []
+                    threadOpen: card.threadShown
+                    passesWheel: !!root.scroller
+                    expandsOnTap: root.briefRest
+                    markHidden: root.hideMarks
+                    cutRound: slot === root.cutSlot ? root.cutRound : -1
+                    wordsHidden: root.hideMarks
+                    messageReveal: root.messageReveal
+                    tileless: root.tileless
+                    onExpandAsked: root.expandAsked(slot.modelData)
+                    onCollapseAsked: root.collapseAsked(slot.modelData)
                     tiled: root.grouped
-                    joinedAbove: root.grouped && !!slot.above && !slot.apart
-                    joinedBelow: root.grouped && !!slot.belowSeen && !slot.belowSeen.apart
+                    joinedAbove: root.grouped && (slot.above ? !slot.apart : root.joinedTop)
+                    joinedBelow: root.grouped && (slot.belowSeen ? !slot.belowSeen.apart : root.joinedBottom)
                     aboveLoose: slot.above?.loose ?? false
                     belowLoose: slot.below?.loose ?? false
                     tug: root.grouped ? ((slot.above?.pull ?? 0) + (slot.below?.pull ?? 0)) * root.tugNear + ((slot.above?.above?.pull ?? 0) + (slot.below?.below?.pull ?? 0)) * root.tugFar : 0
 
-                    onCountTapped: root.toggle(slot.group)
+                    onCountTapped: card.threaded ? root.threadToggled(slot.group.key) : root.toggle(slot.group)
                     onReleased: root.part(slot.modelData, false)
                     onKept: root.part(slot.modelData, true)
-                    onScrolled: by => root.dragBy(by)
-                    onScrollEnded: speed => root.dragEnd(speed)
+                    onScrolled: by => {
+                        if (!root.scroller || rise.held || !root.scroller.nudge(by))
+                            root.dragBy(by);
+                    }
+                    onScrollEnded: speed => {
+                        if (root.scroller && !rise.held)
+                            root.scroller.glide(speed);
+                        else
+                            root.dragEnd(speed);
+                    }
                 }
 
                 Separator {
