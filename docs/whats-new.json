@@ -55,6 +55,11 @@
           "text": "Notification groups have no headings, and times sit by the name"
         },
         {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The notification list stops at 60% of the screen, not 70%"
+        },
+        {
           "type": "bugs",
           "severity": "minor",
           "text": "Scrolling the island's notifications no longer closes them"

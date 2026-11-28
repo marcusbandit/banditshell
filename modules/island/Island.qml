@@ -349,6 +349,7 @@ Item {
     readonly property real taskSpan: taskView.item?.span ?? 1
     readonly property real taskWidth: Math.min(Math.round(root.largeWidth * root.taskSpan), (root.host?.width ?? root.largeWidth * 2) - (root.border + Appearance.padding.large) * 2)
     readonly property real taskRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * 0.7)
+    readonly property real overviewRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * 0.6)
     readonly property real taskHeight: taskView.item?.implicitHeight ?? 0
     readonly property real islandTop: root.edge + Appearance.padding.small
     readonly property real budGap: Appearance.padding.normal
@@ -1501,7 +1502,7 @@ Item {
                     activities: root.overviewRows
                     notifications: root.appGroups
                     holders: root.offStage ? Privacy.holders : []
-                    room: root.taskRoom
+                    room: root.overviewRoom
                     watched: overviewFade.value > 0.01 && taskFade.value < 0.99
                     arrivals: root.deckEntries.length > 0 ? deck.implicitHeight : 0
                     carried: root.stackKeys
