@@ -16,8 +16,13 @@ Singleton {
     readonly property bool widgetWanted: root.anyEnabled && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
     readonly property bool wanted: root.sidebarWanted || root.widgetWanted
 
+    readonly property string path: `${Config.stateDir}/agent-limits.json`
+    readonly property double ttl: Math.max(1, root.cfg?.minutes ?? 2) * 60000
+
     property var providers: []
     property double fetchedAt: 0
+    property double triedAt: 0
+    property bool restored: false
     property double nowMs: Date.now()
     readonly property bool loading: reader.running
     readonly property var compact: Logic.compactEntries(root.providers)
@@ -56,8 +61,10 @@ Singleton {
     }
 
     function refresh(): void {
-        if (!root.anyEnabled || reader.running)
+        if (!root.anyEnabled || !root.restored || reader.running || !Logic.fetchDue(root.triedAt, Date.now(), root.ttl, true))
             return;
+        root.triedAt = Date.now();
+        root.keep();
         const list = root.enabledIds.slice();
         reader.requestedIds = list;
         reader.command = ["python3", Quickshell.shellPath("scripts/agent-limits.py"), "--providers", list.join(",")];
@@ -65,39 +72,34 @@ Singleton {
     }
 
     function keepFresh(): void {
-        const ttl = Math.max(1, root.cfg?.minutes ?? 2) * 60000;
-        if (Date.now() - root.fetchedAt >= ttl)
+        if (root.wanted && Logic.fetchDue(root.triedAt, Date.now(), root.ttl, Logic.missingReading(root.providers, root.enabledIds)))
             root.refresh();
+    }
+
+    function keep(): void {
+        store.setText(JSON.stringify({
+            triedAt: root.triedAt,
+            fetchedAt: root.fetchedAt,
+            providers: root.providers
+        }));
     }
 
     onEnabledIdsChanged: {
-        root.providers = Logic.mergeReadings(root.providers, [], root.enabledIds);
-        if (root.wanted)
-            root.refresh();
+        if (root.restored)
+            root.providers = Logic.mergeReadings(root.providers, [], root.enabledIds);
+        root.keepFresh();
     }
 
-    onWantedChanged: {
-        if (root.wanted)
-            root.keepFresh();
-    }
-
-    Component.onCompleted: {
-        if (root.wanted)
-            root.refresh();
-    }
-
-    Timer {
-        interval: Math.max(1, root.cfg?.minutes ?? 2) * 60000
-        repeat: true
-        running: root.wanted
-        onTriggered: root.refresh()
-    }
+    onWantedChanged: root.keepFresh()
 
     Timer {
         interval: 30000
         repeat: true
         running: root.wanted
-        onTriggered: root.nowMs = Date.now()
+        onTriggered: {
+            root.nowMs = Date.now();
+            root.keepFresh();
+        }
     }
 
     Process {
@@ -109,9 +111,31 @@ Singleton {
             onStreamFinished: {
                 const incoming = Logic.parseOutput(text);
                 root.providers = Logic.mergeReadings(root.providers, incoming, root.enabledIds);
-                root.fetchedAt = Date.now();
-                root.nowMs = root.fetchedAt;
+                if (incoming.length > 0)
+                    root.fetchedAt = Date.now();
+                root.nowMs = Date.now();
+                root.keep();
             }
+        }
+    }
+
+    FileView {
+        id: store
+
+        path: root.path
+        printErrors: false
+
+        onLoaded: {
+            const kept = Logic.readStore(store.text());
+            root.triedAt = kept.triedAt;
+            root.fetchedAt = kept.fetchedAt;
+            root.providers = root.enabledIds.length > 0 ? Logic.mergeReadings(kept.providers, [], root.enabledIds) : kept.providers;
+            root.restored = true;
+            root.keepFresh();
+        }
+        onLoadFailed: {
+            root.restored = true;
+            root.keepFresh();
         }
     }
 }

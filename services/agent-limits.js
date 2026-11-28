@@ -151,3 +151,33 @@ function barHeight(size, rail) {
     var entry = BAR_HEIGHTS[size] || BAR_HEIGHTS.tall;
     return rail ? entry.rail : entry.full;
 }
+
+function fetchDue(triedAt, nowMs, ttlMs, missing) {
+    var since = nowMs - Number(triedAt || 0);
+    if (!(since >= 0))
+        return true;
+    return since >= (missing ? 30000 : ttlMs);
+}
+
+function missingReading(providers, wanted) {
+    var have = {};
+    for (var i = 0; i < (providers || []).length; i++)
+        have[providers[i].id] = true;
+    for (var j = 0; j < (wanted || []).length; j++)
+        if (!have[wanted[j]])
+            return true;
+    return false;
+}
+
+function readStore(text) {
+    try {
+        var kept = JSON.parse(text);
+        return {
+            triedAt: Number(kept.triedAt) || 0,
+            fetchedAt: Number(kept.fetchedAt) || 0,
+            providers: Array.isArray(kept.providers) ? kept.providers : []
+        };
+    } catch (e) {
+        return { triedAt: 0, fetchedAt: 0, providers: [] };
+    }
+}

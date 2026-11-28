@@ -86,3 +86,28 @@ test("paceNote turns the gap between usage left and time left into a break or wa
     assert.equal(Logic.paceNote(0.5, -1, 300), null);
     assert.equal(Logic.paceNote(0.5, 0.5, 0), null);
 });
+
+test("fetchDue keeps to the schedule from the last fetch", () => {
+    const now = 1_000_000_000;
+    assert.equal(Logic.fetchDue(now - 5000, now, 120000, false), false);
+    assert.equal(Logic.fetchDue(now - 120000, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(0, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(now + 60000, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(now - 5000, now, 120000, true), false);
+    assert.equal(Logic.fetchDue(now - 30000, now, 120000, true), true);
+});
+
+test("missingReading spots an enabled provider with no reading", () => {
+    assert.equal(Logic.missingReading([{ id: "claude" }], ["claude"]), false);
+    assert.equal(Logic.missingReading([{ id: "claude" }], ["claude", "codex"]), true);
+    assert.equal(Logic.missingReading([], []), false);
+});
+
+test("readStore survives bad files", () => {
+    const bad = Logic.readStore("{oops");
+    assert.equal(bad.triedAt, 0);
+    assert.equal(bad.providers.length, 0);
+    const kept = Logic.readStore(JSON.stringify({ triedAt: 5, fetchedAt: 4, providers: [{ id: "claude" }] }));
+    assert.equal(kept.triedAt, 5);
+    assert.equal(kept.providers.length, 1);
+});
