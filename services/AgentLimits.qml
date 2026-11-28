@@ -19,10 +19,12 @@ Singleton {
     readonly property string path: `${Config.stateDir}/agent-limits.json`
     readonly property double ttl: Math.max(1, root.cfg?.minutes ?? 2) * 60000
 
-    property var providers: []
+    property var readings: []
+    readonly property var providers: Logic.pickReadings(root.readings, root.enabledIds)
     property double fetchedAt: 0
     property double triedAt: 0
     property bool restored: false
+    readonly property bool settled: root.restored && Config.loaded
     property double nowMs: Date.now()
     readonly property bool loading: reader.running
     readonly property var compact: Logic.compactEntries(root.providers)
@@ -61,7 +63,7 @@ Singleton {
     }
 
     function refresh(): void {
-        if (!root.anyEnabled || !root.restored || reader.running || !Logic.fetchDue(root.triedAt, Date.now(), root.ttl, true))
+        if (!root.anyEnabled || !root.settled || reader.running || !Logic.fetchDue(root.triedAt, Date.now(), root.ttl, true))
             return;
         root.triedAt = Date.now();
         root.keep();
@@ -80,17 +82,13 @@ Singleton {
         store.setText(JSON.stringify({
             triedAt: root.triedAt,
             fetchedAt: root.fetchedAt,
-            providers: root.providers
+            providers: root.readings
         }));
     }
 
-    onEnabledIdsChanged: {
-        if (root.restored)
-            root.providers = Logic.mergeReadings(root.providers, [], root.enabledIds);
-        root.keepFresh();
-    }
-
+    onEnabledIdsChanged: root.keepFresh()
     onWantedChanged: root.keepFresh()
+    onSettledChanged: root.keepFresh()
 
     Timer {
         interval: 30000
@@ -110,7 +108,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const incoming = Logic.parseOutput(text);
-                root.providers = Logic.mergeReadings(root.providers, incoming, root.enabledIds);
+                root.readings = Logic.keepReadings(root.readings, incoming);
                 if (incoming.length > 0)
                     root.fetchedAt = Date.now();
                 root.nowMs = Date.now();
@@ -129,7 +127,7 @@ Singleton {
             const kept = Logic.readStore(store.text());
             root.triedAt = kept.triedAt;
             root.fetchedAt = kept.fetchedAt;
-            root.providers = root.enabledIds.length > 0 ? Logic.mergeReadings(kept.providers, [], root.enabledIds) : kept.providers;
+            root.readings = kept.providers;
             root.restored = true;
             root.keepFresh();
         }

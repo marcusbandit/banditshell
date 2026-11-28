@@ -111,3 +111,19 @@ test("readStore survives bad files", () => {
     assert.equal(kept.triedAt, 5);
     assert.equal(kept.providers.length, 1);
 });
+
+test("keepReadings keeps a disabled provider's last reading", () => {
+    const old = [{ id: "claude", primary: [{ usedPercent: 10 }] }, { id: "codex", primary: [{ usedPercent: 50 }] }];
+    const next = Logic.keepReadings(old, [{ id: "claude", primary: [{ usedPercent: 20 }] }]);
+    assert.equal(next.length, 2);
+    assert.equal(next.find(p => p.id === "claude").primary[0].usedPercent, 20);
+    assert.equal(next.find(p => p.id === "codex").primary[0].usedPercent, 50);
+});
+
+test("pickReadings keeps an error reading so it waits for the schedule", () => {
+    const kept = [{ id: "claude", primary: [], error: "HTTP Error 429" }, { id: "antigravity", primary: [{ usedPercent: 5 }] }];
+    const picked = Logic.pickReadings(kept, ["antigravity", "claude"]);
+    assert.equal(picked.map(p => p.id).join(","), "antigravity,claude");
+    assert.equal(Logic.missingReading(picked, ["antigravity", "claude"]), false);
+    assert.equal(Logic.pickReadings(kept, ["codex"]).length, 0);
+});

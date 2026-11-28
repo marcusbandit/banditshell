@@ -181,3 +181,26 @@ function readStore(text) {
         return { triedAt: 0, fetchedAt: 0, providers: [] };
     }
 }
+
+function keepReadings(previous, incoming) {
+    var ids = [];
+    var seen = {};
+    var all = (previous || []).concat(incoming || []);
+    for (var i = 0; i < all.length; i++)
+        if (all[i] && !seen[all[i].id]) {
+            seen[all[i].id] = true;
+            ids.push(all[i].id);
+        }
+    return mergeReadings(previous, incoming, ids);
+}
+
+function pickReadings(readings, wanted) {
+    var byId = {};
+    for (var i = 0; i < (readings || []).length; i++)
+        byId[readings[i].id] = readings[i];
+    var out = [];
+    for (var j = 0; j < (wanted || []).length; j++)
+        if (byId[wanted[j]])
+            out.push(byId[wanted[j]]);
+    return out;
+}
