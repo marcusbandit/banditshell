@@ -55,7 +55,8 @@ function mergeReadings(previous, incoming, wanted) {
                 name: old.name,
                 primary: old.primary,
                 extra: old.extra || [],
-                error: fresh ? (fresh.error || "") : ""
+                error: fresh ? (fresh.error || "") : "",
+                at: old.at || 0
             });
         else if (fresh)
             out.push(fresh);
@@ -159,33 +160,66 @@ function fetchDue(triedAt, nowMs, ttlMs, missing) {
     return since >= (missing ? 30000 : ttlMs);
 }
 
-function missingReading(providers, wanted) {
-    var have = {};
+function missingReading(providers, wanted, asked, nowMs, ttlMs) {
+    var byId = {};
     for (var i = 0; i < (providers || []).length; i++)
-        have[providers[i].id] = true;
-    for (var j = 0; j < (wanted || []).length; j++)
-        if (!have[wanted[j]])
+        byId[providers[i].id] = providers[i];
+    var tried = {};
+    for (var k = 0; k < (asked || []).length; k++)
+        tried[asked[k]] = true;
+    for (var j = 0; j < (wanted || []).length; j++) {
+        var id = wanted[j];
+        if (tried[id])
+            continue;
+        var reading = byId[id];
+        if (!reading || !(nowMs - Number(reading.at || 0) < ttlMs))
             return true;
+    }
     return false;
 }
 
 function readStore(text) {
     try {
         var kept = JSON.parse(text);
+        var list = Array.isArray(kept.providers) ? kept.providers : [];
+        var providers = [];
+        for (var i = 0; i < list.length; i++)
+            if (list[i] && typeof list[i] === "object" && typeof list[i].id === "string")
+                providers.push(list[i]);
         return {
             triedAt: Number(kept.triedAt) || 0,
             fetchedAt: Number(kept.fetchedAt) || 0,
-            providers: Array.isArray(kept.providers) ? kept.providers : []
+            asked: Array.isArray(kept.asked) ? kept.asked.filter(function (id) { return typeof id === "string"; }) : [],
+            providers: providers
         };
     } catch (e) {
-        return { triedAt: 0, fetchedAt: 0, providers: [] };
+        return { triedAt: 0, fetchedAt: 0, asked: [], providers: [] };
     }
 }
 
-function keepReadings(previous, incoming) {
+function hasData(reading) {
+    return !!(reading && reading.primary && reading.primary.length > 0);
+}
+
+function keepReadings(previous, incoming, nowMs) {
+    var stamped = [];
+    for (var n = 0; n < (incoming || []).length; n++) {
+        var entry = incoming[n];
+        if (!entry || typeof entry.id !== "string")
+            continue;
+        if (hasData(entry)) {
+            var copy = {};
+            for (var key in entry)
+                copy[key] = entry[key];
+            copy.at = nowMs;
+            entry = copy;
+        }
+        stamped.push(entry);
+    }
+    incoming = stamped;
     var ids = [];
     var seen = {};
-    var all = (previous || []).concat(incoming || []);
+    var all = (previous || []).concat(incoming);
     for (var i = 0; i < all.length; i++)
         if (all[i] && !seen[all[i].id]) {
             seen[all[i].id] = true;
