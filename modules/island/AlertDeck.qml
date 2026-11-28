@@ -56,6 +56,7 @@ Item {
     signal history
     signal advanced(bool forward, int count, var previous)
     signal lifted
+    signal expandAsked(var entry)
 
     readonly property real shuffleSpeed: Appearance.animation.revealSpeed * 0.45
     readonly property real notch: Appearance.font.line.small * 4
@@ -738,6 +739,8 @@ Item {
                     folded: slot.tally > 1 && !slot.spread
                     collapsed: root.briefRest && slot.modelData !== root.opened
                     passesWheel: !!root.scroller
+                    expandsOnTap: root.briefRest
+                    onExpandAsked: root.expandAsked(slot.modelData)
                     tiled: root.grouped
                     joinedAbove: root.grouped && !!slot.above && !slot.apart
                     joinedBelow: root.grouped && !!slot.belowSeen && !slot.belowSeen.apart

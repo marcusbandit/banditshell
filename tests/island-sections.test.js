@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "../modules/island/notification-sections.js"), "utf8");
-const S = new Function(src + "\nreturn { sectionOf, split, newest, seen };")();
+const S = new Function(src + "\nreturn { sectionOf, split, newest, seen, chats };")();
 
 const note = (appName, extra) => Object.assign({ appName, urgency: 1, time: 0 }, extra || {});
 const group = (key, ...entries) => ({ key, entries });
@@ -37,4 +37,21 @@ test.describe("notification sections", () => {
         assert.strictEqual(S.seen(250, 100, 0, 300), 0.5);
         assert.strictEqual(S.seen(400, 100, 0, 300), 0);
     });
+});
+
+test("relayed messages split into one group per chat, newest chat first", () => {
+    const a = { relayed: true, appName: "Beeper", summary: "#general • Example Server", time: 3 };
+    const b = { relayed: true, appName: "Beeper", summary: "Alex Example", time: 2 };
+    const c = { relayed: true, appName: "Beeper", summary: "#general • Example Server", time: 1 };
+    const out = S.chats([{ key: "beeper", entries: [a, b, c] }, { key: "qbittorrent", entries: [{ appName: "qBittorrent" }] }]);
+    assert.deepStrictEqual(out.map(g => g.chat || g.key), ["#general", "Alex Example", "qbittorrent"]);
+    assert.deepStrictEqual(out[0].entries, [a, c]);
+});
+
+test("relayed chats sit apart from the other message groups", () => {
+    const relayed = { relayed: true, appName: "Beeper", summary: "Alex Example" };
+    const direct = { appName: "Signal", summary: "Sam Example" };
+    const [messages] = S.split([{ key: "beeper", entries: [relayed] }, { key: "signal", entries: [direct] }], 0);
+    assert.strictEqual(messages.relayed.length, 1);
+    assert.strictEqual(messages.groups.length, 1);
 });

@@ -21,6 +21,7 @@ Item {
     property bool folded: false
     property bool collapsed: false
     property bool passesWheel: false
+    property bool expandsOnTap: false
     property bool tiled: false
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -35,6 +36,7 @@ Item {
     readonly property real drift: swipe.shift + tugged.value
 
     signal countTapped
+    signal expandAsked
     signal released
     signal kept
     signal scrolled(real by)
@@ -80,7 +82,11 @@ Item {
     readonly property real radius: Math.max(Appearance.rounding.small, Appearance.rounding.large - Appearance.padding.normal)
 
     readonly property real textX: root.tileInset + root.side + root.markSize + root.gap
-    readonly property real textWidth: root.width - root.textX - root.side - root.tileInset - root.closeRoom
+    readonly property string attachment: root.entry?.attachment ?? ""
+    readonly property real thumbSize: root.markSize * 1.5
+    readonly property bool attached: root.attachment !== "" && root.alert
+    readonly property real thumbRoom: root.attached ? (root.thumbSize + root.gap) * (1 - openness.value) : 0
+    readonly property real textWidth: root.width - root.textX - root.side - root.tileInset - root.closeRoom - root.thumbRoom
 
     readonly property bool hovered: swipe.hovered
     readonly property bool handling: swipe.handling
@@ -144,12 +150,30 @@ Item {
         Notifications.answered(root.entry);
     }
 
-    implicitHeight: (root.compact ? slim.height : full.implicitHeight) + root.pad * 2 + root.tileGap * 2
+    readonly property real naturalHeight: (root.compact ? slim.height : full.implicitHeight) + root.pad * 2 + root.tileGap * 2
+
+    Travel {
+        id: grow
+
+        epsilon: 0.5
+        target: root.naturalHeight
+        Component.onCompleted: grow.snap()
+    }
+
+    Travel {
+        id: openness
+
+        epsilon: 0.004
+        target: root.collapsed ? 0 : 1
+        Component.onCompleted: openness.snap()
+    }
+
+    implicitHeight: root.expandsOnTap ? grow.value : root.naturalHeight
     height: root.collapses ? implicitHeight * root.open : implicitHeight
 
     readonly property bool compact: root.row || root.line
 
-    clip: root.collapses && root.open < 0.999
+    clip: root.collapses && root.open < 0.999 || root.expandsOnTap && !grow.settled
     opacity: root.open * (1 - swipe.fade * 0.9)
 
     onLeavingChanged: if (!root.leaving)
@@ -218,6 +242,8 @@ Item {
         onTapped: {
             if (root.folded)
                 root.countTapped();
+            else if (root.collapsed && root.expandsOnTap)
+                root.expandAsked();
             else
                 Notifications.activate(root.entry);
         }
@@ -337,6 +363,26 @@ Item {
                 onToggled: root.unfold(!root.unfolded)
             }
 
+            SquircleImage {
+                id: picture
+
+                readonly property real t: openness.value
+                readonly property real fromX: full.width - root.closeRoom - root.thumbSize
+                readonly property real toX: words.x + inline.x
+                readonly property real toY: words.y + inline.y
+
+                x: picture.fromX + (picture.toX - picture.fromX) * picture.t
+                y: picture.toY * picture.t
+                width: root.thumbSize + (inline.across - root.thumbSize) * picture.t
+                height: root.thumbSize + (inline.fullHeight - root.thumbSize) * picture.t
+                decodeWidth: Math.max(inline.across, root.thumbSize)
+                decodeHeight: Math.max(inline.across * inline.ratio, root.thumbSize)
+                z: 1
+                visible: root.attached
+                source: root.attached ? root.attachment : ""
+                radius: Appearance.rounding.small
+            }
+
             Column {
                 id: words
 
@@ -408,6 +454,18 @@ Item {
                 }
 
                 Item {
+                    id: inline
+
+                    readonly property real across: Math.min(words.width + root.thumbRoom, root.markSize * 5)
+                    readonly property real ratio: picture.implicitSourceWidth > 0 ? picture.implicitSourceHeight / picture.implicitSourceWidth : 1
+                    readonly property real fullHeight: Math.min(inline.across * inline.ratio, root.markSize * 6)
+
+                    width: inline.across
+                    height: root.attached ? inline.fullHeight * openness.target : 0
+                    visible: root.attached
+                }
+
+                Item {
                     id: meter
 
                     readonly property real pct: root.entry?.progress ?? -1
@@ -464,7 +522,7 @@ Item {
                     width: parent.width + root.closeRoom
                     visible: !!root.entry?.body
 
-                    full: root.entry?.body ?? ""
+                    full: root.attached ? String(root.entry?.body ?? "").replace(/^\s*\uD83D\uDDBC\uFE0F?\s*\[Picture\]\s*/, "") : root.entry?.body ?? ""
                     brief: root.entry?.brief ?? ""
                     textFormat: Text.StyledText
                     unfolded: root.page && root.unfolded
@@ -474,7 +532,7 @@ Item {
                     color: Appearance.colour.textDim
                     topPadding: Appearance.padding.small / 2
 
-                    lines: root.page ? 12 : root.collapsed ? 1 : 2
+                    lines: root.page ? 12 : root.collapsed ? 1 : root.expandsOnTap ? 8 : 2
                 }
 
                 Item {
@@ -482,7 +540,7 @@ Item {
 
                     width: parent.width + root.closeRoom
                     height: Appearance.font.line.small + Appearance.padding.small / 2
-                    visible: root.count > 1 || !!root.entry?.appName && !root.collapsed
+                    visible: root.count > 1 || !!root.entry?.appName && !root.collapsed && !root.entry?.relayed
 
                     Item {
                         id: tally
@@ -535,7 +593,7 @@ Item {
                         anchors.right: tally.visible ? tally.left : parent.right
                         anchors.rightMargin: Appearance.padding.small
                         anchors.verticalCenter: tally.verticalCenter
-                        text: root.entry?.appName ?? ""
+                        text: root.entry?.relayed ? "" : root.entry?.appName ?? ""
                         color: root.urgent ? Appearance.colour.alarm : Appearance.colour.textFaint
                         font.family: root.family
                         elide: Text.ElideRight

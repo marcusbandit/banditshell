@@ -25,9 +25,19 @@
           "text": "Beeper messages show the Discord, Signal or Telegram icon"
         },
         {
-          "type": "features",
+          "type": "ui",
           "severity": "minor",
           "text": "Connect Beeper once and picture messages show a preview"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Beeper folds into one card with a line per chat, like Android"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Tap a chat to open it: its picture grows out of the thumbnail"
         },
         {
           "type": "bugs",

@@ -23,7 +23,7 @@ Singleton {
     property bool skipped: false
     property string connecting: ""
 
-    readonly property bool offer: !root.connected && !root.skipped && root.wanting.length > 0
+    readonly property bool offer: !root.connected && !root.skipped && root.picturesMissing
 
     readonly property var words: ({
             title: "Show Beeper pictures",
@@ -77,7 +77,9 @@ Singleton {
             entry.network = Logic.networkOf(row.account)?.cls ?? "";
             entry.chatMedia = row.media ?? "";
             entry.chatPicture = row.picture ? `file://${row.picture}` : "";
-            if (entry.chatMedia && !entry.chatPicture)
+            entry.chatAvatarMedia = row.avatar ?? "";
+            entry.chatAvatar = row.face ? `file://${row.face}` : "";
+            if (root.lacks(entry))
                 wants.push(entry);
         }
         root.asking = [];
@@ -90,8 +92,14 @@ Singleton {
         }
     }
 
+    function lacks(entry: var): bool {
+        return !!entry.chatMedia && !entry.chatPicture || !!entry.chatAvatarMedia && !entry.chatAvatar;
+    }
+
+    readonly property bool picturesMissing: root.wanting.some(e => !!e.chatMedia && !e.chatPicture)
+
     function want(entries: var): void {
-        const alive = root.wanting.filter(e => !!e && !e.leaving && !e.chatPicture);
+        const alive = root.wanting.filter(e => !!e && !e.leaving && root.lacks(e));
         for (const entry of entries)
             if (!alive.includes(entry))
                 alive.push(entry);
@@ -102,7 +110,11 @@ Singleton {
     function fetch(): void {
         if (!root.connected || fetcher.running || root.wanting.length === 0)
             return;
-        const urls = [...new Set(root.wanting.map(e => e.chatMedia).filter(u => u))];
+        const urls = [];
+        for (const entry of root.wanting)
+            for (const url of [entry.chatPicture ? "" : entry.chatMedia, entry.chatAvatar ? "" : entry.chatAvatarMedia])
+                if (url && !urls.includes(url))
+                    urls.push(url);
         fetcher.command = ["python3", "-I", root.script, "fetch", root.folder, root.tokenFile, ...urls];
         fetcher.running = true;
     }
@@ -115,10 +127,13 @@ Singleton {
             reply = {};
         }
         const pictures = reply.pictures ?? {};
-        for (const entry of root.wanting)
+        for (const entry of root.wanting) {
             if (pictures[entry.chatMedia])
                 entry.chatPicture = `file://${pictures[entry.chatMedia]}`;
-        root.wanting = root.wanting.filter(e => !e.chatPicture);
+            if (pictures[entry.chatAvatarMedia])
+                entry.chatAvatar = `file://${pictures[entry.chatAvatarMedia]}`;
+        }
+        root.wanting = root.wanting.filter(e => root.lacks(e));
         if (reply.state === "signed-out")
             root.connected = false;
     }

@@ -13,7 +13,10 @@ def local(root, url):
     if not url.startswith("mxc://"):
         return ""
     file = os.path.join(root, "media", url[len("mxc://"):])
-    return file if os.path.isfile(file) else ""
+    for candidate in (file, file + ".avatar"):
+        if os.path.isfile(candidate):
+            return candidate
+    return ""
 
 
 def rows(root, since, until):
@@ -23,7 +26,10 @@ def rows(root, since, until):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
     found = db.execute(
         """
-        select t.accountID, coalesce(json_extract(t.thread, '$.title'), ''), m.timestamp, m.message
+        select t.accountID, coalesce(json_extract(t.thread, '$.title'), ''), m.timestamp, m.message,
+            coalesce(json_extract(t.thread, '$.imgURL'),
+                (select p.img_url from participants p where p.room_id = t.threadID and coalesce(p.is_self, 0) = 0
+                    and p.img_url is not null limit 1), '')
         from mx_room_messages m join threads t on t.threadID = m.roomID
         where m.isSentByMe = 0 and m.isDeleted = 0 and m.timestamp between ? and ?
         order by m.timestamp desc limit 200
@@ -31,7 +37,7 @@ def rows(root, since, until):
         (since, until),
     ).fetchall()
     out = []
-    for account, title, stamp, raw in found:
+    for account, title, stamp, raw, avatar in found:
         media = ""
         try:
             for attachment in json.loads(raw).get("attachments") or []:
@@ -40,7 +46,8 @@ def rows(root, since, until):
                     break
         except (ValueError, AttributeError):
             pass
-        out.append({"account": account or "", "title": title, "time": stamp, "media": media, "picture": local(root, media)})
+        out.append({"account": account or "", "title": title, "time": stamp, "media": media, "picture": local(root, media),
+                    "avatar": avatar or "", "face": local(root, avatar or "")})
     return out
 
 

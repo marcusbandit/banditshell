@@ -39,6 +39,11 @@ QtObject {
     property string network: ""
     property string chatPicture: ""
     property string chatMedia: ""
+    property string chatAvatar: ""
+    property string chatAvatarMedia: ""
+
+    readonly property bool relayed: root.appName.toLowerCase().includes("beeper") || root.desktopEntry.toLowerCase().includes("beeper") || root.appIcon.toLowerCase().includes("beeper")
+    readonly property string attachment: root.chatPicture
     property bool chatTried: false
 
     property string cacheDir: ""
@@ -85,7 +90,7 @@ QtObject {
         root.cached = "";
     }
 
-    readonly property string picture: ((root.live || !root.cached) ? root.image : root.cached) || root.chatPicture
+    readonly property string picture: ((root.live || !root.cached) ? root.image : root.cached) || root.chatAvatar
 
     readonly property string mark: root.markFor()
 

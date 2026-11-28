@@ -19,13 +19,35 @@ function sectionOf(entry) {
     return names.some(n => CHATS.test(n)) ? "messages" : "apps";
 }
 
+function chats(groups) {
+    const out = [];
+    for (const group of groups || []) {
+        const entries = group.entries || [];
+        if (!entries.some(e => e.relayed)) {
+            out.push(group);
+            continue;
+        }
+        const open = {};
+        for (const entry of entries) {
+            const chat = String(entry.summary || "").split(" \u2022 ")[0].trim();
+            const key = `chat:${group.key}:${chat}`;
+            if (!open[key]) {
+                open[key] = { key: key, chat: chat, relay: true, entries: [] };
+                out.push(open[key]);
+            }
+            open[key].entries.push(entry);
+        }
+    }
+    return out;
+}
+
 function split(groups, extraSilent) {
     const filled = { messages: [], apps: [], silent: [] };
-    for (const group of groups || []) {
+    for (const group of chats(groups)) {
         const head = (group.entries || []).find(e => !e.leaving) || group.entries[0];
         filled[sectionOf(head)].push(group);
     }
-    return SECTIONS.filter(s => filled[s.key].length > 0 || (s.key === "silent" && extraSilent > 0)).map(s => ({ key: s.key, title: s.title, groups: filled[s.key] }));
+    return SECTIONS.filter(s => filled[s.key].length > 0 || (s.key === "silent" && extraSilent > 0)).map(s => ({ key: s.key, title: s.title, groups: filled[s.key].filter(g => !g.relay), relayed: filled[s.key].filter(g => g.relay) }));
 }
 
 function newest(groups) {

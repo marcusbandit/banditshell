@@ -21,7 +21,8 @@ Item {
     signal lifted
 
     readonly property var sections: Sections.split(root.groups, root.holders.length)
-    readonly property var opened: Sections.newest(root.groups)
+    property var picked: null
+    readonly property var opened: root.picked && !root.picked.leaving ? root.picked : Sections.newest(root.groups)
     readonly property var drawn: root.placed.filter(p => p.entry && p.top - scroller.contentY < root.viewHeight && p.top + p.height - scroller.contentY > 0).map(p => p.entry)
 
     readonly property real markSize: Appearance.font.line.small + Appearance.padding.small
@@ -34,12 +35,19 @@ Item {
     implicitHeight: root.overflows ? root.maxHeight : root.fullHeight
 
     function foldAll(): void {
-        for (let i = 0; i < sectionRepeater.count; i++)
+        for (let i = 0; i < sectionRepeater.count; i++) {
             sectionRepeater.itemAt(i)?.deck.foldAll();
+            sectionRepeater.itemAt(i)?.relayDeck.foldAll();
+        }
     }
 
-    onWatchedChanged: if (!root.watched)
-        wheel.scrollTo(0)
+    property bool relayOpen: false
+
+    onWatchedChanged: if (!root.watched) {
+        wheel.scrollTo(0);
+        root.relayOpen = false;
+        root.picked = null;
+    }
 
     readonly property var placed: {
         list.implicitHeight;
@@ -60,13 +68,21 @@ Item {
                         height: row.height
                     });
             }
-            const deck = section.deck;
-            deck.placed.forEach((p, n) => out.push({
-                    key: `entry:${p.entry.id || `${section.modelData.key}:${n}`}`,
-                    entry: p.entry,
-                    top: section.y + deck.y + p.top,
-                    height: p.height
-                }));
+            if (section.digest.visible && section.digest.newest)
+                out.push({
+                    key: "relay",
+                    entry: section.digest.newest,
+                    top: section.y + section.digest.y,
+                    height: section.digest.height
+                });
+            for (const deck of [section.relayDeck, section.deck])
+                if (deck.visible && (deck !== section.relayDeck || root.relayOpen))
+                    deck.placed.forEach((p, n) => out.push({
+                            key: `entry:${p.entry.id || `${section.modelData.key}:${n}`}`,
+                            entry: p.entry,
+                            top: section.y + (deck === section.relayDeck ? deck.parent.y : 0) + deck.y + p.top,
+                            height: p.height
+                        }));
         }
         return out;
     }
@@ -124,6 +140,8 @@ Item {
                     required property var modelData
 
                     readonly property alias deck: deck
+                    readonly property alias relayDeck: relayDeck
+                    readonly property alias digest: digest
                     readonly property alias rows: holderRows
                     readonly property real rowsTop: holderColumn.y
 
@@ -141,6 +159,50 @@ Item {
                         width: parent.width
                         visible: section.modelData.key === "messages" && ChatNetworks.offer
                         contentLead: root.contentLead
+                    }
+
+                    RelayDigest {
+                        id: digest
+
+                        width: parent.width
+                        visible: section.modelData.relayed.length > 0
+                        chats: section.modelData.relayed
+                        open: root.relayOpen
+                        contentLead: root.contentLead
+                        onToggled: root.relayOpen = !root.relayOpen
+                    }
+
+                    Item {
+                        id: relayHolder
+
+                        readonly property real reveal: digest.opening
+
+                        width: parent.width
+                        height: relayDeck.implicitHeight * relayHolder.reveal
+                        visible: relayHolder.reveal > 0.001 && section.modelData.relayed.length > 0
+                        clip: relayHolder.reveal < 0.999
+
+                        AlertDeck {
+                            id: relayDeck
+
+                            y: -Appearance.padding.huge * (1 - relayHolder.reveal)
+                            width: parent.width
+                            opacity: Math.min(1, relayHolder.reveal * 1.4)
+                            groups: section.modelData.relayed
+                            fanned: 1
+                            footed: false
+                            contentLead: root.contentLead
+                            liftsAway: false
+                            warm: root.watched
+                            briefRest: true
+                            opened: root.opened
+                            scroller: scroller
+
+                            onDismissed: entry => Notifications.forget(entry)
+                            onKept: entry => Notifications.forget(entry)
+                            onLifted: root.lifted()
+                            onExpandAsked: entry => root.picked = entry
+                        }
                     }
 
                     Column {
@@ -195,6 +257,7 @@ Item {
                         onDismissed: entry => Notifications.forget(entry)
                         onKept: entry => Notifications.forget(entry)
                         onLifted: root.lifted()
+                        onExpandAsked: entry => root.picked = entry
                     }
                 }
             }
