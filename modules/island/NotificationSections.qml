@@ -86,6 +86,8 @@ Item {
     onPlaceKeyChanged: root.remeasure()
 
     function remeasure(): void {
+        if (!root.watched)
+            return;
         measuring.running = true;
         quiet.restart();
     }
@@ -172,7 +174,7 @@ Item {
         }
 
         readonly property real footCorner: {
-            if (!root.overflows)
+            if (!root.overflows || !root.watched)
                 return 0;
             list.implicitHeight;
             root.placed;
