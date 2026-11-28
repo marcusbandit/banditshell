@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-28-limits-fetch",
+      "date": "2026-11-28",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Usage limits show right away on reload and only refresh on schedule"
+        }
+      ]
+    },
+    {
       "id": "2026-11-28-island-sections",
       "date": "2026-11-28",
       "changes": [
