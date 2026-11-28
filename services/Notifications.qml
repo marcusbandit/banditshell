@@ -937,6 +937,7 @@ Singleton {
                 time: arrived,
                 timeout: root.timeoutFor(notification),
                 durable: true,
+                fresh: true,
 
                 cacheDir: root.pictures
             });

@@ -38,20 +38,62 @@ Item {
         for (let i = 0; i < sectionRepeater.count; i++) {
             sectionRepeater.itemAt(i)?.deck.foldAll();
             sectionRepeater.itemAt(i)?.relayDeck.foldAll();
+            sectionRepeater.itemAt(i)?.freshDeck.foldAll();
         }
     }
 
     property bool relayOpen: false
 
-    onWatchedChanged: if (!root.watched) {
+    onWatchedChanged: {
+        if (root.watched) {
+            settle.stop();
+            root.glimpse();
+            return;
+        }
         wheel.scrollTo(0);
         root.relayOpen = false;
         root.picked = null;
+        settle.restart();
     }
 
-    readonly property var placed: {
-        list.implicitHeight;
-        sectionRepeater.count;
+    onGroupsChanged: if (root.watched)
+        root.glimpse()
+
+    function glimpse(): void {
+        for (const group of root.groups)
+            for (const entry of group.entries ?? [])
+                if (entry.fresh)
+                    entry.glimpsed = true;
+    }
+
+    Timer {
+        id: settle
+
+        interval: 20000
+        onTriggered: {
+            for (const group of root.groups)
+                for (const entry of group.entries ?? [])
+                    if (entry.fresh && entry.glimpsed)
+                        entry.fresh = false;
+        }
+    }
+
+    property var placed: []
+
+    readonly property var placeKey: [list.implicitHeight, sectionRepeater.count, root.relayOpen]
+
+    onPlaceKeyChanged: measure.restart()
+
+    Timer {
+        id: measure
+
+        interval: 80
+        onTriggered: root.placed = root.measurePlaced()
+    }
+
+    Component.onCompleted: measure.restart()
+
+    function measurePlaced(): var {
         const out = [];
         for (let i = 0; i < sectionRepeater.count; i++) {
             const section = sectionRepeater.itemAt(i);
@@ -68,11 +110,18 @@ Item {
                         height: row.height
                     });
             }
+            if (section.freshDeck.visible)
+                section.freshDeck.placed.forEach((p, n) => out.push({
+                        key: `entry:${p.entry.id || `fresh:${n}`}`,
+                        entry: p.entry,
+                        top: section.y + section.freshDeck.y + p.top,
+                        height: p.height
+                    }));
             if (section.digest.visible && section.digest.newest)
                 out.push({
                     key: "relay",
                     entry: section.digest.newest,
-                    top: section.y + section.digest.y,
+                    top: section.y + section.relayBlock.y + section.digest.y,
                     height: section.digest.height
                 });
             for (const deck of [section.relayDeck, section.deck])
@@ -80,7 +129,7 @@ Item {
                     deck.placed.forEach((p, n) => out.push({
                             key: `entry:${p.entry.id || `${section.modelData.key}:${n}`}`,
                             entry: p.entry,
-                            top: section.y + (deck === section.relayDeck ? deck.parent.y : 0) + deck.y + p.top,
+                            top: section.y + (deck === section.relayDeck ? section.relayBlock.y + deck.parent.y : 0) + deck.y + p.top,
                             height: p.height
                         }));
         }
@@ -143,6 +192,8 @@ Item {
                     readonly property alias relayDeck: relayDeck
                     readonly property alias digest: digest
                     readonly property alias relayHolder: relayHolder
+                    readonly property alias relayBlock: relayBlock
+                    readonly property alias freshDeck: freshDeck
                     readonly property alias rows: holderRows
                     readonly property real rowsTop: holderColumn.y
 
@@ -162,48 +213,139 @@ Item {
                         contentLead: root.contentLead
                     }
 
-                    RelayDigest {
-                        id: digest
+                    AlertDeck {
+                        id: freshDeck
 
                         width: parent.width
-                        visible: section.modelData.relayed.length > 0
-                        chats: section.modelData.relayed
-                        open: root.relayOpen
+                        visible: section.modelData.fresh.length > 0
+                        groups: section.modelData.fresh
+                        fanned: 1
+                        footed: false
+                        fades: false
                         contentLead: root.contentLead
-                        onToggled: root.relayOpen = !root.relayOpen
+                        liftsAway: false
+                        warm: root.watched
+                        briefRest: true
+                        opened: root.opened
+                        scroller: scroller
+
+                        onDismissed: entry => Notifications.forget(entry)
+                        onKept: entry => Notifications.forget(entry)
+                        onLifted: root.lifted()
+                        onExpandAsked: entry => root.picked = entry
                     }
 
                     Item {
-                        id: relayHolder
-
-                        readonly property real reveal: digest.opening
+                        id: relayBlock
 
                         width: parent.width
-                        height: relayDeck.implicitHeight * relayHolder.reveal
-                        visible: relayHolder.reveal > 0.001 && section.modelData.relayed.length > 0
-                        clip: relayHolder.reveal < 0.999
+                        height: digest.height + relayHolder.height
+                        visible: section.modelData.relayed.length > 0
 
-                        AlertDeck {
-                            id: relayDeck
+                        SquircleRect {
+                            x: Appearance.padding.small
+                            width: parent.width - x * 2
+                            height: parent.height
+                            radius: Appearance.rounding.normal
+                            color: Appearance.colour.tile
+                        }
 
-                            y: -Appearance.padding.huge * (1 - relayHolder.reveal)
+                        Column {
                             width: parent.width
-                            opacity: Math.min(1, relayHolder.reveal * 1.4)
-                            groups: section.modelData.relayed
-                            fanned: 1
-                            footed: false
-                            contentLead: root.contentLead
-                            liftsAway: false
-                            warm: root.watched
-                            briefRest: true
-                            opened: root.opened
-                            scroller: scroller
-                            hideMarks: digest.opening < 0.999
 
-                            onDismissed: entry => Notifications.forget(entry)
-                            onKept: entry => Notifications.forget(entry)
-                            onLifted: root.lifted()
-                            onExpandAsked: entry => root.picked = entry
+                            RelayDigest {
+                                id: digest
+
+                                width: parent.width
+                                visible: section.modelData.relayed.length > 0
+                                chats: section.modelData.relayed
+                                open: root.relayOpen
+                                contentLead: root.contentLead
+                                onToggled: root.relayOpen = !root.relayOpen
+                            }
+
+                            Item {
+                                id: relayHolder
+
+                                readonly property real reveal: digest.opening
+
+                                width: parent.width
+                                height: relayDeck.implicitHeight * relayHolder.reveal
+                                visible: relayHolder.reveal > 0.001 && section.modelData.relayed.length > 0
+                                clip: relayHolder.reveal < 0.999
+
+                                AlertDeck {
+                                    id: relayDeck
+
+                                        width: parent.width
+                                    opacity: Math.max(0, Math.min(1, (relayHolder.reveal - 0.4) / 0.6))
+                                    groups: section.modelData.relayed
+                                    fanned: 1
+                                    footed: false
+                                    fades: false
+                                    contentLead: root.contentLead
+                                    liftsAway: false
+                                    warm: root.watched
+                                    briefRest: true
+                                    opened: root.opened
+                                    scroller: scroller
+                                    hideMarks: digest.opening < 0.999
+                                tileless: true
+
+                                    onDismissed: entry => Notifications.forget(entry)
+                                    onKept: entry => Notifications.forget(entry)
+                                    onLifted: root.lifted()
+                                    onExpandAsked: entry => root.picked = entry
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: flyers
+
+                            readonly property real t: digest.opening
+
+                            anchors.fill: parent
+                            z: 2
+                            visible: flyers.t > 0.001 && flyers.t < 0.999
+
+                            Repeater {
+                                model: digest.flying
+
+                                NotificationMark {
+                                    id: flyer
+
+                                    required property var modelData
+
+                                    readonly property Item from: digest.faceFor(flyer.modelData)
+                                    readonly property Item to: relayDeck.slotFor(flyer.modelData)?.markItem ?? null
+                                    readonly property real fromSize: flyer.from?.width ?? 0
+                                    readonly property real toSize: flyer.to?.width ?? flyer.fromSize
+                                    readonly property point fromCentre: {
+                                        flyers.visible;
+                                        if (!flyer.from)
+                                            return Qt.point(0, 0);
+                                        const at = flyer.from.mapToItem(digest, 0, 0);
+                                        return Qt.point(at.x + flyer.fromSize / 2, at.y + Appearance.padding.normal * digest.opening + flyer.fromSize / 2);
+                                    }
+                                    readonly property point toCentre: {
+                                        flyers.visible;
+                                        if (!flyer.to)
+                                            return flyer.fromCentre;
+                                        const at = flyer.to.mapToItem(relayDeck, 0, 0);
+                                        return Qt.point(at.x + flyer.toSize / 2, digest.openHeight + at.y + flyer.toSize / 2);
+                                    }
+
+                                    entry: flyer.modelData
+                                    decodeSize: Appearance.sizes.notificationBadge * 2
+                                    visible: !!flyer.from
+                                    size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flyers.t
+                                    x: flyer.fromCentre.x + (flyer.toCentre.x - flyer.fromCentre.x) * flyers.t - flyer.size / 2
+                                    y: flyer.fromCentre.y + (flyer.toCentre.y - flyer.fromCentre.y) * flyers.t - flyer.size / 2
+                                    radius: flyer.size / 2 + (Appearance.rounding.normal - flyer.size / 2) * flyers.t
+                                    power: 2 + (Appearance.rounding.power - 2) * flyers.t
+                                }
+                            }
                         }
                     }
 
@@ -249,6 +391,7 @@ Item {
                         groups: section.modelData.groups
                         fanned: 1
                         footed: false
+                        fades: false
                         contentLead: root.contentLead
                         liftsAway: false
                         warm: root.watched
@@ -262,61 +405,6 @@ Item {
                         onExpandAsked: entry => root.picked = entry
                     }
                 }
-            }
-        }
-    }
-
-    readonly property Item relaySection: {
-        sectionRepeater.count;
-        for (let i = 0; i < sectionRepeater.count; i++) {
-            const section = sectionRepeater.itemAt(i);
-            if (section?.modelData.key === "messages" && section.modelData.relayed.length > 0)
-                return section;
-        }
-        return null;
-    }
-
-    Item {
-        id: flyers
-
-        readonly property real t: root.relaySection?.digest.opening ?? 0
-
-        anchors.fill: parent
-        z: 2
-        visible: !!root.relaySection && flyers.t > 0.001 && flyers.t < 0.999
-        clip: true
-
-        Repeater {
-            model: root.relaySection?.digest.flying ?? []
-
-            NotificationMark {
-                id: flyer
-
-                required property var modelData
-
-                readonly property Item from: root.relaySection?.digest.faceFor(flyer.modelData) ?? null
-                readonly property Item to: root.relaySection?.relayDeck.slotFor(flyer.modelData)?.markItem ?? null
-                readonly property point start: {
-                    flyers.t;
-                    scroller.contentY;
-                    return flyer.from ? flyer.from.mapToItem(flyers, 0, 0) : Qt.point(0, 0);
-                }
-                readonly property point end: {
-                    flyers.t;
-                    scroller.contentY;
-                    return flyer.to ? flyer.to.mapToItem(flyers, 0, 0) : flyer.start;
-                }
-                readonly property real fromSize: flyer.from?.width ?? 0
-                readonly property real toSize: flyer.to?.width ?? flyer.fromSize
-
-                entry: flyer.modelData
-                decodeSize: Appearance.sizes.notificationBadge * 2
-                visible: !!flyer.from
-                x: flyer.start.x + (flyer.end.x - flyer.start.x) * flyers.t
-                y: flyer.start.y + (flyer.end.y - flyer.start.y) * flyers.t
-                size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flyers.t
-                radius: flyer.size / 2 + (Appearance.rounding.normal - flyer.size / 2) * flyers.t
-                power: 2 + (Appearance.rounding.power - 2) * flyers.t
             }
         }
     }

@@ -770,6 +770,54 @@ ShellRoot {
             holds: () => preview.sections()?.sections.some(s => s.key === "silent") && Privacy.holders[0]?.line === "Using microphone" && !Privacy.holders[0]?.name.startsWith("PipeWire")
         },
         {
+            name: "Beeper chats fold into one card with a line per chat",
+            run: () => {
+                preview.remember("Beeper", "Alex Example", "Alex: see you at eight");
+                preview.remember("Beeper", "#general \u2022 Example Server", "Kim: \uD83D\uDDBC [Picture] look at this");
+            },
+            wait: 1200,
+            expect: "overview",
+            holds: () => {
+                const messages = preview.sections()?.sections.find(s => s.key === "messages");
+                return messages?.relayed.length === 2 && messages.fresh.length === 0 && Notifications.history.find(e => e.summary === "Alex Example")?.shownBody === "Alex: see you at eight" && Notifications.history.find(e => e.appName === "Beeper" && e.summary.startsWith("#general"))?.shownBody === "Kim: look at this";
+            }
+        },
+        {
+            name: "a Beeper message that just arrived stands apart, open",
+            run: () => {
+                preview.arrive("Beeper", "Sam Example", "Sam: are you coming?");
+                Notifications.history[0].fresh = true;
+            },
+            wait: 1200,
+            expect: "overview",
+            holds: () => {
+                const list = preview.sections();
+                const messages = list?.sections.find(s => s.key === "messages");
+                return messages?.fresh.length === 1 && messages.relayed.length === 2 && list.opened === Notifications.history[0];
+            }
+        },
+        {
+            name: "once it settles it joins the Beeper card",
+            run: () => {
+                Notifications.history[0].fresh = false;
+            },
+            wait: 1200,
+            expect: "overview",
+            holds: () => {
+                const messages = preview.sections()?.sections.find(s => s.key === "messages");
+                return messages?.fresh.length === 0 && messages.relayed.length === 3;
+            }
+        },
+        {
+            name: "the Beeper card grows open and shows each chat",
+            run: () => {
+                preview.sections().relayOpen = true;
+            },
+            wait: 1500,
+            expect: "overview",
+            holds: () => preview.cards(preview.sections()).filter(c => c.entry?.relayed).length === 3
+        },
+        {
             name: "a long list scrolls, and a bar holds the marks of the cards still below",
             run: () => {
                 for (const [app, summary] of [["Steam", "Friend online"], ["Firefox", "Download finished"], ["Signal", "Mum"], ["Spotify", "New release"], ["GitHub", "Review requested"], ["Weather", "Very cloudy"], ["Telegram", "Sam"]])

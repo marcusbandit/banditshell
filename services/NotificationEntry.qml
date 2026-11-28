@@ -39,6 +39,8 @@ QtObject {
     property string network: ""
     property string chatPicture: ""
     property string chatMedia: ""
+    property bool fresh: false
+    property bool glimpsed: false
     property string chatAvatar: ""
     property string chatAvatarMedia: ""
 

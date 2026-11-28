@@ -32,10 +32,12 @@ function chats(groups) {
             const chat = String(entry.summary || "").split(" \u2022 ")[0].trim();
             const key = `chat:${group.key}:${chat}`;
             if (!open[key]) {
-                open[key] = { key: key, chat: chat, relay: true, entries: [] };
+                open[key] = { key: key, chat: chat, relay: true, fresh: false, entries: [] };
                 out.push(open[key]);
             }
             open[key].entries.push(entry);
+            if (entry.fresh && !entry.leaving)
+                open[key].fresh = true;
         }
     }
     return out;
@@ -47,7 +49,7 @@ function split(groups, extraSilent) {
         const head = (group.entries || []).find(e => !e.leaving) || group.entries[0];
         filled[sectionOf(head)].push(group);
     }
-    return SECTIONS.filter(s => filled[s.key].length > 0 || (s.key === "silent" && extraSilent > 0)).map(s => ({ key: s.key, title: s.title, groups: filled[s.key].filter(g => !g.relay), relayed: filled[s.key].filter(g => g.relay) }));
+    return SECTIONS.filter(s => filled[s.key].length > 0 || (s.key === "silent" && extraSilent > 0)).map(s => ({ key: s.key, title: s.title, groups: filled[s.key].filter(g => !g.relay), fresh: filled[s.key].filter(g => g.relay && g.fresh), relayed: filled[s.key].filter(g => g.relay && !g.fresh) }));
 }
 
 function newest(groups) {

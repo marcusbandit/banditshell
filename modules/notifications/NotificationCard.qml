@@ -23,6 +23,7 @@ Item {
     property bool passesWheel: false
     property bool expandsOnTap: false
     property bool markHidden: false
+    property bool tileless: false
     readonly property Item markItem: mark
     property bool tiled: false
     property bool joinedAbove: false
@@ -273,7 +274,15 @@ Item {
             bottomLeftRadius: root.bottomRound
             bottomRightRadius: root.bottomRound
             color: Appearance.colour.tile
-            visible: root.tiled
+            visible: root.tiled && !root.tileless
+        }
+
+        SquircleRect {
+            x: root.tileInset + root.side
+            width: root.width - x * 2
+            height: Math.max(1, root.tileGap)
+            color: Appearance.colour.seam
+            visible: root.tileless && root.joinedAbove
         }
 
         SquircleRect {

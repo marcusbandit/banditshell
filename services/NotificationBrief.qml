@@ -22,7 +22,7 @@ Singleton {
     }
 
     function briefFor(entry: var): string {
-        const body = entry?.body ?? "";
+        const body = entry?.shownBody ?? entry?.body ?? "";
         if (!body)
             return "";
 

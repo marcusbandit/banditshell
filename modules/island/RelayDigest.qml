@@ -37,6 +37,7 @@ Item {
     readonly property real textX: root.contentLead + root.markSize + Appearance.padding.normal
 
     readonly property real opening: shift.value
+    readonly property real openHeight: root.pad * 2 + Math.max(root.markSize, head.height)
 
     Travel {
         id: shift
@@ -54,7 +55,9 @@ Item {
         width: root.width - root.inset * 2
         height: root.height
         radius: Appearance.rounding.normal
-        color: area.containsMouse ? Appearance.colour.fill : Appearance.colour.tile
+        color: Appearance.colour.fill
+        opacity: area.containsMouse ? 1 - root.opening : 0
+        visible: opacity > 0.01
     }
 
     MouseArea {

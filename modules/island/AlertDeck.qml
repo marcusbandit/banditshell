@@ -51,6 +51,8 @@ Item {
     property var opened: null
     property var scroller: null
     property bool hideMarks: false
+    property bool tileless: false
+    property bool fades: true
 
     signal dismissed(var entry)
     signal kept(var entry)
@@ -548,7 +550,7 @@ Item {
         clip: true
         opacity: root.liftFade
 
-        layer.enabled: root.fanned > 0 && (root.grouped || root.scrollMax > 0)
+        layer.enabled: root.fades && root.fanned > 0 && (root.grouped || root.scrollMax > 0)
         layer.effect: ShaderEffect {
             id: edges
 
@@ -743,6 +745,7 @@ Item {
                     passesWheel: !!root.scroller
                     expandsOnTap: root.briefRest
                     markHidden: root.hideMarks
+                    tileless: root.tileless
                     onExpandAsked: root.expandAsked(slot.modelData)
                     tiled: root.grouped
                     joinedAbove: root.grouped && !!slot.above && !slot.apart

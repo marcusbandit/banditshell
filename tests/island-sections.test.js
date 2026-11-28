@@ -55,3 +55,15 @@ test("relayed chats sit apart from the other message groups", () => {
     assert.strictEqual(messages.relayed.length, 1);
     assert.strictEqual(messages.groups.length, 1);
 });
+
+test("a chat with a fresh message stands apart until it settles", () => {
+    const fresh = { relayed: true, appName: "Beeper", summary: "Alex Example", fresh: true };
+    const old = { relayed: true, appName: "Beeper", summary: "Sam Example" };
+    const [messages] = S.split([{ key: "beeper", entries: [fresh, old] }], 0);
+    assert.deepStrictEqual(messages.fresh.map(g => g.chat), ["Alex Example"]);
+    assert.deepStrictEqual(messages.relayed.map(g => g.chat), ["Sam Example"]);
+    fresh.fresh = false;
+    const [settled] = S.split([{ key: "beeper", entries: [fresh, old] }], 0);
+    assert.strictEqual(settled.fresh.length, 0);
+    assert.strictEqual(settled.relayed.length, 2);
+});

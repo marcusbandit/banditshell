@@ -40,6 +40,11 @@
           "text": "Tap a chat to open it: its picture grows out of the thumbnail"
         },
         {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A new Beeper message stands open on top until you have seen it"
+        },
+        {
           "type": "bugs",
           "severity": "minor",
           "text": "Scrolling the island's notifications no longer closes them"
