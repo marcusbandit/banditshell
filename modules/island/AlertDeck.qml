@@ -54,6 +54,9 @@ Item {
     property bool tileless: false
     property bool fades: true
     property bool threads: false
+    property real messageReveal: 1
+    property bool joinedTop: false
+    property bool joinedBottom: false
     property var openThreads: []
 
     signal threadToggled(string key)
@@ -756,11 +759,12 @@ Item {
                     expandsOnTap: root.briefRest
                     markHidden: root.hideMarks
                     wordsHidden: root.hideMarks
+                    messageReveal: root.messageReveal
                     tileless: root.tileless
                     onExpandAsked: root.expandAsked(slot.modelData)
                     tiled: root.grouped
-                    joinedAbove: root.grouped && !!slot.above && !slot.apart
-                    joinedBelow: root.grouped && !!slot.belowSeen && !slot.belowSeen.apart
+                    joinedAbove: root.grouped && (slot.above ? !slot.apart : root.joinedTop)
+                    joinedBelow: root.grouped && (slot.belowSeen ? !slot.belowSeen.apart : root.joinedBottom)
                     aboveLoose: slot.above?.loose ?? false
                     belowLoose: slot.below?.loose ?? false
                     tug: root.grouped ? ((slot.above?.pull ?? 0) + (slot.below?.pull ?? 0)) * root.tugNear + ((slot.above?.above?.pull ?? 0) + (slot.below?.below?.pull ?? 0)) * root.tugFar : 0

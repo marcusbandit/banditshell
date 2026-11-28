@@ -30,6 +30,7 @@ Item {
     readonly property Item headingItem: heading
     readonly property Item messageItem: message
     property bool wordsHidden: false
+    property real messageReveal: 1
     property bool tiled: false
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -77,7 +78,7 @@ Item {
     readonly property real tileInset: root.tiled ? Appearance.padding.small : 0
     readonly property real tileGap: root.tiled ? Appearance.stroke.line : 0
     readonly property real tileBottom: root.height - root.tileGap
-    readonly property real seamRadius: Appearance.padding.hair / 2
+    readonly property real seamRadius: 0
     readonly property real topRound: root.seamRadius + (Appearance.rounding.normal - root.seamRadius) * topOpen.value
     readonly property real bottomRound: root.seamRadius + (Appearance.rounding.normal - root.seamRadius) * bottomOpen.value
     readonly property real pad: root.tiled ? Appearance.padding.normal : root.roomy ? Appearance.padding.card : root.row ? Appearance.padding.small : 0
@@ -668,7 +669,7 @@ Item {
                 FoldedText {
                     id: message
 
-                    opacity: root.wordsHidden ? 0 : 1
+                    opacity: root.messageReveal
 
                     width: parent.width + root.closeRoom
                     visible: !!(root.entry?.shownBody ?? root.entry?.body) && !threadList.visible

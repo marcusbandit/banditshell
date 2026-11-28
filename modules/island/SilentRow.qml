@@ -14,7 +14,7 @@ Item {
     signal chosen
 
     readonly property real inset: Appearance.padding.small
-    readonly property real seam: Appearance.padding.hair / 2
+    readonly property real seam: 0
     readonly property real markSize: Appearance.sizes.notificationBadge
     readonly property real pad: Appearance.padding.normal
 

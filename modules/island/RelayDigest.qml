@@ -42,7 +42,7 @@ Item {
     readonly property real opening: shift.value
     readonly property real openHeight: root.pad * 2 + Math.max(root.markSize, head.height)
 
-    readonly property bool moving: !shift.settled
+    readonly property bool moving: Math.abs(shift.value - shift.target) > 0.01
 
     Spring {
         id: shift
@@ -99,7 +99,9 @@ Item {
             anchors.right: chip.left
             anchors.rightMargin: Appearance.padding.small
             anchors.verticalCenter: parent.verticalCenter
-            text: root.newest ? `${root.app}\u2009\u2022\u2009${Notifications.ageOf(root.newest.time)}` : root.app
+            readonly property string age: root.newest ? Notifications.ageOf(root.newest.time) : ""
+
+            text: age ? `${root.app}\u2009\u2022\u2009${age}` : root.app
             color: Appearance.colour.textDim
             elide: Text.ElideRight
         }
@@ -182,11 +184,12 @@ Item {
                 readonly property Item nameItem: name
                 readonly property Item previewItem: preview
 
-                TextMetrics {
+                StyledText {
                     id: nameSize
 
-                    font: name.font
+                    visible: false
                     text: line.chat
+                    font.bold: true
                 }
 
                 StyledText {
@@ -195,7 +198,7 @@ Item {
                     anchors.left: face.right
                     anchors.leftMargin: Appearance.padding.small
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(Math.ceil(nameSize.advanceWidth) + 1, line.width * 0.6)
+                    width: Math.min(Math.ceil(nameSize.implicitWidth) + 1, line.width * 0.6)
                     text: line.chat
                     font.bold: true
                     elide: Text.ElideRight
@@ -213,7 +216,7 @@ Item {
                     color: Appearance.colour.textDim
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    opacity: root.moving || root.open ? 0 : 1
+                    opacity: Math.max(0, Math.min(1, 1 - root.opening * 2.5))
                 }
             }
         }

@@ -210,6 +210,7 @@ Item {
                     AlertDeck {
                         id: freshDeck
 
+                        joinedBottom: relayBlock.visible || holderColumn.visible || deck.visible
                         width: parent.width
                         visible: section.modelData.fresh.length > 0
                         groups: section.modelData.fresh
@@ -240,10 +241,16 @@ Item {
                         visible: section.modelData.relayed.length > 0
 
                         SquircleRect {
+                            readonly property real upperCorner: freshDeck.visible ? 0 : Appearance.rounding.normal
+                            readonly property real lowerCorner: holderColumn.visible || deck.visible ? 0 : Appearance.rounding.normal
+
                             x: Appearance.padding.small
                             width: parent.width - x * 2
                             height: parent.height
-                            radius: Appearance.rounding.normal
+                            topLeftRadius: upperCorner
+                            topRightRadius: upperCorner
+                            bottomLeftRadius: lowerCorner
+                            bottomRightRadius: lowerCorner
                             color: Appearance.colour.tile
                         }
 
@@ -289,6 +296,7 @@ Item {
                                     hideMarks: digest.moving || !root.relayOpen
                                 tileless: true
                                 threads: true
+                                messageReveal: Math.max(0, Math.min(1, (digest.opening - 0.55) / 0.45))
                                 openThreads: root.openThreads
                                 onThreadToggled: key => root.openThreads = root.openThreads.includes(key) ? root.openThreads.filter(k => k !== key) : [...root.openThreads, key]
 
@@ -346,11 +354,11 @@ Item {
                                         readonly property real fromSize: flyer.fromItem?.width ?? 0
                                         readonly property real toSize: flyer.toItem?.width ?? flyer.fromSize
                                         readonly property point start: {
-                                            flyers.visible;
+                                            flight.t;
                                             return flight.from(flyer.fromItem);
                                         }
                                         readonly property point end: {
-                                            flyers.visible;
+                                            flight.t;
                                             return flight.to(flyer.toItem, flyer.start);
                                         }
                                         readonly property real cx: flyer.start.x + flyer.fromSize / 2 + (flyer.end.x + flyer.toSize / 2 - flyer.start.x - flyer.fromSize / 2) * flight.t
@@ -358,6 +366,7 @@ Item {
 
                                         entry: flight.modelData
                                         decodeSize: Appearance.sizes.notificationBadge * 2
+                                        badging: flight.t
                                         size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flight.t
                                         x: flyer.cx - flyer.size / 2
                                         y: flyer.cy - flyer.size / 2
@@ -371,49 +380,18 @@ Item {
                                         readonly property Item fromItem: flight.line?.nameItem ?? null
                                         readonly property Item toItem: flight.card?.headingItem ?? null
                                         readonly property point start: {
-                                            flyers.visible;
+                                            flight.t;
                                             return flight.from(nameFlyer.fromItem);
                                         }
                                         readonly property point end: {
-                                            flyers.visible;
+                                            flight.t;
                                             return flight.to(nameFlyer.toItem, nameFlyer.start);
                                         }
 
                                         x: nameFlyer.start.x + (nameFlyer.end.x - nameFlyer.start.x) * flight.t
                                         y: nameFlyer.start.y + (nameFlyer.end.y - nameFlyer.start.y) * flight.t
-                                        width: (nameFlyer.fromItem?.width ?? 0) + ((nameFlyer.toItem?.width ?? 0) - (nameFlyer.fromItem?.width ?? 0)) * flight.t
                                         text: flight.line?.chat ?? ""
                                         font.bold: flight.t < 0.5
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                    }
-
-                                    StyledText {
-                                        id: previewFlyer
-
-                                        readonly property Item fromItem: flight.line?.previewItem ?? null
-                                        readonly property Item toItem: flight.card?.messageItem ?? null
-                                        readonly property real fromPx: previewFlyer.fromItem?.font.pixelSize ?? Appearance.font.size.normal
-                                        readonly property real toPx: Appearance.font.size.small
-                                        readonly property point start: {
-                                            flyers.visible;
-                                            return flight.from(previewFlyer.fromItem);
-                                        }
-                                        readonly property point end: {
-                                            flyers.visible;
-                                            const at = flight.to(previewFlyer.toItem, previewFlyer.start);
-                                            return Qt.point(at.x, at.y + (previewFlyer.toItem ? previewFlyer.toItem.topPadding : 0));
-                                        }
-
-                                        x: previewFlyer.start.x + (previewFlyer.end.x - previewFlyer.start.x) * flight.t
-                                        y: previewFlyer.start.y + (previewFlyer.end.y - previewFlyer.start.y) * flight.t
-                                        width: (previewFlyer.fromItem?.width ?? 0) + ((previewFlyer.toItem?.width ?? 0) - (previewFlyer.fromItem?.width ?? 0)) * flight.t
-                                        text: flight.line?.preview ?? ""
-                                        color: Appearance.colour.textDim
-                                        opacity: previewFlyer.toItem?.visible ?? true ? 1 : Math.max(0, 1 - flight.t)
-                                        font.pixelSize: previewFlyer.fromPx + (previewFlyer.toPx - previewFlyer.fromPx) * flight.t
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
                                     }
                                 }
                             }
@@ -442,7 +420,7 @@ Item {
                                 width: holderColumn.width
                                 holder: modelData
                                 contentLead: root.contentLead
-                                joinedAbove: index > 0
+                                joinedAbove: index > 0 || freshDeck.visible || relayBlock.visible
                                 joinedBelow: index < root.holders.length - 1 || (section?.modelData?.groups.length ?? 0) > 0
                                 onChosen: root.chosen({
                                     kind: "privacy",
@@ -457,6 +435,7 @@ Item {
                     AlertDeck {
                         id: deck
 
+                        joinedTop: freshDeck.visible || relayBlock.visible || holderColumn.visible
                         width: parent.width
                         visible: section.modelData.groups.length > 0
                         groups: section.modelData.groups
