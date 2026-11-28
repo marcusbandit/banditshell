@@ -345,11 +345,11 @@ Item {
 
     readonly property real compactHeight: Appearance.font.line.small + Appearance.padding.small * 2
     readonly property real slot: Appearance.font.line.small
-    readonly property real largeWidth: Config.values.island.width
+    readonly property real largeWidth: Math.max(360, Math.min(600, Config.values.island.width ?? 440))
     readonly property real taskSpan: taskView.item?.span ?? 1
     readonly property real taskWidth: Math.min(Math.round(root.largeWidth * root.taskSpan), (root.host?.width ?? root.largeWidth * 2) - (root.border + Appearance.padding.large) * 2)
     readonly property real taskRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * 0.7)
-    readonly property real overviewRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * 0.6)
+    readonly property real overviewRoom: Math.max(root.compactHeight * 6, ((root.host?.height ?? 1080) - root.islandTop) * Math.max(40, Math.min(90, Config.values.island.listHeight ?? 60)) / 100)
     readonly property real taskHeight: taskView.item?.implicitHeight ?? 0
     readonly property real islandTop: root.edge + Appearance.padding.small
     readonly property real budGap: Appearance.padding.normal

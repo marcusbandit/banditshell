@@ -639,6 +639,8 @@ Singleton {
 
                 width: 440,
 
+                listHeight: 60,
+
                 glanceSeconds: 6,
 
                 downloads: true,

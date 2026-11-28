@@ -57,7 +57,7 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "The notification list stops at 60% of the screen, not 70%"
+          "text": "Settings set the island's width and how tall its list grows"
         },
         {
           "type": "bugs",
