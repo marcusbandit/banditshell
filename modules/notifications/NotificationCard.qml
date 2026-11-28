@@ -26,6 +26,7 @@ Item {
     property bool expandsOnTap: false
     property bool markHidden: false
     property bool tileless: false
+    property real cutRound: -1
     readonly property Item markItem: mark
     readonly property Item headingItem: heading
     readonly property Item messageItem: message
@@ -80,7 +81,7 @@ Item {
     readonly property real tileGap: root.tiled ? Appearance.stroke.line : 0
     readonly property real tileBottom: root.height - root.tileGap
     readonly property real seamRadius: 0
-    readonly property real topRound: root.seamRadius + (Appearance.rounding.normal - root.seamRadius) * topOpen.value
+    readonly property real topRound: root.cutRound >= 0 ? root.cutRound : root.seamRadius + (Appearance.rounding.normal - root.seamRadius) * topOpen.value
     readonly property real bottomRound: root.seamRadius + (Appearance.rounding.normal - root.seamRadius) * bottomOpen.value
     readonly property real pad: root.tiled ? Appearance.padding.normal : root.roomy ? Appearance.padding.card : root.row ? Appearance.padding.small : 0
     property real contentLead: -1

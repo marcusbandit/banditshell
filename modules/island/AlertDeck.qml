@@ -56,6 +56,8 @@ Item {
     property bool threads: false
     property real messageReveal: 1
     property bool joinedTop: false
+    property Item cutSlot: null
+    property real cutRound: -1
     property bool joinedBottom: false
     property var openThreads: []
 
@@ -760,6 +762,7 @@ Item {
                     passesWheel: !!root.scroller
                     expandsOnTap: root.briefRest
                     markHidden: root.hideMarks
+                    cutRound: slot === root.cutSlot ? root.cutRound : -1
                     wordsHidden: root.hideMarks
                     messageReveal: root.messageReveal
                     tileless: root.tileless

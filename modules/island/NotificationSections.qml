@@ -173,9 +173,9 @@ Item {
             wheel.scrollTo(scroller.contentY - speed * 260);
         }
 
-        readonly property real footCorner: {
+        readonly property var footCut: {
             if (!root.overflows || !root.watched)
-                return 0;
+                return null;
             list.implicitHeight;
             root.placed;
             const bottom = scroller.contentY + root.viewHeight;
@@ -199,10 +199,15 @@ Item {
                     continue;
                 const top = item.mapToItem(list, 0, 0).y;
                 if (top < bottom && top + item.height > bottom)
-                    return Math.max(0, Math.min(Appearance.rounding.normal, bottom - top));
+                    return {
+                        item: item,
+                        radius: Math.max(0, Math.min(Appearance.rounding.normal, (bottom - top) / 2))
+                    };
             }
-            return 0;
+            return null;
         }
+        readonly property Item cutItem: scroller.footCut?.item ?? null
+        readonly property real footCorner: scroller.footCut?.radius ?? 0
 
         width: root.width
         height: root.viewHeight
@@ -266,6 +271,9 @@ Item {
                     AlertDeck {
                         id: freshDeck
 
+                        cutSlot: scroller.cutItem
+                        cutRound: scroller.footCorner
+
                         onPlacedChanged: root.remeasure()
 
                         joinedBottom: relayBlock.visible || holderColumn.visible || deck.visible
@@ -300,7 +308,7 @@ Item {
                         visible: section.modelData.relayed.length > 0
 
                         SquircleRect {
-                            readonly property real upperCorner: freshDeck.visible ? 0 : Appearance.rounding.normal
+                            readonly property real upperCorner: scroller.cutItem === digest ? scroller.footCorner : freshDeck.visible ? 0 : Appearance.rounding.normal
                             readonly property real lowerCorner: holderColumn.visible || deck.visible ? 0 : Appearance.rounding.normal
 
                             x: Appearance.padding.small
@@ -339,6 +347,9 @@ Item {
 
                                 AlertDeck {
                                     id: relayDeck
+
+                                    cutSlot: scroller.cutItem
+                                    cutRound: scroller.footCorner
 
                                     onPlacedChanged: root.remeasure()
 
@@ -476,6 +487,8 @@ Item {
                             }
 
                             SilentRow {
+                                id: silentRow
+
                                 required property var modelData
                                 required property int index
 
@@ -483,6 +496,7 @@ Item {
                                 holder: modelData
                                 contentLead: root.contentLead
                                 joinedAbove: index > 0 || freshDeck.visible || relayBlock.visible
+                                cutRound: scroller.cutItem === silentRow ? scroller.footCorner : -1
                                 joinedBelow: index < root.holders.length - 1 || (section?.modelData?.groups.length ?? 0) > 0
                                 onChosen: root.chosen({
                                     kind: "privacy",
@@ -496,6 +510,9 @@ Item {
 
                     AlertDeck {
                         id: deck
+
+                        cutSlot: scroller.cutItem
+                        cutRound: scroller.footCorner
 
                         onPlacedChanged: root.remeasure()
 
