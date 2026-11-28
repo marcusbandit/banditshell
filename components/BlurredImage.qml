@@ -102,6 +102,6 @@ Item {
         property vector2d extent: Qt.vector2d(width, height)
         property vector4d crop: Qt.vector4d(root.inset, root.inset, 1 - root.inset * 2, 1 - root.inset * 2)
 
-        fragmentShader: Qt.resolvedUrl("squircleimage.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("cutoutsquircle.frag.qsb")
     }
 }

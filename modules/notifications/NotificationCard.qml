@@ -22,6 +22,8 @@ Item {
     property bool collapsed: false
     property bool passesWheel: false
     property bool expandsOnTap: false
+    property bool markHidden: false
+    readonly property Item markItem: mark
     property bool tiled: false
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -346,7 +348,9 @@ Item {
                 id: mark
 
                 size: root.markSize
+                decodeSize: Math.max(root.markSize, Appearance.sizes.notificationBadge * 2)
                 entry: root.entry
+                opacity: root.markHidden ? 0 : 1
                 scale: 1 + 0.06 * glow.value
             }
 

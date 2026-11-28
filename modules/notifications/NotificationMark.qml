@@ -12,6 +12,7 @@ Item {
     property real size: Appearance.sizes.notificationBadge
     property real radius: Appearance.rounding.normal
     property real power: Appearance.rounding.power
+    property real decodeSize: root.size
 
     readonly property bool badged: root.size >= Appearance.sizes.notificationBadge
 
@@ -24,6 +25,7 @@ Item {
 
     readonly property real badgeSize: Math.round(root.size * 0.4)
     readonly property real ring: Math.max(2, Math.round(root.size / 16))
+    readonly property real gap: Math.max(1, root.size / 28)
 
     implicitWidth: root.size
     implicitHeight: root.size
@@ -47,9 +49,11 @@ Item {
         fillMode: Image.PreserveAspectCrop
         radius: root.radius
         power: root.power
+        decodeWidth: root.decodeSize
+        decodeHeight: root.decodeSize
         notchX: corner.x + corner.width / 2
         notchY: corner.y + corner.height / 2
-        notchRadius: corner.visible ? corner.width / 2 : 0
+        notchRadius: corner.visible ? root.badgeSize / 2 + root.gap : 0
     }
 
     SquircleRect {

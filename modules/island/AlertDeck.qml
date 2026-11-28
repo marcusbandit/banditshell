@@ -50,6 +50,7 @@ Item {
     property bool briefRest: false
     property var opened: null
     property var scroller: null
+    property bool hideMarks: false
 
     signal dismissed(var entry)
     signal kept(var entry)
@@ -596,6 +597,7 @@ Item {
                 }
 
                 readonly property bool leaving: slot.modelData?.leaving ?? false
+                readonly property Item markItem: card.markItem
                 readonly property bool isFront: slot.modelData === root.front
                 readonly property var group: root.groupOf(slot.modelData)
                 readonly property bool head: !!slot.group && slot.group.entries[0] === slot.modelData
@@ -740,6 +742,7 @@ Item {
                     collapsed: root.briefRest && slot.modelData !== root.opened
                     passesWheel: !!root.scroller
                     expandsOnTap: root.briefRest
+                    markHidden: root.hideMarks
                     onExpandAsked: root.expandAsked(slot.modelData)
                     tiled: root.grouped
                     joinedAbove: root.grouped && !!slot.above && !slot.apart

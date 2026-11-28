@@ -14,6 +14,17 @@ Item {
 
     signal toggled
 
+    readonly property var flying: root.heads.slice(0, root.most)
+
+    function faceFor(entry: var): Item {
+        for (let i = 0; i < faceLines.count; i++) {
+            const line = faceLines.itemAt(i);
+            if (line?.modelData === entry)
+                return line.faceItem;
+        }
+        return null;
+    }
+
     readonly property int most: 4
     readonly property var heads: root.chats.map(g => g.entries.find(e => !e.leaving) ?? g.entries[0]).filter(e => !!e)
     readonly property var newest: root.heads.reduce((best, e) => !best || e.time > best.time ? e : best, null)
@@ -129,6 +140,8 @@ Item {
         visible: opacity > 0.001
 
         Repeater {
+            id: faceLines
+
             model: root.heads.slice(0, root.most)
 
             Item {
@@ -139,12 +152,17 @@ Item {
                 width: lines.width
                 height: Math.max(root.faceSize, said.implicitHeight)
 
+                readonly property Item faceItem: face
+
                 NotificationMark {
                     id: face
+
+                    opacity: root.opening > 0.001 ? 0 : 1
 
                     anchors.verticalCenter: parent.verticalCenter
                     entry: line.modelData
                     size: root.faceSize
+                    decodeSize: Appearance.sizes.notificationBadge * 2
                     radius: root.faceSize / 2
                     power: 2
                 }

@@ -142,6 +142,7 @@ Item {
                     readonly property alias deck: deck
                     readonly property alias relayDeck: relayDeck
                     readonly property alias digest: digest
+                    readonly property alias relayHolder: relayHolder
                     readonly property alias rows: holderRows
                     readonly property real rowsTop: holderColumn.y
 
@@ -197,6 +198,7 @@ Item {
                             briefRest: true
                             opened: root.opened
                             scroller: scroller
+                            hideMarks: digest.opening < 0.999
 
                             onDismissed: entry => Notifications.forget(entry)
                             onKept: entry => Notifications.forget(entry)
@@ -260,6 +262,61 @@ Item {
                         onExpandAsked: entry => root.picked = entry
                     }
                 }
+            }
+        }
+    }
+
+    readonly property Item relaySection: {
+        sectionRepeater.count;
+        for (let i = 0; i < sectionRepeater.count; i++) {
+            const section = sectionRepeater.itemAt(i);
+            if (section?.modelData.key === "messages" && section.modelData.relayed.length > 0)
+                return section;
+        }
+        return null;
+    }
+
+    Item {
+        id: flyers
+
+        readonly property real t: root.relaySection?.digest.opening ?? 0
+
+        anchors.fill: parent
+        z: 2
+        visible: !!root.relaySection && flyers.t > 0.001 && flyers.t < 0.999
+        clip: true
+
+        Repeater {
+            model: root.relaySection?.digest.flying ?? []
+
+            NotificationMark {
+                id: flyer
+
+                required property var modelData
+
+                readonly property Item from: root.relaySection?.digest.faceFor(flyer.modelData) ?? null
+                readonly property Item to: root.relaySection?.relayDeck.slotFor(flyer.modelData)?.markItem ?? null
+                readonly property point start: {
+                    flyers.t;
+                    scroller.contentY;
+                    return flyer.from ? flyer.from.mapToItem(flyers, 0, 0) : Qt.point(0, 0);
+                }
+                readonly property point end: {
+                    flyers.t;
+                    scroller.contentY;
+                    return flyer.to ? flyer.to.mapToItem(flyers, 0, 0) : flyer.start;
+                }
+                readonly property real fromSize: flyer.from?.width ?? 0
+                readonly property real toSize: flyer.to?.width ?? flyer.fromSize
+
+                entry: flyer.modelData
+                decodeSize: Appearance.sizes.notificationBadge * 2
+                visible: !!flyer.from
+                x: flyer.start.x + (flyer.end.x - flyer.start.x) * flyers.t
+                y: flyer.start.y + (flyer.end.y - flyer.start.y) * flyers.t
+                size: flyer.fromSize + (flyer.toSize - flyer.fromSize) * flyers.t
+                radius: flyer.size / 2 + (Appearance.rounding.normal - flyer.size / 2) * flyers.t
+                power: 2 + (Appearance.rounding.power - 2) * flyers.t
             }
         }
     }
