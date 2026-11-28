@@ -22,7 +22,7 @@ Item {
 
     readonly property var sections: Sections.split(root.groups, root.holders.length)
     property var picked: null
-    readonly property var opened: root.picked && !root.picked.leaving ? root.picked : Sections.newest(root.groups)
+    readonly property var opened: root.picked === "none" ? null : root.picked && !root.picked.leaving ? root.picked : Sections.newest(root.groups)
     readonly property var drawn: root.placed.filter(p => p.entry && p.top - scroller.contentY < root.viewHeight && p.top + p.height - scroller.contentY > 0).map(p => p.entry)
 
     readonly property real markSize: Appearance.font.line.small + Appearance.padding.small
@@ -228,6 +228,7 @@ Item {
                         onKept: entry => Notifications.forget(entry)
                         onLifted: root.lifted()
                         onExpandAsked: entry => root.picked = entry
+                        onCollapseAsked: entry => root.picked = "none"
                         threads: true
                         openThreads: root.openThreads
                         onThreadToggled: key => root.openThreads = root.openThreads.includes(key) ? root.openThreads.filter(k => k !== key) : [...root.openThreads, key]
@@ -304,6 +305,7 @@ Item {
                                     onKept: entry => Notifications.forget(entry)
                                     onLifted: root.lifted()
                                     onExpandAsked: entry => root.picked = entry
+                        onCollapseAsked: entry => root.picked = "none"
                                 }
                             }
                         }
@@ -453,6 +455,7 @@ Item {
                         onKept: entry => Notifications.forget(entry)
                         onLifted: root.lifted()
                         onExpandAsked: entry => root.picked = entry
+                        onCollapseAsked: entry => root.picked = "none"
                     }
                 }
             }

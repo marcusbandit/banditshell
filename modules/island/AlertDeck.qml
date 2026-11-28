@@ -67,6 +67,7 @@ Item {
     signal advanced(bool forward, int count, var previous)
     signal lifted
     signal expandAsked(var entry)
+    signal collapseAsked(var entry)
 
     readonly property real shuffleSpeed: Appearance.animation.revealSpeed * 0.45
     readonly property real notch: Appearance.font.line.small * 4
@@ -762,6 +763,7 @@ Item {
                     messageReveal: root.messageReveal
                     tileless: root.tileless
                     onExpandAsked: root.expandAsked(slot.modelData)
+                    onCollapseAsked: root.collapseAsked(slot.modelData)
                     tiled: root.grouped
                     joinedAbove: root.grouped && (slot.above ? !slot.apart : root.joinedTop)
                     joinedBelow: root.grouped && (slot.belowSeen ? !slot.belowSeen.apart : root.joinedBottom)

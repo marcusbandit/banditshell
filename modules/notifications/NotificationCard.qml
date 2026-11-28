@@ -46,6 +46,7 @@ Item {
 
     signal countTapped
     signal expandAsked
+    signal collapseAsked
     signal released
     signal kept
     signal scrolled(real by)
@@ -94,7 +95,8 @@ Item {
     readonly property string attachment: root.entry?.attachment ?? ""
     readonly property real thumbSize: root.markSize * 1.5
     readonly property bool attached: root.attachment !== "" && root.alert
-    readonly property real thumbRoom: root.attached ? (root.thumbSize + root.gap) * (1 - openness.value) : 0
+    readonly property real chipRoom: headChip.visible ? headChip.width + Appearance.padding.small - root.closeRoom : 0
+    readonly property real thumbRoom: root.attached ? (root.thumbSize + root.gap + Math.max(0, root.chipRoom)) * (1 - openness.value) : 0
     readonly property real textWidth: root.width - root.textX - root.side - root.tileInset - root.closeRoom - root.thumbRoom
 
     readonly property bool hovered: swipe.hovered
@@ -182,6 +184,9 @@ Item {
     }
 
     implicitHeight: root.expandsOnTap ? grow.value : root.naturalHeight
+
+    onNaturalHeightChanged: if (!threadReveal.settled)
+        grow.snap()
     height: root.collapses ? implicitHeight * root.open : implicitHeight
 
     readonly property bool compact: root.row || root.line
@@ -390,7 +395,7 @@ Item {
                 id: picture
 
                 readonly property real t: openness.value
-                readonly property real fromX: full.width - root.closeRoom - root.thumbSize
+                readonly property real fromX: full.width - root.closeRoom - root.thumbSize - Math.max(0, root.chipRoom)
                 readonly property real toX: words.x + inline.x
                 readonly property real toY: words.y + inline.y
 
@@ -418,7 +423,7 @@ Item {
                     id: headRow
 
                     readonly property bool inline: root.alert && heading.visible
-                    readonly property real ageRoom: headRow.inline ? headChip.room : Math.max(ageText.text ? ageText.implicitWidth : 0, root.roomy ? root.closeSize : 0)
+                    readonly property real ageRoom: headRow.inline ? Math.max(0, headChip.room - root.thumbRoom) : Math.max(ageText.text ? ageText.implicitWidth : 0, root.roomy ? root.closeSize : 0)
                     readonly property real room: headRow.width - (headRow.ageRoom ? headRow.ageRoom + Appearance.padding.small : 0) - (pinMark.visible ? pinMark.width + Appearance.padding.small : 0)
 
                     width: parent.width
@@ -443,11 +448,11 @@ Item {
                         readonly property real room: headChip.visible ? headChip.width : 0
 
                         anchors.right: parent.right
-                        anchors.rightMargin: -root.closeRoom + glow.value * (root.closeSize * 2 + Appearance.padding.small * 1.5)
+                        anchors.rightMargin: -root.closeRoom - root.thumbRoom + glow.value * (root.closeSize * 2 + Appearance.padding.small * 1.5)
                         anchors.top: parent.top
-                        width: chipCount.implicitWidth + chipMark.width + Appearance.padding.small * 2
+                        width: (root.count > 1 ? chipCount.implicitWidth : 0) + chipMark.width + Appearance.padding.small * (root.count > 1 ? 2 : 1)
                         height: Appearance.font.line.small
-                        visible: headRow.inline && root.count > 1
+                        visible: headRow.inline && (root.count > 1 || root.expandsOnTap)
 
                         SquircleRect {
                             anchors.fill: parent
@@ -460,7 +465,7 @@ Item {
 
                             x: Appearance.padding.small
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.count
+                            text: root.count > 1 ? root.count : ""
                             font.family: root.family
                         }
 
@@ -471,7 +476,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             name: "expand_more"
                             size: Appearance.font.size.small
-                            rotation: root.countOpen ? 180 : 0
+                            rotation: (root.count > 1 ? root.countOpen : !root.collapsed) ? 180 : 0
                             color: Appearance.colour.textDim
                         }
 
@@ -481,7 +486,14 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.countTapped()
+                            onClicked: {
+                                if (root.count > 1)
+                                    root.countTapped();
+                                else if (root.collapsed)
+                                    root.expandAsked();
+                                else
+                                    root.collapseAsked();
+                            }
                         }
                     }
 
@@ -590,76 +602,84 @@ Item {
                     }
                 }
 
-                Column {
-                    id: threadList
+                Item {
+                    id: threadBox
+
+                    readonly property real reveal: Math.max(0, threadReveal.value)
 
                     width: parent.width + root.closeRoom
-                    spacing: Appearance.padding.normal
-                    topPadding: Appearance.padding.small
-                    visible: root.threadOpen && root.thread.length > 0
-                    opacity: Math.min(1, Math.max(0, threadReveal.value))
+                    height: threadList.implicitHeight * threadBox.reveal
+                    visible: root.thread.length > 0 && threadBox.height > 0.5
+                    clip: true
 
                     Spring {
                         id: threadReveal
 
-                        stiffness: 260
-                        damping: 22
+                        stiffness: root.threadOpen ? 260 : 420
+                        damping: root.threadOpen ? 22 : 34
                         epsilon: 0.002
                         target: root.threadOpen ? 1 : 0
                     }
 
-                    Repeater {
-                        model: root.threadOpen ? root.thread : []
+                    Column {
+                        id: threadList
 
-                        Item {
-                            id: said
+                        y: threadBox.height - threadList.implicitHeight
+                        width: parent.width
+                        spacing: Appearance.padding.normal
+                        topPadding: Appearance.padding.small
+                        opacity: Math.min(1, threadBox.reveal * 1.5)
 
-                            required property var modelData
-                            required property int index
+                        Repeater {
+                            model: root.thread
 
-                            readonly property real face: Appearance.font.line.small + Appearance.padding.small
+                            Item {
+                                id: said
 
-                            width: threadList.width
-                            height: Math.max(said.face, saidWords.implicitHeight)
-                            transform: Translate {
-                                y: -Appearance.padding.large * (1 - threadReveal.value) * (root.thread.length - said.index) / Math.max(1, root.thread.length)
-                            }
+                                required property var modelData
+                                required property int index
 
-                            SquircleImage {
-                                id: saidFace
+                                readonly property real face: Appearance.font.line.small + Appearance.padding.small
 
-                                width: said.face
-                                height: said.face
-                                source: said.modelData.chatSenderFace ?? ""
-                                radius: said.face / 2
-                                power: 2
-                                visible: saidFace.source !== ""
-                            }
+                                width: threadList.width
+                                height: Math.max(said.face, saidWords.implicitHeight)
 
-                            Column {
-                                id: saidWords
+                                SquircleImage {
+                                    id: saidFace
 
-                                anchors.left: saidFace.right
-                                anchors.leftMargin: Appearance.padding.normal
-                                anchors.right: parent.right
-                                spacing: Appearance.padding.hair
-
-                                StyledText {
-                                    width: parent.width
-                                    text: said.modelData.spoken?.who ?? ""
-                                    font.bold: true
-                                    font.pixelSize: Appearance.font.size.small
-                                    elide: Text.ElideRight
+                                    width: said.face
+                                    height: said.face
+                                    source: said.modelData.chatSenderFace ?? ""
+                                    radius: said.face / 2
+                                    power: 2
+                                    visible: saidFace.source !== ""
                                 }
 
-                                StyledText {
-                                    width: parent.width
-                                    text: said.modelData.spoken?.text ?? ""
-                                    color: Appearance.colour.textDim
-                                    font.pixelSize: Appearance.font.size.small
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: 3
-                                    elide: Text.ElideRight
+                                Column {
+                                    id: saidWords
+
+                                    anchors.left: saidFace.right
+                                    anchors.leftMargin: Appearance.padding.normal
+                                    anchors.right: parent.right
+                                    spacing: Appearance.padding.hair
+
+                                    StyledText {
+                                        width: parent.width
+                                        text: said.modelData.spoken?.who ?? ""
+                                        font.bold: true
+                                        font.pixelSize: Appearance.font.size.small
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledText {
+                                        width: parent.width
+                                        text: said.modelData.spoken?.text ?? ""
+                                        color: Appearance.colour.textDim
+                                        font.pixelSize: Appearance.font.size.small
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 3
+                                        elide: Text.ElideRight
+                                    }
                                 }
                             }
                         }
@@ -669,10 +689,10 @@ Item {
                 FoldedText {
                     id: message
 
-                    opacity: root.messageReveal
+                    opacity: root.messageReveal * Math.max(0, Math.min(1, 1 - threadReveal.value * 1.5))
 
                     width: parent.width + root.closeRoom
-                    visible: !!(root.entry?.shownBody ?? root.entry?.body) && !threadList.visible
+                    visible: !!(root.entry?.shownBody ?? root.entry?.body) && !root.threadOpen
 
                     full: root.entry?.shownBody ?? root.entry?.body ?? ""
                     brief: root.entry?.brief ?? ""
