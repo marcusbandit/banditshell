@@ -140,7 +140,7 @@ Singleton {
             return;
         }
         if (said.state === "open" && said.url)
-            Qt.openUrlExternally(said.url);
+            Quickshell.execDetached(["xdg-open", said.url]);
         else if (said.state === "connected") {
             root.connecting = "";
             token.reload();
