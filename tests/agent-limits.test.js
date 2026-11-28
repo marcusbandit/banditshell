@@ -86,3 +86,51 @@ test("paceNote turns the gap between usage left and time left into a break or wa
     assert.equal(Logic.paceNote(0.5, -1, 300), null);
     assert.equal(Logic.paceNote(0.5, 0.5, 0), null);
 });
+
+test("fetchDue keeps to the schedule from the last fetch", () => {
+    const now = 1_000_000_000;
+    assert.equal(Logic.fetchDue(now - 5000, now, 120000, false), false);
+    assert.equal(Logic.fetchDue(now - 120000, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(0, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(now + 60000, now, 120000, false), true);
+    assert.equal(Logic.fetchDue(now - 5000, now, 120000, true), false);
+    assert.equal(Logic.fetchDue(now - 30000, now, 120000, true), true);
+});
+
+test("missingReading spots a provider with no recent reading that was not just asked for", () => {
+    const now = 1_000_000_000;
+    const ttl = 120000;
+    const fresh = { id: "claude", at: now - 5000 };
+    assert.equal(Logic.missingReading([fresh], ["claude"], [], now, ttl), false);
+    assert.equal(Logic.missingReading([fresh], ["claude", "codex"], [], now, ttl), true);
+    assert.equal(Logic.missingReading([fresh], ["claude", "codex"], ["claude", "codex"], now, ttl), false);
+    assert.equal(Logic.missingReading([{ id: "codex", at: now - 3 * ttl }], ["codex"], ["claude"], now, ttl), true);
+    assert.equal(Logic.missingReading([], [], [], now, ttl), false);
+});
+
+test("readStore survives bad files", () => {
+    const bad = Logic.readStore("{oops");
+    assert.equal(bad.triedAt, 0);
+    assert.equal(bad.providers.length, 0);
+    const kept = Logic.readStore(JSON.stringify({ triedAt: 5, fetchedAt: 4, providers: [{ id: "claude" }] }));
+    assert.equal(kept.triedAt, 5);
+    assert.equal(kept.providers.length, 1);
+    assert.equal(Logic.readStore(JSON.stringify({ providers: [null, 3, { id: "codex" }] })).providers.length, 1);
+});
+
+test("keepReadings keeps a disabled provider's last reading", () => {
+    const old = [{ id: "claude", primary: [{ usedPercent: 10 }] }, { id: "codex", primary: [{ usedPercent: 50 }] }];
+    const next = Logic.keepReadings(old, [{ id: "claude", primary: [{ usedPercent: 20 }] }, null], 777);
+    assert.equal(next.length, 2);
+    assert.equal(next.find(p => p.id === "claude").primary[0].usedPercent, 20);
+    assert.equal(next.find(p => p.id === "claude").at, 777);
+    assert.equal(next.find(p => p.id === "codex").primary[0].usedPercent, 50);
+});
+
+test("pickReadings keeps an error reading so it waits for the schedule", () => {
+    const kept = [{ id: "claude", primary: [], error: "HTTP Error 429" }, { id: "antigravity", primary: [{ usedPercent: 5 }] }];
+    const picked = Logic.pickReadings(kept, ["antigravity", "claude"]);
+    assert.equal(picked.map(p => p.id).join(","), "antigravity,claude");
+    assert.equal(Logic.missingReading(picked, ["antigravity", "claude"], ["antigravity", "claude"], 0, 120000), false);
+    assert.equal(Logic.pickReadings(kept, ["codex"]).length, 0);
+});
