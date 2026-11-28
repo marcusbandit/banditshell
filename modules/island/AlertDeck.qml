@@ -310,6 +310,7 @@ Item {
             if (slot && !slot.leaving && !slot.tucks && slot.height > 0.5)
                 out.push({
                     entry: slot.modelData,
+                    item: slot,
                     top: slot.y,
                     height: slot.height
                 });

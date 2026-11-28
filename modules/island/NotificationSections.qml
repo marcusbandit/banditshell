@@ -81,19 +81,32 @@ Item {
 
     property var placed: []
 
-    readonly property var placeKey: [list.implicitHeight, sectionRepeater.count, root.relayOpen]
+    readonly property var placeKey: [list.implicitHeight, sectionRepeater.count, root.relayOpen, root.watched]
 
-    onPlaceKeyChanged: if (!measure.running)
-        measure.start()
+    onPlaceKeyChanged: root.remeasure()
 
-    Timer {
-        id: measure
+    function remeasure(): void {
+        measuring.running = true;
+        quiet.restart();
+    }
 
-        interval: 32
+    FrameAnimation {
+        id: measuring
+
         onTriggered: root.placed = root.measurePlaced()
     }
 
-    Component.onCompleted: measure.restart()
+    Timer {
+        id: quiet
+
+        interval: 150
+        onTriggered: {
+            measuring.running = false;
+            root.placed = root.measurePlaced();
+        }
+    }
+
+    Component.onCompleted: quiet.restart()
 
     function measurePlaced(): var {
         const out = [];
@@ -112,14 +125,14 @@ Item {
                         height: row.height
                     });
             }
-            if (section.freshDeck.visible)
+            if (section.modelData.fresh.length > 0)
                 section.freshDeck.placed.forEach((p, n) => out.push({
                         key: `entry:${p.entry.id || `fresh:${n}`}`,
                         entry: p.entry,
                         top: section.y + section.freshDeck.y + p.top,
                         height: p.height
                     }));
-            if (section.digest.visible && section.digest.newest)
+            if (section.modelData.relayed.length > 0 && section.digest.newest)
                 out.push({
                     key: "relay",
                     entry: section.digest.newest,
@@ -127,7 +140,7 @@ Item {
                     height: section.digest.height
                 });
             for (const deck of [section.relayDeck, section.deck])
-                if (deck.visible && (deck !== section.relayDeck || root.relayOpen))
+                if (deck === section.relayDeck ? root.relayOpen && section.modelData.relayed.length > 0 : section.modelData.groups.length > 0)
                     deck.placed.forEach((p, n) => out.push({
                             key: `entry:${p.entry.id || `${section.modelData.key}:${n}`}`,
                             entry: p.entry,
@@ -158,12 +171,52 @@ Item {
             wheel.scrollTo(scroller.contentY - speed * 260);
         }
 
+        readonly property real footCorner: {
+            if (!root.overflows)
+                return 0;
+            list.implicitHeight;
+            root.placed;
+            const bottom = scroller.contentY + root.viewHeight;
+            const items = [];
+            for (let i = 0; i < sectionRepeater.count; i++) {
+                const section = sectionRepeater.itemAt(i);
+                if (!section)
+                    continue;
+                items.push(...section.freshDeck.placed.map(p => p.item));
+                if (section.modelData.relayed.length > 0) {
+                    items.push(section.digest);
+                    if (root.relayOpen)
+                        items.push(...section.relayDeck.placed.map(p => p.item));
+                }
+                for (let h = 0; h < section.rows.count; h++)
+                    items.push(section.rows.itemAt(h));
+                items.push(...section.deck.placed.map(p => p.item));
+            }
+            for (const item of items) {
+                if (!item || item.height <= 0.5)
+                    continue;
+                const top = item.mapToItem(list, 0, 0).y;
+                if (top < bottom && top + item.height > bottom)
+                    return Math.max(0, Math.min(Appearance.rounding.normal, bottom - top));
+            }
+            return 0;
+        }
+
         width: root.width
         height: root.viewHeight
         contentHeight: list.implicitHeight
         interactive: root.overflows
         boundsBehavior: Flickable.StopAtBounds
         clip: root.overflows
+
+        layer.enabled: scroller.footCorner > 0.5
+        layer.effect: ShaderEffect {
+            property vector4d box: Qt.vector4d(Appearance.padding.small, scroller.width - Appearance.padding.small, scroller.width, scroller.height)
+            property real corner: scroller.footCorner
+            property real power: Appearance.rounding.power
+
+            fragmentShader: Qt.resolvedUrl("../../components/roundedfoot.frag.qsb")
+        }
 
         WheelStep {
             id: wheel
@@ -210,6 +263,8 @@ Item {
 
                     AlertDeck {
                         id: freshDeck
+
+                        onPlacedChanged: root.remeasure()
 
                         joinedBottom: relayBlock.visible || holderColumn.visible || deck.visible
                         width: parent.width
@@ -282,6 +337,8 @@ Item {
 
                                 AlertDeck {
                                     id: relayDeck
+
+                                    onPlacedChanged: root.remeasure()
 
                                         width: parent.width
                                     opacity: Math.max(0, Math.min(1, (relayHolder.reveal - 0.4) / 0.6))
@@ -437,6 +494,8 @@ Item {
 
                     AlertDeck {
                         id: deck
+
+                        onPlacedChanged: root.remeasure()
 
                         joinedTop: freshDeck.visible || relayBlock.visible || holderColumn.visible
                         width: parent.width
