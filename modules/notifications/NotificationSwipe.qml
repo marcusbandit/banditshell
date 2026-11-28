@@ -9,6 +9,7 @@ Item {
     id: root
 
     property bool keepLeaves: true
+    property bool passesWheel: false
 
     signal tapped
     signal held
@@ -262,7 +263,7 @@ Item {
         }
 
         onWheel: wheel => {
-            if (press.pressed) {
+            if (press.pressed || root.passesWheel && !press.throwing && Math.abs(wheel.angleDelta.y) + Math.abs(wheel.pixelDelta.y) > Math.abs(wheel.angleDelta.x) + Math.abs(wheel.pixelDelta.x)) {
                 wheel.accepted = false;
                 return;
             }

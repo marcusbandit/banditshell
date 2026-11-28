@@ -59,14 +59,20 @@ Singleton {
     property var mocked: null
     property string heardKey: ""
 
-    readonly property var holders: Logic.holders(root.usages, root.listeners, guess => {
+    function find(guess: string): var {
         const lower = guess.toLowerCase();
         const entry = Apps.entryFor(guess) ?? Apps.all.find(e => (e.name ?? "").toLowerCase() === lower || (e.id ?? "").split(".").pop().toLowerCase() === lower);
         return entry ? {
             name: entry.name,
             spec: AppIcons.markFor(entry.id, "")
         } : null;
-    })
+    }
+
+    function known(name: string): var {
+        return Logic.known(name, root.find);
+    }
+
+    readonly property var holders: Logic.holders(root.usages, root.listeners, root.find)
 
     property bool again: false
 

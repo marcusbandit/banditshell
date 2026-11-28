@@ -160,7 +160,7 @@ Item {
                                 holder: modelData
                                 contentLead: root.contentLead
                                 joinedAbove: index > 0
-                                joinedBelow: index < root.holders.length - 1 || section.modelData.groups.length > 0
+                                joinedBelow: index < root.holders.length - 1 || (section?.modelData?.groups.length ?? 0) > 0
                                 onChosen: root.chosen({
                                     kind: "privacy",
                                     data: {

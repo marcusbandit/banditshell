@@ -232,25 +232,28 @@ function appGuesses(name) {
     return out;
 }
 
+function known(name, find) {
+    const guesses = appGuesses(name);
+    for (const guess of guesses) {
+        const found = find(guess);
+        if (found)
+            return { name: found.name, spec: found.spec || "" };
+    }
+    const last = guesses[guesses.length - 1] || String(name || "");
+    return { name: last.charAt(0).toUpperCase() + last.slice(1), spec: "" };
+}
+
 function holders(usages, listeners, find) {
     const out = [];
     for (const usage of usages || []) {
         const heard = usage.kind === "mic" ? (listeners || []).filter(l => !l.apps || l.apps.some(app => usage.apps.includes(app))).map(l => l.name) : [];
         const names = heard.length > 0 ? heard : usage.apps;
         for (const name of names) {
-            let found = null;
-            const guesses = appGuesses(name);
-            for (const guess of guesses) {
-                found = find(guess);
-                if (found)
-                    break;
-            }
-            const last = guesses[guesses.length - 1] || name;
-            const shown = found ? found.name : last.charAt(0).toUpperCase() + last.slice(1);
-            const key = `${usage.kind}:${shown}`;
+            const app = known(name, find);
+            const key = `${usage.kind}:${app.name}`;
             if (out.some(h => h.key === key))
                 continue;
-            out.push({ key: key, kind: usage.kind, name: shown, spec: found ? found.spec || "" : "", icon: PRESENTATION[usage.kind].icon, line: USING[usage.kind] });
+            out.push({ key: key, kind: usage.kind, name: app.name, spec: app.spec, icon: PRESENTATION[usage.kind].icon, line: USING[usage.kind] });
         }
     }
     return out;

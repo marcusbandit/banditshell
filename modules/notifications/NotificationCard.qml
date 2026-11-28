@@ -20,6 +20,7 @@ Item {
     property bool countOpen: false
     property bool folded: false
     property bool collapsed: false
+    property bool passesWheel: false
     property bool tiled: false
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -212,6 +213,7 @@ Item {
         z: -1
         enabled: root.interactive
         keepLeaves: root.keepLeaves
+        passesWheel: root.passesWheel
 
         onTapped: {
             if (root.folded)

@@ -36,6 +36,10 @@ QtObject {
 
     property string category: ""
 
+    property string network: ""
+    property string chatPicture: ""
+    property bool chatTried: false
+
     property string cacheDir: ""
 
     property bool live: false
@@ -80,7 +84,7 @@ QtObject {
         root.cached = "";
     }
 
-    readonly property string picture: (root.live || !root.cached) ? root.image : root.cached
+    readonly property string picture: ((root.live || !root.cached) ? root.image : root.cached) || root.chatPicture
 
     readonly property string mark: root.markFor()
 
@@ -110,6 +114,9 @@ QtObject {
     readonly property string markSpec: root.markSpecFor()
 
     function markSpecFor(): string {
+        const relayed = root.network ? AppIcons.markFor(root.network, Config.values.sidebar.workspaces.iconMode) : "";
+        if (relayed)
+            return relayed;
         const file = root.appIcon.startsWith("/") || root.appIcon.startsWith("file:");
         const chosen = file || !root.appKey ? "" : AppIcons.markFor(root.appKey, Config.values.sidebar.workspaces.iconMode);
         if (chosen)

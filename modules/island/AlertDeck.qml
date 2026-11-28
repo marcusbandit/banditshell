@@ -737,6 +737,7 @@ Item {
                     countOpen: slot.spread
                     folded: slot.tally > 1 && !slot.spread
                     collapsed: root.briefRest && slot.modelData !== root.opened
+                    passesWheel: !!root.scroller
                     tiled: root.grouped
                     joinedAbove: root.grouped && !!slot.above && !slot.apart
                     joinedBelow: root.grouped && !!slot.belowSeen && !slot.belowSeen.apart

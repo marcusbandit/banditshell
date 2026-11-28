@@ -18,6 +18,16 @@
           "type": "ui",
           "severity": "minor",
           "text": "Apps on your mic show by name and icon, with Using microphone"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Beeper messages show the Discord, Signal or Telegram icon"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Scrolling the island's notifications no longer closes them"
         }
       ]
     },
