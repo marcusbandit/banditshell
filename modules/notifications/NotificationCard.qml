@@ -27,6 +27,7 @@ Item {
     property bool markHidden: false
     property bool tileless: false
     property real cutRound: -1
+    readonly property real cutPower: 2 + (Appearance.rounding.power - 2) * Math.min(1, Math.max(0, root.cutRound) / Appearance.rounding.normal)
     readonly property Item markItem: mark
     readonly property Item headingItem: heading
     readonly property Item messageItem: message
@@ -290,6 +291,7 @@ Item {
             topRightRadius: root.topRound
             bottomLeftRadius: root.bottomRound
             bottomRightRadius: root.bottomRound
+            cornerPower: root.cutRound >= 0 ? root.cutPower : Appearance.rounding.power
             color: Appearance.colour.tile
             visible: root.tiled && !root.tileless
         }

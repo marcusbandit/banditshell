@@ -26,7 +26,7 @@ Item {
     readonly property var drawn: root.placed.filter(p => p.entry && p.top - scroller.contentY < root.viewHeight && p.top + p.height - scroller.contentY > 0).map(p => p.entry)
 
     readonly property real markSize: Appearance.font.line.small + Appearance.padding.small
-    readonly property real barHeight: root.markSize + Appearance.padding.normal * 2
+    readonly property real barHeight: root.markSize + Appearance.padding.small * 2
     readonly property real barRoom: root.barHeight + Appearance.padding.small
     readonly property real fullHeight: list.implicitHeight
     readonly property bool overflows: root.fullHeight > root.maxHeight + 0.5
@@ -220,7 +220,7 @@ Item {
         layer.effect: ShaderEffect {
             property vector4d box: Qt.vector4d(Appearance.padding.small, scroller.width - Appearance.padding.small, scroller.width, scroller.height)
             property real corner: scroller.footCorner
-            property real power: Appearance.rounding.power
+            property real power: 2 + (Appearance.rounding.power - 2) * Math.min(1, scroller.footCorner / Appearance.rounding.normal)
 
             fragmentShader: Qt.resolvedUrl("../../components/roundedfoot.frag.qsb")
         }
@@ -318,6 +318,7 @@ Item {
                             topRightRadius: upperCorner
                             bottomLeftRadius: lowerCorner
                             bottomRightRadius: lowerCorner
+                            cornerPower: scroller.cutItem === digest ? 2 + (Appearance.rounding.power - 2) * Math.min(1, scroller.footCorner / Appearance.rounding.normal) : Appearance.rounding.power
                             color: Appearance.colour.tile
                         }
 

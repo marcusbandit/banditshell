@@ -30,6 +30,7 @@ Item {
         bottomLeftRadius: root.joinedBelow ? root.seam : Appearance.rounding.normal
         bottomRightRadius: root.joinedBelow ? root.seam : Appearance.rounding.normal
         color: area.containsMouse && root.holder?.kind === "mic" ? Appearance.colour.fill : Appearance.colour.tile
+        cornerPower: root.cutRound >= 0 ? 2 + (Appearance.rounding.power - 2) * Math.min(1, root.cutRound / Appearance.rounding.normal) : Appearance.rounding.power
     }
 
     AppMark {
