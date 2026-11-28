@@ -38,6 +38,7 @@ QtObject {
 
     property string network: ""
     property string chatPicture: ""
+    property string chatMedia: ""
     property bool chatTried: false
 
     property string cacheDir: ""

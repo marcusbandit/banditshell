@@ -7,7 +7,7 @@
     "services": ["AlertSounds", "ChatNetworks", "AppNotifications", "NotificationBrief", "NotificationEntry", "Notifications"],
     "js": ["services/chat-networks.js", "services/notification-popups.js", "services/notification-rules.js", "services/notification-search.js", "services/notification-shelf.js", "services/notification-store.js", "services/notification-timing.js", "services/quiet-hours.js"],
     "assets": ["assets/sounds"],
-    "scripts": ["scripts/alert-sounds.py", "scripts/beeper-chats.py"],
+    "scripts": ["scripts/alert-sounds.py", "scripts/beeper-chats.py", "scripts/beeper-connect.py"],
     "tests": [
       "tests/alert-sounds.test.js",
       "tests/chat-networks.test.js",
@@ -26,7 +26,7 @@
     "optional": []
   },
   "provides": {
-    "singletons": ["AppNotifications", "Notifications"],
+    "singletons": ["AppNotifications", "ChatNetworks", "Notifications"],
     "ipc": ["notifications", "quiet"]
   },
   "config": {

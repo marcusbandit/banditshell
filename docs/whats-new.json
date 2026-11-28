@@ -25,6 +25,11 @@
           "text": "Beeper messages show the Discord, Signal or Telegram icon"
         },
         {
+          "type": "features",
+          "severity": "minor",
+          "text": "Connect Beeper once and picture messages show a preview"
+        },
+        {
           "type": "bugs",
           "severity": "minor",
           "text": "Scrolling the island's notifications no longer closes them"

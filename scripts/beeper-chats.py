@@ -2,19 +2,26 @@ import json
 import os
 import sqlite3
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "http://127.0.0.1:23373"
 
 
-def main():
-    if len(sys.argv) != 4:
-        print("usage: beeper-chats.py <config dir> <since ms> <until ms>", file=sys.stderr)
-        return 2
-    root, since, until = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+def local(root, url):
+    if not url.startswith("mxc://"):
+        return ""
+    file = os.path.join(root, "media", url[len("mxc://"):])
+    return file if os.path.isfile(file) else ""
+
+
+def rows(root, since, until):
     path = os.path.join(root, "index.db")
     if not os.path.exists(path):
-        print("[]")
-        return 0
+        return []
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
-    rows = db.execute(
+    found = db.execute(
         """
         select t.accountID, coalesce(json_extract(t.thread, '$.title'), ''), m.timestamp, m.message
         from mx_room_messages m join threads t on t.threadID = m.roomID
@@ -24,23 +31,60 @@ def main():
         (since, until),
     ).fetchall()
     out = []
-    for account, title, stamp, raw in rows:
-        picture = ""
+    for account, title, stamp, raw in found:
+        media = ""
         try:
             for attachment in json.loads(raw).get("attachments") or []:
-                if attachment.get("type") != "img":
-                    continue
-                url = str(attachment.get("id") or attachment.get("srcURL") or "")
-                if url.startswith("mxc://"):
-                    file = os.path.join(root, "media", url[len("mxc://"):])
-                    if os.path.isfile(file):
-                        picture = file
-                        break
+                if attachment.get("type") == "img":
+                    media = str(attachment.get("id") or attachment.get("srcURL") or "")
+                    break
         except (ValueError, AttributeError):
             pass
-        out.append({"account": account or "", "title": title, "time": stamp, "picture": picture})
-    print(json.dumps(out))
-    return 0
+        out.append({"account": account or "", "title": title, "time": stamp, "media": media, "picture": local(root, media)})
+    return out
+
+
+def fetch(root, token_file, urls):
+    try:
+        with open(token_file) as source:
+            token = json.load(source)["token"]
+    except (OSError, ValueError, KeyError):
+        return {"state": "signed-out", "pictures": {}}
+    pictures = {}
+    for url in urls:
+        file = local(root, url)
+        if not file:
+            request = urllib.request.Request(
+                API + "/v1/assets/download",
+                data=json.dumps({"url": url}).encode(),
+                headers={"content-type": "application/json", "authorization": f"Bearer {token}"},
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=20) as reply:
+                    got = json.load(reply)
+            except urllib.error.HTTPError as error:
+                if error.code == 401:
+                    return {"state": "signed-out", "pictures": pictures}
+                continue
+            except (OSError, ValueError):
+                return {"state": "closed", "pictures": pictures}
+            src = str(got.get("srcURL") or "")
+            file = urllib.parse.unquote(urllib.parse.urlparse(src).path) if src.startswith("file:") else src
+        if file and os.path.isfile(file):
+            pictures[url] = file
+    return {"state": "ok", "pictures": pictures}
+
+
+def main():
+    if len(sys.argv) == 5 and sys.argv[1] == "rows":
+        print(json.dumps(rows(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))))
+        return 0
+    if len(sys.argv) >= 4 and sys.argv[1] == "fetch":
+        print(json.dumps(fetch(sys.argv[2], sys.argv[3], sys.argv[4:])))
+        return 0
+    print("usage: beeper-chats.py rows <config dir> <since ms> <until ms>\n"
+          "       beeper-chats.py fetch <config dir> <token file> <mxc url>...", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

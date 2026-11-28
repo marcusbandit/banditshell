@@ -137,6 +137,12 @@ Item {
                         font.pixelSize: Appearance.font.size.small
                     }
 
+                    PictureOffer {
+                        width: parent.width
+                        visible: section.modelData.key === "messages" && ChatNetworks.offer
+                        contentLead: root.contentLead
+                    }
+
                     Column {
                         id: holderColumn
 
