@@ -12,6 +12,7 @@ Item {
     property int worn: -1
     property int opened: -1
     property bool opensLeft: false
+    property bool grouped: true
     property real sized: 1
     property real widest: 4000
     property GlassSource backdrop: null
@@ -44,12 +45,24 @@ Item {
             rowHeight: rowHeight,
             step: rowHeight,
             split: gap * 2 + 1,
+            seam: Appearance.stroke.line,
             headRow: Math.round(textSize * 1.6) + gap
         };
     }
 
+    function opens(index: int): bool {
+        return index === 0 || root.apart(index) || root.headed(index);
+    }
+
+    function closes(index: int): bool {
+        return index === root.actions.length - 1 || root.opens(index + 1);
+    }
+
     function leadIn(index: int, size: var): real {
-        return (root.apart(index) && !root.headed(index) ? size.split : 0) + (root.headed(index) ? size.headRow : 0);
+        const head = root.headed(index) ? size.headRow : 0;
+        if (!root.grouped)
+            return (root.apart(index) && !root.headed(index) ? size.split : 0) + head;
+        return index === 0 ? head : head + (root.opens(index) ? size.gap : size.seam);
     }
 
     function topIn(index: int, size: var): real {
@@ -154,7 +167,7 @@ Item {
                 height: root.rowHeight + cell.lead
 
                 Separator {
-                    visible: cell.lead > 0 && !cell.headed && cell.index > 0
+                    visible: !root.grouped && cell.lead > 0 && !cell.headed && cell.index > 0
                     width: parent.width
                     y: (cell.lead - height) / 2
                 }
@@ -174,10 +187,17 @@ Item {
                     height: root.rowHeight
 
                     SquircleRect {
+                        readonly property bool lit: cell.chosen || root.opened === cell.index
+                        readonly property real upper: !root.grouped || root.opens(cell.index) ? root.cellRadius : 0
+                        readonly property real lower: !root.grouped || root.closes(cell.index) ? root.cellRadius : 0
+
                         anchors.fill: parent
-                        visible: cell.chosen || root.opened === cell.index
-                        radius: root.cellRadius
-                        color: cell.modelData.alarm ? Appearance.colour.alarmFill : Appearance.colour.fillStronger
+                        visible: root.grouped || lit
+                        topLeftRadius: upper
+                        topRightRadius: upper
+                        bottomLeftRadius: lower
+                        bottomRightRadius: lower
+                        color: !lit ? Appearance.colour.tile : cell.modelData.alarm ? Appearance.colour.alarmFill : Appearance.colour.fillStronger
                     }
 
                     Icon {
