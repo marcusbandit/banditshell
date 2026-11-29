@@ -47,7 +47,6 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         retainWhileLoading: true
-        cache: false
         smooth: true
         z: -1
 
