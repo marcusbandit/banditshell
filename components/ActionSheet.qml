@@ -92,7 +92,6 @@ Item {
     }
 
     function leave(): void {
-        pause.stop();
         settle.stop();
         root.pending = -1;
         root.deep = false;
@@ -190,7 +189,6 @@ Item {
             return;
         root.inner = -1;
         root.choose(to);
-        root.linger(to);
     }
 
     function hoverMain(index: int): void {
@@ -201,14 +199,6 @@ Item {
             return;
         }
         root.choose(index);
-        root.linger(index);
-    }
-
-    function linger(index: int): void {
-        if (root.inner !== index && root.nests(index))
-            pause.restart();
-        else
-            pause.stop();
     }
 
     function hoverInner(index: int): void {
@@ -223,14 +213,6 @@ Item {
         settle.stop();
         root.pending = -1;
         root.selected = root.inner;
-    }
-
-    Timer {
-        id: pause
-
-        interval: 350
-        onTriggered: if (root.inner < 0 && root.nests(root.selected))
-            root.enter(root.selected)
     }
 
     Timer {
@@ -304,10 +286,8 @@ Item {
 
         onHovered: index => root.hoverMain(index)
         onUnhovered: index => {
-            if (root.selected === index && root.inner !== index) {
-                pause.stop();
+            if (root.selected === index && root.inner !== index)
                 root.selected = -1;
-            }
         }
         onClicked: index => {
             root.choose(index);
