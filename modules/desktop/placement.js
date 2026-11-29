@@ -126,6 +126,39 @@ function freeSpot(x, y, width, height, others, g) {
     return best ? { x: best.x, y: best.y } : fallback;
 }
 
+function uncovered(rect, cover) {
+    const x1 = Math.max(rect.x, cover.x);
+    const y1 = Math.max(rect.y, cover.y);
+    const x2 = Math.min(rect.x + rect.width, cover.x + cover.width);
+    const y2 = Math.min(rect.y + rect.height, cover.y + cover.height);
+    if (x1 >= x2 || y1 >= y2)
+        return [rect];
+    const bottom = rect.y + rect.height;
+    const right = rect.x + rect.width;
+    const left = [];
+    if (rect.y < y1)
+        left.push({ x: rect.x, y: rect.y, width: rect.width, height: y1 - rect.y });
+    if (y2 < bottom)
+        left.push({ x: rect.x, y: y2, width: rect.width, height: bottom - y2 });
+    if (rect.x < x1)
+        left.push({ x: rect.x, y: y1, width: x1 - rect.x, height: y2 - y1 });
+    if (x2 < right)
+        left.push({ x: x2, y: y1, width: right - x2, height: y2 - y1 });
+    return left;
+}
+
+function hiddenBy(rect, covers) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0) || !Array.isArray(covers))
+        return false;
+    let left = [rect];
+    for (const cover of covers) {
+        left = left.reduce((rest, r) => rest.concat(uncovered(r, cover)), []);
+        if (!left.length)
+            return true;
+    }
+    return false;
+}
+
 function overlapArea(a, b) {
     const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
     const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);

@@ -11,6 +11,7 @@ DeskWidget {
     id: root
 
     property bool running: true
+    property bool covered: false
     property string showing: "cpu"
 
     property var lastTimes: null
@@ -50,6 +51,7 @@ DeskWidget {
     readonly property int historyLimit: 24
     property double sampleAt: 0
     property real phase: 1
+    readonly property bool gliding: root.running && root.visible && !root.covered && !Appearance.still && root.cpuHistory.length >= 2
     property var cpuHistory: []
     property var cpuTempHistory: []
     property var coreHistories: []
@@ -107,8 +109,11 @@ DeskWidget {
                 root.gpuTempHistory = Load.pushHistory(root.gpuTempHistory, Load.tempShare(root.gpuInfo.tempC), cap);
         }
         root.sampleAt = Date.now();
-        root.phase = Appearance.still ? 1 : 0;
+        root.phase = root.gliding ? 0 : 1;
     }
+
+    onGlidingChanged: if (!root.gliding)
+        root.phase = 1
 
     onRunningChanged: {
         if (root.running) {
@@ -120,7 +125,7 @@ DeskWidget {
     }
 
     FrameAnimation {
-        running: root.running && root.visible && !Appearance.still && root.phase < 1 && root.cpuHistory.length >= 2
+        running: root.gliding && root.phase < 1
         onTriggered: root.phase = Math.min(1, (Date.now() - root.sampleAt) / root.sampleInterval)
     }
 
@@ -391,16 +396,19 @@ DeskWidget {
                     rowSpacing: Appearance.padding.small
 
                     Repeater {
-                        model: root.showing === "cpu" ? root.cores : []
+                        model: root.showing === "cpu" ? root.cores.length : 0
 
                         delegate: Item {
                             id: coreCell
 
                             required property int index
-                            required property var modelData
 
+                            readonly property var core: root.cores[coreCell.index] ?? {
+                                id: coreCell.index,
+                                share: 0
+                            }
                             readonly property var hist: root.coreHistories[coreCell.index] || []
-                            readonly property real displayed: hist.length >= 2 ? Load.tipValue(hist, root.phase) : coreCell.modelData.share
+                            readonly property real displayed: hist.length >= 2 ? Load.tipValue(hist, root.phase) : coreCell.core.share
                             readonly property color coreTone: displayed > 0.9 ? Appearance.colour.warning : root.cpuTone
 
                             width: (parent.width - parent.columnSpacing * (parent.columns - 1)) / parent.columns
@@ -423,7 +431,7 @@ DeskWidget {
                                 StyledText {
                                     id: coreIdx
 
-                                    text: coreCell.modelData.id < 10 ? `0${coreCell.modelData.id}` : `${coreCell.modelData.id}`
+                                    text: coreCell.core.id < 10 ? `0${coreCell.core.id}` : `${coreCell.core.id}`
                                     color: Appearance.colour.textFaint
                                     font.pixelSize: Appearance.font.size.small
                                 }
@@ -554,6 +562,7 @@ DeskWidget {
         property real fadeRight: Appearance.padding.normal * 1.4
         property real strokeWidth: 2
         property bool filled: true
+        readonly property real step: Load.trailStep(traceBox.width, root.historyLimit)
 
         layer.enabled: true
         layer.effect: ShaderEffect {
@@ -565,9 +574,9 @@ DeskWidget {
         Shape {
             id: traceShape
 
-            x: 0
+            x: -traceBox.phase * traceBox.step
             y: 2
-            width: traceBox.width
+            width: traceBox.width + traceBox.step
             height: Math.max(2, traceBox.height - 2)
             preferredRendererType: Shape.CurveRenderer
 
@@ -597,7 +606,7 @@ DeskWidget {
                 }
 
                 PathSvg {
-                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceShape.width, traceShape.height, root.historyLimit, traceBox.phase) : ""
+                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit) : ""
                 }
             }
 
@@ -609,7 +618,7 @@ DeskWidget {
                 joinStyle: ShapePath.RoundJoin
 
                 PathSvg {
-                    path: Load.linePath(traceBox.history, traceShape.width, traceShape.height, root.historyLimit, traceBox.phase)
+                    path: Load.linePath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit)
                 }
             }
         }

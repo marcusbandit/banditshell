@@ -14,6 +14,7 @@ PanelWindow {
     readonly property string output: win.screen?.name ?? ""
     readonly property var cfg: Config.values.widgets
     readonly property bool bare: Hypr.windowsOn(win.output) === 0
+    readonly property var windowRects: Hypr.clientsOn(win.screen).map(c => c.lastIpcObject).filter(o => o?.at && o?.size && o.mapped !== false && !o.hidden).map(o => Qt.rect(o.at[0] - (win.screen?.x ?? 0), o.at[1] - (win.screen?.y ?? 0), o.size[0], o.size[1]))
     readonly property bool wanted: Config.loaded && DesktopLayout.loaded && win.cfg.enabled && !Hypr.fullscreenOn(win.output)
     readonly property bool showing: win.wanted && (win.cfg.shown !== "empty" || win.bare)
     readonly property bool live: win.showing || shown.value > 0.002
@@ -345,6 +346,7 @@ PanelWindow {
             heights: win.heights
             visible: win.cfg.system
             running: win.live && win.cfg.system
+            covered: Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
             onOpened: win.closeAll(system)
             onMoved: {
                 win.touch(system.key);
