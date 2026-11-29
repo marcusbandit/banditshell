@@ -25,6 +25,7 @@ Item {
     property bool asked: false
     property var situations: []
     property string situation: ""
+    property var samples: ({})
 
     property Component small
     property Component strip
@@ -108,6 +109,10 @@ Item {
         root.closing();
         root.expanded = false;
         root.wantsKeys = false;
+    }
+
+    function sampleIn(situation: string): var {
+        return root.samples[situation] ?? root.samples[""] ?? null;
     }
 
     function restIn(situation: string): string {

@@ -247,13 +247,21 @@ the widget off the desk while that state lasts. `placement.js` `restOf()` holds 
 | Now playing | Playing         | the size it rested at before           |
 | Now playing | Nothing playing | hidden, or any size with an idle face  |
 
-- The pin badge and Rest in the Size pane set the size for the state the widget is in now.
+- The pin badge sets the size for the state the widget is in now. The Size pane lists the states
+  at its top, starting at the current one, and Rest sets the size for the state chosen there;
+  Click stays one size for the whole widget. A state that hides adds a Hidden row to the list.
 - The widget keeps its anchored corner when its state changes its size. The widget that changed
   keeps its cells and any neighbour it now crowds moves to the nearest free cell, the reverse of a
   drop, where the widget just touched is the one that moves.
 - Now playing's idle face is a music note in place of the cover and "Nothing playing", with no
   controls. Idle means nothing has played: a browser tab nobody played is still never shown.
 - Widgets without states show only the background toggle in Widget options.
+
+The Size pane previews every form with invented data, so an empty queue or a silent player
+still shows what each size holds. A widget lists it in `samples`, keyed by state (`""` for a
+widget without states), and every face reads its data through `feed`, which is the face's
+`sample` when the pane sets one and the live service otherwise. The build queue, now playing and
+AI limits bring samples; the clock, weather and system show their live data.
 
 ## Per-widget decisions
 

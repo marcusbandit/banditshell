@@ -13,6 +13,11 @@
           "type": "ui",
           "severity": "minor",
           "text": "Now playing can stay on the desk when nothing plays"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The Size pane picks a state and previews each size with sample data"
         }
       ]
     },

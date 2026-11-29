@@ -485,9 +485,9 @@ PanelWindow {
             widget: win.asked
             grid: win.grid
             backdrop: under
-            onRestPicked: size => {
+            onRestPicked: (situation, size) => {
                 win.touch(win.asked.key);
-                win.asked.setRest(size);
+                win.asked.setRestIn(situation, size);
             }
             onOpensPicked: size => DesktopLayout.setOpens(win.asked.key, size)
         }

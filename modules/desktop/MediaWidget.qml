@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import qs.config
 import qs.components
 import qs.services
 import qs.modules.media
+import "../../components/squircle.js" as Squircle
 
 DeskWidget {
     id: root
@@ -35,6 +37,30 @@ DeskWidget {
         }
     ]
     situation: root.idle ? "idle" : "playing"
+    samples: ({
+            playing: {
+                hasTrack: true,
+                playing: true,
+                title: "Example Song",
+                artist: "Alex Example",
+                app: "Example Player",
+                artUrl: "",
+                cover: true,
+                length: 213,
+                at: 0.38
+            },
+            idle: {
+                hasTrack: false,
+                playing: false,
+                title: "",
+                artist: "",
+                app: "",
+                artUrl: "",
+                cover: false,
+                length: 0,
+                at: 0
+            }
+        })
 
     Timer {
         interval: 1000
@@ -57,12 +83,19 @@ DeskWidget {
     }
 
     small: Item {
+        id: smallFace
+
+        property var sample: null
+        readonly property var feed: smallFace.sample ?? Media
+        readonly property bool idle: !smallFace.feed.hasTrack
+
         implicitWidth: Math.round(Appearance.font.size.small * 18) + root.pad * 2
         implicitHeight: smallArt.height + Appearance.padding.normal * 2
 
         Art {
             id: smallArt
 
+            feed: smallFace.feed
             x: Appearance.padding.normal
             y: Appearance.padding.normal
             size: Math.round(Appearance.font.size.small * 2.6)
@@ -76,16 +109,16 @@ DeskWidget {
 
             StyledText {
                 width: parent.width
-                text: root.idle ? "Nothing playing" : Media.title
+                text: smallFace.idle ? "Nothing playing" : smallFace.feed.title
                 font.weight: Font.DemiBold
-                color: root.idle ? Appearance.colour.textDim : Appearance.colour.text
+                color: smallFace.idle ? Appearance.colour.textDim : Appearance.colour.text
                 elide: Text.ElideRight
             }
 
             StyledText {
                 width: parent.width
                 visible: text !== ""
-                text: root.idle ? "" : Media.artist
+                text: smallFace.idle ? "" : smallFace.feed.artist
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight
@@ -98,13 +131,19 @@ DeskWidget {
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.normal
             anchors.verticalCenter: smallArt.verticalCenter
-            visible: !root.idle
-            icon: Media.playing ? "pause" : "play_arrow"
+            visible: !smallFace.idle
+            icon: smallFace.feed.playing ? "pause" : "play_arrow"
             onClicked: Media.toggle()
         }
     }
 
     medium: Item {
+        id: mediumFace
+
+        property var sample: null
+        readonly property var feed: mediumFace.sample ?? Media
+        readonly property bool idle: !mediumFace.feed.hasTrack
+        readonly property real progress: mediumFace.sample ? mediumFace.sample.at : root.progress
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
 
         implicitWidth: root.cellsWide(root.defaultCells)
@@ -113,6 +152,7 @@ DeskWidget {
         Art {
             id: mediumArt
 
+            feed: mediumFace.feed
             x: root.pad
             y: root.pad
             size: parent.height - root.pad * 2
@@ -121,11 +161,12 @@ DeskWidget {
         Column {
             x: mediumArt.x + mediumArt.width + root.pad
             width: parent.width - x - root.pad
-            y: root.idle ? mediumArt.y + (mediumArt.height - height) / 2 : root.pad
+            y: mediumFace.idle ? mediumArt.y + (mediumArt.height - height) / 2 : root.pad
             spacing: 2
 
             Words {
                 width: parent.width
+                feed: mediumFace.feed
                 lines: 1
             }
         }
@@ -133,7 +174,8 @@ DeskWidget {
         Controls {
             id: mediumControls
 
-            visible: !root.idle
+            visible: !mediumFace.idle
+            feed: mediumFace.feed
             x: mediumArt.x + mediumArt.width + root.pad - Appearance.padding.small
             readonly property real glyph: Math.round(Appearance.font.iconSize * 1.05)
 
@@ -145,7 +187,7 @@ DeskWidget {
             width: parent.width - x - root.pad
             height: 3
             anchors.verticalCenter: mediumControls.verticalCenter
-            visible: !root.idle && Media.length > 0
+            visible: !mediumFace.idle && mediumFace.feed.length > 0
 
             SquircleRect {
                 anchors.fill: parent
@@ -154,7 +196,7 @@ DeskWidget {
             }
 
             SquircleRect {
-                width: Math.max(parent.height, parent.width * root.progress)
+                width: Math.max(parent.height, parent.width * mediumFace.progress)
                 height: parent.height
                 pill: "object"
                 color: Appearance.colour.text
@@ -163,6 +205,12 @@ DeskWidget {
     }
 
     large: Item {
+        id: largeFace
+
+        property var sample: null
+        readonly property var feed: largeFace.sample ?? Media
+        readonly property bool idle: !largeFace.feed.hasTrack
+
         implicitWidth: Math.round(Appearance.font.size.small * 20) + root.pad * 2
         implicitHeight: body.implicitHeight + root.pad * 2
 
@@ -175,12 +223,13 @@ DeskWidget {
             spacing: Appearance.padding.large
 
             Art {
+                feed: largeFace.feed
                 size: parent.width
                 corner: Appearance.rounding.large
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: !root.idle
+                    enabled: !largeFace.idle
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Panels.open("media", {})
                 }
@@ -192,13 +241,14 @@ DeskWidget {
 
                 Words {
                     width: parent.width
+                    feed: largeFace.feed
                     lines: 2
                 }
 
                 StyledText {
                     width: parent.width
                     visible: text !== ""
-                    text: root.idle ? "" : Media.app
+                    text: largeFace.idle ? "" : largeFace.feed.app
                     color: Appearance.colour.textFaint
                     font.pixelSize: Appearance.font.size.small
                     elide: Text.ElideRight
@@ -207,14 +257,16 @@ DeskWidget {
 
             Scrubber {
                 width: parent.width
-                visible: !root.idle && Media.length > 0
-                watched: root.running && root.form === "large"
+                visible: !largeFace.idle && largeFace.feed.length > 0
+                sample: largeFace.sample
+                watched: !largeFace.sample && root.running && root.form === "large"
                 perPixel: true
             }
 
             Controls {
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: !root.idle
+                visible: !largeFace.idle
+                feed: largeFace.feed
                 big: true
             }
         }
@@ -223,6 +275,7 @@ DeskWidget {
     component Art: Item {
         id: art
 
+        property var feed: Media
         property real size: 64
         property real corner: Appearance.rounding.normal
 
@@ -237,7 +290,7 @@ DeskWidget {
 
         Icon {
             anchors.centerIn: parent
-            visible: !cover.ready
+            visible: !cover.ready && !art.feed.cover
             name: "music_note"
             size: Math.round(art.size * 0.4)
             color: Appearance.colour.textFaint
@@ -247,22 +300,56 @@ DeskWidget {
             id: cover
 
             anchors.fill: parent
-            source: root.idle ? "" : Media.artUrl
+            source: art.feed.hasTrack ? art.feed.artUrl : ""
             radius: art.corner
+        }
+
+        Shape {
+            anchors.fill: parent
+            visible: !!art.feed.cover
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: "transparent"
+
+                fillGradient: LinearGradient {
+                    x1: 0
+                    y1: 0
+                    x2: art.size
+                    y2: art.size
+
+                    GradientStop {
+                        position: 0
+                        color: Appearance.colour.accent
+                    }
+
+                    GradientStop {
+                        position: 1
+                        color: Appearance.colour.providerClaude
+                    }
+                }
+
+                PathSvg {
+                    path: Squircle.path(art.size, art.size, art.corner, art.corner, art.corner, art.corner, Appearance.rounding.power)
+                }
+            }
         }
     }
 
     component Words: Column {
         id: words
 
+        property var feed: Media
         property int lines: 1
+
+        readonly property bool idle: !words.feed.hasTrack
 
         spacing: 2
 
         StyledText {
             width: parent.width
-            text: root.idle ? "Nothing playing" : Media.title
-            color: root.idle ? Appearance.colour.textDim : Appearance.colour.text
+            text: words.idle ? "Nothing playing" : words.feed.title
+            color: words.idle ? Appearance.colour.textDim : Appearance.colour.text
             font.pixelSize: Appearance.font.size.normal
             font.weight: Font.DemiBold
             wrapMode: Text.Wrap
@@ -273,7 +360,7 @@ DeskWidget {
         StyledText {
             width: parent.width
             visible: text !== ""
-            text: root.idle ? "" : Media.artist
+            text: words.idle ? "" : words.feed.artist
             color: Appearance.colour.textDim
             elide: Text.ElideRight
         }
@@ -282,6 +369,7 @@ DeskWidget {
     component Controls: Row {
         id: controls
 
+        property var feed: Media
         property bool big: false
 
         spacing: controls.big ? Appearance.padding.large : 0
@@ -293,7 +381,7 @@ DeskWidget {
         }
 
         Press {
-            icon: Media.playing ? "pause" : "play_arrow"
+            icon: controls.feed.playing ? "pause" : "play_arrow"
             big: controls.big
             main: true
             onClicked: Media.toggle()
