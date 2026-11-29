@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.components
+import qs.modules.panel
 import qs.services
 import "placement.js" as Placement
 
@@ -472,5 +473,9 @@ PanelWindow {
             }
             onOpensPicked: size => DesktopLayout.setOpens(win.asked.key, size)
         }
+    }
+
+    DebugOverlay {
+        name: "desktop"
     }
 }

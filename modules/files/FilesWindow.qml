@@ -83,4 +83,8 @@ FloatingWindow {
             Qt.callLater(() => face.item?.warm());
         }
     }
+
+    DebugOverlay {
+        name: "files"
+    }
 }

@@ -1067,4 +1067,9 @@ PanelWindow {
     TraceFrames {
         label: win.screen?.name ?? ""
     }
+
+    DebugOverlay {
+        name: "shell"
+        table: true
+    }
 }

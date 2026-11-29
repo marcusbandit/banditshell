@@ -10,6 +10,7 @@ import qs.components
 import qs.components.blob
 import qs.modules.media
 import qs.modules.notifications
+import qs.modules.panel
 import qs.modules.wallpaper
 import qs.services
 import "pointer-watch.js" as PointerWatch
@@ -1864,6 +1865,10 @@ Item {
                 width: root.bubbleKeys.length * root.bubblePitch
                 height: root.compactHeight
             }
+        }
+
+        DebugOverlay {
+            name: "island"
         }
     }
 

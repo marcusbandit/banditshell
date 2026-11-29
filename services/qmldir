@@ -23,6 +23,7 @@ singleton CompositorSync 1.0 CompositorSync.qml
 singleton Containers 1.0 Containers.qml
 singleton Currency 1.0 Currency.qml
 singleton DarkMode 1.0 DarkMode.qml
+singleton DebugViews 1.0 DebugViews.qml
 singleton DefaultApps 1.0 DefaultApps.qml
 singleton DesktopIndex 1.0 DesktopIndex.qml
 singleton DesktopLayout 1.0 DesktopLayout.qml

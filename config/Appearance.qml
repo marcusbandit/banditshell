@@ -226,6 +226,12 @@ Singleton {
         readonly property color providerClaude: "#d97757"
         readonly property color providerAntigravity: "#8c7bd1"
 
+        readonly property color debugPress: "#ff8a3d"
+        readonly property color debugHover: "#3dd6ff"
+        readonly property color debugDrag: "#ff4fd8"
+        readonly property color debugWheel: "#9cff4f"
+        readonly property color debugZone: "#ffe14f"
+
         readonly property color frame: root.config.edge.outerColour
 
         readonly property color scrim: Qt.rgba(0, 0, 0, 0.45)

@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.components
 import qs.components.blob
+import qs.modules.panel
 
 PanelWindow {
     id: win
@@ -206,5 +207,9 @@ PanelWindow {
             band: 0
             frameOn: 0
         }
+    }
+
+    DebugOverlay {
+        name: "border"
     }
 }

@@ -139,6 +139,11 @@ verb	events	follow the shell without polling
 rule	events --filter
 verb	completions	tab completion for zsh and bash
 rule	completions install,status,remove,print zsh,bash
+verb	debug	see what the pointer can act on and what redraws
+rule	debug status
+rule	debug hitboxes on,off,toggle
+rule	debug redraws on,off,toggle
+rule	debug changes on,off,toggle
 verb	dev	working on banditshell: try, build, test, preview
 rule	dev try @worktree
 rule	dev back

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.components
+import qs.modules.panel
 import qs.services
 import qs.modules.wallpaper
 
@@ -77,5 +78,9 @@ PanelWindow {
         anchors.fill: parent
         state: win.state
         screen: win.screen
+    }
+
+    DebugOverlay {
+        name: "picker"
     }
 }

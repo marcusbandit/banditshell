@@ -158,6 +158,17 @@ Item {
         }, root.innerLeft);
     }
 
+    function aimZone(): var {
+        if (root.inner < 0 || !root.open || root.trail.length === 0)
+            return [];
+        return Aim.outline(root.trail[root.trail.length - 1], {
+            x: root.innerX,
+            y: root.innerY,
+            width: root.innerWidth,
+            height: root.innerHeight
+        }, root.innerLeft);
+    }
+
     function track(x: real, y: real): void {
         const now = Date.now();
         root.trail = [...Aim.keep(root.trail, now, 200), {

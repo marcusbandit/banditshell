@@ -9,6 +9,7 @@
       "modules/controls",
       "modules/gallery",
       "modules/ipc/CoreIpc.qml",
+      "modules/ipc/DebugIpc.qml",
       "modules/ipc/TraceIpc.qml",
       "modules/panel",
       "previews/GalleryPreview.qml",
@@ -17,6 +18,7 @@
       "services/qmldir"
     ],
     "services": [
+      "DebugViews",
       "FileDialogs",
       "Focus",
       "Lookup",
@@ -35,6 +37,7 @@
       "Trace"
     ],
     "js": [
+      "modules/panel/hitboxes.js",
       "services/colours.js",
       "services/desktop-entries.js",
       "services/dies-with-shell.js",
@@ -42,6 +45,7 @@
       "services/packages.js",
       "services/quoting.js",
       "services/ranking.js",
+      "services/redraws.js",
       "services/system-binaries.js",
       "services/timeformat.js",
       "services/trace.js",
@@ -69,6 +73,7 @@
       "tests/check-modules.test.js",
       "tests/config-guard.test.js",
       "tests/cli.test.js",
+      "tests/debug-views.test.js",
       "tests/configuration.test.js",
       "tests/desktop-entries.test.js",
       "tests/drag-resist.test.js",
@@ -114,6 +119,7 @@
       "Compositor",
       "Config",
       "ControlTuning",
+      "DebugViews",
       "FileDialogs",
       "Focus",
       "Notify",
@@ -132,7 +138,7 @@
       "Trace",
       "UserFolders"
     ],
-    "ipc": ["shell", "trace"]
+    "ipc": ["debug", "shell", "trace"]
   },
   "config": {
     "namespace": [
