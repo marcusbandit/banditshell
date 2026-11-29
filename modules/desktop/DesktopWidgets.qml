@@ -415,8 +415,6 @@ PanelWindow {
             widget: win.asked
             grid: win.grid
             backdrop: under
-            roomWidth: win.width * 0.5
-            roomHeight: Math.min(win.height * 0.4, Appearance.padding.huge * 10)
             onRestPicked: size => {
                 win.touch(win.asked.key);
                 DesktopLayout.resize(win.asked.key, size);
