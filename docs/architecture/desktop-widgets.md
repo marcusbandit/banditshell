@@ -201,7 +201,7 @@ widget; nothing about it is global.
 - Right-click keeps an open widget open and holds its hover look while the menu shows. The menu
   has Size, the background toggle, Reset position and Widget options (Settings, Widgets, at that
   widget's row). Size opens a pane beside the menu with a live preview of every form at one shared
-  scale, its size in pixels on top, and two choices under each: Rest (the size it sits at) and
+  scale, its size in grid cells on top, and two choices under each: Rest (the size it sits at) and
   Click (the size a click opens). Rest and Click on the same form means a click does nothing.
   The click form is kept in `desktop-widgets.json` under `opens`.
 - When the form changes, the glass resizes and the forms cross-fade. Each form is pinned to the
