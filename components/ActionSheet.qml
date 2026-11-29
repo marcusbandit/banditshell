@@ -23,8 +23,8 @@ Item {
     property bool deep: false
     property int innerSelected: 0
     property int pending: -1
-    property var trail: []
-    property real aimedAt: 0
+    property point pointer: Qt.point(-1, -1)
+    property var anchor: null
 
     readonly property var innerActions: root.inner >= 0 ? root.actions[root.inner]?.children ?? [] : []
     readonly property Component innerPane: root.inner >= 0 ? root.actions[root.inner]?.pane ?? null : null
@@ -83,12 +83,15 @@ Item {
         if (root.inner !== index) {
             root.inner = index;
             root.innerSelected = 0;
+            root.anchor = root.pointer.x >= 0 ? {
+                x: root.pointer.x,
+                y: root.pointer.y
+            } : null;
         }
         return true;
     }
 
     function leave(): void {
-        grace.stop();
         pause.stop();
         settle.stop();
         root.pending = -1;
@@ -149,52 +152,38 @@ Item {
         return false;
     }
 
-    function aiming(): bool {
-        return root.inner >= 0 && Aim.aiming(root.trail, Date.now(), {
+    function innerBox(): var {
+        return {
             x: root.innerX,
             y: root.innerY,
             width: root.innerWidth,
             height: root.innerHeight
-        }, root.innerLeft);
+        };
+    }
+
+    function aiming(): bool {
+        return root.inner >= 0 && Aim.inZone(root.pointer, root.anchor, root.innerBox(), root.innerLeft);
     }
 
     function aimZone(): var {
-        if (root.inner < 0 || !root.open || root.trail.length === 0)
-            return [];
-        return Aim.outline(root.trail[root.trail.length - 1], {
-            x: root.innerX,
-            y: root.innerY,
-            width: root.innerWidth,
-            height: root.innerHeight
-        }, root.innerLeft);
+        return root.inner >= 0 && root.open && root.anchor ? Aim.outline(root.anchor, root.innerBox(), root.innerLeft) : [];
     }
 
     function track(x: real, y: real): void {
-        const now = Date.now();
-        root.trail = [...Aim.keep(root.trail, now, 200), {
-                x,
-                y,
-                t: now
-            }];
+        root.pointer = Qt.point(x, y);
         if (root.pending >= 0)
             root.judge();
     }
 
     function judge(): void {
-        const now = Date.now();
-        if (root.aiming()) {
-            root.aimedAt = now;
+        if (root.aiming())
             settle.restart();
-        } else if (now - root.aimedAt > 90) {
+        else
             root.drop();
-        } else {
-            settle.restart();
-        }
     }
 
     function drop(): void {
         settle.stop();
-        grace.stop();
         const to = root.pending;
         root.pending = -1;
         if (to < 0)
@@ -208,16 +197,9 @@ Item {
         root.deep = false;
         if (root.inner >= 0 && index !== root.inner) {
             root.pending = index;
-            if (root.aiming()) {
-                root.aimedAt = Date.now();
-                grace.restart();
-                settle.restart();
-            } else {
-                root.drop();
-            }
+            root.judge();
             return;
         }
-        grace.stop();
         root.choose(index);
         root.linger(index);
     }
@@ -230,7 +212,6 @@ Item {
     }
 
     function hoverInner(index: int): void {
-        grace.stop();
         settle.stop();
         root.pending = -1;
         root.selected = root.inner;
@@ -239,7 +220,6 @@ Item {
     }
 
     function hoverPane(): void {
-        grace.stop();
         settle.stop();
         root.pending = -1;
         root.selected = root.inner;
@@ -254,16 +234,9 @@ Item {
     }
 
     Timer {
-        id: grace
-
-        interval: 600
-        onTriggered: root.drop()
-    }
-
-    Timer {
         id: settle
 
-        interval: 60
+        interval: 300
         onTriggered: root.judge()
     }
 

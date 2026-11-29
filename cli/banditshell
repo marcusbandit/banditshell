@@ -981,7 +981,7 @@ ipc() {
 
 ipc_quiet() {
     local out
-    if [ -n "${BANDITSHELL_DRY:-}" ]; then
+    if dry; then
         echo "ipc $*"
         return 0
     fi
@@ -1241,7 +1241,7 @@ try_worktree() {
     stop_shell || true
     if launch "$target"; then
         echo "${green}trying $name$plain$dim - back to the checkout on its own once merged, or banditshell dev back$plain"
-        (cd "$HOME" && detach watch "$(readlink -f "${BASH_SOURCE[0]}")" dev watch </dev/null >/dev/null 2>&1) || true
+        (cd "$HOME" && detach watch env -u QSG_VISUALIZE "$(readlink -f "${BASH_SOURCE[0]}")" dev watch </dev/null >/dev/null 2>&1) || true
         return 0
     fi
     complain "$name failed to load - back on the checkout (errors: $FAILED_LOG)"
@@ -3547,6 +3547,7 @@ restart_shell() {
     local trial
     if trial=$(live_worktree); then
         try_worktree "$trial"
+        echo "$1"
         return 0
     fi
     stop_shell || true
@@ -3559,7 +3560,16 @@ debug_changes() {
     on | off | toggle) ;;
     *) nope debug "changes $want" ;;
     esac
-    if ipc_quiet debug status | grep -q '^changes  *on$'; then
+    if ! dry && ! running; then
+        complain "the shell is not running"
+        return 1
+    fi
+    local status
+    status=$(ipc_quiet debug status) || {
+        complain "the shell did not answer; try again"
+        return 1
+    }
+    if grep -q '^changes  *on$' <<<"$status"; then
         now=on
     fi
     if [ "$want" = toggle ]; then

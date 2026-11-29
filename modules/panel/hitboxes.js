@@ -10,6 +10,8 @@ function mouseKinds(buttons, hovers, drags) {
         kinds.push("hover");
     if (drags)
         kinds.push("drag");
+    if (!buttons)
+        kinds.push("wheel");
     return kinds;
 }
 

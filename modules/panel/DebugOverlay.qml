@@ -295,7 +295,8 @@ Loader {
                         spacing: view.gap * 2
 
                         Text {
-                            width: Appearance.font.size.small * 7
+                            width: Appearance.font.size.small * 12
+                            elide: Text.ElideRight
                             text: row.modelData.key
                             color: Appearance.colour.text
                             font.family: Appearance.font.family

@@ -83,7 +83,8 @@ test("a window mask cuts boxes the way Quickshell combines regions", () => {
 
 test("a mouse area is a press, hover or drag area by its settings", () => {
     assert.deepStrictEqual(Hit.mouseKinds(true, true, false), ["press", "hover"]);
-    assert.deepStrictEqual(Hit.mouseKinds(false, false, true), ["drag"]);
+    assert.deepStrictEqual(Hit.mouseKinds(false, false, true), ["drag", "wheel"]);
+    assert.deepStrictEqual(Hit.mouseKinds(false, true, false), ["hover", "wheel"]);
 });
 
 test("redraw rates leave out the overlay's own repaints and keep a short history", () => {
