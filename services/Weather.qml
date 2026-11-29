@@ -165,6 +165,10 @@ Singleton {
         Config.set("weather.location", "");
     }
 
+    function usePlace(text: string): void {
+        Config.set("weather.location", text.trim());
+    }
+
     function useSuggestion(): void {
         if (root.placeSuggestion)
             Config.set("weather.location", root.placeSuggestion.text);

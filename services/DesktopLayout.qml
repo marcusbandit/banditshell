@@ -15,6 +15,7 @@ Singleton {
     property var places: ({})
     property var sizes: ({})
     property var clears: ({})
+    property var opens: ({})
 
     function placeOf(output: string, key: string): var {
         return root.places[output]?.[key] ?? null;
@@ -58,6 +59,19 @@ Singleton {
         root.save();
     }
 
+    function opensOf(key: string): string {
+        return root.opens[key] ?? "large";
+    }
+
+    function setOpens(key: string, size: string): void {
+        if (root.opens[key] === size)
+            return;
+        root.opens = Object.assign({}, root.opens, {
+            [key]: size
+        });
+        root.save();
+    }
+
     function clearOf(key: string, fallback: bool): bool {
         return root.clears[key] ?? fallback;
     }
@@ -77,7 +91,8 @@ Singleton {
         store.setText(JSON.stringify({
             places: root.places,
             sizes: root.sizes,
-            clears: root.clears
+            clears: root.clears,
+            opens: root.opens
         }, null, 4) + "\n");
     }
 
@@ -88,6 +103,7 @@ Singleton {
         root.places = clean(disk?.places);
         root.sizes = clean(disk?.sizes);
         root.clears = clean(disk?.clears);
+        root.opens = clean(disk?.opens);
         root.loaded = true;
     }
 

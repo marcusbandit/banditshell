@@ -99,6 +99,12 @@ test("the trail puts the second newest sample on the right edge and the newest o
     assert.ok(Load.linePath([0, 0.5, 1], 100, 50, 3).endsWith("150.0 0.0"));
 });
 
+test("an area asked to reach the left edge holds its oldest value flat back to x 0", () => {
+    assert.strictEqual(Load.areaPath([0, 1], 100, 50, 5, true), "M0.0 50.0 L100.0 50.0 L125.0 0.0 L125.0 50.0 L0.0 50.0 Z");
+    const full = [0.2, 0.4, 0.6, 0.8, 1];
+    assert.strictEqual(Load.areaPath(full, 100, 50, 4, true), Load.areaPath(full, 100, 50, 4));
+});
+
 test("a trail slid one step left lines up with the next sample's trail", () => {
     const step = Load.trailStep(100, 3);
     const before = Load.trailPoints([0.2, 0, 0.5, 1], 100, 50, 3);

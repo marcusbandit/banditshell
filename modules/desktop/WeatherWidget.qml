@@ -14,9 +14,90 @@ DeskWidget {
     readonly property var days: Weather.forecastReady ? Forecast.upcoming(Weather.forecast, clock.date.getTime()) : []
     readonly property var today: root.days.length > 0 && Forecast.isToday(root.days[0], clock.date.getTime()) ? root.days[0] : null
     readonly property var facts: Facts.facts(Weather.current, Weather.imperial)
-    readonly property var slots: Facts.hours(Weather.wttrData, clock.date.getTime(), Weather.imperial, 8)
+    readonly property var hourDates: Facts.hourlyDates(Weather.wttrData)
+    readonly property string dayShown: root.hourDates.indexOf(root.shownDay) >= 0 ? root.shownDay : ""
+    readonly property var slots: root.dayShown !== "" ? Facts.dayHours(Weather.wttrData, root.dayShown, Weather.imperial) : Facts.hours(Weather.wttrData, clock.date.getTime(), Weather.imperial, 8)
+    readonly property var sun: root.today ? Facts.sun(Weather.wttrData, root.today.date) : null
     readonly property var span: Forecast.weekRange(root.days.slice(0, 7))
     readonly property string range: root.today ? `H ${root.today.high}°  L ${root.today.low}°` : ""
+    readonly property string placeLabel: Weather.location !== "" && Weather.fetchedFor !== Weather.location ? Forecast.placeName(Weather.location) : Weather.place
+
+    property string shownDay: ""
+    property bool searching: false
+    property string query: ""
+    property int choice: -1
+
+    readonly property bool asking: root.searching && Forecast.placeName(root.query).length >= 3
+    readonly property var matches: root.asking ? Weather.places : []
+    readonly property bool fresh: Weather.placesFor === root.query && !Weather.findingPlaces
+    readonly property string note: !(root.asking && root.fresh) || root.matches.length ? "" : Weather.placesFailed ? "Place suggestions need a connection" : "No town by that name"
+    readonly property var entries: [
+        {
+            auto: true,
+            name: "Use my connection's location",
+            detail: "",
+            text: ""
+        }
+    ].concat(root.matches.map(m => ({
+                auto: false,
+                name: m.name,
+                detail: m.text.slice(m.name.length).replace(/^,\s*/, ""),
+                text: m.text
+            })))
+    readonly property int lit: root.choice >= 0 && root.choice < root.entries.length ? root.choice : root.matches.length && root.fresh ? 1 : root.query.trim() === "" ? 0 : -1
+
+    function sunText(minutes: real): string {
+        return TimeFormat.clock(Math.floor(minutes / 60), minutes % 60);
+    }
+
+    function openSearch(): void {
+        root.query = "";
+        root.choice = -1;
+        root.searching = true;
+        root.wantsKeys = true;
+    }
+
+    function closeSearch(): void {
+        root.searching = false;
+        root.wantsKeys = false;
+        root.query = "";
+        if (Weather.placeQuery !== "")
+            Weather.stopLooking();
+    }
+
+    function choose(index: int): void {
+        const entry = root.entries[index];
+        if (!entry || !entry.auto && !root.fresh)
+            return;
+        Weather.usePlace(entry.text);
+        root.shownDay = "";
+        root.closeSearch();
+    }
+
+    function step(by: int): void {
+        const count = root.entries.length;
+        const from = root.lit < 0 ? (by > 0 ? -1 : count) : root.lit;
+        root.choice = (from + by + count) % count;
+    }
+
+    function pickDay(date: string, first: bool): void {
+        root.shownDay = first || root.shownDay === date ? "" : date;
+    }
+
+    onQueryChanged: {
+        root.choice = -1;
+        if (root.searching && Forecast.placeName(root.query).length >= 3)
+            Weather.lookUp(root.query);
+        else if (Weather.placeQuery !== "")
+            Weather.stopLooking();
+    }
+    onClosing: if (root.searching)
+        root.closeSearch()
+    onExpandedChanged: if (!root.expanded) {
+        if (root.searching)
+            root.closeSearch();
+        root.shownDay = "";
+    }
 
     key: "weather"
     fallbackSize: "medium"
@@ -71,8 +152,30 @@ DeskWidget {
     }
 
     large: Item {
+        id: largeFace
+
         implicitWidth: Math.round(Appearance.font.size.small * 28) + root.pad * 2
-        implicitHeight: body.implicitHeight + root.pad * 2
+        implicitHeight: Math.max(body.implicitHeight, finder.implicitHeight) + root.pad * 2
+
+        Follow {
+            id: seek
+
+            target: root.searching ? 1 : 0
+            speed: Appearance.animation.revealSpeed
+            epsilon: Appearance.animation.fadeEpsilon
+            startsAtTarget: true
+        }
+
+        Connections {
+            target: root
+
+            function onSearchingChanged(): void {
+                if (!root.searching)
+                    return;
+                field.text = "";
+                field.input.forceActiveFocus();
+            }
+        }
 
         Column {
             id: body
@@ -81,9 +184,13 @@ DeskWidget {
             y: root.pad
             width: parent.width - root.pad * 2
             spacing: Appearance.padding.large
+            opacity: 1 - seek.value
+            visible: body.opacity > 0.002
+            enabled: !root.searching
 
             Now {
                 width: parent.width
+                full: true
             }
 
             Row {
@@ -112,11 +219,9 @@ DeskWidget {
                             font.pixelSize: Appearance.font.size.small
                         }
 
-                        Icon {
+                        WeatherIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            name: Weather.iconFor(slot.modelData.code, slot.modelData.hour < 6 || slot.modelData.hour >= 20)
-                            fill: 1
-                            color: Appearance.colour.textDim
+                            name: Weather.iconFor(slot.modelData.code, slot.modelData.night)
                         }
 
                         StyledText {
@@ -150,27 +255,38 @@ DeskWidget {
                         required property int index
 
                         readonly property var bar: Forecast.barOf(dayRow.modelData, root.span)
+                        readonly property bool first: dayRow.index === 0 && !!root.today
+                        readonly property bool hasHours: root.hourDates.indexOf(String(dayRow.modelData.date)) >= 0
+                        readonly property bool shown: root.dayShown === String(dayRow.modelData.date)
 
                         width: parent.width
                         height: Math.max(dayName.implicitHeight, dayIcon.height)
+
+                        SquircleRect {
+                            x: -Appearance.padding.small
+                            y: -Appearance.padding.hair
+                            width: parent.width + Appearance.padding.small * 2
+                            height: parent.height + Appearance.padding.hair * 2
+                            radius: Appearance.rounding.small
+                            color: dayRow.shown ? Appearance.colour.fillStrong : Appearance.colour.fill
+                            visible: dayRow.shown || dayRow.hasHours && dayHover.hovered
+                        }
 
                         StyledText {
                             id: dayName
 
                             width: Math.round(Appearance.font.size.small * 4)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: dayRow.index === 0 && root.today ? "Today" : Qt.locale().dayName(Forecast.dateOf(dayRow.modelData.date).getDay(), Locale.ShortFormat)
-                            color: Appearance.colour.textDim
+                            text: dayRow.first ? "Today" : Qt.locale().dayName(Forecast.dateOf(dayRow.modelData.date).getDay(), Locale.ShortFormat)
+                            color: dayRow.shown ? Appearance.colour.text : Appearance.colour.textDim
                         }
 
-                        Icon {
+                        WeatherIcon {
                             id: dayIcon
 
                             x: dayName.width
                             anchors.verticalCenter: parent.verticalCenter
                             name: dayRow.modelData.icon
-                            fill: 1
-                            color: Appearance.colour.textDim
                         }
 
                         StyledText {
@@ -217,34 +333,286 @@ DeskWidget {
                             text: `${dayRow.modelData.high}°`
                             font.weight: Font.DemiBold
                         }
+
+                        HoverHandler {
+                            id: dayHover
+
+                            enabled: dayRow.hasHours
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: dayRow.hasHours
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.pickDay(String(dayRow.modelData.date), dayRow.first)
+                        }
                     }
                 }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.searching
+            onClicked: root.closeSearch()
+        }
+
+        Column {
+            id: finder
+
+            x: root.pad
+            y: root.pad
+            width: parent.width - root.pad * 2
+            spacing: Appearance.padding.small
+            opacity: seek.value
+            visible: finder.opacity > 0.002
+            enabled: root.searching
+
+            Item {
+                width: parent.width
+                height: field.implicitHeight
+
+                SearchField {
+                    id: field
+
+                    width: parent.width - shut.width - Appearance.padding.small
+                    placeholder: "Search for a town"
+                    clearable: false
+                    onTextChanged: root.query = field.text
+                    onAccepted: root.choose(root.lit)
+                    Keys.onEscapePressed: root.closeSearch()
+                    Keys.onUpPressed: root.step(-1)
+                    Keys.onDownPressed: root.step(1)
+                }
+
+                Item {
+                    id: shut
+
+                    x: parent.width - width
+                    width: field.height
+                    height: field.height
+
+                    SquircleRect {
+                        anchors.fill: parent
+                        pill: "object"
+                        color: Appearance.colour.fill
+                        opacity: shutHover.hovered ? 1 : 0
+                    }
+
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "close"
+                        size: Appearance.icon.small
+                        color: Appearance.colour.textDim
+                    }
+
+                    HoverHandler {
+                        id: shutHover
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.closeSearch()
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: Appearance.padding.hair
+            }
+
+            Repeater {
+                model: root.entries
+
+                delegate: Item {
+                    id: entry
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool usable: entry.modelData.auto || root.fresh
+
+                    width: finder.width
+                    height: Appearance.font.line.normal + Appearance.font.line.small + Appearance.padding.small
+                    opacity: entry.usable ? 1 : 0.5
+
+                    SquircleRect {
+                        anchors.fill: parent
+                        radius: Appearance.rounding.small
+                        color: entry.index === root.lit ? Appearance.colour.fillStrong : entryHover.hovered ? Appearance.colour.fill : "transparent"
+                    }
+
+                    Icon {
+                        id: entryMark
+
+                        x: Appearance.padding.normal
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: entry.modelData.auto ? "near_me" : "location_on"
+                        size: Appearance.icon.small
+                        fill: 1
+                        color: Appearance.colour.textFaint
+                    }
+
+                    Column {
+                        x: entryMark.x + entryMark.width + Appearance.padding.normal
+                        width: (picked.visible ? picked.x - Appearance.padding.small : parent.width - Appearance.padding.normal) - x
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        StyledText {
+                            width: parent.width
+                            text: entry.modelData.name
+                            elide: Text.ElideRight
+                        }
+
+                        StyledText {
+                            width: parent.width
+                            visible: entry.modelData.detail !== ""
+                            text: entry.modelData.detail
+                            font.pixelSize: Appearance.font.size.small
+                            color: Appearance.colour.textFaint
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Icon {
+                        id: picked
+
+                        x: parent.width - width - Appearance.padding.normal
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: entry.modelData.auto ? Weather.location === "" : entry.modelData.text === Weather.location
+                        name: "check"
+                        size: Appearance.icon.small
+                        color: Appearance.colour.textDim
+                    }
+
+                    HoverHandler {
+                        id: entryHover
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: entry.usable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root.choose(entry.index)
+                    }
+                }
+            }
+
+            StyledText {
+                x: Appearance.padding.normal
+                visible: root.note !== ""
+                text: root.note
+                color: Appearance.colour.textFaint
             }
         }
     }
 
     component Now: Column {
+        id: now
+
+        property bool full: false
+
         spacing: Appearance.padding.normal
 
-        StyledText {
+        Item {
+            id: placeLine
+
             width: parent.width
-            text: Weather.place
-            color: Appearance.colour.textDim
-            elide: Text.ElideRight
+            height: Math.max(placeName.implicitHeight, sunRow.height)
+
+            SquircleRect {
+                x: -Appearance.padding.small
+                y: -Appearance.padding.hair
+                width: placeRow.width + Appearance.padding.small * 2
+                height: placeLine.height + Appearance.padding.hair * 2
+                radius: Appearance.rounding.small
+                color: Appearance.colour.fill
+                visible: now.full && placeTouch.containsMouse
+            }
+
+            Row {
+                id: placeRow
+
+                height: parent.height
+                spacing: Appearance.padding.hair
+
+                Icon {
+                    id: autoMark
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Weather.location === ""
+                    name: "near_me"
+                    size: Appearance.icon.small
+                    fill: 1
+                    color: Appearance.colour.textFaint
+                }
+
+                StyledText {
+                    id: placeName
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, placeLine.width - (sunRow.visible ? sunRow.width + Appearance.padding.large : 0) - (autoMark.visible ? autoMark.width + placeRow.spacing : 0) - (more.visible ? more.width + placeRow.spacing : 0))
+                    text: root.placeLabel
+                    color: Appearance.colour.textDim
+                    elide: Text.ElideRight
+                }
+
+                Icon {
+                    id: more
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: now.full
+                    name: "expand_more"
+                    size: Appearance.icon.small
+                    color: Appearance.colour.textFaint
+                }
+            }
+
+            Row {
+                id: sunRow
+
+                x: parent.width - width
+                anchors.verticalCenter: parent.verticalCenter
+                visible: now.full && !!root.sun
+                spacing: Appearance.padding.normal
+
+                Fact {
+                    icon: "sunrise"
+                    sky: true
+                    text: root.sun ? root.sunText(root.sun.rise) : ""
+                }
+
+                Fact {
+                    icon: "sunset"
+                    sky: true
+                    text: root.sun ? root.sunText(root.sun.set) : ""
+                }
+            }
+
+            MouseArea {
+                id: placeTouch
+
+                width: placeRow.width
+                height: placeRow.height
+                enabled: now.full
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openSearch()
+            }
         }
 
         Item {
             width: parent.width
             height: Math.max(nowIcon.height, nowTemp.implicitHeight, nowWords.implicitHeight)
 
-            Icon {
+            WeatherIcon {
                 id: nowIcon
 
                 anchors.verticalCenter: parent.verticalCenter
                 name: Weather.icon
                 size: Math.round(Appearance.font.iconSize * 2.6)
-                fill: 1
-                color: Appearance.colour.text
+                tinted: now.full
             }
 
             StyledText {
@@ -288,7 +656,7 @@ DeskWidget {
 
             Fact {
                 icon: "thermostat"
-                text: root.facts?.feels ? `Feels like ${root.facts.feels}` : ""
+                text: root.facts?.feels ? `Feels ${root.facts.feels}` : ""
             }
 
             Fact {
@@ -300,6 +668,7 @@ DeskWidget {
                 icon: "humidity_percentage"
                 text: root.facts?.humidity ?? ""
             }
+
         }
     }
 
@@ -308,15 +677,18 @@ DeskWidget {
 
         property string icon: ""
         property string text: ""
+        property bool sky: false
 
         visible: fact.text !== ""
         spacing: Appearance.padding.hair
 
-        Icon {
+        WeatherIcon {
             anchors.verticalCenter: parent.verticalCenter
             name: fact.icon
-            size: Appearance.icon.small
-            color: Appearance.colour.textFaint
+            size: fact.sky ? Appearance.icon.normal : Appearance.icon.small
+            tinted: fact.sky
+            fill: fact.sky ? 1 : 0
+            colour: fact.sky ? Appearance.colour.textDim : Appearance.colour.textFaint
         }
 
         StyledText {

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.components
+import "menu-aim.js" as Aim
 
 Item {
     id: root
@@ -22,8 +23,14 @@ Item {
     property bool deep: false
     property int innerSelected: 0
     property int pending: -1
+    property var trail: []
+    property real aimedAt: 0
 
     readonly property var innerActions: root.inner >= 0 ? root.actions[root.inner]?.children ?? [] : []
+    readonly property Component innerPane: root.inner >= 0 ? root.actions[root.inner]?.pane ?? null : null
+    readonly property Component readyPane: root.open ? root.actions.find(a => a?.pane)?.pane ?? null : null
+    readonly property var nesting: root.open ? root.actions.filter(a => a?.children?.length) : []
+    readonly property real reach: Math.max(root.readyPane ? paneHost.width : 0, probes.implicitWidth)
 
     signal closed
 
@@ -36,9 +43,8 @@ Item {
         root.atX = x;
         root.atY = y;
         root.worn = at;
-        root.selected = Math.max(0, Math.min(root.actions.length - 1, at));
+        root.selected = Math.min(root.actions.length - 1, at);
 
-        main.snap();
         root.open = true;
     }
 
@@ -57,6 +63,8 @@ Item {
 
     function move(delta: int): void {
         if (root.deep) {
+            if (root.innerPane)
+                return;
             root.innerSelected = Math.max(0, Math.min(root.innerActions.length - 1, root.innerSelected + delta));
             return;
         }
@@ -65,7 +73,7 @@ Item {
     }
 
     function nests(index: int): bool {
-        return !!root.actions[index]?.children?.length;
+        return !!root.actions[index]?.children?.length || !!root.actions[index]?.pane;
     }
 
     function enter(index: int): bool {
@@ -75,13 +83,14 @@ Item {
         if (root.inner !== index) {
             root.inner = index;
             root.innerSelected = 0;
-            sub.snap();
         }
         return true;
     }
 
     function leave(): void {
         grace.stop();
+        pause.stop();
+        settle.stop();
         root.pending = -1;
         root.deep = false;
         root.inner = -1;
@@ -95,7 +104,8 @@ Item {
 
     function activate(index: int): void {
         if (root.deep) {
-            root.run(root.innerActions[root.innerSelected]);
+            if (!root.innerPane)
+                root.run(root.innerActions[root.innerSelected]);
             return;
         }
         if (root.enter(index)) {
@@ -127,7 +137,7 @@ Item {
             return true;
         case Qt.Key_Return:
         case Qt.Key_Enter:
-            root.activate(root.selected);
+            root.activate(Math.max(0, root.selected));
             return true;
         case Qt.Key_Escape:
             if (root.inner >= 0)
@@ -139,39 +149,116 @@ Item {
         return false;
     }
 
+    function aiming(): bool {
+        return root.inner >= 0 && Aim.aiming(root.trail, Date.now(), {
+            x: root.innerX,
+            y: root.innerY,
+            width: root.innerWidth,
+            height: root.innerHeight
+        }, root.innerLeft);
+    }
+
+    function track(x: real, y: real): void {
+        const now = Date.now();
+        root.trail = [...Aim.keep(root.trail, now, 200), {
+                x,
+                y,
+                t: now
+            }];
+        if (root.pending >= 0)
+            root.judge();
+    }
+
+    function judge(): void {
+        const now = Date.now();
+        if (root.aiming()) {
+            root.aimedAt = now;
+            settle.restart();
+        } else if (now - root.aimedAt > 90) {
+            root.drop();
+        } else {
+            settle.restart();
+        }
+    }
+
+    function drop(): void {
+        settle.stop();
+        grace.stop();
+        const to = root.pending;
+        root.pending = -1;
+        if (to < 0)
+            return;
+        root.inner = -1;
+        root.choose(to);
+        root.linger(to);
+    }
+
     function hoverMain(index: int): void {
         root.deep = false;
         if (root.inner >= 0 && index !== root.inner) {
             root.pending = index;
-            grace.restart();
+            if (root.aiming()) {
+                root.aimedAt = Date.now();
+                grace.restart();
+                settle.restart();
+            } else {
+                root.drop();
+            }
             return;
         }
         grace.stop();
         root.choose(index);
-        root.enter(index);
+        root.linger(index);
+    }
+
+    function linger(index: int): void {
+        if (root.inner !== index && root.nests(index))
+            pause.restart();
+        else
+            pause.stop();
     }
 
     function hoverInner(index: int): void {
         grace.stop();
+        settle.stop();
         root.pending = -1;
         root.selected = root.inner;
         root.deep = true;
         root.innerSelected = index;
     }
 
+    function hoverPane(): void {
+        grace.stop();
+        settle.stop();
+        root.pending = -1;
+        root.selected = root.inner;
+    }
+
+    Timer {
+        id: pause
+
+        interval: 350
+        onTriggered: if (root.inner < 0 && root.nests(root.selected))
+            root.enter(root.selected)
+    }
+
     Timer {
         id: grace
 
-        interval: 250
-        onTriggered: {
-            const to = root.pending;
-            root.pending = -1;
-            if (to < 0)
-                return;
-            if (!root.enter(to))
-                root.inner = -1;
-            root.choose(to);
-        }
+        interval: 600
+        onTriggered: root.drop()
+    }
+
+    Timer {
+        id: settle
+
+        interval: 60
+        onTriggered: root.judge()
+    }
+
+    HoverHandler {
+        enabled: root.open
+        onPointChanged: root.track(point.position.x, point.position.y)
     }
 
     property real zoom: 1
@@ -185,7 +272,14 @@ Item {
     readonly property real originX: Math.max(root.edge, Math.min(root.flipX ? root.atX - main.width : root.atX, root.width - root.edge - main.width))
     readonly property real originY: Math.max(root.edge, Math.min(root.flipY ? root.atY - main.height : root.atY, root.height - root.edge - main.height))
 
-    readonly property bool innerLeft: main.x + main.width + sub.width > root.width - root.edge && main.x - sub.width >= root.edge
+    readonly property real innerWidth: root.innerPane ? paneHost.width : sub.width
+    readonly property real innerHeight: root.innerPane ? paneHost.height : sub.height
+    readonly property real apart: Appearance.padding.small
+    readonly property real roomRight: root.width - root.edge - main.x - main.width - root.apart
+    readonly property real roomLeft: main.x - root.edge - root.apart
+    readonly property bool innerLeft: root.roomRight < root.reach && root.roomLeft > root.roomRight
+    readonly property real innerX: root.innerLeft ? Math.max(root.edge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.width - root.edge - root.innerWidth)
+    readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
 
     visible: root.open
 
@@ -220,10 +314,17 @@ Item {
         selected: root.selected
         worn: root.worn
         opened: root.inner
+        opensLeft: root.innerLeft
         sized: root.sized
         widest: root.width - root.edge * 2
 
         onHovered: index => root.hoverMain(index)
+        onUnhovered: index => {
+            if (root.selected === index && root.inner !== index) {
+                pause.stop();
+                root.selected = -1;
+            }
+        }
         onClicked: index => {
             root.choose(index);
             root.deep = false;
@@ -234,9 +335,9 @@ Item {
     ActionMenu {
         id: sub
 
-        visible: root.inner >= 0
-        x: root.innerLeft ? main.x - width + main.gap : Math.min(main.x + main.width - main.gap, root.width - root.edge - width)
-        y: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - height))
+        visible: root.inner >= 0 && !root.innerPane
+        x: root.innerX
+        y: root.innerY
         width: implicitWidth
         height: implicitHeight
 
@@ -250,6 +351,55 @@ Item {
         onClicked: index => {
             root.hoverInner(index);
             root.run(root.innerActions[index]);
+        }
+    }
+
+    GlassPanel {
+        id: paneHost
+
+        visible: !!root.innerPane
+        x: root.innerX
+        y: root.innerY
+        width: paneLoader.item ? paneLoader.item.implicitWidth + main.gap * 2 : 0
+        height: paneLoader.item ? paneLoader.item.implicitHeight + main.gap * 2 : 0
+        radius: main.groupRadius
+        backdrop: root.backdrop
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+        }
+
+        HoverHandler {
+            onHoveredChanged: if (hovered)
+                root.hoverPane()
+        }
+
+        Loader {
+            id: paneLoader
+
+            x: main.gap
+            y: main.gap
+            active: !!root.readyPane
+            sourceComponent: root.innerPane ?? root.readyPane
+        }
+    }
+
+    Column {
+        id: probes
+
+        visible: false
+
+        Repeater {
+            model: root.nesting
+
+            ActionMenu {
+                required property var modelData
+
+                actions: modelData.children
+                sized: root.sized
+                widest: root.width - root.edge * 2
+            }
         }
     }
 }
