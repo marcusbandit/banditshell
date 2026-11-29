@@ -28,6 +28,9 @@ Item {
 
     readonly property var innerActions: root.inner >= 0 ? root.actions[root.inner]?.children ?? [] : []
     readonly property Component innerPane: root.inner >= 0 ? root.actions[root.inner]?.pane ?? null : null
+    readonly property Component readyPane: root.open ? root.actions.find(a => a?.pane)?.pane ?? null : null
+    readonly property var nesting: root.open ? root.actions.filter(a => a?.children?.length) : []
+    readonly property real reach: Math.max(root.readyPane ? paneHost.width : 0, probes.implicitWidth)
 
     signal closed
 
@@ -274,7 +277,7 @@ Item {
     readonly property real apart: Appearance.padding.small
     readonly property real roomRight: root.width - root.edge - main.x - main.width - root.apart
     readonly property real roomLeft: main.x - root.edge - root.apart
-    readonly property bool innerLeft: root.roomRight < (root.innerWidth > 0 ? root.innerWidth : main.width) && root.roomLeft > root.roomRight
+    readonly property bool innerLeft: root.roomRight < root.reach && root.roomLeft > root.roomRight
     readonly property real innerX: root.innerLeft ? Math.max(root.edge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.width - root.edge - root.innerWidth)
     readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
 
@@ -354,7 +357,7 @@ Item {
     GlassPanel {
         id: paneHost
 
-        visible: !!root.innerPane
+        visible: !!root.innerPane && root.innerPane === root.readyPane
         x: root.innerX
         y: root.innerY
         width: paneLoader.item ? paneLoader.item.implicitWidth + main.gap * 2 : 0
@@ -377,8 +380,26 @@ Item {
 
             x: main.gap
             y: main.gap
-            active: !!root.innerPane
-            sourceComponent: root.innerPane
+            active: !!root.readyPane
+            sourceComponent: root.readyPane
+        }
+    }
+
+    Column {
+        id: probes
+
+        visible: false
+
+        Repeater {
+            model: root.nesting
+
+            ActionMenu {
+                required property var modelData
+
+                actions: modelData.children
+                sized: root.sized
+                widest: root.width - root.edge * 2
+            }
         }
     }
 }
