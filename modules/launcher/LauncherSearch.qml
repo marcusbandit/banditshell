@@ -683,7 +683,7 @@ QtObject {
             detail: root.openWindows.length === 1 ? "1 window" : `${root.openWindows.length} windows`,
             hidden: !root.openWindows.length,
             confirm: true,
-            run: () => root.openWindows.forEach(t => Hypr.closeWindow(Hypr.windowAddress(t.address)))
+            run: () => Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "").forEach(t => Hypr.closeWindow(Hypr.windowAddress(t.address)))
         }
     ].concat(root.windowCommands, root.layoutCommands, root.presetCommands, root.sourceCommands, Files.drives.map(d => ({
                 id: `eject:${d.path}`,

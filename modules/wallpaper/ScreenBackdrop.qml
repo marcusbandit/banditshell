@@ -61,7 +61,7 @@ GlassSource {
     }
 
     Repeater {
-        model: root.active ? Hyprland.toplevels : null
+        model: Hyprland.toplevels
 
         ScreencopyView {
             id: view
@@ -79,18 +79,21 @@ GlassSource {
                     return false;
                 return w.id === root.workspace || (root.special !== "" && w.name === root.special);
             }
-            readonly property bool wanted: view.here && Reach.reaches(view.atX, view.atY, view.across, view.down, root.region, root.clear, root.reach, root.capturing)
+            readonly property bool wanted: root.active && view.here && Reach.reaches(view.atX, view.atY, view.across, view.down, root.region, root.clear, root.reach, root.capturing)
             readonly property string title: view.modelData.title ?? ""
             readonly property bool focused: Hyprland.activeToplevel === view.modelData
+            property bool born: false
 
             function retake(): void {
                 settling.stop();
                 ceiling.stop();
-                if (view.captureSource && view.hasContent && !view.live)
+                if (view.captureSource && !view.live)
                     view.captureFrame();
             }
 
             function settle(wait: int): void {
+                if (!view.born)
+                    return;
                 settling.interval = wait;
                 settling.restart();
                 if (!ceiling.running)
@@ -111,6 +114,7 @@ GlassSource {
             onHeightChanged: view.settle(120)
             onFocusedChanged: view.settle(120)
             onTitleChanged: view.settle(1000)
+            Component.onCompleted: view.born = true
 
             Timer {
                 id: settling
