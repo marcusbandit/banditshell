@@ -10,6 +10,8 @@ Item {
 
     property bool needed: false
 
+    property int keepFor: 120000
+
     readonly property var item: loader.item
 
     readonly property bool open: root.item?.open ?? false
@@ -72,6 +74,13 @@ Item {
 
     Component.onCompleted: if (root.needed)
         root.build()
+
+    Timer {
+        interval: root.keepFor
+        running: root.keepFor > 0 && root.built && !root.open && !root.needed
+
+        onTriggered: loader.active = false
+    }
 
     Loader {
         id: loader

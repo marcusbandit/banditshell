@@ -123,7 +123,7 @@ PanelWindow {
     onRememberedChanged: if (win.resumed)
         Relaunch.keep(win.memoryKey, win.remembered)
 
-    readonly property var idleWarm: [cheatLayer, keyboardLayer]
+    readonly property var idleWarm: Tablet.known ? [cheatLayer, keyboardLayer] : [cheatLayer]
 
     property bool warmsHere: true
 
@@ -825,6 +825,7 @@ PanelWindow {
 
             name: "keyboard"
             anchors.fill: parent
+            keepFor: Tablet.known ? 0 : 120000
 
             needed: Tablet.folded && Config.values.tablet.autoKeyboard
 
@@ -844,6 +845,7 @@ PanelWindow {
 
             name: "hotkeys"
             anchors.fill: parent
+            keepFor: 0
 
             onOpenChanged: if (open)
                 win.closeOthers(cheatLayer)

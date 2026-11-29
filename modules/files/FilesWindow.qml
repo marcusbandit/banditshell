@@ -19,6 +19,7 @@ FloatingWindow {
     visible: false
 
     property bool opened: false
+    property bool warmed: false
 
     function follow(): void {
         if (Files.windowOpen)
@@ -30,13 +31,21 @@ FloatingWindow {
 
     Timer {
         interval: 9000
-        running: !win.opened
+        running: !win.opened && !win.warmed
 
         onTriggered: {
             Trace.begin("files warm");
             Files.refreshPlaces();
+            win.warmed = true;
             win.opened = true;
         }
+    }
+
+    Timer {
+        interval: 120000
+        running: win.opened && !win.visible
+
+        onTriggered: win.opened = false
     }
 
     TraceFrames {
