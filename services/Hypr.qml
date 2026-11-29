@@ -617,6 +617,14 @@ Singleton {
         return Hyprland.toplevels.values.filter(c => root.keyOf(c) === workspaceId).sort((a, b) => layer(b.lastIpcObject) - layer(a.lastIpcObject) || recency(a.lastIpcObject) - recency(b.lastIpcObject));
     }
 
+    function shownClientsOn(screen: var): var {
+        const mon = Hyprland.monitorFor(screen);
+        if (!mon)
+            return [];
+        const keys = root.shownOn(mon);
+        return Hyprland.toplevels.values.filter(c => keys.includes(root.keyOf(c)));
+    }
+
     readonly property var occupancy: {
         const out = {};
         for (const mon of Hyprland.monitors.values) {

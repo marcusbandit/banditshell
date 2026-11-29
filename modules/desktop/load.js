@@ -195,39 +195,19 @@ function tipValue(samples, phase) {
     return prev + (curr - prev) * p;
 }
 
-function plotPoints(samples, width, height, limit, phase) {
+function trailStep(width, limit) {
+    return width > 0 ? width / (Math.max(2, Number(limit) || 2) - 1) : 0;
+}
+
+function trailPoints(samples, width, height, limit) {
     if (!Array.isArray(samples) || samples.length < 2 || !(width > 0) || !(height > 0))
         return [];
-    const p = phase === undefined ? 1 : clamp01(phase);
-    const slots = Math.max(2, Number(limit) || samples.length);
-    const step = width / (slots - 1);
+    const step = trailStep(width, limit);
     const n = samples.length;
-    const raw = [];
-    for (let i = 0; i < n - 1; i++) {
-        raw.push({
-            x: width - (n - 2 - i + p) * step,
-            v: clamp01(samples[i])
-        });
-    }
-    const pts = [];
-    let start = 0;
-    while (start < raw.length && raw[start].x <= 0)
-        start += 1;
-    if (start > 0) {
-        const left = raw[start - 1];
-        const right = start < raw.length ? raw[start] : { x: width, v: tipValue(samples, p) };
-        const span = right.x - left.x;
-        const t = span > 0 ? smooth((0 - left.x) / span) : 0;
-        const lv = left.v + (right.v - left.v) * t;
-        pts.push({ x: 0, y: (1 - lv) * height });
-    }
-    for (let i = start; i < raw.length; i++) {
-        if (raw[i].x < width - 0.01)
-            pts.push({ x: raw[i].x, y: (1 - raw[i].v) * height });
-    }
-    const tv = tipValue(samples, p);
-    pts.push({ x: width, y: (1 - tv) * height });
-    return pts;
+    return samples.map((s, i) => ({
+        x: width - (n - 2 - i) * step,
+        y: (1 - clamp01(s)) * height
+    }));
 }
 
 function buildLine(pts) {
@@ -265,12 +245,12 @@ function buildLine(pts) {
     return parts.join(" ");
 }
 
-function linePath(samples, width, height, limit, phase) {
-    return buildLine(plotPoints(samples, width, height, limit, phase));
+function linePath(samples, width, height, limit) {
+    return buildLine(trailPoints(samples, width, height, limit));
 }
 
-function areaPath(samples, width, height, limit, phase) {
-    const pts = plotPoints(samples, width, height, limit, phase);
+function areaPath(samples, width, height, limit) {
+    const pts = trailPoints(samples, width, height, limit);
     const line = buildLine(pts);
     if (!line)
         return "";
@@ -278,14 +258,4 @@ function areaPath(samples, width, height, limit, phase) {
     const lastX = pts[pts.length - 1].x.toFixed(1);
     const bottom = height.toFixed(1);
     return `${line} L${lastX} ${bottom} L${firstX} ${bottom} Z`;
-}
-
-function tipPoint(samples, width, height, limit, phase) {
-    if (!Array.isArray(samples) || samples.length === 0 || !(width > 0) || !(height > 0))
-        return null;
-    const v = tipValue(samples, phase);
-    return {
-        x: width,
-        y: (1 - v) * height
-    };
 }

@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-system-graphs",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's graphs no longer keep a CPU core busy"
+        }
+      ]
+    },
+    {
       "id": "2026-11-28-limits-fetch",
       "date": "2026-11-28",
       "changes": [
