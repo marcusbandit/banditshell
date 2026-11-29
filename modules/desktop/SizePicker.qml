@@ -20,6 +20,11 @@ Item {
     readonly property int restIndex: Math.max(0, root.sizes.indexOf(root.widget?.rest ?? "medium"))
     readonly property int opensIndex: Math.max(0, root.sizes.indexOf(root.widget?.opens ?? "large"))
 
+    function settleMarks(): void {
+        restAt.snap();
+        opensAt.snap();
+    }
+
     signal restPicked(string size)
     signal opensPicked(string size)
 
@@ -112,6 +117,8 @@ Item {
                 id: cards
 
                 model: root.sizes
+
+                onItemAdded: Qt.callLater(root.settleMarks)
 
                 Card {}
             }

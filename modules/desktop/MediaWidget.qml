@@ -88,8 +88,10 @@ DeskWidget {
     }
 
     medium: Item {
+        readonly property real wordsHeight: Appearance.font.line.normal * 2 + Appearance.font.line.small + 2
+
         implicitWidth: root.cellsWide(root.defaultCells)
-        implicitHeight: root.cellsTall(5)
+        implicitHeight: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
 
         Art {
             id: mediumArt
@@ -117,7 +119,7 @@ DeskWidget {
             x: mediumArt.x + mediumArt.width + root.pad - Appearance.padding.small
             readonly property real glyph: Math.round(Appearance.font.iconSize * 1.05)
 
-            y: mediumArt.y + mediumArt.height - height + Math.round((height - glyph) / 2 + glyph * 0.22)
+            y: Math.max(root.pad + parent.wordsHeight, mediumArt.y + mediumArt.height - height + Math.round((height - glyph) / 2 + glyph * 0.22))
         }
 
         Item {

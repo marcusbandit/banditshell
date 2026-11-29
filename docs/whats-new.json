@@ -5,10 +5,9 @@
       "date": "2026-11-29",
       "changes": [
         {
-          "type": "features",
+          "type": "ui",
           "severity": "minor",
-          "text": "Weather has a one-line size, 15 by 4, beside small, medium and large",
-          "go": "panel settings open widgets"
+          "text": "Weather has a one-line size, 15 by 4, beside small, medium and large"
         },
         {
           "type": "ui",
