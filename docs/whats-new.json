@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-files-terminal-idle",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The Files terminal stops checking on tmux while Files is closed"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-widget-quest",
       "date": "2026-11-29",
       "changes": [

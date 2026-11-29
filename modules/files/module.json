@@ -16,6 +16,7 @@
       "tests/files-listing.test.js",
       "tests/files-order.test.js",
       "tests/files-sniff.test.js",
+      "tests/files-terminal.test.js",
       "tests/files-trash.test.js",
       "tests/files-undo.test.js",
       "tests/files-watch.test.js",
