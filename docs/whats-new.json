@@ -23,6 +23,16 @@
         {
           "type": "ui",
           "severity": "minor",
+          "text": "Right-click menus look like the island and light the hovered row"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Submenus open right when they fit and close as soon as you move away"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
           "text": "Open weather shows sunrise, sunset and softly coloured icons"
         },
         {
