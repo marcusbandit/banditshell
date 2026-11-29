@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.components
+import "../../components/font-axes.js" as FontAxes
 import "weather-icon.js" as Glyphs
 
 Item {
@@ -20,7 +21,7 @@ Item {
 
     function toneOf(tone: string, alpha: real): color {
         const c = !root.tinted ? root.colour : tone === "sun" ? Appearance.colour.weatherSun : tone === "moon" ? Appearance.colour.weatherMoon : tone === "rain" ? Appearance.colour.weatherRain : tone === "snow" ? Appearance.colour.weatherSnow : root.colour;
-        return Qt.rgba(c.r, c.g, c.b, alpha);
+        return Qt.alpha(c, alpha);
     }
 
     implicitWidth: root.size
@@ -77,7 +78,7 @@ Item {
                             font.pixelSize: part.side
                             font.variableAxes: ({
                                     opsz: 48,
-                                    FILL: root.fill
+                                    FILL: FontAxes.between(0, 1, root.fill)
                                 })
                             renderType: Text.CurveRendering
                             horizontalAlignment: Text.AlignHCenter
