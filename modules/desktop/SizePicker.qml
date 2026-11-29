@@ -15,71 +15,137 @@ Item {
     property real roomHeight: 360
 
     readonly property var sizes: ["small", "medium", "large"]
-    readonly property real gap: Appearance.padding.large
+    readonly property var cards: [first, second, third]
+    readonly property real gap: Appearance.padding.huge
+    readonly property real pad: Appearance.padding.large
     readonly property var boxes: [first.box, second.box, third.box]
     readonly property real tallest: Math.max(...root.boxes.map(b => b.height), 1)
     readonly property real scale: {
-        const tall = Math.max(...root.boxes.map(b => b.height), 1);
         const wide = root.boxes.reduce((sum, b) => sum + b.width, 0) || 1;
-        return Math.min(1, root.roomHeight / tall, (root.roomWidth - root.gap * 2) / wide);
+        return Math.min(1, root.roomHeight / root.tallest, (root.roomWidth - root.gap * 2 - root.pad * 2) / wide);
     }
+    readonly property int restIndex: Math.max(0, root.sizes.indexOf(root.widget?.rest ?? "medium"))
+    readonly property int opensIndex: Math.max(0, root.sizes.indexOf(root.widget?.opens ?? "large"))
 
     signal restPicked(string size)
     signal opensPicked(string size)
 
-    implicitWidth: cards.implicitWidth
-    implicitHeight: cards.implicitHeight
+    function middleOf(index: int): real {
+        const card = root.cards[index];
+        return card ? shelf.x + card.x + card.width / 2 : 0;
+    }
+
+    implicitWidth: shelf.implicitWidth + root.pad * 2
+    implicitHeight: shelf.y + shelf.implicitHeight + path.height + root.pad
 
     Row {
-        id: cards
+        id: shelf
 
+        x: root.pad
+        y: root.pad
         spacing: root.gap
 
         Card {
             id: first
 
-            size: root.sizes[0]
+            index: 0
         }
 
         Card {
             id: second
 
-            size: root.sizes[1]
+            index: 1
         }
 
         Card {
             id: third
 
-            size: root.sizes[2]
+            index: 2
+        }
+    }
+
+    Item {
+        id: path
+
+        readonly property real from: restAt.value
+        readonly property real to: opensAt.value
+        readonly property bool still: root.restIndex === root.opensIndex
+        readonly property real mark: Appearance.font.iconSize
+
+        y: shelf.y + shelf.height + Appearance.padding.normal
+        width: root.width
+        height: path.mark + Appearance.padding.small
+
+        Follow {
+            id: restAt
+
+            target: root.middleOf(root.restIndex)
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            startsAtTarget: true
+        }
+
+        Follow {
+            id: opensAt
+
+            target: root.middleOf(root.opensIndex)
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            startsAtTarget: true
+        }
+
+        SquircleRect {
+            visible: !path.still
+            x: Math.min(path.from, path.to) + path.mark / 2
+            width: Math.max(0, Math.abs(path.to - path.from) - path.mark)
+            height: 2
+            anchors.verticalCenter: parent.verticalCenter
+            pill: "object"
+            color: Appearance.colour.textFaint
+        }
+
+        Icon {
+            x: path.from - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            name: "push_pin"
+            fill: 1
+            size: path.mark
+            color: Appearance.colour.text
+        }
+
+        Icon {
+            visible: !path.still
+            x: path.to - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            name: "touch_app"
+            fill: 1
+            size: path.mark
+            color: Appearance.colour.text
         }
     }
 
     component Card: Column {
         id: card
 
-        required property string size
+        required property int index
+        readonly property string size: root.sizes[card.index]
         readonly property Item face: loader.item
         readonly property var box: Placement.boxOf(card.face ? card.face.implicitWidth : 0, card.face ? card.face.implicitHeight : 0, root.grid)
-        readonly property bool resting: root.widget?.rest === card.size
-        readonly property bool opening: root.widget?.opens === card.size
+        readonly property bool resting: root.restIndex === card.index
+        readonly property bool opening: root.opensIndex === card.index
+        readonly property bool hovered: hover.hovered
 
         spacing: Appearance.padding.normal
 
-        StyledText {
-            text: `${Math.round(card.box.width)} × ${Math.round(card.box.height)}`
-            color: card.resting ? Appearance.colour.text : Appearance.colour.textFaint
-            font.pixelSize: Appearance.font.size.small
-            font.weight: card.resting ? Font.DemiBold : Font.Normal
-        }
-
         Item {
-            width: frame.width
+            width: Math.max(frame.width, choices.width)
             height: Math.round(root.tallest * root.scale)
 
             Item {
                 id: frame
 
-                y: parent.height - height
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
                 width: Math.round(card.box.width * root.scale)
                 height: Math.round(card.box.height * root.scale)
 
@@ -87,7 +153,7 @@ Item {
                     anchors.fill: parent
                     radius: Appearance.rounding.large * root.scale
                     backdrop: root.backdrop
-                    raise: preview.containsMouse ? 0.25 : 0
+                    raise: card.resting ? 0.6 : card.hovered ? 0.3 : 0
                 }
 
                 Item {
@@ -96,6 +162,7 @@ Item {
                     scale: root.scale
                     transformOrigin: Item.TopLeft
                     clip: true
+                    opacity: card.resting || card.opening || card.hovered ? 1 : 0.55
 
                     Loader {
                         id: loader
@@ -108,35 +175,58 @@ Item {
                     }
                 }
 
-                MouseArea {
-                    id: preview
-
+                SquircleRect {
                     anchors.fill: parent
-                    hoverEnabled: true
+                    radius: Appearance.rounding.large * root.scale
+                    stroke: Appearance.colour.text
+                    strokeWidth: card.resting ? 2 : 0
+                }
+
+                MouseArea {
+                    anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.restPicked(card.size)
                 }
             }
         }
 
-        Row {
-            spacing: Appearance.padding.small
+        Item {
+            width: parent.width
+            height: choices.height
 
-            Button {
-                text: "Rest"
-                icon: "push_pin"
-                iconFill: card.resting ? 1 : 0
-                style: card.resting ? "accent" : "ring"
-                onClicked: root.restPicked(card.size)
+            StyledText {
+                anchors.centerIn: parent
+                visible: !card.hovered
+                text: `${Math.round(card.box.width)} × ${Math.round(card.box.height)}`
+                color: card.resting ? Appearance.colour.text : Appearance.colour.textFaint
+                font.pixelSize: Appearance.font.size.small
             }
 
-            Button {
-                text: "Click"
-                icon: "touch_app"
-                iconFill: card.opening ? 1 : 0
-                style: card.opening ? "accent" : "ring"
-                onClicked: root.opensPicked(card.size)
+            Row {
+                id: choices
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: card.hovered
+                spacing: Appearance.padding.small
+
+                Button {
+                    icon: "push_pin"
+                    iconFill: card.resting ? 1 : 0
+                    style: card.resting ? "accent" : "ring"
+                    onClicked: root.restPicked(card.size)
+                }
+
+                Button {
+                    icon: "touch_app"
+                    iconFill: card.opening ? 1 : 0
+                    style: card.opening ? "accent" : "ring"
+                    onClicked: root.opensPicked(card.size)
+                }
             }
+        }
+
+        HoverHandler {
+            id: hover
         }
     }
 }
