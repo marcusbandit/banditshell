@@ -42,7 +42,7 @@ Item {
             iconSize: iconSize,
             textSize: textSize,
             rowHeight: rowHeight,
-            step: rowHeight + gap,
+            step: rowHeight,
             split: gap * 2 + 1,
             headRow: Math.round(textSize * 1.6) + gap
         };
@@ -132,7 +132,7 @@ Item {
     Column {
         x: root.gap
         y: root.gap
-        spacing: root.gap
+        spacing: 0
 
         Repeater {
             model: root.actions
@@ -156,7 +156,7 @@ Item {
                 Separator {
                     visible: cell.lead > 0 && !cell.headed && cell.index > 0
                     width: parent.width
-                    y: (cell.lead - root.gap - height) / 2
+                    y: (cell.lead - height) / 2
                 }
 
                 StyledText {
@@ -257,9 +257,13 @@ Item {
                 }
 
                 MouseArea {
-                    y: cell.lead
-                    width: parent.width
-                    height: root.rowHeight
+                    readonly property bool first: cell.index === 0
+                    readonly property bool last: cell.index === root.actions.length - 1
+
+                    x: -root.gap
+                    y: first ? -root.gap : 0
+                    width: parent.width + root.gap * 2
+                    height: cell.height + (first ? root.gap : 0) + (last ? root.gap : 0)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
