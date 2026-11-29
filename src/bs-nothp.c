@@ -18,8 +18,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: bs-nothp <command> [args...]\n");
         return 2;
     }
-    if (prctl(PR_SET_THP_DISABLE, 1, PR_THP_DISABLE_EXCEPT_ADVISED, 0, 0) != 0)
-        prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0);
+    prctl(PR_SET_THP_DISABLE, 1, PR_THP_DISABLE_EXCEPT_ADVISED, 0, 0);
     execvp(argv[1], argv + 1);
     fprintf(stderr, "bs-nothp: %s: %s\n", argv[1], strerror(errno));
     return 127;

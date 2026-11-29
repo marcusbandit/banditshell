@@ -66,7 +66,7 @@ launcher's groups in the config.
 
 | package | layer | owns | requires | IPC | config namespace |
 |---|---|---|---|---|---|
-| core | 0 | Config, Appearance, Themes, ControlTuning, generic components, the controls kit, Relaunch, Prompts, Tooltips, TimeFormat, Polkit, modules/panel, cli.js, LevelCover, and the interface singletons Focus, Notify, Panels, SessionControl, System | none | shell | theme, themeFromWallpaper, font, material, rounding, padding, button, anim, colour, edge, access, control, blob, region, polkit, sourceEdits |
+| core | 0 | Config, Appearance, Themes, ControlTuning, generic components, the controls kit, Relaunch, Prompts, Tooltips, TimeFormat, Polkit, modules/panel, cli.js, LevelCover, and the interface singletons Focus, Notify, Panels, SessionControl, System, bs-nothp | none | shell | theme, themeFromWallpaper, font, material, rounding, padding, button, anim, colour, edge, access, control, blob, region, polkit, sourceEdits |
 | compositor | 1 | Hypr, HyprConfig, Monitors, Keymap, CompositorSync, chords and Lua helpers | core | migration | compositor, cli |
 | apps | 2 | Apps, AppIcons, DesktopIndex, Launching, DefaultApps, StartupApps | core, compositor | none | apps, startup |
 | audio | 2 | Audio, Bluetooth | core, compositor | output | audio, volume |

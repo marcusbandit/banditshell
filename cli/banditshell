@@ -3643,7 +3643,13 @@ route_dev() {
         list_worktrees
         ;;
     worktrees) other_worktrees | cut -f2 ;;
-    run) cd "$HOME" || exit 1; exec qs -p "$SHELL_DIR" ;;
+    run)
+        cd "$HOME" || exit 1
+        if [ -x "$SHELL_DIR/bin/bs-nothp" ]; then
+            exec "$SHELL_DIR/bin/bs-nothp" qs -p "$SHELL_DIR"
+        fi
+        exec qs -p "$SHELL_DIR"
+        ;;
     build) build_helpers ;;
     shaders) build_shaders ;;
     test)
