@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.config
 import qs.components
 import "load.js" as Load
+import "../../services/dies-with-shell.js" as DiesWithShell
 
 DeskWidget {
     id: root
@@ -44,6 +45,9 @@ DeskWidget {
 
     property string gpuMode: ""
     property string gpuPath: ""
+    property var gpuCards: ({})
+    property bool gpuResting: false
+    readonly property bool gpuWanted: root.gpuMode === "nvidia" && root.running && root.visible && !root.covered
     readonly property bool hasGpu: root.gpuMode !== ""
     readonly property int tileCount: root.hasGpu ? 3 : 2
 
@@ -88,8 +92,6 @@ DeskWidget {
             cpuTempFile.reload();
         if (root.gpuMode === "file")
             gpuFile.reload();
-        else if (root.gpuMode === "nvidia" && !gpuQuery.running)
-            gpuQuery.running = true;
     }
 
     function record(): void {
@@ -232,18 +234,32 @@ DeskWidget {
     }
 
     Process {
-        id: gpuQuery
+        id: gpuReader
 
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,name", "--format=csv,noheader,nounits"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const stats = Load.gpuStats(text);
-                if (stats) {
-                    root.gpu = stats.share;
-                    root.gpuInfo = stats;
+        running: root.gpuWanted && !root.gpuResting
+        command: DiesWithShell.command(["nvidia-smi", "--query-gpu=index,utilization.gpu,memory.used,memory.total,temperature.gpu,name", "--format=csv,noheader,nounits", `--loop-ms=${root.sampleInterval}`])
+        stdout: SplitParser {
+            onRead: line => {
+                const read = Load.gpuStream(root.gpuCards, line);
+                root.gpuCards = read.table;
+                if (read.stats) {
+                    root.gpu = read.stats.share;
+                    root.gpuInfo = read.stats;
                 }
             }
         }
+        onStarted: root.gpuCards = ({})
+        onExited: if (root.gpuWanted) {
+            root.gpuResting = true;
+            gpuRetry.start();
+        }
+    }
+
+    Timer {
+        id: gpuRetry
+
+        interval: 5000
+        onTriggered: root.gpuResting = false
     }
 
     function labelOf(which: string): string {

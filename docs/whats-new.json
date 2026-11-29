@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-gpu-reader",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's GPU readout uses far less CPU"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-limits-schedule",
       "date": "2026-11-29",
       "changes": [
