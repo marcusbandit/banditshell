@@ -41,6 +41,7 @@ Scope {
     ClockIpc {}
     CompositorIpc {}
     CoreIpc {}
+    DebugIpc {}
     DisplayIpc {}
     FilesIpc {
         id: filesIpc

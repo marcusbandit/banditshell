@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.components
+import qs.modules.panel
 import qs.services
 import "../../services/tour.js" as Logic
 
@@ -287,5 +288,9 @@ PanelWindow {
                 onClosed: Tour.parting = false
             }
         }
+    }
+
+    DebugOverlay {
+        name: "tour"
     }
 }

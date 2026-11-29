@@ -16,7 +16,7 @@ Item {
     readonly property var cards: [first, second, third]
     readonly property real pad: Appearance.padding.normal
     readonly property real thumbWidth: Math.round(Appearance.padding.huge * 10)
-    readonly property real thumbHeight: Math.round(Appearance.padding.huge * 6)
+    readonly property real roomHeight: Math.round(Appearance.padding.huge * 20)
     readonly property real mark: Appearance.font.iconSize
     readonly property int restIndex: Math.max(0, root.sizes.indexOf(root.widget?.rest ?? "medium"))
     readonly property int opensIndex: Math.max(0, root.sizes.indexOf(root.widget?.opens ?? "large"))
@@ -30,87 +30,102 @@ Item {
     }
 
     implicitWidth: list.x + list.implicitWidth
-    implicitHeight: list.implicitHeight
+    implicitHeight: Math.min(list.implicitHeight, root.roomHeight)
 
-    Item {
-        id: path
+    Flickable {
+        id: scroller
 
-        readonly property real from: restAt.value
-        readonly property real to: opensAt.value
-        readonly property bool still: root.restIndex === root.opensIndex
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: list.implicitHeight
+        interactive: contentHeight > height
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
 
-        width: root.mark + root.pad * 2
-        height: root.height
-
-        Follow {
-            id: restAt
-
-            target: root.middleOf(root.restIndex)
-            speed: Appearance.animation.revealSpeed
-            epsilon: 0.5
-            startsAtTarget: true
+        WheelStep {
+            flick: scroller
         }
 
-        Follow {
-            id: opensAt
+        Item {
+            id: path
 
-            target: root.middleOf(root.opensIndex)
-            speed: Appearance.animation.revealSpeed
-            epsilon: 0.5
-            startsAtTarget: true
+            readonly property real from: restAt.value
+            readonly property real to: opensAt.value
+            readonly property bool still: root.restIndex === root.opensIndex
+
+            width: root.mark + root.pad * 2
+            height: list.implicitHeight
+
+            Follow {
+                id: restAt
+
+                target: root.middleOf(root.restIndex)
+                speed: Appearance.animation.revealSpeed
+                epsilon: 0.5
+                startsAtTarget: true
+            }
+
+            Follow {
+                id: opensAt
+
+                target: root.middleOf(root.opensIndex)
+                speed: Appearance.animation.revealSpeed
+                epsilon: 0.5
+                startsAtTarget: true
+            }
+
+            SquircleRect {
+                visible: !path.still
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.min(path.from, path.to) + root.mark / 2
+                width: 2
+                height: Math.max(0, Math.abs(path.to - path.from) - root.mark)
+                pill: "object"
+                color: Appearance.colour.textFaint
+            }
+
+            Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: path.from - height / 2
+                name: "push_pin"
+                fill: 1
+                size: root.mark
+                color: Appearance.colour.text
+            }
+
+            Icon {
+                visible: !path.still
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: path.to - height / 2
+                name: "touch_app"
+                fill: 1
+                size: root.mark
+                color: Appearance.colour.text
+            }
         }
 
-        SquircleRect {
-            visible: !path.still
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.min(path.from, path.to) + root.mark / 2
-            width: 2
-            height: Math.max(0, Math.abs(path.to - path.from) - root.mark)
-            pill: "object"
-            color: Appearance.colour.textFaint
-        }
+        Column {
+            id: list
 
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: path.from - height / 2
-            name: "push_pin"
-            fill: 1
-            size: root.mark
-            color: Appearance.colour.text
-        }
+            x: path.width
 
-        Icon {
-            visible: !path.still
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: path.to - height / 2
-            name: "touch_app"
-            fill: 1
-            size: root.mark
-            color: Appearance.colour.text
-        }
-    }
+            Card {
+                id: first
 
-    Column {
-        id: list
+                index: 0
+            }
 
-        x: path.width
+            Card {
+                id: second
 
-        Card {
-            id: first
+                index: 1
+            }
 
-            index: 0
-        }
+            Card {
+                id: third
 
-        Card {
-            id: second
-
-            index: 1
-        }
-
-        Card {
-            id: third
-
-            index: 2
+                index: 2
+            }
         }
     }
 
@@ -123,12 +138,12 @@ Item {
         readonly property var box: Placement.boxOf(card.face ? card.face.implicitWidth : 0, card.face ? card.face.implicitHeight : 0, root.grid)
         readonly property int cols: Math.max(1, Math.round((card.box.width + root.grid.gap) / root.grid.px))
         readonly property int rows: Math.max(1, Math.round((card.box.height + root.grid.gap) / root.grid.py))
-        readonly property real fit: card.box.width > 0 && card.box.height > 0 ? Math.min(1.75, root.thumbWidth / card.box.width, root.thumbHeight / card.box.height) : 1
+        readonly property real fit: card.box.width > 0 && card.box.height > 0 ? root.thumbWidth / card.box.width : 1
         readonly property bool resting: root.restIndex === card.index
         readonly property bool opening: root.opensIndex === card.index
 
         implicitWidth: root.thumbWidth + root.pad * 3 + side.implicitWidth
-        implicitHeight: root.thumbHeight + root.pad * 2
+        implicitHeight: thumb.height + root.pad * 2
         width: implicitWidth
         height: implicitHeight
 
@@ -150,17 +165,17 @@ Item {
         }
 
         Item {
+            id: thumb
+
             x: root.pad
             y: root.pad
             width: root.thumbWidth
-            height: root.thumbHeight
+            height: Math.round(card.box.height * card.fit)
 
             Item {
                 id: frame
 
-                anchors.centerIn: parent
-                width: Math.round(card.box.width * card.fit)
-                height: Math.round(card.box.height * card.fit)
+                anchors.fill: parent
 
                 GlassPanel {
                     anchors.fill: parent

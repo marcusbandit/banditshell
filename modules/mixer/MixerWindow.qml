@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.components
+import qs.modules.panel
 import qs.services
 
 FloatingWindow {
@@ -103,5 +104,9 @@ FloatingWindow {
 
             onClosed: body.forceActiveFocus()
         }
+    }
+
+    DebugOverlay {
+        name: "mixer"
     }
 }

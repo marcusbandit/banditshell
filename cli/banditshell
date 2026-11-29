@@ -322,6 +322,21 @@
 #                                built from this text, and rebuilt on the first
 #                                Tab after it changes
 #
+# debug                          see what the pointer can act on and what redraws
+#   banditshell debug status     which views are on, and each window's frames a
+#                                second while redraws is on
+#   banditshell debug hitboxes [on|off|toggle]
+#                                outline what the pointer can act on in every
+#                                shell window, live: press, hover, drag and
+#                                wheel areas, and an open menu's aim zone
+#   banditshell debug redraws [on|off|toggle]
+#                                count the frames each shell window draws a
+#                                second, with the last 20 seconds, top right
+#   banditshell debug changes [on|off|toggle]
+#                                restart the shell with Qt flashing each part of
+#                                the scene that changed in a frame; apps started
+#                                from the shell meanwhile flash too
+#
 # dev                            working on banditshell: try, build, test, preview
 #   banditshell dev try [worktree]
 #                                run a worktree on the live session in place of
@@ -966,7 +981,7 @@ ipc() {
 
 ipc_quiet() {
     local out
-    if [ -n "${BANDITSHELL_DRY:-}" ]; then
+    if dry; then
         echo "ipc $*"
         return 0
     fi
@@ -1226,7 +1241,7 @@ try_worktree() {
     stop_shell || true
     if launch "$target"; then
         echo "${green}trying $name$plain$dim - back to the checkout on its own once merged, or banditshell dev back$plain"
-        (cd "$HOME" && detach watch "$(readlink -f "${BASH_SOURCE[0]}")" dev watch </dev/null >/dev/null 2>&1) || true
+        (cd "$HOME" && detach watch env -u QSG_VISUALIZE "$(readlink -f "${BASH_SOURCE[0]}")" dev watch </dev/null >/dev/null 2>&1) || true
         return 0
     fi
     complain "$name failed to load - back on the checkout (errors: $FAILED_LOG)"
@@ -3528,6 +3543,77 @@ EOF
     cat "$out/report.txt"
 }
 
+restart_shell() {
+    local trial
+    if trial=$(live_worktree); then
+        try_worktree "$trial"
+        echo "$1"
+        return 0
+    fi
+    stop_shell || true
+    start_checkout "$1"
+}
+
+debug_changes() {
+    local want="$1" now=off
+    case "$want" in
+    on | off | toggle) ;;
+    *) nope debug "changes $want" ;;
+    esac
+    if ! dry && ! running; then
+        complain "the shell is not running"
+        return 1
+    fi
+    local status
+    status=$(ipc_quiet debug status) || {
+        complain "the shell did not answer; try again"
+        return 1
+    }
+    if grep -q '^changes  *on$' <<<"$status"; then
+        now=on
+    fi
+    if [ "$want" = toggle ]; then
+        if [ "$now" = on ]; then want=off; else want=on; fi
+    fi
+    if [ "$want" = "$now" ]; then
+        echo "changes $now"
+        return 0
+    fi
+    if [ "$want" = on ]; then
+        export QSG_VISUALIZE=changes
+    else
+        unset QSG_VISUALIZE
+    fi
+    if dry; then
+        say_dry "restart the shell with QSG_VISUALIZE=${QSG_VISUALIZE:-}"
+        return 0
+    fi
+    restart_shell "restarted, changes $want"
+}
+
+route_debug() {
+    local view="${1:-status}"
+    case "$view" in
+    status)
+        [ $# -le 1 ] || nope debug "status $2"
+        ipc debug status
+        ;;
+    hitboxes | redraws)
+        case "${2:-toggle}" in
+        on | off | toggle) ;;
+        *) nope debug "$view $2" ;;
+        esac
+        [ $# -le 2 ] || nope debug "$view $2 $3"
+        ipc debug "$view" "${2:-toggle}"
+        ;;
+    changes)
+        [ $# -le 2 ] || nope debug "changes $2 $3"
+        debug_changes "${2:-toggle}"
+        ;;
+    *) nope debug "$view" ;;
+    esac
+}
+
 trace_command() {
     local out
     case "${1:-status}" in
@@ -4851,12 +4937,7 @@ stop)
     fi
     ;;
 restart)
-    if trial=$(live_worktree); then
-        try_worktree "$trial"
-        exit 0
-    fi
-    stop_shell || true
-    start_checkout "restarted"
+    restart_shell "restarted"
     ;;
 unstick)
     [ $# -eq 0 ] || nope unstick "$1"
@@ -4896,6 +4977,9 @@ doctor)
     ;;
 completions)
     route_completions "$@"
+    ;;
+debug)
+    route_debug "$@"
     ;;
 dev)
     route_dev "$@"

@@ -1,6 +1,27 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-debug-views",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "banditshell debug hitboxes outlines what the pointer can act on"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "banditshell debug redraws counts each window's frames a second"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "banditshell debug changes restarts with Qt flashing what redraws"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-system-graphs-redraw",
       "date": "2026-11-29",
       "changes": [

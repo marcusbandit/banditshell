@@ -1,4 +1,5 @@
 module qs.modules.panel
+DebugOverlay 1.0 DebugOverlay.qml
 LazyPanel 1.0 LazyPanel.qml
 PanelIpc 1.0 PanelIpc.qml
 singleton PanelWindows 1.0 PanelWindows.qml

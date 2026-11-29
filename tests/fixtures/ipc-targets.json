@@ -43,6 +43,11 @@
     "toggle(): string",
     "use(index: string): string"
   ],
+  "debug": [
+    "hitboxes(how: string): string",
+    "redraws(how: string): string",
+    "status(): string"
+  ],
   "files": [
     "close(): string",
     "open(path: string): string",
