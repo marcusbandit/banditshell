@@ -87,35 +87,43 @@ test("paceNote turns the gap between usage left and time left into a break or wa
     assert.equal(Logic.paceNote(0.5, 0.5, 0), null);
 });
 
-test("fetchDue keeps to the schedule from the last fetch", () => {
+test("each provider keeps its own schedule from its last try", () => {
     const now = 1_000_000_000;
-    assert.equal(Logic.fetchDue(now - 5000, now, 120000, false), false);
-    assert.equal(Logic.fetchDue(now - 120000, now, 120000, false), true);
-    assert.equal(Logic.fetchDue(0, now, 120000, false), true);
-    assert.equal(Logic.fetchDue(now + 60000, now, 120000, false), true);
-    assert.equal(Logic.fetchDue(now - 5000, now, 120000, true), false);
-    assert.equal(Logic.fetchDue(now - 30000, now, 120000, true), true);
+    const cfg = { minutes: 2 };
+    const ids = list => Array.from(list);
+    assert.deepEqual(ids(Logic.dueProviders(["claude", "antigravity"], { claude: now - 5000, antigravity: now - 5000 }, now, cfg)), []);
+    assert.deepEqual(ids(Logic.dueProviders(["claude", "antigravity"], { claude: now - 120000, antigravity: now - 120000 }, now, cfg)), ["claude"]);
+    assert.deepEqual(ids(Logic.dueProviders(["claude", "antigravity"], { claude: now - 5000, antigravity: now - 15 * 60000 }, now, cfg)), ["antigravity"]);
+    assert.deepEqual(ids(Logic.dueProviders(["claude", "codex"], { claude: now - 5000 }, now, cfg)), ["codex"]);
+    assert.deepEqual(ids(Logic.dueProviders(["claude"], { claude: now + 60000 }, now, cfg)), ["claude"]);
 });
 
-test("missingReading spots a provider with no recent reading that was not just asked for", () => {
-    const now = 1_000_000_000;
-    const ttl = 120000;
-    const fresh = { id: "claude", at: now - 5000 };
-    assert.equal(Logic.missingReading([fresh], ["claude"], [], now, ttl), false);
-    assert.equal(Logic.missingReading([fresh], ["claude", "codex"], [], now, ttl), true);
-    assert.equal(Logic.missingReading([fresh], ["claude", "codex"], ["claude", "codex"], now, ttl), false);
-    assert.equal(Logic.missingReading([{ id: "codex", at: now - 3 * ttl }], ["codex"], ["claude"], now, ttl), true);
-    assert.equal(Logic.missingReading([], [], [], now, ttl), false);
+test("Antigravity waits at least its own interval", () => {
+    assert.equal(Logic.providerTtl("claude", { minutes: 2 }), 120000);
+    assert.equal(Logic.providerTtl("antigravity", { minutes: 2 }), 15 * 60000);
+    assert.equal(Logic.providerTtl("antigravity", { minutes: 2, antigravityMinutes: 30 }), 30 * 60000);
+    assert.equal(Logic.providerTtl("antigravity", { minutes: 60, antigravityMinutes: 30 }), 60 * 60000);
+    assert.equal(Logic.providerTtl("codex", {}), 120000);
+});
+
+test("markTried stamps only the providers asked for", () => {
+    const next = Logic.markTried({ claude: 1, antigravity: 2 }, ["claude"], 9);
+    assert.deepEqual({ ...next }, { claude: 9, antigravity: 2 });
 });
 
 test("readStore survives bad files", () => {
     const bad = Logic.readStore("{oops");
-    assert.equal(bad.triedAt, 0);
+    assert.deepEqual({ ...bad.tried }, {});
     assert.equal(bad.providers.length, 0);
-    const kept = Logic.readStore(JSON.stringify({ triedAt: 5, fetchedAt: 4, providers: [{ id: "claude" }] }));
-    assert.equal(kept.triedAt, 5);
+    const kept = Logic.readStore(JSON.stringify({ tried: { claude: 5, codex: "x" }, fetchedAt: 4, providers: [{ id: "claude" }] }));
+    assert.deepEqual({ ...kept.tried }, { claude: 5 });
     assert.equal(kept.providers.length, 1);
     assert.equal(Logic.readStore(JSON.stringify({ providers: [null, 3, { id: "codex" }] })).providers.length, 1);
+});
+
+test("readStore carries an older file's schedule over", () => {
+    const kept = Logic.readStore(JSON.stringify({ triedAt: 5, asked: ["claude", "antigravity", 7], providers: [] }));
+    assert.deepEqual({ ...kept.tried }, { claude: 5, antigravity: 5 });
 });
 
 test("keepReadings keeps a disabled provider's last reading", () => {
@@ -131,6 +139,5 @@ test("pickReadings keeps an error reading so it waits for the schedule", () => {
     const kept = [{ id: "claude", primary: [], error: "HTTP Error 429" }, { id: "antigravity", primary: [{ usedPercent: 5 }] }];
     const picked = Logic.pickReadings(kept, ["antigravity", "claude"]);
     assert.equal(picked.map(p => p.id).join(","), "antigravity,claude");
-    assert.equal(Logic.missingReading(picked, ["antigravity", "claude"], ["antigravity", "claude"], 0, 120000), false);
     assert.equal(Logic.pickReadings(kept, ["codex"]).length, 0);
 });

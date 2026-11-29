@@ -153,29 +153,31 @@ function barHeight(size, rail) {
     return rail ? entry.rail : entry.full;
 }
 
-function fetchDue(triedAt, nowMs, ttlMs, missing) {
-    var since = nowMs - Number(triedAt || 0);
-    if (!(since >= 0))
-        return true;
-    return since >= (missing ? 30000 : ttlMs);
+function providerTtl(id, cfg) {
+    var minutes = Math.max(1, Number(cfg && cfg.minutes) || 2);
+    if (id === "antigravity")
+        minutes = Math.max(minutes, Number(cfg && cfg.antigravityMinutes) || 15);
+    return minutes * 60000;
 }
 
-function missingReading(providers, wanted, asked, nowMs, ttlMs) {
-    var byId = {};
-    for (var i = 0; i < (providers || []).length; i++)
-        byId[providers[i].id] = providers[i];
-    var tried = {};
-    for (var k = 0; k < (asked || []).length; k++)
-        tried[asked[k]] = true;
-    for (var j = 0; j < (wanted || []).length; j++) {
-        var id = wanted[j];
-        if (tried[id])
-            continue;
-        var reading = byId[id];
-        if (!reading || !(nowMs - Number(reading.at || 0) < ttlMs))
-            return true;
+function dueProviders(wanted, tried, nowMs, cfg) {
+    var due = [];
+    for (var i = 0; i < (wanted || []).length; i++) {
+        var id = wanted[i];
+        var since = nowMs - Number((tried || {})[id] || 0);
+        if (!(since >= 0) || since >= providerTtl(id, cfg))
+            due.push(id);
     }
-    return false;
+    return due;
+}
+
+function markTried(tried, ids, nowMs) {
+    var next = {};
+    for (var key in tried || {})
+        next[key] = tried[key];
+    for (var i = 0; i < (ids || []).length; i++)
+        next[ids[i]] = nowMs;
+    return next;
 }
 
 function readStore(text) {
@@ -186,14 +188,23 @@ function readStore(text) {
         for (var i = 0; i < list.length; i++)
             if (list[i] && typeof list[i] === "object" && typeof list[i].id === "string")
                 providers.push(list[i]);
+        var tried = {};
+        if (kept.tried && typeof kept.tried === "object") {
+            for (var id in kept.tried)
+                if (Number(kept.tried[id]) > 0)
+                    tried[id] = Number(kept.tried[id]);
+        } else if (Array.isArray(kept.asked)) {
+            for (var k = 0; k < kept.asked.length; k++)
+                if (typeof kept.asked[k] === "string")
+                    tried[kept.asked[k]] = Number(kept.triedAt) || 0;
+        }
         return {
-            triedAt: Number(kept.triedAt) || 0,
+            tried: tried,
             fetchedAt: Number(kept.fetchedAt) || 0,
-            asked: Array.isArray(kept.asked) ? kept.asked.filter(function (id) { return typeof id === "string"; }) : [],
             providers: providers
         };
     } catch (e) {
-        return { triedAt: 0, fetchedAt: 0, asked: [], providers: [] };
+        return { tried: {}, fetchedAt: 0, providers: [] };
     }
 }
 

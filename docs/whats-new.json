@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-limits-schedule",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Antigravity limits refresh every 15 minutes, none while you are away"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-build-queue-widget",
       "date": "2026-11-29",
       "changes": [
