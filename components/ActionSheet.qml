@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.components
+import "menu-aim.js" as Aim
 
 Item {
     id: root
@@ -22,6 +23,8 @@ Item {
     property bool deep: false
     property int innerSelected: 0
     property int pending: -1
+    property var trail: []
+    property real aimedAt: 0
 
     readonly property var innerActions: root.inner >= 0 ? root.actions[root.inner]?.children ?? [] : []
     readonly property Component innerPane: root.inner >= 0 ? root.actions[root.inner]?.pane ?? null : null
@@ -84,6 +87,7 @@ Item {
     function leave(): void {
         grace.stop();
         pause.stop();
+        settle.stop();
         root.pending = -1;
         root.deep = false;
         root.inner = -1;
@@ -142,11 +146,61 @@ Item {
         return false;
     }
 
+    function aiming(): bool {
+        return root.inner >= 0 && Aim.aiming(root.trail, Date.now(), {
+            x: root.innerX,
+            y: root.innerY,
+            width: root.innerWidth,
+            height: root.innerHeight
+        }, root.innerLeft);
+    }
+
+    function track(x: real, y: real): void {
+        const now = Date.now();
+        root.trail = [...Aim.keep(root.trail, now, 200), {
+                x,
+                y,
+                t: now
+            }];
+        if (root.pending >= 0)
+            root.judge();
+    }
+
+    function judge(): void {
+        const now = Date.now();
+        if (root.aiming()) {
+            root.aimedAt = now;
+            settle.restart();
+        } else if (now - root.aimedAt > 90) {
+            root.drop();
+        } else {
+            settle.restart();
+        }
+    }
+
+    function drop(): void {
+        settle.stop();
+        grace.stop();
+        const to = root.pending;
+        root.pending = -1;
+        if (to < 0)
+            return;
+        root.inner = -1;
+        root.choose(to);
+        root.linger(to);
+    }
+
     function hoverMain(index: int): void {
         root.deep = false;
         if (root.inner >= 0 && index !== root.inner) {
             root.pending = index;
-            grace.restart();
+            if (root.aiming()) {
+                root.aimedAt = Date.now();
+                grace.restart();
+                settle.restart();
+            } else {
+                root.drop();
+            }
             return;
         }
         grace.stop();
@@ -163,6 +217,7 @@ Item {
 
     function hoverInner(index: int): void {
         grace.stop();
+        settle.stop();
         root.pending = -1;
         root.selected = root.inner;
         root.deep = true;
@@ -171,6 +226,7 @@ Item {
 
     function hoverPane(): void {
         grace.stop();
+        settle.stop();
         root.pending = -1;
         root.selected = root.inner;
     }
@@ -186,16 +242,20 @@ Item {
     Timer {
         id: grace
 
-        interval: 250
-        onTriggered: {
-            const to = root.pending;
-            root.pending = -1;
-            if (to < 0)
-                return;
-            root.inner = -1;
-            root.choose(to);
-            root.linger(to);
-        }
+        interval: 600
+        onTriggered: root.drop()
+    }
+
+    Timer {
+        id: settle
+
+        interval: 60
+        onTriggered: root.judge()
+    }
+
+    HoverHandler {
+        enabled: root.open
+        onPointChanged: root.track(point.position.x, point.position.y)
     }
 
     property real zoom: 1
