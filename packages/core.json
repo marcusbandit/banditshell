@@ -79,6 +79,7 @@
       "tests/fixtures/menu-chains.json",
       "tests/font-axes.test.js",
       "tests/glass-place.test.js",
+      "tests/menu-aim.test.js",
       "tests/lint-rules.test.js",
       "tests/markup.test.js",
       "tests/notify.test.js",

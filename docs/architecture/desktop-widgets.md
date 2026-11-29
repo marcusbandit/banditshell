@@ -61,6 +61,15 @@ The rim also splits light very slightly: red and blue are read at 0.95 and 1.05 
 fringe that makes comes from the wallpaper's own colours, so it adds no colour of its own; it is
 only there on the rim and only on wallpapers with something to split.
 
+## Not the compositor's blur
+
+The widget layer has its own namespace, `banditshell-desktop`, so the owner's Hyprland blur rule
+for `banditshell` (blur with `ignore_alpha 0.05`) never matches it. With the shared namespace,
+Hyprland drew its own full blur behind every pixel above 5% alpha: while a hide-until-hover pane
+faded out, the shell's glass was gone but the compositor's blur stayed, then vanished in one frame
+once the pane dropped under 5%. That read as a blink. The glass already carries its own blur, so
+the widget layer needs none from the compositor.
+
 ## Light
 
 A 1.25 px rim highlight, lit from the top left. Every edge gets 30% of it; the part facing the
@@ -180,7 +189,7 @@ Every widget has a small, medium and large form. The form it rests at is the own
 widget; nothing about it is global.
 
 - Hovering never changes the size. It only lights the rim, the same on every widget.
-- A click opens the large form in place, on the grid: its size is whole cells and it grows from
+- A click opens the widget's click form, large unless the owner picked another, in place, on the grid: its size is whole cells and it grows from
   one corner of its resting cell block. It takes the corner whose growth covers the fewest
   neighbours and stays on screen, preferring the one away from its anchored edges; closing
   shrinks it back into the same corner. Only one widget is
@@ -189,7 +198,13 @@ widget; nothing about it is global.
   shows through its frost instead of hiding behind it.
 - While a widget shows a size other than its resting one, a pin sits on the corner facing away
   from its anchor. Pressing it makes that size the resting one.
-- Right-click offers the three sizes, with the resting one marked, and Reset position.
+- Right-click keeps an open widget open and holds its hover look while the menu shows. The menu
+  has Size, the background toggle, Reset position and Widget options (Settings, Widgets, at that
+  widget's row). Size opens a pane beside the menu listing every form top to bottom, each
+  preview scaled to fill the same thumbnail so the small one stays readable, its size in grid cells
+  beside it, and two choices under each: Rest (the size it sits at) and
+  Click (the size a click opens). Rest and Click on the same form means a click does nothing.
+  The click form is kept in `desktop-widgets.json` under `opens`.
 - When the form changes, the glass resizes and the forms cross-fade. Each form is pinned to the
   anchored corner, so a growing widget reveals more rather than sliding its content around.
 

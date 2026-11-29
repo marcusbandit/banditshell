@@ -11,16 +11,15 @@ Item {
     property int selected: 0
     property int worn: -1
     property int opened: -1
+    property bool opensLeft: false
+    property bool grouped: true
     property real sized: 1
     property real widest: 4000
     property GlassSource backdrop: null
 
     signal hovered(int index)
+    signal unhovered(int index)
     signal clicked(int index)
-
-    function snap(): void {
-        marker.snap();
-    }
 
     function headed(index: int): bool {
         const action = root.actions[index];
@@ -44,14 +43,26 @@ Item {
             iconSize: iconSize,
             textSize: textSize,
             rowHeight: rowHeight,
-            step: rowHeight + gap,
+            step: rowHeight,
             split: gap * 2 + 1,
+            seam: Appearance.stroke.line,
             headRow: Math.round(textSize * 1.6) + gap
         };
     }
 
+    function opens(index: int): bool {
+        return index === 0 || root.apart(index) || root.headed(index);
+    }
+
+    function closes(index: int): bool {
+        return index === root.actions.length - 1 || root.opens(index + 1);
+    }
+
     function leadIn(index: int, size: var): real {
-        return (root.apart(index) && !root.headed(index) ? size.split : 0) + (root.headed(index) ? size.headRow : 0);
+        const head = root.headed(index) ? size.headRow : 0;
+        if (!root.grouped)
+            return (root.apart(index) && !root.headed(index) ? size.split : 0) + head;
+        return index === 0 ? head : head + (root.opens(index) ? size.gap : size.seam);
     }
 
     function topIn(index: int, size: var): real {
@@ -94,13 +105,6 @@ Item {
     implicitWidth: root.rowWidth + root.gap * 2
     implicitHeight: root.heightIn(root.metrics)
 
-    Follow {
-        id: marker
-
-        speed: Appearance.animation.trackSpeed
-        target: root.rowTop(root.selected)
-    }
-
     Column {
         id: measure
 
@@ -112,7 +116,7 @@ Item {
             Row {
                 required property var modelData
 
-                spacing: modelData.keys || modelData.children ? root.inset * 2 : 0
+                spacing: modelData.keys || modelData.children || modelData.pane ? root.inset * 2 : 0
 
                 StyledText {
                     text: parent.modelData.label
@@ -125,7 +129,7 @@ Item {
                 }
 
                 Item {
-                    width: parent.modelData.children ? root.iconSize : 0
+                    width: parent.modelData.children || parent.modelData.pane ? root.iconSize : 0
                     height: 1
                 }
             }
@@ -138,34 +142,10 @@ Item {
         backdrop: root.backdrop
     }
 
-    SquircleRect {
-        x: root.gap
-        y: root.gap + marker.value
-        width: root.rowWidth
-        height: root.rowHeight
-        radius: root.cellRadius
-        color: Appearance.colour.fillStronger
-
-        SquircleRect {
-            anchors.fill: parent
-            radius: root.cellRadius
-            color: Appearance.colour.alarmFill
-            opacity: alarmShown.value
-
-            Follow {
-                id: alarmShown
-
-                target: root.actions[root.selected]?.alarm ? 1 : 0
-                speed: Appearance.animation.trackSpeed
-                epsilon: Appearance.animation.fadeEpsilon
-            }
-        }
-    }
-
     Column {
         x: root.gap
         y: root.gap
-        spacing: root.gap
+        spacing: 0
 
         Repeater {
             model: root.actions
@@ -178,7 +158,7 @@ Item {
 
                 readonly property bool chosen: root.selected === cell.index
                 readonly property bool worn: root.worn === cell.index
-                readonly property bool nests: !!cell.modelData.children?.length
+                readonly property bool nests: !!cell.modelData.children?.length || !!cell.modelData.pane
 
                 readonly property real lead: root.lead(cell.index)
                 readonly property bool headed: root.headed(cell.index)
@@ -187,9 +167,9 @@ Item {
                 height: root.rowHeight + cell.lead
 
                 Separator {
-                    visible: cell.lead > 0 && !cell.headed && cell.index > 0
+                    visible: !root.grouped && cell.lead > 0 && !cell.headed && cell.index > 0
                     width: parent.width
-                    y: (cell.lead - root.gap - height) / 2
+                    y: (cell.lead - height) / 2
                 }
 
                 StyledText {
@@ -205,6 +185,20 @@ Item {
                     y: cell.lead
                     width: parent.width
                     height: root.rowHeight
+
+                    SquircleRect {
+                        readonly property bool lit: cell.chosen || root.opened === cell.index
+                        readonly property real upper: !root.grouped || root.opens(cell.index) ? root.cellRadius : 0
+                        readonly property real lower: !root.grouped || root.closes(cell.index) ? root.cellRadius : 0
+
+                        anchors.fill: parent
+                        visible: root.grouped || lit
+                        topLeftRadius: upper
+                        topRightRadius: upper
+                        bottomLeftRadius: lower
+                        bottomRightRadius: lower
+                        color: !lit ? Appearance.colour.tile : cell.modelData.alarm ? Appearance.colour.alarmFill : Appearance.colour.fillStronger
+                    }
 
                     Icon {
                         id: mark
@@ -255,7 +249,7 @@ Item {
                         anchors.rightMargin: root.inset
                         anchors.verticalCenter: parent.verticalCenter
                         visible: cell.nests
-                        name: "chevron_right"
+                        name: root.opensLeft ? "chevron_left" : "chevron_right"
                         size: root.iconSize
                         color: cell.chosen || root.opened === cell.index ? Appearance.colour.text : Appearance.colour.textFaint
                     }
@@ -283,13 +277,20 @@ Item {
                 }
 
                 MouseArea {
-                    y: cell.lead
-                    width: parent.width
-                    height: root.rowHeight
+                    readonly property bool first: cell.index === 0
+                    readonly property bool last: cell.index === root.actions.length - 1
+
+                    readonly property real heading: cell.headed ? root.headRow : 0
+
+                    x: -root.gap
+                    y: first && !cell.headed ? -root.gap : heading
+                    width: parent.width + root.gap * 2
+                    height: cell.height - heading + (first && !cell.headed ? root.gap : 0) + (last ? root.gap : 0)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
                     onEntered: root.hovered(cell.index)
+                    onExited: root.unhovered(cell.index)
                     onClicked: root.clicked(cell.index)
                 }
             }

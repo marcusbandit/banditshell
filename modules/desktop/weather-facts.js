@@ -50,6 +50,40 @@ function slotTime(day, time) {
     return Date.UTC(parts[0], parts[1] - 1, parts[2], Math.floor(clock / 100), clock % 100);
 }
 
+function sunTimes(day) {
+    const sky = day && day.astronomy && day.astronomy[0];
+    const rise = clockMinutes(sky && sky.sunrise);
+    const set = clockMinutes(sky && sky.sunset);
+    return isNaN(rise) || isNaN(set) ? null : { rise, set };
+}
+
+function dayOf(data, date) {
+    const days = data && data.weather;
+    return Array.isArray(days) ? days.find(d => String(d.date) === String(date)) || null : null;
+}
+
+function sun(data, date) {
+    return sunTimes(dayOf(data, date));
+}
+
+function slotOf(day, slot, imperial, times) {
+    const at = slotTime(day.date, slot.time);
+    const temp = number(imperial ? slot.tempF : slot.tempC);
+    if (isNaN(at) || isNaN(temp))
+        return null;
+    const rain = number(slot.chanceofrain);
+    const hour = new Date(at).getUTCHours();
+    const minute = hour * 60 + new Date(at).getUTCMinutes();
+    return {
+        at,
+        hour,
+        temp: whole(temp),
+        code: isNaN(number(slot.weatherCode)) ? 0 : number(slot.weatherCode),
+        rain: isNaN(rain) ? -1 : whole(rain),
+        night: times ? minute < times.rise || minute >= times.set : hour < 6 || hour >= 20
+    };
+}
+
 function hours(data, now, imperial, count) {
     const days = data && data.weather;
     const out = [];
@@ -58,22 +92,28 @@ function hours(data, now, imperial, count) {
     const offset = placeOffset(data.current_condition && data.current_condition[0]);
     const there = now + (offset === null ? -new Date(now).getTimezoneOffset() : offset) * 60000;
     for (const day of days) {
+        const times = sunTimes(day);
         for (const slot of day.hourly || []) {
-            const at = slotTime(day.date, slot.time);
-            const temp = number(imperial ? slot.tempF : slot.tempC);
-            if (isNaN(at) || isNaN(temp) || at + 3 * 3600000 <= there)
+            const made = slotOf(day, slot, imperial, times);
+            if (!made || made.at + 3 * 3600000 <= there)
                 continue;
-            const rain = number(slot.chanceofrain);
-            out.push({
-                at,
-                hour: new Date(at).getUTCHours(),
-                temp: whole(temp),
-                code: isNaN(number(slot.weatherCode)) ? 0 : number(slot.weatherCode),
-                rain: isNaN(rain) ? -1 : whole(rain)
-            });
+            out.push(made);
             if (out.length >= count)
                 return out;
         }
     }
     return out;
+}
+
+function dayHours(data, date, imperial) {
+    const day = dayOf(data, date);
+    if (!day)
+        return [];
+    const times = sunTimes(day);
+    return (day.hourly || []).map(slot => slotOf(day, slot, imperial, times)).filter(Boolean);
+}
+
+function hourlyDates(data) {
+    const days = data && data.weather;
+    return Array.isArray(days) ? days.filter(d => d && d.date && (d.hourly || []).length > 0).map(d => String(d.date)) : [];
 }
