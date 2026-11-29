@@ -8,7 +8,7 @@
     "tests": ["tests/desktop-load.test.js", "tests/desktop-placement.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits"],
+    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue"],
     "optional": []
   },
   "provides": {

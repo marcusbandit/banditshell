@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -185,4 +185,14 @@ test("the default stack, measured in whole cells, stays on the grid and never cr
     const clockBox = { x: 0, y: 0, width: 220, height: heights.clock };
     const weatherBox = { x: 0, y: snapped.y, width: 220, height: heights.weather };
     assert.strictEqual(Place.crowds(clockBox, weatherBox, g.gap), false);
+});
+
+test("a card counts as hidden only when windows cover every part of it", () => {
+    const card = { x: 100, y: 100, width: 200, height: 100 };
+    assert.strictEqual(Place.hiddenBy(card, [{ x: 0, y: 0, width: 1000, height: 800 }]), true);
+    assert.strictEqual(Place.hiddenBy(card, [{ x: 0, y: 0, width: 200, height: 800 }, { x: 200, y: 0, width: 800, height: 800 }]), true);
+    assert.strictEqual(Place.hiddenBy(card, [{ x: 0, y: 0, width: 195, height: 800 }, { x: 205, y: 0, width: 800, height: 800 }]), false);
+    assert.strictEqual(Place.hiddenBy(card, [{ x: 150, y: 120, width: 50, height: 50 }]), false);
+    assert.strictEqual(Place.hiddenBy(card, []), false);
+    assert.strictEqual(Place.hiddenBy({ x: 0, y: 0, width: 0, height: 0 }, [{ x: 0, y: 0, width: 10, height: 10 }]), false);
 });

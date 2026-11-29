@@ -50,6 +50,29 @@
       ]
     },
     {
+      "id": "2026-11-29-build-queue-widget",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "A desktop widget shows your build queue and what is building",
+          "go": "panel settings open widgets"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-system-graphs",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's graphs no longer keep a CPU core busy"
+        }
+      ]
+    },
+    {
       "id": "2026-11-28-limits-fetch",
       "date": "2026-11-28",
       "changes": [

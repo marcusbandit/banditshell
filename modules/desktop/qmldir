@@ -1,6 +1,7 @@
 module qs.modules.desktop
 AgentLimitsWidget 1.0 AgentLimitsWidget.qml
 Backdrop 1.0 Backdrop.qml
+BuildQueueWidget 1.0 BuildQueueWidget.qml
 ClockWidget 1.0 ClockWidget.qml
 DeskWidget 1.0 DeskWidget.qml
 DesktopWidgets 1.0 DesktopWidgets.qml

@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "tipPoint", "tipValue"]);
+const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue"]);
 
 test("cpu share is the busy part of the time between two samples", () => {
     const before = Load.cpuTimes("cpu  100 0 100 700 100 0 0 0 0 0\ncpu0 1 2 3 4");
@@ -77,26 +77,30 @@ test("history ring clamps values and caps length", () => {
     assert.deepStrictEqual(h, [0.5, 1, 0.25]);
 });
 
-test("line, area and tip map samples cleanly to the right edge", () => {
+test("the trail puts the second newest sample on the right edge and the newest one step past it", () => {
     assert.strictEqual(Load.linePath([0.5], 100, 50, 5), "");
     assert.strictEqual(Load.areaPath([0.5], 100, 50, 5), "");
-    assert.strictEqual(Load.linePath([0, 1], 100, 50, 5, 1), "M75.0 50.0 L100.0 0.0");
-    assert.strictEqual(Load.areaPath([0, 1], 100, 50, 5, 1), "M75.0 50.0 L100.0 0.0 L100.0 50.0 L75.0 50.0 Z");
-    assert.ok(Load.linePath([0, 0.5, 1], 100, 50, 3, 1).startsWith("M0.0 50.0 C"));
-    assert.ok(Load.linePath([0, 0.5, 1], 100, 50, 3, 1).endsWith("100.0 0.0"));
-    assert.deepStrictEqual(Load.tipPoint([0.2, 0.75], 100, 40, 24, 1), { x: 100, y: 10 });
-    assert.strictEqual(Load.tipPoint([], 100, 40, 24, 1), null);
+    assert.strictEqual(Load.trailStep(100, 5), 25);
+    assert.strictEqual(Load.linePath([0, 1], 100, 50, 5), "M100.0 50.0 L125.0 0.0");
+    assert.strictEqual(Load.areaPath([0, 1], 100, 50, 5), "M100.0 50.0 L125.0 0.0 L125.0 50.0 L100.0 50.0 Z");
+    assert.ok(Load.linePath([0, 0.5, 1], 100, 50, 3).startsWith("M50.0 50.0 C"));
+    assert.ok(Load.linePath([0, 0.5, 1], 100, 50, 3).endsWith("150.0 0.0"));
 });
 
-test("one-tick delayed interpolation eases smoothly and stays continuous across tick boundaries", () => {
+test("a trail slid one step left lines up with the next sample's trail", () => {
+    const step = Load.trailStep(100, 3);
+    const before = Load.trailPoints([0.2, 0, 0.5, 1], 100, 50, 3);
+    const after = Load.trailPoints([0, 0.5, 1, 0.3], 100, 50, 3);
+    for (let i = 1; i < before.length; i++)
+        assert.deepStrictEqual({ x: before[i].x - step, y: before[i].y }, after[i - 1]);
+});
+
+test("one-tick delayed interpolation eases smoothly", () => {
     assert.strictEqual(Load.tipValue([0.2, 0.8], 0), 0.2);
     assert.ok(Load.tipValue([0.2, 0.8], 0.25) < 0.35);
     assert.ok(Math.abs(Load.tipValue([0.2, 0.8], 0.5) - 0.5) < 1e-9);
     assert.ok(Load.tipValue([0.2, 0.8], 0.75) > 0.65);
     assert.strictEqual(Load.tipValue([0.2, 0.8], 1), 0.8);
-    assert.strictEqual(Load.linePath([0, 0.5, 1], 100, 50, 3, 1), Load.linePath([0, 0.5, 1, 0.2], 100, 50, 3, 0));
-    assert.strictEqual(Load.areaPath([0, 0.5, 1], 100, 50, 3, 1), Load.areaPath([0, 0.5, 1, 0.2], 100, 50, 3, 0));
-    assert.deepStrictEqual(Load.tipPoint([0, 0.5, 1], 100, 50, 3, 1), Load.tipPoint([0, 0.5, 1, 0.2], 100, 50, 3, 0));
 });
 
 const Month = lib("modules/desktop/month.js", ["cells", "keyOf", "title", "shifted"]);

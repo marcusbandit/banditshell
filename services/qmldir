@@ -11,6 +11,7 @@ singleton Backlight 1.0 Backlight.qml
 singleton Battery 1.0 Battery.qml
 singleton Bluetooth 1.0 Bluetooth.qml
 singleton BrowserPlaces 1.0 BrowserPlaces.qml
+singleton BuildQueue 1.0 BuildQueue.qml
 singleton Calculator 1.0 Calculator.qml
 singleton ChargeLimit 1.0 ChargeLimit.qml
 singleton ChatNetworks 1.0 ChatNetworks.qml

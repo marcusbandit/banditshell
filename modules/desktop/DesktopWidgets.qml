@@ -14,6 +14,7 @@ PanelWindow {
     readonly property string output: win.screen?.name ?? ""
     readonly property var cfg: Config.values.widgets
     readonly property bool bare: Hypr.windowsOn(win.output) === 0
+    readonly property var windowRects: Hypr.shownClientsOn(win.screen).map(c => c.lastIpcObject).filter(o => o?.at && o?.size && o.mapped !== false && !o.hidden).map(o => Qt.rect(o.at[0] - (win.screen?.x ?? 0), o.at[1] - (win.screen?.y ?? 0), o.size[0], o.size[1]))
     readonly property bool wanted: Config.loaded && DesktopLayout.loaded && win.cfg.enabled && !Hypr.fullscreenOn(win.output)
     readonly property bool showing: win.wanted && (win.cfg.shown !== "empty" || win.bare)
     readonly property bool live: win.showing || shown.value > 0.002
@@ -27,7 +28,7 @@ PanelWindow {
         })
     readonly property rect area: Qt.rect(win.reserve.left + win.margin, win.reserve.top + win.margin, Math.max(0, win.width - win.reserve.left - win.reserve.right - win.margin * 2), Math.max(0, win.height - win.reserve.top - win.reserve.bottom - win.margin * 2))
 
-    readonly property var widgets: [clock, weather, media, system, limits]
+    readonly property var widgets: [clock, weather, media, system, limits, builds]
     readonly property var grid: Placement.grid(win.area, Appearance.padding.huge, Appearance.padding.large)
     readonly property Item carried: win.widgets.find(w => w.visible && w.dragging) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
@@ -40,7 +41,8 @@ PanelWindow {
             weather: weather.visible ? weather.restBox.height : 0,
             media: media.visible ? media.restBox.height : 0,
             system: system.visible ? system.restBox.height : 0,
-            limits: limits.visible ? limits.restBox.height : 0
+            limits: limits.visible ? limits.restBox.height : 0,
+            builds: builds.visible ? builds.restBox.height : 0
         })
 
     function othersOf(w: Item): var {
@@ -172,6 +174,11 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
+            item: builds.visible ? builds : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
             item: clock.visible ? clock.badge : null
         }
 
@@ -193,6 +200,11 @@ PanelWindow {
         Region {
             intersection: Intersection.Combine
             item: limits.visible ? limits.badge : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
+            item: builds.visible ? builds.badge : null
         }
     }
 
@@ -378,6 +390,7 @@ PanelWindow {
             heights: win.heights
             visible: win.cfg.system
             running: win.live && win.cfg.system
+            covered: Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
             onOpened: win.closeAll(system)
             onMoved: {
                 win.touch(system.key);
@@ -406,6 +419,27 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(limits, x, y)
+        }
+
+        BuildQueueWidget {
+            id: builds
+
+            asked: win.asked === builds
+            settingsRow: "widgetBuildQueue"
+            parent: builds.overlaid ? above : desk
+            output: win.output
+            backdrop: builds.overlaid ? under : glass
+            area: win.area
+            grid: win.grid
+            neighbours: win.othersOf(builds)
+            heights: win.heights
+            visible: win.cfg.buildQueue && BuildQueue.ready
+            onOpened: win.closeAll(builds)
+            onMoved: {
+                win.touch(builds.key);
+                win.settle();
+            }
+            onMenuAsked: (x, y) => win.menu(builds, x, y)
         }
     }
 
