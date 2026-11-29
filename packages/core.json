@@ -100,7 +100,8 @@
       "tests/wall-clock.test.js",
       "tests/weekdays.test.js",
       "tests/wheel-pass.test.js"
-    ]
+    ],
+    "src": ["src/bs-nothp.c"]
   },
   "requires": {
     "packages": [],
