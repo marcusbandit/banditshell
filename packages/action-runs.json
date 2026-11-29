@@ -1,0 +1,23 @@
+{
+  "name": "action-runs",
+  "summary": "running GitHub Actions workflow runs with progress and time left",
+  "layer": 2,
+  "owns": {
+    "services": ["ActionRuns"],
+    "js": ["services/action-runs.js"],
+    "scripts": ["scripts/action-runs.sh"],
+    "tests": ["tests/action-runs.test.js", "tests/fixtures/action-runs.json"]
+  },
+  "requires": {
+    "packages": ["core"],
+    "optional": []
+  },
+  "provides": {
+    "singletons": ["ActionRuns"],
+    "ipc": []
+  },
+  "config": {
+    "namespace": [],
+    "reads": ["widgets"]
+  }
+}

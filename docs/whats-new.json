@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-actions-widget",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "A desktop widget shows running GitHub Actions with time left",
+          "go": "panel settings open widgets"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-widget-states",
       "date": "2026-11-29",
       "changes": [

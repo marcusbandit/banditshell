@@ -1,4 +1,5 @@
 module qs.services
+singleton ActionRuns 1.0 ActionRuns.qml
 singleton Activities 1.0 Activities.qml
 singleton AgentLimits 1.0 AgentLimits.qml
 singleton AlertSounds 1.0 AlertSounds.qml

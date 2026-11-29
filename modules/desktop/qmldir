@@ -1,4 +1,5 @@
 module qs.modules.desktop
+ActionRunsWidget 1.0 ActionRunsWidget.qml
 AgentLimitsWidget 1.0 AgentLimitsWidget.qml
 Backdrop 1.0 Backdrop.qml
 BuildQueueWidget 1.0 BuildQueueWidget.qml

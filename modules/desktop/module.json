@@ -3,12 +3,12 @@
   "summary": "widgets on the desktop, under the windows",
   "layer": 3,
   "owns": {
-    "qml": ["modules/desktop"],
+    "qml": ["modules/desktop", "previews/ActionRunsPreview.qml"],
     "services": ["DesktopLayout"],
     "tests": ["tests/desktop-load.test.js", "tests/desktop-placement.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue"],
+    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs"],
     "optional": []
   },
   "provides": {

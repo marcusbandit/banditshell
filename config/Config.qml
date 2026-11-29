@@ -696,7 +696,9 @@ Singleton {
                 system: true,
                 limits: true,
                 buildQueue: true,
-                buildQueueUrl: ""
+                buildQueueUrl: "",
+                actionRuns: true,
+                actionRepos: []
             },
 
             packages: {

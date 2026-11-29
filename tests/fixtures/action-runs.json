@@ -1,0 +1,287 @@
+{
+  "now": "2026-01-10T12:30:00Z",
+  "seen": {
+    "501": 1768048000,
+    "601": 1768048000
+  },
+  "tables": {
+    "example/player#11": {
+      "at": 1768046000,
+      "jobs": {
+        "gate": 15,
+        "linux / build": 2700,
+        "windows / build": 2000,
+        "android / apk": 1300,
+        "record": 5,
+        "publish": 40
+      }
+    },
+    "example/site#21": {
+      "at": 1768046000,
+      "jobs": {
+        "test": 300,
+        "lint": 60
+      }
+    },
+    "example/mobile#71": {
+      "at": 1768046000,
+      "jobs": {
+        "apk": 1500,
+        "ipa": 1100
+      }
+    }
+  },
+  "reply": {
+    "repos": [
+      [
+        {
+          "id": 101,
+          "repo": "example/player",
+          "name": "Nightly",
+          "path": ".github/workflows/nightly.yml",
+          "workflow": 11,
+          "branch": "main",
+          "pr": 0,
+          "status": "in_progress",
+          "conclusion": null,
+          "created": "2026-01-10T12:00:00Z",
+          "started": "2026-01-10T12:00:00Z",
+          "updated": "2026-01-10T12:29:50Z"
+        }
+      ],
+      [
+        {
+          "id": 201,
+          "repo": "example/site",
+          "name": "CI",
+          "path": ".github/workflows/ci.yml",
+          "workflow": 21,
+          "branch": "feat/42-dark-mode",
+          "pr": 42,
+          "status": "in_progress",
+          "conclusion": null,
+          "created": "2026-01-10T12:26:00Z",
+          "started": "2026-01-10T12:26:00Z",
+          "updated": "2026-01-10T12:29:00Z"
+        }
+      ],
+      [
+        {
+          "id": 301,
+          "repo": "example/tool",
+          "name": "Release",
+          "path": ".github/workflows/release.yml",
+          "workflow": 31,
+          "branch": "main",
+          "pr": 0,
+          "status": "queued",
+          "conclusion": null,
+          "created": "2026-01-10T12:29:30Z",
+          "started": "2026-01-10T12:29:30Z",
+          "updated": "2026-01-10T12:29:30Z"
+        }
+      ],
+      [
+        {
+          "id": 501,
+          "repo": "example/docs",
+          "name": "Pages",
+          "path": ".github/workflows/pages.yml",
+          "workflow": 51,
+          "branch": "main",
+          "pr": 0,
+          "status": "completed",
+          "conclusion": "success",
+          "created": "2026-01-10T12:27:00Z",
+          "started": "2026-01-10T12:27:00Z",
+          "updated": "2026-01-10T12:29:10Z"
+        },
+        {
+          "id": 502,
+          "repo": "example/docs",
+          "name": "Labels",
+          "path": ".github/workflows/labels.yml",
+          "workflow": 52,
+          "branch": "main",
+          "pr": 0,
+          "status": "completed",
+          "conclusion": "success",
+          "created": "2026-01-10T12:28:00Z",
+          "started": "2026-01-10T12:28:00Z",
+          "updated": "2026-01-10T12:28:20Z"
+        }
+      ],
+      [
+        {
+          "id": 601,
+          "repo": "example/api",
+          "name": "CI",
+          "path": ".github/workflows/ci.yml",
+          "workflow": 61,
+          "branch": "fix/7-timeout",
+          "pr": 7,
+          "status": "completed",
+          "conclusion": "failure",
+          "created": "2026-01-10T12:25:00Z",
+          "started": "2026-01-10T12:25:00Z",
+          "updated": "2026-01-10T12:29:40Z"
+        }
+      ],
+      [
+        {
+          "id": 701,
+          "repo": "example/mobile",
+          "name": "Build",
+          "path": ".github/workflows/build.yml",
+          "workflow": 71,
+          "branch": "main",
+          "pr": 0,
+          "status": "in_progress",
+          "conclusion": null,
+          "created": "2026-01-10T12:10:00Z",
+          "started": "2026-01-10T12:10:00Z",
+          "updated": "2026-01-10T12:29:00Z"
+        },
+        {
+          "id": 702,
+          "repo": "example/mobile",
+          "name": "Lint",
+          "path": ".github/workflows/lint.yml",
+          "workflow": 72,
+          "branch": "feat/9-share-sheet",
+          "pr": 9,
+          "status": "queued",
+          "conclusion": null,
+          "created": "2026-01-10T12:29:50Z",
+          "started": "2026-01-10T12:29:50Z",
+          "updated": "2026-01-10T12:29:50Z"
+        }
+      ],
+      [
+        {
+          "id": 801,
+          "repo": "example/kit",
+          "name": "CI",
+          "path": ".github/workflows/ci.yml",
+          "workflow": 81,
+          "branch": "main",
+          "pr": 0,
+          "status": "in_progress",
+          "conclusion": null,
+          "created": "2026-01-10T12:20:00Z",
+          "started": "2026-01-10T12:20:00Z",
+          "updated": "2026-01-10T12:29:00Z"
+        }
+      ]
+    ],
+    "jobs": {
+      "101": [
+        {
+          "name": "gate",
+          "status": "completed",
+          "conclusion": "success",
+          "started": "2026-01-10T12:00:00Z",
+          "completed": "2026-01-10T12:00:20Z",
+          "steps": 5,
+          "done": 5
+        },
+        {
+          "name": "linux / build",
+          "status": "in_progress",
+          "conclusion": null,
+          "started": "2026-01-10T12:00:22Z",
+          "completed": null,
+          "steps": 30,
+          "done": 12
+        },
+        {
+          "name": "windows / build",
+          "status": "in_progress",
+          "conclusion": null,
+          "started": "2026-01-10T12:00:22Z",
+          "completed": null,
+          "steps": 25,
+          "done": 20
+        },
+        {
+          "name": "android / apk",
+          "status": "completed",
+          "conclusion": "success",
+          "started": "2026-01-10T12:00:22Z",
+          "completed": "2026-01-10T12:22:00Z",
+          "steps": 15,
+          "done": 15
+        },
+        {
+          "name": "record",
+          "status": "queued",
+          "conclusion": null,
+          "started": null,
+          "completed": null,
+          "steps": 0,
+          "done": 0
+        },
+        {
+          "name": "publish",
+          "status": "queued",
+          "conclusion": null,
+          "started": null,
+          "completed": null,
+          "steps": 0,
+          "done": 0
+        }
+      ],
+      "201": [
+        {
+          "name": "lint",
+          "status": "completed",
+          "conclusion": "success",
+          "started": "2026-01-10T12:26:05Z",
+          "completed": "2026-01-10T12:27:00Z",
+          "steps": 4,
+          "done": 4
+        },
+        {
+          "name": "test",
+          "status": "in_progress",
+          "conclusion": null,
+          "started": "2026-01-10T12:26:05Z",
+          "completed": null,
+          "steps": 8,
+          "done": 5
+        }
+      ],
+      "701": [
+        {
+          "name": "apk",
+          "status": "in_progress",
+          "conclusion": null,
+          "started": "2026-01-10T12:10:05Z",
+          "completed": null,
+          "steps": 14,
+          "done": 9
+        },
+        {
+          "name": "ipa",
+          "status": "completed",
+          "conclusion": "success",
+          "started": "2026-01-10T12:10:05Z",
+          "completed": "2026-01-10T12:28:00Z",
+          "steps": 12,
+          "done": 12
+        }
+      ],
+      "801": [
+        {
+          "name": "test",
+          "status": "in_progress",
+          "conclusion": null,
+          "started": "2026-01-10T12:20:10Z",
+          "completed": null,
+          "steps": 8,
+          "done": 3
+        }
+      ]
+    }
+  }
+}

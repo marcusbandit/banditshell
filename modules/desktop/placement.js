@@ -3,7 +3,7 @@
 const SIZES = ["small", "strip", "medium", "large"];
 
 const COLUMNS = {
-    left: ["system", "limits", "builds"],
+    left: ["system", "limits", "builds", "actions"],
     right: ["clock", "weather", "media"]
 };
 
