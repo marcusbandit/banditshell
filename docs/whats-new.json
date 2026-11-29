@@ -5,16 +5,14 @@
       "date": "2026-11-29",
       "changes": [
         {
-          "type": "features",
+          "type": "ui",
           "severity": "minor",
-          "text": "Widget options sets a size per state, like an empty build queue",
-          "go": "panel settings open widgets"
+          "text": "Widget options sets a size per state, like an empty build queue"
         },
         {
-          "type": "features",
+          "type": "ui",
           "severity": "minor",
-          "text": "Now playing can stay on the desk when nothing plays",
-          "go": "panel settings open widgets"
+          "text": "Now playing can stay on the desk when nothing plays"
         }
       ]
     },

@@ -69,12 +69,21 @@ PanelWindow {
             const r = w.restRect;
             if (kept.some(o => Placement.crowds(r, o, win.grid.gap))) {
                 const to = Placement.freeSpot(r.x, r.y, r.width, r.height, kept, win.grid);
-                w.moveTo(to.x, to.y);
+                if (win.firm !== "" && w.key !== win.firm)
+                    w.shiftTo(to.x, to.y);
+                else
+                    w.moveTo(to.x, to.y);
                 kept.push(Qt.rect(to.x, to.y, r.width, r.height));
             } else {
                 kept.push(r);
             }
         }
+        win.firm = "";
+    }
+
+    function stateMoved(w: Item): void {
+        DesktopLayout.unshiftAll(win.output);
+        win.firm = w.key;
     }
 
     function closeAll(except: Item): void {
@@ -365,7 +374,7 @@ PanelWindow {
             visible: win.cfg.media && !media.hiddenNow
             running: win.live
             onOpened: win.closeAll(media)
-            onSituationChanged: win.firm = media.key
+            onSituationChanged: win.stateMoved(media)
             onMoved: {
                 win.touch(media.key);
                 win.settle();
@@ -429,7 +438,7 @@ PanelWindow {
             heights: win.heights
             visible: win.cfg.buildQueue && BuildQueue.ready
             onOpened: win.closeAll(builds)
-            onSituationChanged: win.firm = builds.key
+            onSituationChanged: win.stateMoved(builds)
             onMoved: {
                 win.touch(builds.key);
                 win.settle();
@@ -443,6 +452,15 @@ PanelWindow {
 
         anchors.fill: parent
         opacity: shown.value
+    }
+
+    Connections {
+        target: win.asked
+
+        function onVisibleChanged(): void {
+            if (win.asked && !win.asked.visible)
+                sheet.close();
+        }
     }
 
     ActionSheet {

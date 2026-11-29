@@ -135,6 +135,10 @@ Item {
         }
     }
 
+    function shiftTo(x: real, y: real): void {
+        DesktopLayout.shift(root.output, root.key, Placement.placeAt(x, y, root.restBox.width, root.restBox.height, root.area));
+    }
+
     function moveTo(x: real, y: real): void {
         DesktopLayout.place(root.output, root.key, Placement.placeAt(x, y, root.restBox.width, root.restBox.height, root.area));
     }
