@@ -193,10 +193,28 @@ function remember(seen, snapshot, now) {
     return out;
 }
 
+function latest(runs) {
+    const newest = Object.create(null);
+    const running = Object.create(null);
+    for (const r of runs) {
+        const k = key(r.repo, r.workflow || r.name);
+        if (ACTIVE.indexOf(r.status) >= 0)
+            running[k] = Math.max(running[k] || 0, r.started);
+        else if (!newest[k] || r.started > newest[k].started || r.started === newest[k].started && r.id > newest[k].id)
+            newest[k] = r;
+    }
+    return runs.filter(r => {
+        if (ACTIVE.indexOf(r.status) >= 0)
+            return true;
+        const k = key(r.repo, r.workflow || r.name);
+        return newest[k] === r && !(running[k] > r.started);
+    });
+}
+
 function rows(snapshot, tables, seen, now, linger) {
     if (!snapshot)
         return [];
-    const picked = snapshot.runs.filter(r => shown(r, seen, now, linger)).sort((a, b) => a.started - b.started || (a.id < b.id ? -1 : 1));
+    const picked = latest(snapshot.runs.filter(r => shown(r, seen, now, linger))).sort((a, b) => a.started - b.started || (a.id < b.id ? -1 : 1));
     return picked.map(r => {
         const state = tone(r);
         const table = tables && tables[key(r.repo, r.workflow)] ? tables[key(r.repo, r.workflow)].jobs : null;

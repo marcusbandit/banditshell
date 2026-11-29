@@ -108,12 +108,23 @@ test("rows run oldest first, name the PR or branch, and show queued runs empty",
 test("a finished run lingers only when it was seen running, then goes", () => {
     const s = snapshot([
         run(1, "completed", { conclusion: "success", updated: iso(100) }),
-        run(2, "completed", { conclusion: "failure", updated: iso(100) }),
+        run(2, "completed", { conclusion: "failure", workflow: 8, updated: iso(100) }),
         run(3, "completed", { conclusion: "success", updated: iso(100) })
     ]);
     const seen = { 1: T0, 2: T0 };
     assert.deepEqual(plain(Logic.rows(s, {}, seen, T0 + 160).map(r => [r.id, r.state, r.progress])), [["1", "success", 1], ["2", "failure", 1]]);
     assert.equal(Logic.rows(s, {}, seen, T0 + 100 + 121).length, 0);
+});
+
+test("a workflow shows one finished run, its newest, and none once a newer one runs", () => {
+    const done = (id, start, extra) => run(id, "completed", Object.assign({ name: "Automerge", workflow: 9, conclusion: "success", started: iso(start), updated: iso(start + 20) }, extra));
+    const seen = { 1: T0, 2: T0, 3: T0, 4: T0, 5: T0 };
+    const quiet = snapshot([done(1, 10), done(2, 30), done(3, 20), done(4, 25, { workflow: 8, name: "Labels" })]);
+    assert.deepEqual(plain(Logic.rows(quiet, {}, seen, T0 + 60).map(r => r.id)), ["4", "2"]);
+    const busy = snapshot([done(1, 10), done(2, 30), run(5, "in_progress", { name: "Automerge", workflow: 9, started: iso(40) })]);
+    assert.deepEqual(plain(Logic.rows(busy, {}, seen, T0 + 60).map(r => [r.id, r.state])), [["5", "running"]]);
+    const older = snapshot([done(2, 30), run(5, "in_progress", { name: "Automerge", workflow: 9, started: iso(5) })]);
+    assert.deepEqual(plain(Logic.rows(older, {}, seen, T0 + 60).map(r => r.id)), ["5", "2"]);
 });
 
 test("remember keeps active runs and forgets old ones", () => {

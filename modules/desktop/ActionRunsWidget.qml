@@ -154,13 +154,17 @@ DeskWidget {
             contentWidth: width
             contentHeight: list.implicitHeight
             interactive: scroller.contentHeight > scroller.height + 0.5
+            flickableDirection: Flickable.VerticalFlick
             acceptedButtons: Qt.NoButton
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            onContentXChanged: if (scroller.contentX !== 0)
+                scroller.contentX = 0
 
             layer.enabled: scroller.interactive
             layer.effect: ShaderEffect {
                 readonly property vector4d fades: Qt.vector4d(scroller.atYBeginning ? 0 : scroller.fade, scroller.atYEnd ? 0 : scroller.fade, height, 1)
+                readonly property vector4d crop: Qt.vector4d(0, 0, 0, 0)
 
                 fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
             }
