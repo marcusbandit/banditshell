@@ -272,7 +272,9 @@ Item {
     readonly property real innerWidth: root.innerPane ? paneHost.width : sub.width
     readonly property real innerHeight: root.innerPane ? paneHost.height : sub.height
     readonly property real apart: Appearance.padding.small
-    readonly property bool innerLeft: main.x - root.edge > root.width - root.edge - main.x - main.width
+    readonly property real roomRight: root.width - root.edge - main.x - main.width - root.apart
+    readonly property real roomLeft: main.x - root.edge - root.apart
+    readonly property bool innerLeft: root.roomRight < (root.innerWidth > 0 ? root.innerWidth : main.width) && root.roomLeft > root.roomRight
     readonly property real innerX: root.innerLeft ? Math.max(root.edge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.width - root.edge - root.innerWidth)
     readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
 
