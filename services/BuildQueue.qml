@@ -13,7 +13,6 @@ Singleton {
     readonly property bool wanted: Config.loaded && (root.cfg?.enabled ?? false) && (root.cfg?.buildQueue ?? false)
     readonly property string configured: root.cfg?.buildQueueUrl ?? ""
     property string discovered: ""
-    property bool looked: false
     readonly property string url: Logic.endpoint(root.configured, root.discovered, 8797)
 
     property int failures: 0
@@ -58,8 +57,13 @@ Singleton {
     }
 
     function poll(): void {
-        if (!root.wanted || !root.url || root.pending)
+        if (!root.wanted || root.pending)
             return;
+        if (!root.url) {
+            if (!root.configured && !finder.running)
+                finder.running = true;
+            return;
+        }
         const xhr = new XMLHttpRequest();
         root.pending = xhr;
         xhr.onreadystatechange = () => {
@@ -78,8 +82,8 @@ Singleton {
             root.schedule();
         };
         xhr.open("GET", root.url);
-        xhr.send();
         guard.restart();
+        xhr.send();
     }
 
     function drop(): void {
@@ -91,24 +95,23 @@ Singleton {
     }
 
     function schedule(): void {
-        if (!root.wanted || !root.url)
+        if (!root.wanted)
             return;
         ticker.interval = Logic.nextPoll(root.rows.count, root.failures);
         ticker.restart();
     }
 
-    onWantedChanged: {
+    function start(): void {
         if (!root.wanted) {
             ticker.stop();
             root.drop();
             return;
         }
-        if (!root.configured && !root.looked) {
-            root.looked = true;
-            finder.running = true;
-        }
         root.poll();
     }
+
+    Component.onCompleted: root.start()
+    onWantedChanged: root.start()
     onUrlChanged: {
         root.drop();
         root.failures = 0;
@@ -139,6 +142,10 @@ Singleton {
         command: ["tailscale", "ip", "-4"]
         stdout: StdioCollector {
             onStreamFinished: root.discovered = text
+        }
+        onExited: if (!root.url) {
+            root.failures++;
+            root.schedule();
         }
     }
 }

@@ -4,8 +4,10 @@ const SHOWN = ["building", "waiting"];
 
 function endpoint(configured, ipv4, port) {
     const set = String(configured || "").trim();
-    if (set)
-        return /^https?:\/\//.test(set) ? set : `http://${set}`;
+    if (set) {
+        const full = /^https?:\/\//.test(set) ? set : `http://${set}`;
+        return /^https?:\/\/[^/]+\/?$/.test(full) ? `${full.replace(/\/$/, "")}/status` : full;
+    }
     const ip = String(ipv4 || "").trim().split(/\s+/)[0] || "";
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))
         return "";
@@ -68,9 +70,10 @@ function parse(text) {
 function duration(s) {
     if (!(s >= 0))
         return "";
-    if (s < 60)
-        return `${Math.max(1, Math.round(s))}s`;
-    const m = Math.round(s / 60);
+    const r = Math.max(1, Math.round(s));
+    if (r < 60)
+        return `${r}s`;
+    const m = Math.round(r / 60);
     if (m < 60)
         return `${m}m`;
     const h = Math.floor(m / 60);

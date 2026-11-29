@@ -54,6 +54,7 @@ test("endpoint prefers the configured address and builds one from the tailnet ip
     assert.equal(Logic.endpoint("", "198.51.100.7\n", 8797), "http://198.51.100.7:8797/status");
     assert.equal(Logic.endpoint("198.51.100.9:9000/status", "198.51.100.7", 8797), "http://198.51.100.9:9000/status");
     assert.equal(Logic.endpoint("https://queue.example.com/status", "", 8797), "https://queue.example.com/status");
+    assert.equal(Logic.endpoint("198.51.100.9:9000", "", 8797), "http://198.51.100.9:9000/status");
     assert.equal(Logic.endpoint("", "", 8797), "");
     assert.equal(Logic.endpoint("", "not running", 8797), "");
 });
@@ -61,6 +62,7 @@ test("endpoint prefers the configured address and builds one from the tailnet ip
 test("duration rounds to what a glance needs", () => {
     assert.equal(Logic.duration(0.2), "1s");
     assert.equal(Logic.duration(45), "45s");
+    assert.equal(Logic.duration(59.6), "1m");
     assert.equal(Logic.duration(299), "5m");
     assert.equal(Logic.duration(3600), "1h");
     assert.equal(Logic.duration(3900), "1h 5m");

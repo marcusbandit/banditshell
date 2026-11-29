@@ -17,7 +17,6 @@ DeskWidget {
         columns: 16
         waitingRows: 0
         buildingRows: 1
-        tally: true
     }
 
     medium: Face {
@@ -39,7 +38,6 @@ DeskWidget {
         property int columns: 22
         property int waitingRows: 3
         property int buildingRows: 2
-        property bool tally: false
         property bool drain: false
 
         readonly property bool empty: BuildQueue.rows.count === 0
@@ -90,8 +88,8 @@ DeskWidget {
 
             StyledText {
                 width: parent.width
-                visible: face.tally ? BuildQueue.waiting > 0 : face.extra > 0
-                text: face.tally ? `${BuildQueue.waiting} waiting` : `${face.extra} more`
+                visible: face.extra > 0
+                text: `${face.extra} more`
                 color: Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }
@@ -140,7 +138,7 @@ DeskWidget {
 
                 anchors.right: parent.right
                 anchors.baseline: jobTitle.baseline
-                text: job.building ? (job.remaining >= 0 ? `${BuildQueue.duration(job.remaining)} left` : "") : job.startsIn > 0 ? `in ${BuildQueue.duration(job.startsIn)}` : "next"
+                text: job.building ? (job.remaining > 0 ? `${BuildQueue.duration(job.remaining)} left` : "") : job.startsIn > 0 ? `in ${BuildQueue.duration(job.startsIn)}` : "next"
                 color: job.building ? Appearance.colour.textDim : Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }
