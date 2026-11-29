@@ -358,7 +358,9 @@ DeskWidget {
     }
 
     medium: Item {
-        implicitWidth: mediumRow.implicitWidth + root.pad * 2
+        id: mediumForm
+
+        implicitWidth: Math.max(root.cellsWide(root.defaultCells), root.meters.length * root.column + (root.meters.length - 1) * Appearance.padding.normal + root.pad * 2)
         implicitHeight: mediumRow.implicitHeight + root.pad * 2
 
         Row {
@@ -374,7 +376,7 @@ DeskWidget {
                 delegate: Meter {
                     required property string modelData
 
-                    width: root.column
+                    width: Math.floor((mediumForm.width - root.pad * 2 - mediumRow.spacing * (root.meters.length - 1)) / Math.max(1, root.meters.length))
                     which: modelData
                 }
             }

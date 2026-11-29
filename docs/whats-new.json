@@ -13,7 +13,7 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "The media widget is one cell narrower, 15 wide like the rest"
+          "text": "Media and System widgets are 15 cells wide, like the rest"
         }
       ]
     },
