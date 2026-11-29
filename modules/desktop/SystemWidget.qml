@@ -427,6 +427,7 @@ DeskWidget {
                                 history: coreCell.hist
                                 phase: root.phase
                                 tone: coreCell.coreTone
+                                clipped: true
                                 corner: Appearance.rounding.normal
                                 strokeWidth: 1.5
                                 headroom: coreTrace.strokeWidth / 2
@@ -569,6 +570,7 @@ DeskWidget {
         property real fadeRight: Appearance.padding.normal * 1.4
         property real strokeWidth: 2
         property bool filled: true
+        property bool clipped: false
         property real corner: 0
         property real headroom: 2
         property real footroom: 0
@@ -578,7 +580,7 @@ DeskWidget {
         readonly property real step: Load.trailStep(traceBox.width, root.historyLimit)
 
         layer.enabled: true
-        layer.effect: traceBox.corner > 0 ? clippedEffect : fadedEffect
+        layer.effect: traceBox.clipped ? clippedEffect : fadedEffect
 
         Component {
             id: fadedEffect
@@ -639,7 +641,7 @@ DeskWidget {
                 }
 
                 PathSvg {
-                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit) : ""
+                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit, traceBox.clipped) : ""
                 }
             }
 
