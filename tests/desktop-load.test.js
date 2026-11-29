@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "gpuStream", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue"]);
+const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "gpuStream", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue", "glideTicks", "glidePhase"]);
 
 test("cpu share is the busy part of the time between two samples", () => {
     const before = Load.cpuTimes("cpu  100 0 100 700 100 0 0 0 0 0\ncpu0 1 2 3 4");
@@ -197,4 +197,29 @@ test("see-through parts of a picture count as the black behind them", () => {
 
 test("no picture at all reads as the black desktop", () => {
     assert.deepStrictEqual(Backdrop.judge([], WHITE_INK, BLACK_INK), { light: true, busy: false });
+});
+
+test("glideTicks: half a pixel of slide per tick", () => {
+    assert.strictEqual(Load.glideTicks([], 230, 24, 1, 30), 20);
+    assert.strictEqual(Load.glideTicks([], 230, 24, 2, 30), 30);
+    assert.strictEqual(Load.glideTicks([], 23, 24, 1, 30), 2);
+});
+
+test("glideTicks: one tick per percent the numbers count through", () => {
+    assert.strictEqual(Load.glideTicks([[0.1, 0.13]], 23, 24, 1, 30), 3);
+    assert.strictEqual(Load.glideTicks([[0.5, 0.5], [0.2, 0.4]], 23, 24, 1, 30), 20);
+    assert.strictEqual(Load.glideTicks([[0, 1]], 23, 24, 1, 30), 30);
+});
+
+test("glideTicks: at least one tick, history too short is ignored", () => {
+    assert.strictEqual(Load.glideTicks([[0.9]], 0, 24, 1, 30), 1);
+    assert.strictEqual(Load.glideTicks(null, 0, 24, 1, 30), 1);
+});
+
+test("glidePhase snaps to the tick grid and ends at one", () => {
+    assert.strictEqual(Load.glidePhase(0, 1000, 4), 0);
+    assert.strictEqual(Load.glidePhase(260, 1000, 4), 0.25);
+    assert.strictEqual(Load.glidePhase(740, 1000, 4), 0.75);
+    assert.strictEqual(Load.glidePhase(1300, 1000, 4), 1);
+    assert.strictEqual(Load.glidePhase(10, 1000, 0), 1);
 });

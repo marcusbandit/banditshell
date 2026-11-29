@@ -55,6 +55,7 @@ DeskWidget {
     readonly property int historyLimit: 24
     property double sampleAt: 0
     property real phase: 1
+    property int glideTicks: 1
     readonly property bool gliding: root.running && root.visible && !root.covered && !Appearance.still && root.cpuHistory.length >= 2
     property var cpuHistory: []
     property var cpuTempHistory: []
@@ -71,6 +72,7 @@ DeskWidget {
 
     readonly property real pad: Appearance.padding.card
     readonly property real column: Math.round(Appearance.font.size.small * 6.6)
+    readonly property real largeWidth: Math.round(Appearance.font.size.small * 30)
     readonly property var meters: root.hasGpu ? ["cpu", "gpu", "memory"] : ["cpu", "memory"]
 
     key: "system"
@@ -112,6 +114,16 @@ DeskWidget {
         }
         root.sampleAt = Date.now();
         root.phase = root.gliding ? 0 : 1;
+        if (root.gliding) {
+            root.glideTicks = root.ticksFor();
+            glide.restart();
+        }
+    }
+
+    function ticksFor(): int {
+        const histories = root.meters.map(which => root.historyOf(which));
+        const large = root.form === "large";
+        return Load.glideTicks(large && root.showing === "cpu" ? histories.concat(root.coreHistories) : histories, large ? root.largeWidth : root.column, root.historyLimit, Screen.devicePixelRatio, 30);
     }
 
     onGlidingChanged: if (!root.gliding)
@@ -126,9 +138,13 @@ DeskWidget {
         }
     }
 
-    FrameAnimation {
+    Timer {
+        id: glide
+
+        interval: Math.max(1, Math.round(root.sampleInterval / root.glideTicks))
+        repeat: true
         running: root.gliding && root.phase < 1
-        onTriggered: root.phase = Math.min(1, (Date.now() - root.sampleAt) / root.sampleInterval)
+        onTriggered: root.phase = Load.glidePhase(Date.now() - root.sampleAt, root.sampleInterval, root.glideTicks)
     }
 
     Process {
@@ -362,7 +378,7 @@ DeskWidget {
     }
 
     large: Item {
-        implicitWidth: Math.round(Appearance.font.size.small * 30) + root.pad * 2
+        implicitWidth: root.largeWidth + root.pad * 2
         implicitHeight: largeBody.implicitHeight + root.pad * 2
 
         Column {

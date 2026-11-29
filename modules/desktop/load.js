@@ -213,6 +213,24 @@ function trailStep(width, limit) {
     return width > 0 ? width / (Math.max(2, Number(limit) || 2) - 1) : 0;
 }
 
+function glideTicks(histories, widest, limit, pixelRatio, most) {
+    const slide = trailStep(widest, limit) * (pixelRatio > 0 ? pixelRatio : 1);
+    let ticks = Math.ceil(slide * 2);
+    for (const samples of histories || []) {
+        if (!Array.isArray(samples) || samples.length < 2)
+            continue;
+        const jump = Math.abs(Math.round(clamp01(samples[samples.length - 1]) * 100) - Math.round(clamp01(samples[samples.length - 2]) * 100));
+        ticks = Math.max(ticks, jump);
+    }
+    return Math.max(1, Math.min(Math.max(1, most || 30), ticks));
+}
+
+function glidePhase(elapsed, interval, ticks) {
+    if (!(interval > 0) || !(ticks > 0))
+        return 1;
+    return Math.min(1, Math.max(0, Math.round(elapsed / interval * ticks) / ticks));
+}
+
 function trailPoints(samples, width, height, limit) {
     if (!Array.isArray(samples) || samples.length < 2 || !(width > 0) || !(height > 0))
         return [];

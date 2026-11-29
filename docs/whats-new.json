@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-system-graphs-redraw",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's graphs redraw only when something on them moves"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-glass-captures",
       "date": "2026-11-29",
       "changes": [
