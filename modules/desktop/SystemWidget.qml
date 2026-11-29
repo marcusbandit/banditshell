@@ -614,8 +614,9 @@ DeskWidget {
         property real fillMiddle: 0.1
         property real fillBottom: 0
         readonly property real step: Load.trailStep(traceBox.width, root.historyLimit)
-        readonly property real span: Math.max(1, Math.ceil(traceBox.width + traceBox.step))
-        readonly property vector4d window: Qt.vector4d(traceBox.phase * traceBox.step / traceBox.span, 0, traceBox.width / traceBox.span, 1)
+        readonly property var cut: Load.trailWindow(traceBox.width, traceBox.step, traceBox.phase, Screen.devicePixelRatio)
+        readonly property real span: traceBox.cut.span
+        readonly property vector4d window: Qt.vector4d(traceBox.cut.x, 0, traceBox.cut.width, 1)
 
         ShaderEffectSource {
             id: picture

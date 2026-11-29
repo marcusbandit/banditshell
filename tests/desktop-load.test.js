@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "gpuStream", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue", "glideTicks", "glidePhase"]);
+const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "gpuStream", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue", "glideTicks", "glidePhase", "trailWindow"]);
 
 test("cpu share is the busy part of the time between two samples", () => {
     const before = Load.cpuTimes("cpu  100 0 100 700 100 0 0 0 0 0\ncpu0 1 2 3 4");
@@ -199,10 +199,20 @@ test("no picture at all reads as the black desktop", () => {
     assert.deepStrictEqual(Backdrop.judge([], WHITE_INK, BLACK_INK), { light: true, busy: false });
 });
 
-test("glideTicks: half a pixel of slide per tick", () => {
-    assert.strictEqual(Load.glideTicks([], 230, 24, 1, 30), 20);
-    assert.strictEqual(Load.glideTicks([], 230, 24, 2, 30), 30);
-    assert.strictEqual(Load.glideTicks([], 23, 24, 1, 30), 2);
+test("glideTicks: a whole device pixel of slide per tick", () => {
+    assert.strictEqual(Load.glideTicks([], 230, 24, 1, 30), 10);
+    assert.strictEqual(Load.glideTicks([], 230, 24, 2, 30), 20);
+    assert.strictEqual(Load.glideTicks([], 23, 24, 1, 30), 1);
+});
+
+test("trailWindow: the crop moves in whole device pixels and stays inside the texture", () => {
+    const at = phase => Load.trailWindow(100, 10, phase, 1);
+    assert.deepStrictEqual(at(0), { span: 110, x: 0, width: 100 / 110 });
+    assert.strictEqual(at(1).x * 110, 10);
+    assert.strictEqual(at(0.53).x * 110, 5);
+    assert.strictEqual(Load.trailWindow(100, 10, 0.53, 2).x * 110, 5.5);
+    assert.ok(at(2).x + at(2).width <= 1);
+    assert.deepStrictEqual(Load.trailWindow(0, 0, 0.5, 1), { span: 1, x: 0, width: 0 });
 });
 
 test("glideTicks: enough ticks for the eased numbers to count through every value", () => {
