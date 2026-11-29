@@ -14,24 +14,9 @@ Item {
 
     readonly property var situations: root.widget?.situations ?? []
     readonly property real dot: Math.round(Appearance.padding.small * 1.5)
-    readonly property real cellHeight: Math.round(Appearance.font.iconSize * 2.8)
+    readonly property real cellHeight: Math.round(Appearance.font.iconSize * 3)
     readonly property real cellPad: Appearance.padding.small
-    readonly property var boxes: {
-        const out = {};
-        for (let i = 0; i < measures.count; i++) {
-            const loader = measures.itemAt(i);
-            if (loader && loader.item)
-                out[loader.size] = Placement.boxOf(loader.item.implicitWidth, loader.item.implicitHeight, root.grid);
-        }
-        return out;
-    }
     readonly property real squeeze: 0.6
-    readonly property real tallest: Math.max(1, ...Object.keys(root.boxes).map(k => root.cells(root.boxes[k].height, root.grid.py)))
-    readonly property real unit: (root.cellHeight - root.cellPad * 2) / Math.pow(root.tallest, root.squeeze)
-
-    function cells(length: real, pitch: real): real {
-        return Math.max(1, Math.round((length + root.grid.gap) / pitch));
-    }
     readonly property real labelWidth: {
         let w = 0;
         for (let i = 0; i < rows.count; i++) {
@@ -44,32 +29,19 @@ Item {
 
     signal restPicked(string situation, string size)
 
-    function tileOf(size: string): size {
-        const box = root.boxes[size];
-        if (!box)
-            return Qt.size(root.cellHeight * 0.6, root.cellHeight * 0.4);
-        return Qt.size(Math.max(6, Math.round(Math.pow(root.cells(box.width, root.grid.px), root.squeeze) * root.unit)), Math.max(6, Math.round(Math.pow(root.cells(box.height, root.grid.py), root.squeeze) * root.unit)));
+    function cells(length: real, pitch: real): int {
+        return Math.max(1, Math.round((length + root.grid.gap) / pitch));
     }
 
     implicitWidth: body.implicitWidth
     implicitHeight: body.implicitHeight
 
-    Item {
-        visible: false
+    TextMetrics {
+        id: dims
 
-        Repeater {
-            id: measures
-
-            model: root.widget?.forms ?? []
-
-            Loader {
-                required property string modelData
-                readonly property string size: modelData
-
-                enabled: false
-                sourceComponent: root.widget ? root.widget.faceOf(modelData) : null
-            }
-        }
+        font.family: Appearance.font.family
+        font.pixelSize: Appearance.font.size.small
+        text: "00 × 00"
     }
 
     Column {
@@ -124,11 +96,64 @@ Item {
         readonly property bool current: root.widget?.situation === row.modelData.key
         readonly property var choices: Placement.choicesOf(row.modelData, root.widget?.forms ?? [])
         readonly property string picked: root.widget ? root.widget.restIn(row.modelData.key) : ""
+        readonly property var sample: root.widget ? root.widget.sampleIn(row.modelData.key) : null
         readonly property real labelWidth: label.implicitWidth
         readonly property real lead: root.dot + Appearance.padding.normal + root.labelWidth + Appearance.padding.large
+        readonly property var spans: {
+            const out = {};
+            for (let i = 0; i < measures.count; i++) {
+                const loader = measures.itemAt(i);
+                if (loader && loader.item) {
+                    const box = Placement.boxOf(loader.item.implicitWidth, loader.item.implicitHeight, root.grid);
+                    out[loader.size] = {
+                        cols: root.cells(box.width, root.grid.px),
+                        rows: root.cells(box.height, root.grid.py)
+                    };
+                }
+            }
+            return out;
+        }
+        readonly property real tallest: Math.max(1, ...Object.keys(row.spans).map(k => row.spans[k].rows))
+        readonly property real unit: (root.cellHeight - root.cellPad * 2) / Math.pow(row.tallest, root.squeeze)
+
+        function tileOf(size: string): size {
+            const span = row.spans[size];
+            if (!span)
+                return Qt.size(dims.width + root.cellPad * 2, root.cellHeight * 0.5);
+            const w = Math.round(Math.pow(span.cols, root.squeeze) * row.unit);
+            const h = Math.round(Math.pow(span.rows, root.squeeze) * row.unit);
+            return Qt.size(Math.max(w, dims.width + root.cellPad * 2), Math.max(h, dims.height + root.cellPad));
+        }
 
         width: row.lead + tiles.implicitWidth
         height: root.cellHeight
+
+        Item {
+            visible: false
+
+            Repeater {
+                id: measures
+
+                model: root.widget?.forms ?? []
+
+                Loader {
+                    id: measure
+
+                    required property string modelData
+                    readonly property string size: modelData
+
+                    enabled: false
+                    sourceComponent: root.widget ? root.widget.faceOf(modelData) : null
+
+                    Binding {
+                        target: measure.item
+                        property: "sample"
+                        value: row.sample
+                        when: !!measure.item && row.sample !== null && measure.item.sample !== undefined
+                    }
+                }
+            }
+        }
 
         SquircleRect {
             anchors.verticalCenter: parent.verticalCenter
@@ -165,7 +190,8 @@ Item {
 
                     readonly property bool chosen: row.picked === cell.modelData
                     readonly property bool hidden: cell.modelData === "hidden"
-                    readonly property size tile: root.tileOf(cell.modelData)
+                    readonly property size tile: row.tileOf(cell.modelData)
+                    readonly property var span: row.spans[cell.modelData]
 
                     width: (cell.hidden ? root.cellHeight - root.cellPad * 2 : cell.tile.width) + root.cellPad * 2
                     height: root.cellHeight
@@ -173,18 +199,28 @@ Item {
                     SquircleRect {
                         anchors.fill: parent
                         radius: Appearance.rounding.small
-                        color: Appearance.colour.fillStrong
+                        color: Appearance.colour.fill
                         visible: hover.hovered && !cell.chosen
                     }
 
                     SquircleRect {
+                        id: shape
+
                         visible: !cell.hidden
                         x: root.cellPad
                         y: parent.height - root.cellPad - height
                         width: cell.tile.width
                         height: cell.tile.height
                         radius: Math.min(Appearance.rounding.small, Math.min(width, height) / 3)
-                        color: cell.chosen ? Appearance.colour.chosen : Appearance.colour.fillStronger
+                        color: cell.chosen ? Appearance.colour.chosen : Appearance.colour.fillStrong
+
+                        StyledText {
+                            anchors.centerIn: parent
+                            visible: !!cell.span
+                            text: cell.span ? `${cell.span.cols} × ${cell.span.rows}` : ""
+                            color: cell.chosen ? Appearance.colour.onChosen : Appearance.colour.textDim
+                            font.pixelSize: Appearance.font.size.small
+                        }
                     }
 
                     Icon {
