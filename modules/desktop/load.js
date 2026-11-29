@@ -128,6 +128,20 @@ function gpuStats(output) {
     return best;
 }
 
+function gpuStream(table, line) {
+    const text = String(line || "").trim();
+    const cut = text.indexOf(",");
+    const next = {};
+    for (const key in table || {})
+        next[key] = table[key];
+    if (cut > 0 && gpuStats(text.slice(cut + 1)))
+        next[text.slice(0, cut).trim()] = text.slice(cut + 1);
+    const rows = [];
+    for (const key in next)
+        rows.push(next[key]);
+    return { table: next, stats: gpuStats(rows.join("\n")) };
+}
+
 function swapDevices(swapsText) {
     const lines = String(swapsText || "").trim().split("\n").slice(1);
     const out = [];
