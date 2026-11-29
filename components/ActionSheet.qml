@@ -229,23 +229,33 @@ Item {
 
     property real zoom: 1
 
-    readonly property real sized: Math.min(root.zoom, Math.max(1, (root.height - root.edge * 2) / Math.max(1, main.plainHeight)))
+    readonly property real sized: Math.min(root.zoom, Math.max(1, (root.bottomEdge - root.topEdge) / Math.max(1, main.plainHeight)))
 
     readonly property real edge: Appearance.padding.normal
+    property var margins: ({
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0
+        })
+    readonly property real leftEdge: root.margins.left + root.edge
+    readonly property real topEdge: root.margins.top + root.edge
+    readonly property real rightEdge: root.width - root.margins.right - root.edge
+    readonly property real bottomEdge: root.height - root.margins.bottom - root.edge
 
-    readonly property bool flipX: root.atX + main.width > root.width - root.edge
-    readonly property bool flipY: root.atY + main.height > root.height - root.edge
-    readonly property real originX: Math.max(root.edge, Math.min(root.flipX ? root.atX - main.width : root.atX, root.width - root.edge - main.width))
-    readonly property real originY: Math.max(root.edge, Math.min(root.flipY ? root.atY - main.height : root.atY, root.height - root.edge - main.height))
+    readonly property bool flipX: root.atX + main.width > root.rightEdge
+    readonly property bool flipY: root.atY + main.height > root.bottomEdge
+    readonly property real originX: Math.max(root.leftEdge, Math.min(root.flipX ? root.atX - main.width : root.atX, root.rightEdge - main.width))
+    readonly property real originY: Math.max(root.topEdge, Math.min(root.flipY ? root.atY - main.height : root.atY, root.bottomEdge - main.height))
 
     readonly property real innerWidth: root.innerPane ? paneHost.width : sub.width
     readonly property real innerHeight: root.innerPane ? paneHost.height : sub.height
     readonly property real apart: Appearance.padding.small
-    readonly property real roomRight: root.width - root.edge - main.x - main.width - root.apart
-    readonly property real roomLeft: main.x - root.edge - root.apart
+    readonly property real roomRight: root.rightEdge - main.x - main.width - root.apart
+    readonly property real roomLeft: main.x - root.leftEdge - root.apart
     readonly property bool innerLeft: root.roomRight < root.reach && root.roomLeft > root.roomRight
-    readonly property real innerX: root.innerLeft ? Math.max(root.edge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.width - root.edge - root.innerWidth)
-    readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
+    readonly property real innerX: root.innerLeft ? Math.max(root.leftEdge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.rightEdge - root.innerWidth)
+    readonly property real innerY: Math.max(root.topEdge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.bottomEdge - root.innerHeight))
 
     visible: root.open
 
@@ -282,7 +292,7 @@ Item {
         opened: root.inner
         opensLeft: root.innerLeft
         sized: root.sized
-        widest: root.width - root.edge * 2
+        widest: root.rightEdge - root.leftEdge
 
         onHovered: index => root.hoverMain(index)
         onUnhovered: index => {
@@ -309,7 +319,7 @@ Item {
         actions: root.innerActions
         selected: root.innerSelected
         sized: root.sized
-        widest: root.width - root.edge * 2
+        widest: root.rightEdge - root.leftEdge
 
         onHovered: index => root.hoverInner(index)
         onClicked: index => {
@@ -362,7 +372,7 @@ Item {
 
                 actions: modelData.children
                 sized: root.sized
-                widest: root.width - root.edge * 2
+                widest: root.rightEdge - root.leftEdge
             }
         }
     }

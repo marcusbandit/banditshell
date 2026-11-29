@@ -457,6 +457,12 @@ PanelWindow {
         anchors.fill: parent
         z: 100
         backdrop: under
+        margins: ({
+                top: win.area.y - sheet.edge,
+                right: win.width - win.area.x - win.area.width - sheet.edge,
+                bottom: win.height - win.area.y - win.area.height - sheet.edge,
+                left: win.area.x - sheet.edge
+            })
         onClosed: win.asked = null
     }
 
