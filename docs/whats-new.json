@@ -7,7 +7,7 @@
         {
           "type": "issues",
           "severity": "minor",
-          "text": "The System widget reads the GPU without starting a program each second"
+          "text": "The System widget's GPU readout uses far less CPU"
         }
       ]
     },

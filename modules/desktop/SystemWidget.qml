@@ -46,9 +46,8 @@ DeskWidget {
     property string gpuMode: ""
     property string gpuPath: ""
     property var gpuCards: ({})
-    property double gpuAt: 0
     property bool gpuResting: false
-    readonly property bool gpuWanted: root.gpuMode === "nvidia" && root.running && root.visible && !root.covered && (root.form !== "large" || root.showing === "gpu")
+    readonly property bool gpuWanted: root.gpuMode === "nvidia" && root.running && root.visible && !root.covered
     readonly property bool hasGpu: root.gpuMode !== ""
     readonly property int tileCount: root.hasGpu ? 3 : 2
 
@@ -104,7 +103,7 @@ DeskWidget {
         root.memoryHistory = Load.pushHistory(root.memoryHistory, root.memory.share, cap);
         if (root.memory.swapTotalGb > 0)
             root.swapHistory = Load.pushHistory(root.swapHistory, root.memory.swapShare, cap);
-        if (root.gpuMode === "file" || Date.now() - root.gpuAt < root.sampleInterval * 2) {
+        if (root.hasGpu) {
             root.gpuHistory = Load.pushHistory(root.gpuHistory, root.gpu, cap);
             if (root.gpuInfo.vramTotalGb > 0)
                 root.vramHistory = Load.pushHistory(root.vramHistory, root.gpuInfo.vramShare, cap);
@@ -246,10 +245,10 @@ DeskWidget {
                 if (read.stats) {
                     root.gpu = read.stats.share;
                     root.gpuInfo = read.stats;
-                    root.gpuAt = Date.now();
                 }
             }
         }
+        onStarted: root.gpuCards = ({})
         onExited: if (root.gpuWanted) {
             root.gpuResting = true;
             gpuRetry.start();
