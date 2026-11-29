@@ -1,6 +1,55 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-widget-quest",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Widgets no longer blink when they hide their background after hover"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Right-click on an open widget keeps it open"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click, Size shows a preview of each size, for rest and for click",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Right-click menus look like the island and light the hovered row"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Submenus open right when they fit and close as soon as you move away"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Open weather shows sunrise, sunset and softly coloured icons"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Click the place on the open weather card to pick your town",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Click a day on the open weather card to see its hours",
+          "go": "panel settings open widgets"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-core-graphs",
       "date": "2026-11-29",
       "changes": [

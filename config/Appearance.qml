@@ -218,6 +218,11 @@ Singleton {
         readonly property color changeFixed: root.legible("#8fcfa6")
         readonly property color changeSettings: root.legible("#e3c58f")
 
+        readonly property color weatherSun: root.legible("#f2d68f")
+        readonly property color weatherMoon: root.legible("#eee6cc")
+        readonly property color weatherRain: root.legible("#94bfea")
+        readonly property color weatherSnow: root.legible("#d3e8f5")
+
         readonly property color providerClaude: "#d97757"
         readonly property color providerAntigravity: "#8c7bd1"
 
