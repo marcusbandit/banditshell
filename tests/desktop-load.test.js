@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue"]);
+const Load = lib("modules/desktop/load.js", ["cpuTimes", "cpuShare", "coreTimes", "coreShares", "memoryShare", "memoryDetail", "gpuShare", "gpuStats", "gpuStream", "swapDevices", "pushCoreHistories", "tempShare", "pushHistory", "linePath", "areaPath", "trailStep", "trailPoints", "tipValue"]);
 
 test("cpu share is the busy part of the time between two samples", () => {
     const before = Load.cpuTimes("cpu  100 0 100 700 100 0 0 0 0 0\ncpu0 1 2 3 4");
@@ -42,6 +42,18 @@ test("gpu share reads single or multi-gpu percentages", () => {
     assert.deepStrictEqual(stats, { share: 0.75, vramUsedGb: 6, vramTotalGb: 24, vramShare: 0.25, tempC: 69, name: "NVIDIA GeForce RTX 3090" });
     assert.strictEqual(Load.gpuStats("35\n").share, 0.35);
     assert.strictEqual(Load.gpuStats("garbage"), null);
+});
+
+test("gpu stream keeps each card's latest line and reports the busiest", () => {
+    let read = Load.gpuStream(null, "0, 20, 1024, 8192, 50, Card A");
+    assert.strictEqual(read.stats.share, 0.2);
+    read = Load.gpuStream(read.table, "1, 90, 2048, 8192, 60, Card B");
+    assert.strictEqual(read.stats.name, "Card B");
+    read = Load.gpuStream(read.table, "1, 10, 2048, 8192, 60, Card B");
+    assert.deepStrictEqual([read.stats.name, read.stats.share], ["Card A", 0.2]);
+    read = Load.gpuStream(read.table, "[N/A]");
+    assert.strictEqual(read.stats.name, "Card A");
+    assert.strictEqual(Load.gpuStream(null, "").stats, null);
 });
 
 test("per-core cpu shares and memory breakdown parse cleanly", () => {

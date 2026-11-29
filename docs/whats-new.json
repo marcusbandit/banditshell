@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-gpu-reader",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget reads the GPU without starting a program each second"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-build-queue-widget",
       "date": "2026-11-29",
       "changes": [
