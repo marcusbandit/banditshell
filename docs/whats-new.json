@@ -12,6 +12,22 @@
       ]
     },
     {
+      "id": "2026-11-29-limits-schedule",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Antigravity limits refresh every 15 minutes, none while you are idle"
+        },
+        {
+          "type": "config",
+          "severity": "minor",
+          "text": "New agentLimits.antigravityMinutes sets how often Antigravity is read"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-widget-quest",
       "date": "2026-11-29",
       "changes": [
