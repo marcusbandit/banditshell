@@ -26,8 +26,12 @@ Item {
     property string settingsRow: ""
 
     property Component small
+    property Component strip
     property Component medium
     property Component large
+
+    readonly property int defaultCells: 15
+    readonly property var forms: ["small", "strip", "medium", "large"].filter(size => !!root.faceOf(size))
 
     property bool expanded: false
     property bool dragging: false
@@ -37,15 +41,15 @@ Item {
     property real restHeight: 0
     property real restWidth: 0
 
-    readonly property string rest: Placement.validSize(DesktopLayout.sizeOf(root.key, root.fallbackSize), root.fallbackSize)
-    readonly property string opens: Placement.validSize(DesktopLayout.opensOf(root.key), "large")
+    readonly property string rest: Placement.validSize(DesktopLayout.sizeOf(root.key, root.fallbackSize), root.fallbackSize, root.forms)
+    readonly property string opens: Placement.validSize(DesktopLayout.opensOf(root.key), "large", root.forms)
     readonly property string form: root.expanded ? root.opens : root.rest
     readonly property bool hovered: hover.hovered
     readonly property bool held: grip.pressed || root.dragging
     readonly property bool lifted: root.form !== root.rest || root.dragging
     readonly property var saved: DesktopLayout.placeOf(root.output, root.key)
     readonly property var place: Placement.snapPlace(Placement.isPlace(root.saved) ? root.saved : Placement.stacked(root.key, root.heights, root.gap), root.grid)
-    readonly property Item shown: root.form === "small" ? smallView.item : root.form === "large" ? largeView.item : mediumView.item
+    readonly property Item shown: root.viewOf(root.form).item
     readonly property real shownHeight: root.shown ? root.shown.implicitHeight : 0
     readonly property real shownWidth: root.shown ? root.shown.implicitWidth : 0
     readonly property var box: Placement.boxOf(root.shownWidth, root.shownHeight, root.grid)
@@ -73,12 +77,20 @@ Item {
     signal moved
     signal menuAsked(real x, real y)
 
+    function cellsWide(count: real): real {
+        return Placement.cellSpan(count, root.grid.px, root.grid.gap);
+    }
+
+    function cellsTall(count: real): real {
+        return Placement.cellSpan(count, root.grid.py, root.grid.gap);
+    }
+
     function viewOf(size: string): Item {
-        return size === "small" ? smallView : size === "large" ? largeView : mediumView;
+        return size === "small" ? smallView : size === "strip" ? stripView : size === "large" ? largeView : mediumView;
     }
 
     function faceOf(size: string): Component {
-        return size === "small" ? root.small : size === "large" ? root.large : root.medium;
+        return size === "small" ? root.small : size === "strip" ? root.strip : size === "large" ? root.large : root.medium;
     }
 
     function toggle(): void {
@@ -272,6 +284,13 @@ Item {
 
             name: "small"
             face: root.small
+        }
+
+        FormView {
+            id: stripView
+
+            name: "strip"
+            face: root.strip
         }
 
         FormView {

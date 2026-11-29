@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-widget-widths",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Weather has a one-line size, 15 by 4, beside small, medium and large",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The media widget is one cell narrower, 15 wide like the rest"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-debug-views",
       "date": "2026-11-29",
       "changes": [

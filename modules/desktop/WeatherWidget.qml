@@ -138,6 +138,53 @@ DeskWidget {
         }
     }
 
+    strip: Item {
+        implicitWidth: root.cellsWide(root.defaultCells)
+        implicitHeight: root.cellsTall(4)
+
+        Icon {
+            id: stripIcon
+
+            x: root.pad
+            anchors.verticalCenter: parent.verticalCenter
+            name: Weather.icon
+            size: Math.round(Appearance.font.iconSize * 2)
+            fill: 1
+            color: Appearance.colour.text
+        }
+
+        StyledText {
+            id: stripTemp
+
+            x: stripIcon.x + stripIcon.width + Appearance.padding.normal
+            anchors.verticalCenter: parent.verticalCenter
+            text: Weather.temperature
+            font.family: Appearance.font.lock
+            font.pixelSize: Appearance.font.size.display
+            font.weight: Font.DemiBold
+        }
+
+        Column {
+            x: stripTemp.x + stripTemp.width + Appearance.padding.large
+            width: parent.width - x - root.pad
+            anchors.verticalCenter: parent.verticalCenter
+
+            StyledText {
+                width: parent.width
+                text: Weather.summary.trim()
+                elide: Text.ElideRight
+            }
+
+            StyledText {
+                width: parent.width
+                visible: root.range !== ""
+                text: root.range
+                color: Appearance.colour.textDim
+                elide: Text.ElideRight
+            }
+        }
+    }
+
     medium: Item {
         implicitWidth: Math.round(Appearance.font.size.small * 22) + root.pad * 2
         implicitHeight: now.implicitHeight + root.pad * 2

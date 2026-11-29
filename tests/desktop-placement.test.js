@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -195,4 +195,16 @@ test("a card counts as hidden only when windows cover every part of it", () => {
     assert.strictEqual(Place.hiddenBy(card, [{ x: 150, y: 120, width: 50, height: 50 }]), false);
     assert.strictEqual(Place.hiddenBy(card, []), false);
     assert.strictEqual(Place.hiddenBy({ x: 0, y: 0, width: 0, height: 0 }, [{ x: 0, y: 0, width: 10, height: 10 }]), false);
+});
+
+test("a size outside a widget's own forms falls back", () => {
+    assert.strictEqual(Place.validSize("strip", "medium"), "strip");
+    assert.strictEqual(Place.validSize("strip", "medium", ["small", "medium", "large"]), "medium");
+});
+
+test("a cell span covers whole cells less one gap, so it snaps back to the same count", () => {
+    const g = Place.grid({ x: 0, y: 0, width: 1000, height: 600 }, 30, 10);
+    const width = Place.cellSpan(15, g.px, g.gap);
+    assert.strictEqual(Place.boxOf(width, width, g).width, width);
+    assert.strictEqual(Math.round((width + g.gap) / g.px), 15);
 });

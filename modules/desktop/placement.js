@@ -1,6 +1,6 @@
 .pragma library
 
-const SIZES = ["small", "medium", "large"];
+const SIZES = ["small", "strip", "medium", "large"];
 
 const COLUMNS = {
     left: ["system", "limits", "builds"],
@@ -53,8 +53,12 @@ function stacked(key, heights, gap) {
     return { side, edge: "top", x: 0, y };
 }
 
-function validSize(size, fallback) {
-    return SIZES.includes(size) ? size : fallback;
+function validSize(size, fallback, forms) {
+    return (forms || SIZES).includes(size) ? size : fallback;
+}
+
+function cellSpan(count, pitch, gap) {
+    return Math.max(1, Math.round(count)) * pitch - gap;
 }
 
 function badgeSide(place) {

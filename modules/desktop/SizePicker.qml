@@ -12,8 +12,7 @@ Item {
     required property var grid
     property GlassSource backdrop: null
 
-    readonly property var sizes: ["small", "medium", "large"]
-    readonly property var cards: [first, second, third]
+    readonly property var sizes: root.widget?.forms ?? []
     readonly property real pad: Appearance.padding.normal
     readonly property real thumbWidth: Math.round(Appearance.padding.huge * 10)
     readonly property real roomHeight: Math.round(Appearance.padding.huge * 20)
@@ -24,8 +23,8 @@ Item {
     signal restPicked(string size)
     signal opensPicked(string size)
 
-    function middleOf(index: int): real {
-        const card = root.cards[index];
+    function middleOf(index: int, height: real): real {
+        const card = height >= 0 ? cards.itemAt(index) : null;
         return card ? list.y + card.y + card.height / 2 : 0;
     }
 
@@ -59,7 +58,7 @@ Item {
             Follow {
                 id: restAt
 
-                target: root.middleOf(root.restIndex)
+                target: root.middleOf(root.restIndex, list.implicitHeight)
                 speed: Appearance.animation.revealSpeed
                 epsilon: 0.5
                 startsAtTarget: true
@@ -68,7 +67,7 @@ Item {
             Follow {
                 id: opensAt
 
-                target: root.middleOf(root.opensIndex)
+                target: root.middleOf(root.opensIndex, list.implicitHeight)
                 speed: Appearance.animation.revealSpeed
                 epsilon: 0.5
                 startsAtTarget: true
@@ -109,22 +108,12 @@ Item {
 
             x: path.width
 
-            Card {
-                id: first
+            Repeater {
+                id: cards
 
-                index: 0
-            }
+                model: root.sizes
 
-            Card {
-                id: second
-
-                index: 1
-            }
-
-            Card {
-                id: third
-
-                index: 2
+                Card {}
             }
         }
     }
@@ -132,8 +121,9 @@ Item {
     component Card: Item {
         id: card
 
+        required property string modelData
         required property int index
-        readonly property string size: root.sizes[card.index]
+        readonly property string size: card.modelData
         readonly property Item face: loader.item
         readonly property var box: Placement.boxOf(card.face ? card.face.implicitWidth : 0, card.face ? card.face.implicitHeight : 0, root.grid)
         readonly property int cols: Math.max(1, Math.round((card.box.width + root.grid.gap) / root.grid.px))
