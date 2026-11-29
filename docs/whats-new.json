@@ -7,7 +7,12 @@
         {
           "type": "issues",
           "severity": "minor",
-          "text": "Antigravity limits refresh every 15 minutes, none while you are away"
+          "text": "Antigravity limits refresh every 15 minutes, none while you are idle"
+        },
+        {
+          "type": "config",
+          "severity": "minor",
+          "text": "New agentLimits.antigravityMinutes sets how often Antigravity is read"
         }
       ]
     },

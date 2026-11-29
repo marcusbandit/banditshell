@@ -104,6 +104,13 @@ test("Antigravity waits at least its own interval", () => {
     assert.equal(Logic.providerTtl("antigravity", { minutes: 2, antigravityMinutes: 30 }), 30 * 60000);
     assert.equal(Logic.providerTtl("antigravity", { minutes: 60, antigravityMinutes: 30 }), 60 * 60000);
     assert.equal(Logic.providerTtl("codex", {}), 120000);
+    assert.equal(Logic.providerTtl("claude", { minutes: 0 }), 60000);
+    assert.equal(Logic.providerTtl("antigravity", { minutes: 2, antigravityMinutes: 0 }), 120000);
+});
+
+test("the update time is the oldest reading shown", () => {
+    assert.equal(Logic.oldestReading([{ id: "claude", at: 900 }, { id: "antigravity", at: 300 }, { id: "codex" }]), 300);
+    assert.equal(Logic.oldestReading([{ id: "claude", error: "no token" }]), 0);
 });
 
 test("markTried stamps only the providers asked for", () => {

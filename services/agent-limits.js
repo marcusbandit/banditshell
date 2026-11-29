@@ -153,11 +153,26 @@ function barHeight(size, rail) {
     return rail ? entry.rail : entry.full;
 }
 
+function minutesOr(value, fallback) {
+    var n = value === undefined || value === null ? NaN : Number(value);
+    return Math.max(1, isFinite(n) ? n : fallback);
+}
+
 function providerTtl(id, cfg) {
-    var minutes = Math.max(1, Number(cfg && cfg.minutes) || 2);
+    var minutes = minutesOr(cfg && cfg.minutes, 2);
     if (id === "antigravity")
-        minutes = Math.max(minutes, Number(cfg && cfg.antigravityMinutes) || 15);
+        minutes = Math.max(minutes, minutesOr(cfg && cfg.antigravityMinutes, 15));
     return minutes * 60000;
+}
+
+function oldestReading(providers) {
+    var oldest = 0;
+    for (var i = 0; i < (providers || []).length; i++) {
+        var at = Number(providers[i] && providers[i].at) || 0;
+        if (at > 0 && (oldest === 0 || at < oldest))
+            oldest = at;
+    }
+    return oldest;
 }
 
 function dueProviders(wanted, tried, nowMs, cfg) {
@@ -200,11 +215,10 @@ function readStore(text) {
         }
         return {
             tried: tried,
-            fetchedAt: Number(kept.fetchedAt) || 0,
             providers: providers
         };
     } catch (e) {
-        return { tried: {}, fetchedAt: 0, providers: [] };
+        return { tried: {}, providers: [] };
     }
 }
 

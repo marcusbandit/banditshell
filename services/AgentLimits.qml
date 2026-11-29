@@ -22,7 +22,7 @@ Singleton {
 
     property var readings: []
     readonly property var providers: Logic.pickReadings(root.readings, root.enabledIds)
-    property double fetchedAt: 0
+    readonly property double fetchedAt: Logic.oldestReading(root.providers)
     property var tried: ({})
     property bool restored: false
     readonly property bool settled: root.restored && Config.loaded
@@ -85,7 +85,6 @@ Singleton {
     function keep(): void {
         store.setText(JSON.stringify({
             tried: root.tried,
-            fetchedAt: root.fetchedAt,
             providers: root.readings
         }));
     }
@@ -98,7 +97,7 @@ Singleton {
         id: away
 
         timeout: 60
-        respectInhibitors: true
+        respectInhibitors: false
     }
 
     Timer {
@@ -121,8 +120,6 @@ Singleton {
                 const incoming = Logic.parseOutput(text);
                 const now = Date.now();
                 root.readings = Logic.keepReadings(root.readings, incoming, now);
-                if (incoming.some(Logic.hasData))
-                    root.fetchedAt = now;
                 root.nowMs = now;
                 root.keep();
             }
@@ -138,7 +135,6 @@ Singleton {
         onLoaded: {
             const kept = Logic.readStore(store.text());
             root.tried = kept.tried;
-            root.fetchedAt = kept.fetchedAt;
             root.readings = kept.providers;
             root.restored = true;
             root.keepFresh();
