@@ -398,6 +398,14 @@ Singleton {
 
     property string focus: "grid"
     property bool terminalOpen: false
+    readonly property bool terminalShown: root.windowOpen && root.terminalOpen
+
+    onTerminalShownChanged: root.tellShown()
+
+    function tellShown(): void {
+        if (pty.running)
+            pty.write(`p ${root.terminalShown ? 0 : 1}\n`);
+    }
     property bool previewOpen: true
 
     readonly property bool showHidden: Config.values.files.hidden
@@ -912,6 +920,8 @@ Singleton {
 
         stdinEnabled: true
 
+        onStarted: root.tellShown()
+
         stdout: SplitParser {
             onRead: line => root.frame(line)
         }
@@ -933,7 +943,8 @@ Singleton {
             root.term.write(Base64.decode(body));
             root.revision = root.term.revision;
 
-            root.restat();
+            if (root.windowOpen)
+                root.restat();
 
             const reply = root.term.takeReply();
             if (reply)
