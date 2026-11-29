@@ -15,7 +15,8 @@ DeskWidget {
     readonly property var today: root.days.length > 0 && Forecast.isToday(root.days[0], clock.date.getTime()) ? root.days[0] : null
     readonly property var facts: Facts.facts(Weather.current, Weather.imperial)
     readonly property var hourDates: Facts.hourlyDates(Weather.wttrData)
-    readonly property var slots: root.shownDay !== "" ? Facts.dayHours(Weather.wttrData, root.shownDay, Weather.imperial) : Facts.hours(Weather.wttrData, clock.date.getTime(), Weather.imperial, 8)
+    readonly property string dayShown: root.hourDates.indexOf(root.shownDay) >= 0 ? root.shownDay : ""
+    readonly property var slots: root.dayShown !== "" ? Facts.dayHours(Weather.wttrData, root.dayShown, Weather.imperial) : Facts.hours(Weather.wttrData, clock.date.getTime(), Weather.imperial, 8)
     readonly property var sun: root.today ? Facts.sun(Weather.wttrData, root.today.date) : null
     readonly property var span: Forecast.weekRange(root.days.slice(0, 7))
     readonly property string range: root.today ? `H ${root.today.high}°  L ${root.today.low}°` : ""
@@ -69,6 +70,7 @@ DeskWidget {
         if (!entry || !entry.auto && !root.fresh)
             return;
         Weather.usePlace(entry.text);
+        root.shownDay = "";
         root.closeSearch();
     }
 
@@ -89,6 +91,8 @@ DeskWidget {
         else if (Weather.placeQuery !== "")
             Weather.stopLooking();
     }
+    onClosing: if (root.searching)
+        root.closeSearch()
     onExpandedChanged: if (!root.expanded) {
         if (root.searching)
             root.closeSearch();
@@ -253,7 +257,7 @@ DeskWidget {
                         readonly property var bar: Forecast.barOf(dayRow.modelData, root.span)
                         readonly property bool first: dayRow.index === 0 && !!root.today
                         readonly property bool hasHours: root.hourDates.indexOf(String(dayRow.modelData.date)) >= 0
-                        readonly property bool shown: root.shownDay === String(dayRow.modelData.date)
+                        readonly property bool shown: root.dayShown === String(dayRow.modelData.date)
 
                         width: parent.width
                         height: Math.max(dayName.implicitHeight, dayIcon.height)

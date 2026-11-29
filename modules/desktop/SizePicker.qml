@@ -176,6 +176,7 @@ Item {
                     scale: card.fit
                     transformOrigin: Item.TopLeft
                     clip: true
+                    enabled: false
 
                     Loader {
                         id: loader

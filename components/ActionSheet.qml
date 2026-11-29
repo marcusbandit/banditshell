@@ -137,7 +137,7 @@ Item {
             return true;
         case Qt.Key_Return:
         case Qt.Key_Enter:
-            root.activate(root.selected);
+            root.activate(Math.max(0, root.selected));
             return true;
         case Qt.Key_Escape:
             if (root.inner >= 0)
@@ -357,7 +357,7 @@ Item {
     GlassPanel {
         id: paneHost
 
-        visible: !!root.innerPane && root.innerPane === root.readyPane
+        visible: !!root.innerPane
         x: root.innerX
         y: root.innerY
         width: paneLoader.item ? paneLoader.item.implicitWidth + main.gap * 2 : 0
@@ -381,7 +381,7 @@ Item {
             x: main.gap
             y: main.gap
             active: !!root.readyPane
-            sourceComponent: root.readyPane
+            sourceComponent: root.innerPane ?? root.readyPane
         }
     }
 

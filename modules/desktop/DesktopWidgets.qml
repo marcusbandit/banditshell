@@ -81,6 +81,14 @@ PanelWindow {
     }
 
     property Item asked: null
+    readonly property bool typing: win.widgets.some(w => w.visible && w.wantsKeys)
+    property bool claiming: false
+
+    onTypingChanged: {
+        win.claiming = win.typing && !desk.Window.active;
+        if (win.claiming)
+            claim.restart();
+    }
 
     signal settingsAsked(string page, string row)
 
@@ -126,7 +134,7 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "banditshell-desktop"
-    WlrLayershell.keyboardFocus: win.widgets.some(w => w.visible && w.wantsKeys) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: !win.typing ? WlrKeyboardFocus.None : win.claiming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     onShowingChanged: if (!win.showing)
         win.closeAll(null)
@@ -186,6 +194,13 @@ PanelWindow {
             intersection: Intersection.Combine
             item: limits.visible ? limits.badge : null
         }
+    }
+
+    Timer {
+        id: claim
+
+        interval: 400
+        onTriggered: win.claiming = false
     }
 
     Timer {
@@ -278,6 +293,8 @@ PanelWindow {
         id: desk
 
         anchors.fill: parent
+        Window.onActiveChanged: if (desk.Window.active)
+            win.claiming = false
         opacity: shown.value
 
         ClockWidget {

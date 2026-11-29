@@ -68,6 +68,7 @@ Item {
     readonly property Item badge: badgeButton.visible ? badgeButton : null
 
     signal opened
+    signal closing
     signal tapped(real x, real y)
     signal moved
     signal menuAsked(real x, real y)
@@ -81,7 +82,7 @@ Item {
     }
 
     function toggle(): void {
-        if (root.opens === root.rest)
+        if (!root.expanded && root.opens === root.rest)
             return;
         root.expanded = !root.expanded;
         if (root.expanded)
@@ -89,6 +90,7 @@ Item {
     }
 
     function close(): void {
+        root.closing();
         root.expanded = false;
         root.wantsKeys = false;
     }

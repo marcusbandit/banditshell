@@ -280,10 +280,12 @@ Item {
                     readonly property bool first: cell.index === 0
                     readonly property bool last: cell.index === root.actions.length - 1
 
+                    readonly property real heading: cell.headed ? root.headRow : 0
+
                     x: -root.gap
-                    y: first ? -root.gap : 0
+                    y: first && !cell.headed ? -root.gap : heading
                     width: parent.width + root.gap * 2
-                    height: cell.height + (first ? root.gap : 0) + (last ? root.gap : 0)
+                    height: cell.height - heading + (first && !cell.headed ? root.gap : 0) + (last ? root.gap : 0)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
