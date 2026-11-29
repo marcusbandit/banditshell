@@ -50,6 +50,17 @@
       ]
     },
     {
+      "id": "2026-11-29-core-graphs",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Each core's graph in the System widget fills its whole cell"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-build-queue-widget",
       "date": "2026-11-29",
       "changes": [

@@ -249,13 +249,15 @@ function linePath(samples, width, height, limit) {
     return buildLine(trailPoints(samples, width, height, limit));
 }
 
-function areaPath(samples, width, height, limit) {
+function areaPath(samples, width, height, limit, fromLeft) {
     const pts = trailPoints(samples, width, height, limit);
     const line = buildLine(pts);
     if (!line)
         return "";
-    const firstX = pts[0].x.toFixed(1);
+    const reach = !!fromLeft && pts[0].x > 0;
+    const startX = reach ? "0.0" : pts[0].x.toFixed(1);
     const lastX = pts[pts.length - 1].x.toFixed(1);
     const bottom = height.toFixed(1);
-    return `${line} L${lastX} ${bottom} L${firstX} ${bottom} Z`;
+    const head = reach ? `M0.0 ${pts[0].y.toFixed(1)} L${line.slice(1)}` : line;
+    return `${head} L${lastX} ${bottom} L${startX} ${bottom} Z`;
 }
