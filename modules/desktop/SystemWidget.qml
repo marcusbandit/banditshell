@@ -420,6 +420,23 @@ DeskWidget {
                                 color: Appearance.colour.fill
                             }
 
+                            Trace {
+                                id: coreTrace
+
+                                anchors.fill: parent
+                                history: coreCell.hist
+                                phase: root.phase
+                                tone: coreCell.coreTone
+                                clipped: true
+                                corner: Appearance.rounding.normal
+                                strokeWidth: 1.5
+                                headroom: coreTrace.strokeWidth / 2
+                                footroom: coreTrace.strokeWidth / 2
+                                fillTop: 0.16
+                                fillMiddle: 0.12
+                                fillBottom: 0.08
+                            }
+
                             Item {
                                 id: coreHead
 
@@ -432,7 +449,9 @@ DeskWidget {
                                     id: coreIdx
 
                                     text: coreCell.core.id < 10 ? `0${coreCell.core.id}` : `${coreCell.core.id}`
-                                    color: Appearance.colour.textFaint
+                                    color: Appearance.colour.textDim
+                                    style: Text.Outline
+                                    styleColor: Appearance.colour.scrim
                                     font.pixelSize: Appearance.font.size.small
                                 }
 
@@ -440,22 +459,11 @@ DeskWidget {
                                     anchors.right: parent.right
                                     text: `${Math.round(coreCell.displayed * 100)}%`
                                     color: coreCell.displayed > 0.5 ? coreCell.coreTone : Appearance.colour.textDim
+                                    style: Text.Outline
+                                    styleColor: Appearance.colour.scrim
                                     font.pixelSize: Appearance.font.size.small
                                     font.weight: Font.DemiBold
                                 }
-                            }
-
-                            Trace {
-                                x: 0
-                                y: coreHead.y + coreHead.height + 2
-                                width: parent.width
-                                height: parent.height - y - 2
-                                history: coreCell.hist
-                                phase: root.phase
-                                tone: coreCell.coreTone
-                                fadeLeft: Appearance.padding.small * 1.4
-                                fadeRight: Appearance.padding.small
-                                strokeWidth: 1.5
                             }
                         }
                     }
@@ -562,22 +570,49 @@ DeskWidget {
         property real fadeRight: Appearance.padding.normal * 1.4
         property real strokeWidth: 2
         property bool filled: true
+        property bool clipped: false
+        property real corner: 0
+        property real headroom: 2
+        property real footroom: 0
+        property real fillTop: 0.34
+        property real fillMiddle: 0.1
+        property real fillBottom: 0
         readonly property real step: Load.trailStep(traceBox.width, root.historyLimit)
 
         layer.enabled: true
-        layer.effect: ShaderEffect {
-            readonly property vector4d fades: Qt.vector4d(traceBox.fadeLeft, traceBox.fadeRight, width, 0)
+        layer.effect: traceBox.clipped ? clippedEffect : fadedEffect
 
-            fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
+        Component {
+            id: fadedEffect
+
+            ShaderEffect {
+                readonly property vector4d fades: Qt.vector4d(traceBox.fadeLeft, traceBox.fadeRight, width, 0)
+
+                fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
+            }
+        }
+
+        Component {
+            id: clippedEffect
+
+            ShaderEffect {
+                readonly property real corner: Math.max(0, Math.min(traceBox.corner, width / 2, height / 2))
+                readonly property real power: Appearance.rounding.power
+                readonly property vector2d extent: Qt.vector2d(width, height)
+                readonly property vector4d crop: Qt.vector4d(0, 0, 1, 1)
+                readonly property vector4d notch: Qt.vector4d(0, 0, 0, 0)
+
+                fragmentShader: Qt.resolvedUrl("../../components/cutoutsquircle.frag.qsb")
+            }
         }
 
         Shape {
             id: traceShape
 
             x: -traceBox.phase * traceBox.step
-            y: 2
+            y: traceBox.headroom
             width: traceBox.width + traceBox.step
-            height: Math.max(2, traceBox.height - 2)
+            height: Math.max(2, traceBox.height - traceBox.headroom - traceBox.footroom)
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
@@ -591,22 +626,22 @@ DeskWidget {
 
                     GradientStop {
                         position: 0
-                        color: Appearance.withAlpha(traceBox.tone, 0.34)
+                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillTop)
                     }
 
                     GradientStop {
                         position: 0.65
-                        color: Appearance.withAlpha(traceBox.tone, 0.1)
+                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillMiddle)
                     }
 
                     GradientStop {
                         position: 1
-                        color: Appearance.withAlpha(traceBox.tone, 0)
+                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillBottom)
                     }
                 }
 
                 PathSvg {
-                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit) : ""
+                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit, traceBox.clipped) : ""
                 }
             }
 
