@@ -220,7 +220,7 @@ function glideTicks(histories, widest, limit, pixelRatio, most) {
         if (!Array.isArray(samples) || samples.length < 2)
             continue;
         const jump = Math.abs(Math.round(clamp01(samples[samples.length - 1]) * 100) - Math.round(clamp01(samples[samples.length - 2]) * 100));
-        ticks = Math.max(ticks, jump);
+        ticks = Math.max(ticks, Math.ceil(jump * Math.PI / 2));
     }
     return Math.max(1, Math.min(Math.max(1, most || 30), ticks));
 }

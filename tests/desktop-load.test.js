@@ -205,9 +205,9 @@ test("glideTicks: half a pixel of slide per tick", () => {
     assert.strictEqual(Load.glideTicks([], 23, 24, 1, 30), 2);
 });
 
-test("glideTicks: one tick per percent the numbers count through", () => {
-    assert.strictEqual(Load.glideTicks([[0.1, 0.13]], 23, 24, 1, 30), 3);
-    assert.strictEqual(Load.glideTicks([[0.5, 0.5], [0.2, 0.4]], 23, 24, 1, 30), 20);
+test("glideTicks: enough ticks for the eased numbers to count through every value", () => {
+    assert.strictEqual(Load.glideTicks([[0.1, 0.13]], 23, 24, 1, 30), 5);
+    assert.strictEqual(Load.glideTicks([[0.5, 0.5], [0.2, 0.35]], 23, 24, 1, 30), 24);
     assert.strictEqual(Load.glideTicks([[0, 1]], 23, 24, 1, 30), 30);
 });
 

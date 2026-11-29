@@ -128,6 +128,10 @@ DeskWidget {
 
     onGlidingChanged: if (!root.gliding)
         root.phase = 1
+    onFormChanged: if (root.gliding)
+        root.glideTicks = root.ticksFor()
+    onShowingChanged: if (root.gliding)
+        root.glideTicks = root.ticksFor()
 
     onRunningChanged: {
         if (root.running) {
@@ -141,7 +145,7 @@ DeskWidget {
     Timer {
         id: glide
 
-        interval: Math.max(1, Math.round(root.sampleInterval / root.glideTicks))
+        interval: Math.max(1, Math.floor(root.sampleInterval / root.glideTicks))
         repeat: true
         running: root.gliding && root.phase < 1
         onTriggered: root.phase = Load.glidePhase(Date.now() - root.sampleAt, root.sampleInterval, root.glideTicks)
