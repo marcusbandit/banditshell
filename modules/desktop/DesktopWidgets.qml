@@ -498,6 +498,7 @@ PanelWindow {
 
         WidgetOptions {
             widget: win.asked
+            grid: win.grid
             onRestPicked: (situation, size) => {
                 win.touch(win.asked.key);
                 win.asked.setRestIn(situation, size);

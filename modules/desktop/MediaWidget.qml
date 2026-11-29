@@ -105,7 +105,7 @@ DeskWidget {
     }
 
     medium: Item {
-        readonly property real wordsHeight: Appearance.font.line.normal * 2 + Appearance.font.line.small + 2
+        readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
 
         implicitWidth: root.cellsWide(root.defaultCells)
         implicitHeight: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
@@ -126,7 +126,7 @@ DeskWidget {
 
             Words {
                 width: parent.width
-                lines: 2
+                lines: 1
             }
         }
 
