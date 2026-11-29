@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-widget-states",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Widget options sets a size per state, like an empty build queue",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Now playing can stay on the desk when nothing plays",
+          "go": "panel settings open widgets"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-widget-widths",
       "date": "2026-11-29",
       "changes": [

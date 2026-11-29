@@ -12,6 +12,19 @@ DeskWidget {
 
     key: "builds"
     fallbackSize: "medium"
+    situations: [
+        {
+            key: "idle",
+            label: "Queue empty",
+            fallback: "small"
+        },
+        {
+            key: "busy",
+            label: "Building",
+            fallback: "medium"
+        }
+    ]
+    situation: BuildQueue.rows.count > 0 ? "busy" : "idle"
 
     small: Face {
         columns: 16

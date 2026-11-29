@@ -13,6 +13,7 @@ DeskWidget {
     property real progress: 0
 
     readonly property real pad: Appearance.padding.card
+    readonly property bool idle: !Media.hasTrack
 
     function measure(): void {
         root.progress = Media.length > 0 ? Math.max(0, Math.min(1, Media.now() / Media.length)) : 0;
@@ -20,12 +21,26 @@ DeskWidget {
 
     key: "media"
     fallbackSize: "small"
+    situations: [
+        {
+            key: "playing",
+            label: "Playing",
+            fallback: ""
+        },
+        {
+            key: "idle",
+            label: "Nothing playing",
+            fallback: "hidden",
+            hides: true
+        }
+    ]
+    situation: root.idle ? "idle" : "playing"
 
     Timer {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        running: root.running && root.visible && root.form !== "large"
+        running: root.running && root.visible && !root.idle && root.form !== "large"
         onTriggered: root.measure()
     }
 
@@ -61,15 +76,16 @@ DeskWidget {
 
             StyledText {
                 width: parent.width
-                text: Media.title
+                text: root.idle ? "Nothing playing" : Media.title
                 font.weight: Font.DemiBold
+                color: root.idle ? Appearance.colour.textDim : Appearance.colour.text
                 elide: Text.ElideRight
             }
 
             StyledText {
                 width: parent.width
                 visible: text !== ""
-                text: Media.artist
+                text: root.idle ? "" : Media.artist
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight
@@ -82,6 +98,7 @@ DeskWidget {
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.normal
             anchors.verticalCenter: smallArt.verticalCenter
+            visible: !root.idle
             icon: Media.playing ? "pause" : "play_arrow"
             onClicked: Media.toggle()
         }
@@ -104,7 +121,7 @@ DeskWidget {
         Column {
             x: mediumArt.x + mediumArt.width + root.pad
             width: parent.width - x - root.pad
-            y: root.pad
+            y: root.idle ? mediumArt.y + (mediumArt.height - height) / 2 : root.pad
             spacing: 2
 
             Words {
@@ -116,6 +133,7 @@ DeskWidget {
         Controls {
             id: mediumControls
 
+            visible: !root.idle
             x: mediumArt.x + mediumArt.width + root.pad - Appearance.padding.small
             readonly property real glyph: Math.round(Appearance.font.iconSize * 1.05)
 
@@ -127,7 +145,7 @@ DeskWidget {
             width: parent.width - x - root.pad
             height: 3
             anchors.verticalCenter: mediumControls.verticalCenter
-            visible: Media.length > 0
+            visible: !root.idle && Media.length > 0
 
             SquircleRect {
                 anchors.fill: parent
@@ -162,6 +180,7 @@ DeskWidget {
 
                 MouseArea {
                     anchors.fill: parent
+                    enabled: !root.idle
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Panels.open("media", {})
                 }
@@ -179,7 +198,7 @@ DeskWidget {
                 StyledText {
                     width: parent.width
                     visible: text !== ""
-                    text: Media.app
+                    text: root.idle ? "" : Media.app
                     color: Appearance.colour.textFaint
                     font.pixelSize: Appearance.font.size.small
                     elide: Text.ElideRight
@@ -188,13 +207,14 @@ DeskWidget {
 
             Scrubber {
                 width: parent.width
-                visible: Media.length > 0
+                visible: !root.idle && Media.length > 0
                 watched: root.running && root.form === "large"
                 perPixel: true
             }
 
             Controls {
                 anchors.horizontalCenter: parent.horizontalCenter
+                visible: !root.idle
                 big: true
             }
         }
@@ -227,7 +247,7 @@ DeskWidget {
             id: cover
 
             anchors.fill: parent
-            source: Media.artUrl
+            source: root.idle ? "" : Media.artUrl
             radius: art.corner
         }
     }
@@ -241,7 +261,8 @@ DeskWidget {
 
         StyledText {
             width: parent.width
-            text: Media.title
+            text: root.idle ? "Nothing playing" : Media.title
+            color: root.idle ? Appearance.colour.textDim : Appearance.colour.text
             font.pixelSize: Appearance.font.size.normal
             font.weight: Font.DemiBold
             wrapMode: Text.Wrap
@@ -252,7 +273,7 @@ DeskWidget {
         StyledText {
             width: parent.width
             visible: text !== ""
-            text: Media.artist
+            text: root.idle ? "" : Media.artist
             color: Appearance.colour.textDim
             elide: Text.ElideRight
         }

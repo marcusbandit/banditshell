@@ -57,6 +57,35 @@ function validSize(size, fallback, forms) {
     return (forms || SIZES).includes(size) ? size : fallback;
 }
 
+function situationOf(situations, situation) {
+    return (situations || []).find(s => s && s.key === situation) || null;
+}
+
+function sizeKey(key, situations, situation) {
+    const now = situationOf(situations, situation);
+    return now ? `${key}@${now.key}` : key;
+}
+
+function restOf(sizes, key, situations, situation, base, forms) {
+    const plain = validSize(sizes[key], base, forms);
+    const now = situationOf(situations, situation);
+    if (!now)
+        return plain;
+    const picked = sizes[`${key}@${now.key}`];
+    if (picked === "hidden" && now.hides)
+        return "hidden";
+    if ((forms || SIZES).includes(picked))
+        return picked;
+    if (now.fallback === "hidden" && now.hides)
+        return "hidden";
+    return validSize(now.fallback, plain, forms);
+}
+
+function choicesOf(situation, forms) {
+    const sizes = (forms || SIZES).slice();
+    return situation && situation.hides ? sizes.concat(["hidden"]) : sizes;
+}
+
 function cellSpan(count, pitch, gap) {
     return Math.max(1, Math.round(count)) * pitch - gap;
 }
