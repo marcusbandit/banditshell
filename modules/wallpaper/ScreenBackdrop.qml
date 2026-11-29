@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.components
 import qs.services
+import "backdrop-reach.js" as Reach
 
 GlassSource {
     id: root
@@ -21,16 +22,8 @@ GlassSource {
     Component.onDestruction: Backdrops.withdraw(root)
     property bool active: true
     property rect region: Qt.rect(0, 0, 0, 0)
-
-    function within(client: var): bool {
-        if (root.region.width <= 0 || root.region.height <= 0)
-            return true;
-        const at = client.lastIpcObject?.at ?? [0, 0];
-        const span = client.lastIpcObject?.size ?? [0, 0];
-        const x = at[0] - root.screenOrigin.x;
-        const y = at[1] - root.screenOrigin.y;
-        return x < root.region.x + root.region.width && x + span[0] > root.region.x && y < root.region.y + root.region.height && y + span[1] > root.region.y;
-    }
+    property rect clear: Qt.rect(0, 0, 0, 0)
+    property real reach: root.frostBlur * 3
 
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === root.output) ?? null
     readonly property int workspace: root.monitor?.activeWorkspace?.id ?? Hypr.activeOn(root.output)
@@ -42,49 +35,104 @@ GlassSource {
         return client?.lastIpcObject?.floating ? 1 : 0;
     }
 
-    readonly property var shown: {
-        const out = Hyprland.toplevels.values.filter(t => {
-            const w = t.workspace;
-            if (!w || !t.lastIpcObject?.mapped || t.lastIpcObject?.hidden)
-                return false;
-            return (w.id === root.workspace || (root.special !== "" && w.name === root.special)) && root.within(t);
-        });
-        return out.sort((a, b) => root.rank(a) - root.rank(b));
-    }
-
     source: Wallpaper.enabled ? Wallpaper.faceOf(Wallpaper.shownOn(root.output)) : ""
 
     onCapturingChanged: if (root.capturing)
         Hyprland.refreshToplevels()
 
+    signal stale
+
+    IdleMonitor {
+        id: rest
+
+        enabled: root.active
+        timeout: 60
+        respectInhibitors: true
+
+        onIsIdleChanged: if (!rest.isIdle)
+            root.stale()
+    }
+
     Timer {
-        interval: 1500
+        interval: 60000
         repeat: true
-        running: root.active && !root.capturing && root.shown.length > 0
-        onTriggered: {
-            for (let i = 0; i < captures.count; i++)
-                captures.itemAt(i)?.captureFrame();
-        }
+        running: root.active && !root.capturing && !rest.isIdle
+        onTriggered: root.stale()
     }
 
     Repeater {
-        id: captures
-
-        model: root.active ? root.shown : []
+        model: root.active ? Hyprland.toplevels : null
 
         ScreencopyView {
+            id: view
+
             required property var modelData
 
-            readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
-            readonly property var span: modelData.lastIpcObject?.size ?? [0, 0]
+            readonly property var info: view.modelData.lastIpcObject ?? null
+            readonly property real atX: (view.info?.at?.[0] ?? 0) - root.screenOrigin.x
+            readonly property real atY: (view.info?.at?.[1] ?? 0) - root.screenOrigin.y
+            readonly property real across: view.info?.size?.[0] ?? 0
+            readonly property real down: view.info?.size?.[1] ?? 0
+            readonly property bool here: {
+                const w = view.modelData.workspace;
+                if (!w || !view.info?.mapped || view.info?.hidden)
+                    return false;
+                return w.id === root.workspace || (root.special !== "" && w.name === root.special);
+            }
+            readonly property bool wanted: view.here && Reach.reaches(view.atX, view.atY, view.across, view.down, root.region, root.clear, root.reach, root.capturing)
+            readonly property string title: view.modelData.title ?? ""
+            readonly property bool focused: Hyprland.activeToplevel === view.modelData
 
-            x: at[0] - root.screenOrigin.x
-            y: at[1] - root.screenOrigin.y
-            width: span[0]
-            height: span[1]
-            captureSource: modelData.wayland ?? null
+            function retake(): void {
+                settling.stop();
+                ceiling.stop();
+                if (view.captureSource && view.hasContent && !view.live)
+                    view.captureFrame();
+            }
+
+            function settle(wait: int): void {
+                settling.interval = wait;
+                settling.restart();
+                if (!ceiling.running)
+                    ceiling.start();
+            }
+
+            x: view.atX
+            y: view.atY
+            z: root.rank(view.modelData)
+            width: view.across
+            height: view.down
+            visible: view.wanted
+            captureSource: view.wanted ? (view.modelData.wayland ?? null) : null
             live: root.capturing
             paintCursor: false
+
+            onWidthChanged: view.settle(120)
+            onHeightChanged: view.settle(120)
+            onFocusedChanged: view.settle(120)
+            onTitleChanged: view.settle(1000)
+
+            Timer {
+                id: settling
+
+                interval: 120
+                onTriggered: view.retake()
+            }
+
+            Timer {
+                id: ceiling
+
+                interval: 15000
+                onTriggered: view.retake()
+            }
+
+            Connections {
+                target: root
+
+                function onStale(): void {
+                    view.retake();
+                }
+            }
         }
     }
 }

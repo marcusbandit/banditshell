@@ -704,7 +704,7 @@ QtObject {
         return Hypr.windowAddress(root.target || Hypr.focusedOn(root.screenName));
     }
 
-    readonly property var targetToplevel: Hypr.toplevelFor(root.target || Hypr.focusedOn(root.screenName))
+    readonly property var targetToplevel: root.active ? Hypr.toplevelFor(root.target || Hypr.focusedOn(root.screenName)) : null
     readonly property var targetState: root.targetToplevel?.lastIpcObject ?? {}
     readonly property string targetName: root.targetState.class ? Apps.nameFor(root.targetState.class) : ""
 
@@ -973,7 +973,7 @@ QtObject {
         ];
     }
 
-    readonly property var openWindows: Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "")
+    readonly property var openWindows: root.active ? Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "") : []
 
     readonly property bool airplane: !Network.enabled && !Bluetooth.enabled
 

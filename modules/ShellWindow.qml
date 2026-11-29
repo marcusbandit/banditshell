@@ -520,6 +520,7 @@ PanelWindow {
             screenOrigin: Qt.point(win.screen?.x ?? 0, win.screen?.y ?? 0)
             live: chassis.reachesIn && !chassis.bare
             active: !chassis.bare
+            clear: Qt.rect(chassis.holeX, chassis.holeY, chassis.holeWidth, chassis.holeHeight)
         }
 
         Chassis {
