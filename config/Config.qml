@@ -693,7 +693,9 @@ Singleton {
                 media: true,
                 weather: true,
                 system: true,
-                limits: true
+                limits: true,
+                buildQueue: true,
+                buildQueueUrl: ""
             },
 
             packages: {
