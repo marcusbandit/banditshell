@@ -24,6 +24,7 @@ Item {
     property int pending: -1
 
     readonly property var innerActions: root.inner >= 0 ? root.actions[root.inner]?.children ?? [] : []
+    readonly property Component innerPane: root.inner >= 0 ? root.actions[root.inner]?.pane ?? null : null
 
     signal closed
 
@@ -57,6 +58,8 @@ Item {
 
     function move(delta: int): void {
         if (root.deep) {
+            if (root.innerPane)
+                return;
             root.innerSelected = Math.max(0, Math.min(root.innerActions.length - 1, root.innerSelected + delta));
             return;
         }
@@ -65,7 +68,7 @@ Item {
     }
 
     function nests(index: int): bool {
-        return !!root.actions[index]?.children?.length;
+        return !!root.actions[index]?.children?.length || !!root.actions[index]?.pane;
     }
 
     function enter(index: int): bool {
@@ -95,7 +98,8 @@ Item {
 
     function activate(index: int): void {
         if (root.deep) {
-            root.run(root.innerActions[root.innerSelected]);
+            if (!root.innerPane)
+                root.run(root.innerActions[root.innerSelected]);
             return;
         }
         if (root.enter(index)) {
@@ -159,6 +163,12 @@ Item {
         root.innerSelected = index;
     }
 
+    function hoverPane(): void {
+        grace.stop();
+        root.pending = -1;
+        root.selected = root.inner;
+    }
+
     Timer {
         id: grace
 
@@ -185,7 +195,11 @@ Item {
     readonly property real originX: Math.max(root.edge, Math.min(root.flipX ? root.atX - main.width : root.atX, root.width - root.edge - main.width))
     readonly property real originY: Math.max(root.edge, Math.min(root.flipY ? root.atY - main.height : root.atY, root.height - root.edge - main.height))
 
-    readonly property bool innerLeft: main.x + main.width + sub.width > root.width - root.edge && main.x - sub.width >= root.edge
+    readonly property real innerWidth: root.innerPane ? paneHost.width : sub.width
+    readonly property real innerHeight: root.innerPane ? paneHost.height : sub.height
+    readonly property bool innerLeft: main.x + main.width + root.innerWidth > root.width - root.edge && main.x - root.innerWidth >= root.edge
+    readonly property real innerX: root.innerLeft ? main.x - root.innerWidth + main.gap : Math.min(main.x + main.width - main.gap, root.width - root.edge - root.innerWidth)
+    readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
 
     visible: root.open
 
@@ -234,9 +248,9 @@ Item {
     ActionMenu {
         id: sub
 
-        visible: root.inner >= 0
-        x: root.innerLeft ? main.x - width + main.gap : Math.min(main.x + main.width - main.gap, root.width - root.edge - width)
-        y: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - height))
+        visible: root.inner >= 0 && !root.innerPane
+        x: root.innerX
+        y: root.innerY
         width: implicitWidth
         height: implicitHeight
 
@@ -250,6 +264,37 @@ Item {
         onClicked: index => {
             root.hoverInner(index);
             root.run(root.innerActions[index]);
+        }
+    }
+
+    GlassPanel {
+        id: paneHost
+
+        visible: !!root.innerPane
+        x: root.innerX
+        y: root.innerY
+        width: paneLoader.item ? paneLoader.item.implicitWidth + main.gap * 2 : 0
+        height: paneLoader.item ? paneLoader.item.implicitHeight + main.gap * 2 : 0
+        radius: main.groupRadius
+        backdrop: root.backdrop
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+        }
+
+        HoverHandler {
+            onHoveredChanged: if (hovered)
+                root.hoverPane()
+        }
+
+        Loader {
+            id: paneLoader
+
+            x: main.gap
+            y: main.gap
+            active: !!root.innerPane
+            sourceComponent: root.innerPane
         }
     }
 }

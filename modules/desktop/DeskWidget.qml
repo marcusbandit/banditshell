@@ -21,6 +21,9 @@ Item {
     property bool clearByDefault: false
     readonly property bool clearAtRest: DesktopLayout.clearOf(root.key, root.clearByDefault)
     property bool backed: false
+    property bool wantsKeys: false
+    property bool asked: false
+    property string settingsRow: ""
 
     property Component small
     property Component medium
@@ -35,7 +38,8 @@ Item {
     property real restWidth: 0
 
     readonly property string rest: Placement.validSize(DesktopLayout.sizeOf(root.key, root.fallbackSize), root.fallbackSize)
-    readonly property string form: root.expanded ? "large" : root.rest
+    readonly property string opens: Placement.validSize(DesktopLayout.opensOf(root.key), "large")
+    readonly property string form: root.expanded ? root.opens : root.rest
     readonly property bool hovered: hover.hovered
     readonly property bool held: grip.pressed || root.dragging
     readonly property bool lifted: root.form !== root.rest || root.dragging
@@ -48,7 +52,7 @@ Item {
     readonly property var restBox: Placement.boxOf(root.restWidth, root.restHeight, root.grid)
     readonly property var restSpot: Placement.topLeft(root.place, root.restBox.width, root.restBox.height, root.area)
     readonly property rect restRect: Qt.rect(root.restSpot.x, root.restSpot.y, root.restBox.width, root.restBox.height)
-    readonly property var opening: root.expanded && root.restHeight > 0 && root.shown === largeView.item && root.shownHeight > 0 ? Placement.opening(root.restRect, root.place, root.box.width, root.box.height, root.neighbours, root.area) : null
+    readonly property var opening: root.expanded && root.restHeight > 0 && root.shownHeight > 0 && root.shown === root.viewOf(root.opens).item ? Placement.opening(root.restRect, root.place, root.box.width, root.box.height, root.neighbours, root.area) : null
     readonly property bool resting: !root.expanded && wide.settled && tall.settled
     property bool turned: false
     readonly property bool overlaid: root.expanded || root.turned
@@ -68,8 +72,16 @@ Item {
     signal moved
     signal menuAsked(real x, real y)
 
+    function viewOf(size: string): Item {
+        return size === "small" ? smallView : size === "large" ? largeView : mediumView;
+    }
+
+    function faceOf(size: string): Component {
+        return size === "small" ? root.small : size === "large" ? root.large : root.medium;
+    }
+
     function toggle(): void {
-        if (root.rest === "large")
+        if (root.opens === root.rest)
             return;
         root.expanded = !root.expanded;
         if (root.expanded)
@@ -78,6 +90,7 @@ Item {
 
     function close(): void {
         root.expanded = false;
+        root.wantsKeys = false;
     }
 
     function pin(): void {
@@ -168,7 +181,7 @@ Item {
     Follow {
         id: raised
 
-        target: root.expanded || root.dragging ? 1 : root.lifted ? 0.6 : hover.hovered ? 0.25 : 0
+        target: root.expanded || root.dragging ? 1 : root.lifted ? 0.6 : hover.hovered || root.asked ? 0.25 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: Appearance.animation.fadeEpsilon
         startsAtTarget: true

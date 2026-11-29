@@ -112,7 +112,7 @@ Item {
             Row {
                 required property var modelData
 
-                spacing: modelData.keys || modelData.children ? root.inset * 2 : 0
+                spacing: modelData.keys || modelData.children || modelData.pane ? root.inset * 2 : 0
 
                 StyledText {
                     text: parent.modelData.label
@@ -125,7 +125,7 @@ Item {
                 }
 
                 Item {
-                    width: parent.modelData.children ? root.iconSize : 0
+                    width: parent.modelData.children || parent.modelData.pane ? root.iconSize : 0
                     height: 1
                 }
             }
@@ -178,7 +178,7 @@ Item {
 
                 readonly property bool chosen: root.selected === cell.index
                 readonly property bool worn: root.worn === cell.index
-                readonly property bool nests: !!cell.modelData.children?.length
+                readonly property bool nests: !!cell.modelData.children?.length || !!cell.modelData.pane
 
                 readonly property real lead: root.lead(cell.index)
                 readonly property bool headed: root.headed(cell.index)

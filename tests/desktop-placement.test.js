@@ -11,7 +11,8 @@ function lib(file, names) {
 }
 
 const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening"]);
-const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours"]);
+const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
+const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
 const area = { x: 40, y: 30, width: 1000, height: 600 };
 
@@ -141,6 +142,38 @@ test("hourly slots follow the clock of the weather's place, not the machine's", 
     const place = Object.assign({ current_condition: [{ localObsDateTime: "2026-03-04 01:30 PM", observation_time: "06:30 PM" }] }, twoDays);
     const now = Date.UTC(2026, 2, 4, 18, 30);
     assert.deepStrictEqual(Facts.hours(place, now, false, 3).map(s => s.hour), [12, 15, 18]);
+});
+
+const sky = (date, rise, set) => Object.assign(day(date, [1, 2, 3, 4, 5, 6, 7, 8]), { astronomy: [{ sunrise: rise, sunset: set }] });
+
+test("sunrise and sunset read wttr's twelve-hour times for the asked day", () => {
+    const data = { weather: [sky("2026-03-04", "07:58 AM", "03:52 PM"), sky("2026-03-05", "12:05 AM", "12:30 PM")] };
+    assert.deepStrictEqual(Facts.sun(data, "2026-03-04"), { rise: 478, set: 952 });
+    assert.deepStrictEqual(Facts.sun(data, "2026-03-05"), { rise: 5, set: 750 });
+    assert.strictEqual(Facts.sun(data, "2026-03-06"), null);
+    assert.strictEqual(Facts.sun({ weather: [sky("2026-03-04", "No sunrise", "03:52 PM")] }, "2026-03-04"), null);
+    assert.strictEqual(Facts.sun(null, "2026-03-04"), null);
+});
+
+test("an hour counts as night outside that day's sunrise and sunset, else outside six to eight", () => {
+    const data = { weather: [sky("2026-03-04", "07:58 AM", "03:52 PM")] };
+    assert.deepStrictEqual(Facts.dayHours(data, "2026-03-04", false).map(s => [s.hour, s.night]), [[0, true], [3, true], [6, true], [9, false], [12, false], [15, false], [18, true], [21, true]]);
+    assert.deepStrictEqual(Facts.dayHours(twoDays, "2026-03-04", false).map(s => s.night), [true, true, false, false, false, false, false, true]);
+});
+
+test("a picked day lists all its slots, and only days with slots can be picked", () => {
+    assert.deepStrictEqual(Facts.dayHours(twoDays, "2026-03-05", false).map(s => s.temp), [9, 10, 11, 12, 13, 14, 15, 16]);
+    assert.deepStrictEqual(Facts.dayHours(twoDays, "2026-03-09", false), []);
+    assert.deepStrictEqual(Facts.hourlyDates({ weather: [day("2026-03-04", [1]), { date: "2026-03-05", hourly: [] }] }), ["2026-03-04"]);
+});
+
+test("weather icons colour only the parts that are not cloud", () => {
+    const tones = name => Glyphs.look(name).map(l => l.tone);
+    assert.deepStrictEqual(tones("rainy"), ["plain", "rain"]);
+    assert.deepStrictEqual(tones("weather_snowy"), ["plain", "snow"]);
+    assert.deepStrictEqual(tones("partly_cloudy_night"), ["moon", "plain"]);
+    assert.deepStrictEqual(tones("cloud"), ["plain"]);
+    assert.deepStrictEqual(tones("sunny"), ["sun"]);
 });
 
 test("the default stack, measured in whole cells, stays on the grid and never crowds", () => {

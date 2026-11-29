@@ -80,29 +80,37 @@ PanelWindow {
                 DesktopLayout.place(win.output, w.key, w.place);
     }
 
+    property Item asked: null
+
+    signal settingsAsked(string page, string row)
+
     function menu(w: Item, x: real, y: real): void {
-        win.closeAll(null);
-        const sizes = [["small", "Small", "crop_square"], ["medium", "Medium", "crop_7_5"], ["large", "Large", "crop_free"]];
-        const actions = sizes.map(([size, label, icon]) => ({
-                    icon,
-                    label,
-                    run: () => {
-                        win.touch(w.key);
-                        DesktopLayout.resize(w.key, size);
-                    }
-                }));
-        actions.push({
-            icon: w.clearAtRest ? "visibility" : "visibility_off",
-            label: w.clearAtRest ? "Always show background" : "Hide background until hover",
-            apart: true,
-            run: () => DesktopLayout.setClear(w.key, !w.clearAtRest)
-        });
-        actions.push({
-            icon: "restart_alt",
-            label: "Reset position",
-            run: () => DesktopLayout.forget(win.output, w.key)
-        });
-        sheet.popup(x, y, actions, sizes.findIndex(s => s[0] === w.rest));
+        win.closeAll(w);
+        win.asked = w;
+        sheet.popup(x, y, [
+            {
+                icon: "aspect_ratio",
+                label: "Size",
+                pane: sizePane
+            },
+            {
+                icon: w.clearAtRest ? "visibility" : "visibility_off",
+                label: w.clearAtRest ? "Always show background" : "Hide background until hover",
+                apart: true,
+                run: () => DesktopLayout.setClear(w.key, !w.clearAtRest)
+            },
+            {
+                icon: "restart_alt",
+                label: "Reset position",
+                run: () => DesktopLayout.forget(win.output, w.key)
+            },
+            {
+                icon: "tune",
+                label: "Widget options",
+                apart: true,
+                run: () => win.settingsAsked("widgets", w.settingsRow)
+            }
+        ], -1);
     }
 
     anchors {
@@ -117,8 +125,8 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.namespace: "banditshell"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.namespace: "banditshell-desktop"
+    WlrLayershell.keyboardFocus: win.widgets.some(w => w.visible && w.wantsKeys) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     onShowingChanged: if (!win.showing)
         win.closeAll(null)
@@ -275,6 +283,8 @@ PanelWindow {
         ClockWidget {
             id: clock
 
+            asked: win.asked === clock
+            settingsRow: "widgetClock"
             parent: clock.overlaid ? above : desk
             output: win.output
             backdrop: clock.overlaid ? under : glass
@@ -297,6 +307,8 @@ PanelWindow {
         WeatherWidget {
             id: weather
 
+            asked: win.asked === weather
+            settingsRow: "widgetWeather"
             parent: weather.overlaid ? above : desk
             output: win.output
             backdrop: weather.overlaid ? under : glass
@@ -316,6 +328,8 @@ PanelWindow {
         MediaWidget {
             id: media
 
+            asked: win.asked === media
+            settingsRow: "widgetMedia"
             parent: media.overlaid ? above : desk
             output: win.output
             backdrop: media.overlaid ? under : glass
@@ -336,6 +350,8 @@ PanelWindow {
         SystemWidget {
             id: system
 
+            asked: win.asked === system
+            settingsRow: "widgetSystem"
             parent: system.overlaid ? above : desk
             output: win.output
             backdrop: system.overlaid ? under : glass
@@ -356,6 +372,8 @@ PanelWindow {
         AgentLimitsWidget {
             id: limits
 
+            asked: win.asked === limits
+            settingsRow: "widgetLimits"
             parent: limits.overlaid ? above : desk
             output: win.output
             backdrop: limits.overlaid ? under : glass
@@ -387,5 +405,23 @@ PanelWindow {
         anchors.fill: parent
         z: 100
         backdrop: under
+        onClosed: win.asked = null
+    }
+
+    Component {
+        id: sizePane
+
+        SizePicker {
+            widget: win.asked
+            grid: win.grid
+            backdrop: under
+            roomWidth: win.width * 0.5
+            roomHeight: Math.min(win.height * 0.4, Appearance.padding.huge * 10)
+            onRestPicked: size => {
+                win.touch(win.asked.key);
+                DesktopLayout.resize(win.asked.key, size);
+            }
+            onOpensPicked: size => DesktopLayout.setOpens(win.asked.key, size)
+        }
     }
 }
