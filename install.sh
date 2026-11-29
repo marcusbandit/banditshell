@@ -219,7 +219,7 @@ install_cli() {
 
 helpers_built() {
     local helper
-    for helper in bs-pty bs-ls bs-gamma; do
+    for helper in bs-pty bs-ls bs-gamma bs-nothp; do
         [ -x "$REPO/bin/$helper" ] || return 1
         [ "$REPO/src/$helper.c" -nt "$REPO/bin/$helper" ] && return 1
     done

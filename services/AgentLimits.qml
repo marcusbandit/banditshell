@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.config
 import "agent-limits.js" as Logic
 
@@ -14,16 +15,15 @@ Singleton {
     readonly property bool anyEnabled: root.enabledIds.length > 0
     readonly property bool sidebarWanted: root.anyEnabled && (root.cfg?.sidebar ?? true)
     readonly property bool widgetWanted: root.anyEnabled && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
-    readonly property bool wanted: root.sidebarWanted || root.widgetWanted
+    readonly property bool shown: root.sidebarWanted || root.widgetWanted
+    readonly property bool wanted: root.shown && !away.isIdle
 
     readonly property string path: `${Config.stateDir}/agent-limits.json`
-    readonly property double ttl: Math.max(1, root.cfg?.minutes ?? 2) * 60000
 
     property var readings: []
     readonly property var providers: Logic.pickReadings(root.readings, root.enabledIds)
-    property double fetchedAt: 0
-    property double triedAt: 0
-    property var asked: []
+    readonly property double fetchedAt: Logic.oldestReading(root.providers)
+    property var tried: ({})
     property bool restored: false
     readonly property bool settled: root.restored && Config.loaded
     property double nowMs: Date.now()
@@ -64,11 +64,13 @@ Singleton {
     }
 
     function refresh(): void {
-        if (!root.anyEnabled || !root.settled || reader.running)
+        root.fetch(root.enabledIds.slice());
+    }
+
+    function fetch(list: var): void {
+        if (list.length === 0 || !root.settled || reader.running)
             return;
-        const list = root.enabledIds.slice();
-        root.triedAt = Date.now();
-        root.asked = list;
+        root.tried = Logic.markTried(root.tried, list, Date.now());
         root.keep();
         reader.requestedIds = list;
         reader.command = ["python3", Quickshell.shellPath("scripts/agent-limits.py"), "--providers", list.join(",")];
@@ -76,16 +78,13 @@ Singleton {
     }
 
     function keepFresh(): void {
-        const now = Date.now();
-        if (root.wanted && Logic.fetchDue(root.triedAt, now, root.ttl, Logic.missingReading(root.providers, root.enabledIds, root.asked, now, root.ttl)))
-            root.refresh();
+        if (root.wanted)
+            root.fetch(Logic.dueProviders(root.enabledIds, root.tried, Date.now(), root.cfg));
     }
 
     function keep(): void {
         store.setText(JSON.stringify({
-            triedAt: root.triedAt,
-            asked: root.asked,
-            fetchedAt: root.fetchedAt,
+            tried: root.tried,
             providers: root.readings
         }));
     }
@@ -94,10 +93,17 @@ Singleton {
     onWantedChanged: root.keepFresh()
     onSettledChanged: root.keepFresh()
 
+    IdleMonitor {
+        id: away
+
+        timeout: 60
+        respectInhibitors: false
+    }
+
     Timer {
         interval: 30000
         repeat: true
-        running: root.wanted
+        running: root.shown
         onTriggered: {
             root.nowMs = Date.now();
             root.keepFresh();
@@ -114,8 +120,6 @@ Singleton {
                 const incoming = Logic.parseOutput(text);
                 const now = Date.now();
                 root.readings = Logic.keepReadings(root.readings, incoming, now);
-                if (incoming.some(Logic.hasData))
-                    root.fetchedAt = now;
                 root.nowMs = now;
                 root.keep();
             }
@@ -130,9 +134,7 @@ Singleton {
 
         onLoaded: {
             const kept = Logic.readStore(store.text());
-            root.triedAt = kept.triedAt;
-            root.asked = kept.asked;
-            root.fetchedAt = kept.fetchedAt;
+            root.tried = kept.tried;
             root.readings = kept.providers;
             root.restored = true;
             root.keepFresh();

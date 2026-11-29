@@ -17,6 +17,66 @@
       ]
     },
     {
+      "id": "2026-11-29-wallpaper-decode",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The wallpaper takes less memory behind the glass"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-huge-pages",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The shell hands memory back after panels close"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-files-terminal-idle",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The Files terminal stops checking on tmux while Files is closed"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-gpu-reader",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's GPU readout uses far less CPU"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-limits-schedule",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Antigravity limits refresh every 15 minutes, none while you are idle"
+        },
+        {
+          "type": "config",
+          "severity": "minor",
+          "text": "New agentLimits.antigravityMinutes sets how often Antigravity is read"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-widget-quest",
       "date": "2026-11-29",
       "changes": [

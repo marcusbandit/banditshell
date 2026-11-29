@@ -106,10 +106,15 @@ function makeWorld() {
     git(world.work, "commit", "-q", "-m", "v1");
     git(world.work, "push", "-q", "origin", "main");
     execFileSync("git", ["clone", "-q", world.origin, world.live]);
-    for (const helper of ["bs-pty", "bs-ls", "bs-gamma"])
-        write(world.live, `bin/${helper}`, "#!/bin/sh\n", 0o755);
+    stubHelpers(world.live);
     useChannel(world, "main");
     return world;
+}
+
+function stubHelpers(dir) {
+    for (const helper of ["bs-pty", "bs-ls", "bs-gamma"])
+        write(dir, `bin/${helper}`, "#!/bin/sh\n", 0o755);
+    write(dir, "bin/bs-nothp", "#!/bin/sh\nexec \"$@\"\n", 0o755);
 }
 
 function advance(world, message, files, removed = []) {
@@ -715,7 +720,7 @@ test("a restarted shell gets a systemd scope of its own, so stopping what ran th
     const { calls, said } = restartUnder("");
     assert.strictEqual(calls.length, 2);
     for (const call of calls)
-        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- qs -d -p \S+\/live$/);
+        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- \S+\/live\/bin\/bs-nothp qs -d -p \S+\/live$/);
     for (const err of said)
         assert.doesNotMatch(err, UNSCOPED);
 });
@@ -762,8 +767,7 @@ test("dev try, dev back and dev tidy start the shell in a scope of its own", () 
     const world = scopeWorld("");
     const tried = path.join(world.root, "tried");
     git(world.live, "worktree", "add", "-q", "-b", "feat/1-thing", tried);
-    for (const helper of ["bs-pty", "bs-ls", "bs-gamma"])
-        write(tried, `bin/${helper}`, "#!/bin/sh\n", 0o755);
+    stubHelpers(tried);
     git(tried, "push", "-q", "origin", "feat/1-thing");
     git(world.live, "fetch", "-q", "origin");
     startShell(world);
@@ -775,7 +779,7 @@ test("dev try, dev back and dev tidy start the shell in a scope of its own", () 
     }
     const shells = scopedCalls(world).filter(call => call.includes("--unit=banditshell-shell-"));
     for (const call of shells)
-        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- qs -d -p \S+$/);
+        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- \S+\/bin\/bs-nothp qs -d -p \S+$/);
     assert.deepStrictEqual(shells.map(call => call.split(" ").pop()), [world.live, tried, world.live, tried, world.live]);
     assert.strictEqual(scopedCalls(world).filter(call => call.includes("--unit=banditshell-watch-")).length, 2);
     assert.strictEqual(fs.existsSync(tried), false);
@@ -785,8 +789,7 @@ function triedWorld() {
     const world = scopeWorld("");
     const tried = path.join(world.root, "tried");
     git(world.live, "worktree", "add", "-q", "-b", "feat/1-thing", tried);
-    for (const helper of ["bs-pty", "bs-ls", "bs-gamma"])
-        write(tried, `bin/${helper}`, "#!/bin/sh\n", 0o755);
+    stubHelpers(tried);
     git(tried, "push", "-q", "origin", "feat/1-thing");
     git(world.live, "fetch", "-q", "origin");
     startShell(world);
