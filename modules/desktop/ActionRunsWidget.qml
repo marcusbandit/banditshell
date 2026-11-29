@@ -112,10 +112,12 @@ DeskWidget {
 
         readonly property var feed: face.sample ?? ActionRuns
         readonly property bool empty: face.feed.rows.count === 0
-        readonly property int extra: Math.max(0, face.feed.rows.count - face.shownRows)
+        readonly property real gap: Appearance.padding.normal
+        readonly property real rowHeight: rows.count > 0 && rows.itemAt(0) ? rows.itemAt(0).implicitHeight : 0
+        readonly property real viewHeight: rows.count > face.shownRows ? face.shownRows * (face.rowHeight + face.gap) + Math.round(face.rowHeight * 0.45) : list.implicitHeight
 
         implicitWidth: Math.round(Appearance.font.size.small * face.columns) + root.pad * 2
-        implicitHeight: (face.empty ? emptyTile.implicitHeight : list.implicitHeight) + root.pad * 2
+        implicitHeight: (face.empty ? emptyTile.implicitHeight : face.viewHeight) + root.pad * 2
 
         Row {
             id: emptyTile
@@ -139,30 +141,49 @@ DeskWidget {
             }
         }
 
-        Column {
-            id: list
+        Flickable {
+            id: scroller
+
+            readonly property real fade: Appearance.padding.huge
 
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
+            height: face.viewHeight
             visible: !face.empty
-            spacing: Appearance.padding.normal
+            contentWidth: width
+            contentHeight: list.implicitHeight
+            interactive: scroller.contentHeight > scroller.height + 0.5
+            acceptedButtons: Qt.NoButton
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-            Repeater {
-                model: face.feed.rows
+            layer.enabled: scroller.interactive
+            layer.effect: ShaderEffect {
+                readonly property vector4d fades: Qt.vector4d(scroller.atYBeginning ? 0 : scroller.fade, scroller.atYEnd ? 0 : scroller.fade, height, 1)
 
-                delegate: Run {
-                    width: list.width
-                    visible: index < face.shownRows
-                }
+                fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
             }
 
-            StyledText {
-                width: parent.width
-                visible: face.extra > 0
-                text: `${face.extra} more`
-                color: Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
+            WheelStep {
+                flick: scroller
+            }
+
+            Column {
+                id: list
+
+                width: scroller.width
+                spacing: face.gap
+
+                Repeater {
+                    id: rows
+
+                    model: face.feed.rows
+
+                    delegate: Run {
+                        width: list.width
+                    }
+                }
             }
         }
     }
@@ -170,7 +191,6 @@ DeskWidget {
     component Run: Column {
         id: run
 
-        required property int index
         required property string repo
         required property string workflow
         required property string where

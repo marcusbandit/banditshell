@@ -5,7 +5,7 @@ const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const LINGER = 120;
 const STALE = 12 * 3600;
 
-function at(iso) {
+function epoch(iso) {
     const t = Date.parse(String(iso || ""));
     return isFinite(t) ? t / 1000 : 0;
 }
@@ -37,8 +37,8 @@ function medians(history) {
         for (const job of Array.isArray(run) ? run : []) {
             if (!job || job.conclusion !== "success")
                 continue;
-            const start = at(job.started);
-            const took = at(job.completed) - start;
+            const start = epoch(job.started);
+            const took = epoch(job.completed) - start;
             if (!start || !(took > 0))
                 continue;
             const name = String(job.name || "");
@@ -68,8 +68,8 @@ function expected(name, table) {
 function job(j, want, now) {
     const name = String(j.name || "");
     if (j.status === "completed")
-        return { name, state: "done", progress: 1, start: at(j.started), finish: at(j.completed), expected: want };
-    const start = j.status === "in_progress" ? at(j.started) : 0;
+        return { name, state: "done", progress: 1, start: epoch(j.started), finish: epoch(j.completed), expected: want };
+    const start = j.status === "in_progress" ? epoch(j.started) : 0;
     if (!start)
         return { name, state: "waiting", progress: 0, start: 0, finish: 0, expected: want };
     const total = Number(j.steps) || 0;
@@ -133,9 +133,9 @@ function run(r) {
         pr: Number(r.pr) > 0 ? Number(r.pr) : 0,
         status: String(r.status || ""),
         conclusion: String(r.conclusion || ""),
-        created: at(r.created),
-        started: at(r.started) || at(r.created),
-        updated: at(r.updated)
+        created: epoch(r.created),
+        started: epoch(r.started) || epoch(r.created),
+        updated: epoch(r.updated)
     };
 }
 

@@ -159,12 +159,15 @@ test("polls every 30 s while anything shows, a few minutes when idle, and backs 
 
 test("the fixture reads as the widget shows it", () => {
     const f = JSON.parse(fs.readFileSync(path.resolve("tests/fixtures/action-runs.json"), "utf8"));
-    const rows = plain(Logic.rows(Logic.parse(JSON.stringify(f.reply)), f.tables, f.seen, Logic.at(f.now)));
+    const rows = plain(Logic.rows(Logic.parse(JSON.stringify(f.reply)), f.tables, f.seen, Logic.epoch(f.now)));
     assert.deepEqual(rows.map(r => [r.repo, r.where, Logic.left(r), r.job]), [
         ["player", "main", "16 min left", "linux / build"],
+        ["mobile", "main", "5 min left", "apk"],
+        ["kit", "main", "running", "test"],
         ["api", "#7", "failed", ""],
         ["site", "#42", "1 min left", "test"],
         ["docs", "main", "done", ""],
-        ["tool", "main", "queued", ""]
+        ["tool", "main", "queued", ""],
+        ["mobile", "#9", "queued", ""]
     ]);
 });

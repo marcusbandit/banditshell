@@ -31,7 +31,7 @@ ShellRoot {
             console.error(`ActionRunsPreview: ${root.fixture} is not JSON`);
             return;
         }
-        const rows = Logic.rows(Logic.parse(JSON.stringify(data.reply)), data.tables, data.seen, Logic.at(data.now));
+        const rows = Logic.rows(Logic.parse(JSON.stringify(data.reply)), data.tables, data.seen, Logic.epoch(data.now));
         for (const r of rows)
             runs.append(r);
         console.log(`ActionRunsPreview: ${rows.length} rows`);
@@ -100,30 +100,32 @@ ShellRoot {
                 color: Appearance.colour.surfaceSolid
             }
 
-            Row {
+            Column {
                 id: faces
 
                 x: Appearance.padding.huge
                 y: Appearance.padding.huge
                 spacing: Appearance.padding.huge
 
-                Column {
-                    spacing: Appearance.padding.huge
+                Card {
+                    face: widget.small
+                    feed: root.sample
+                }
 
-                    Card {
-                        face: widget.small
-                        feed: root.sample
-                    }
-
-                    Card {
-                        face: widget.small
-                        feed: root.none
-                    }
+                Card {
+                    face: widget.small
+                    feed: root.none
                 }
 
                 Card {
                     face: widget.medium
                     feed: root.sample
+                }
+
+                Card {
+                    face: widget.medium
+                    feed: root.sample
+                    scrolled: 150
                 }
 
                 Card {
@@ -154,6 +156,18 @@ ShellRoot {
 
         property Component face
         property var feed
+        property real scrolled: 0
+
+        function flickIn(item: Item): Flickable {
+            for (const child of item.children) {
+                if (child instanceof Flickable)
+                    return child;
+                const found = card.flickIn(child);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
 
         implicitWidth: loader.implicitWidth
         implicitHeight: loader.implicitHeight
@@ -174,6 +188,16 @@ ShellRoot {
             property: "sample"
             value: card.feed
             when: !!loader.item
+        }
+
+        Timer {
+            interval: 1200
+            running: card.scrolled > 0 && !!loader.item
+            onTriggered: {
+                const flick = card.flickIn(loader.item);
+                if (flick)
+                    flick.contentY = card.scrolled;
+            }
         }
     }
 }
