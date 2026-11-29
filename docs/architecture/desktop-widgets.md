@@ -209,8 +209,11 @@ widget; nothing about it is global.
 - While a widget shows a size other than its resting one, a pin sits on the corner facing away
   from its anchor. Pressing it makes that size the resting one.
 - Right-click keeps an open widget open and holds its hover look while the menu shows. The menu
-  has Size, the background toggle, Reset position and Widget options (Settings, Widgets, at that
-  widget's row). Size opens a pane beside the menu listing every form top to bottom, each
+  has Size, Widget options and Reset position. Widget options opens a pane beside the menu with
+  that widget's own options: a resting size per state (see States) and the hide-until-hover
+  toggle for its background. It used to open Settings at the widget's row; the owner asked for
+  that one widget's options in place instead. Size opens a pane beside the menu listing every
+  form top to bottom, each
   preview scaled to fill the same thumbnail so the small one stays readable, its size in grid cells
   beside it, and two choices under each: Rest (the size it sits at) and
   Click (the size a click opens). Rest and Click on the same form means a click does nothing.
@@ -227,6 +230,38 @@ widget; nothing about it is global.
 | AI limits   | each provider's tightest window | every main window as a thin bar with its reset | adds the extra windows and when they were read |
 
 The defaults rest the clock, weather, system and limits at medium, and now playing at small.
+
+## States
+
+A widget may rest at a different size depending on what it has to show. It declares its states
+as `situations`, a list of `{ key, label, fallback }`, and the key it is in now as `situation`
+(not `state`, which every Item already has). The resting size is looked up per state in
+`desktop-widgets.json` under `sizes["<widget>@<state>"]`, then the state's fallback, then the size
+the widget rested at before it had states. A state marked `hides` may pick Hidden, which takes
+the widget off the desk while that state lasts. `placement.js` `restOf()` holds the rule.
+
+| Widget      | State           | Default                                |
+| ----------- | --------------- | -------------------------------------- |
+| Build queue | Queue empty     | small                                  |
+| Build queue | Building        | medium                                 |
+| Now playing | Playing         | the size it rested at before           |
+| Now playing | Nothing playing | hidden, or any size with an idle face  |
+
+- The pin badge sets the size for the state the widget is in now. The Size pane lists the states
+  at its top, starting at the current one, and Rest sets the size for the state chosen there;
+  Click stays one size for the whole widget. A state that hides adds a Hidden row to the list.
+- The widget keeps its anchored corner when its state changes its size. The widget that changed
+  keeps its cells and any neighbour it now crowds moves to the nearest free cell, the reverse of a
+  drop, where the widget just touched is the one that moves.
+- Now playing's idle face is a music note in place of the cover and "Nothing playing", with no
+  controls. Idle means nothing has played: a browser tab nobody played is still never shown.
+- Widgets without states show only the background toggle in Widget options.
+
+The Size pane previews every form with invented data, so an empty queue or a silent player
+still shows what each size holds. A widget lists it in `samples`, keyed by state (`""` for a
+widget without states), and every face reads its data through `feed`, which is the face's
+`sample` when the pane sets one and the live service otherwise. The build queue, now playing and
+AI limits bring samples; the clock, weather and system show their live data.
 
 ## Per-widget decisions
 

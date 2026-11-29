@@ -35,6 +35,7 @@ PanelWindow {
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
     property var recent: []
+    property string firm: ""
     readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && w.expanded)
     readonly property bool grabbing: win.widgets.some(w => w.held)
     readonly property var heights: ({
@@ -51,24 +52,38 @@ PanelWindow {
     }
 
     function touch(key: string): void {
+        win.firm = "";
         win.recent = [...win.recent.filter(k => k !== key), key];
+    }
+
+    function rank(key: string): int {
+        return key === win.firm ? -2 : win.recent.indexOf(key);
     }
 
     function resolve(): void {
         if (win.carried)
             return;
-        const order = win.widgets.filter(w => w.visible && w.restHeight > 0).sort((a, b) => win.recent.indexOf(a.key) - win.recent.indexOf(b.key));
+        const order = win.widgets.filter(w => w.visible && w.restHeight > 0).sort((a, b) => win.rank(a.key) - win.rank(b.key));
         const kept = [];
         for (const w of order) {
             const r = w.restRect;
             if (kept.some(o => Placement.crowds(r, o, win.grid.gap))) {
                 const to = Placement.freeSpot(r.x, r.y, r.width, r.height, kept, win.grid);
-                w.moveTo(to.x, to.y);
+                if (win.firm !== "" && w.key !== win.firm)
+                    w.shiftTo(to.x, to.y);
+                else
+                    w.moveTo(to.x, to.y);
                 kept.push(Qt.rect(to.x, to.y, r.width, r.height));
             } else {
                 kept.push(r);
             }
         }
+        win.firm = "";
+    }
+
+    function stateMoved(w: Item): void {
+        DesktopLayout.unshiftAll(win.output);
+        win.firm = w.key;
     }
 
     function closeAll(except: Item): void {
@@ -93,8 +108,6 @@ PanelWindow {
             claim.restart();
     }
 
-    signal settingsAsked(string page, string row)
-
     function menu(w: Item, x: real, y: real): void {
         win.closeAll(w);
         win.asked = w;
@@ -105,21 +118,15 @@ PanelWindow {
                 pane: sizePane
             },
             {
-                icon: w.clearAtRest ? "visibility" : "visibility_off",
-                label: w.clearAtRest ? "Always show background" : "Hide background until hover",
-                apart: true,
-                run: () => DesktopLayout.setClear(w.key, !w.clearAtRest)
+                icon: "tune",
+                label: "Widget options",
+                pane: optionsPane
             },
             {
                 icon: "restart_alt",
                 label: "Reset position",
-                run: () => DesktopLayout.forget(win.output, w.key)
-            },
-            {
-                icon: "tune",
-                label: "Widget options",
                 apart: true,
-                run: () => win.settingsAsked("widgets", w.settingsRow)
+                run: () => DesktopLayout.forget(win.output, w.key)
             }
         ], -1);
     }
@@ -314,7 +321,6 @@ PanelWindow {
             id: clock
 
             asked: win.asked === clock
-            settingsRow: "widgetClock"
             parent: clock.overlaid ? above : desk
             output: win.output
             backdrop: clock.overlaid ? under : glass
@@ -338,7 +344,6 @@ PanelWindow {
             id: weather
 
             asked: win.asked === weather
-            settingsRow: "widgetWeather"
             parent: weather.overlaid ? above : desk
             output: win.output
             backdrop: weather.overlaid ? under : glass
@@ -359,7 +364,6 @@ PanelWindow {
             id: media
 
             asked: win.asked === media
-            settingsRow: "widgetMedia"
             parent: media.overlaid ? above : desk
             output: win.output
             backdrop: media.overlaid ? under : glass
@@ -367,9 +371,10 @@ PanelWindow {
             grid: win.grid
             neighbours: win.othersOf(media)
             heights: win.heights
-            visible: win.cfg.media && Media.hasTrack
+            visible: win.cfg.media && !media.hiddenNow
             running: win.live
             onOpened: win.closeAll(media)
+            onSituationChanged: win.stateMoved(media)
             onMoved: {
                 win.touch(media.key);
                 win.settle();
@@ -381,7 +386,6 @@ PanelWindow {
             id: system
 
             asked: win.asked === system
-            settingsRow: "widgetSystem"
             parent: system.overlaid ? above : desk
             output: win.output
             backdrop: system.overlaid ? under : glass
@@ -404,7 +408,6 @@ PanelWindow {
             id: limits
 
             asked: win.asked === limits
-            settingsRow: "widgetLimits"
             parent: limits.overlaid ? above : desk
             output: win.output
             backdrop: limits.overlaid ? under : glass
@@ -426,7 +429,6 @@ PanelWindow {
             id: builds
 
             asked: win.asked === builds
-            settingsRow: "widgetBuildQueue"
             parent: builds.overlaid ? above : desk
             output: win.output
             backdrop: builds.overlaid ? under : glass
@@ -436,6 +438,7 @@ PanelWindow {
             heights: win.heights
             visible: win.cfg.buildQueue && BuildQueue.ready
             onOpened: win.closeAll(builds)
+            onSituationChanged: win.stateMoved(builds)
             onMoved: {
                 win.touch(builds.key);
                 win.settle();
@@ -449,6 +452,15 @@ PanelWindow {
 
         anchors.fill: parent
         opacity: shown.value
+    }
+
+    Connections {
+        target: win.asked
+
+        function onVisibleChanged(): void {
+            if (win.asked && !win.asked.visible)
+                sheet.close();
+        }
     }
 
     ActionSheet {
@@ -473,11 +485,24 @@ PanelWindow {
             widget: win.asked
             grid: win.grid
             backdrop: under
-            onRestPicked: size => {
+            onRestPicked: (situation, size) => {
                 win.touch(win.asked.key);
-                DesktopLayout.resize(win.asked.key, size);
+                win.asked.setRestIn(situation, size);
             }
             onOpensPicked: size => DesktopLayout.setOpens(win.asked.key, size)
+        }
+    }
+
+    Component {
+        id: optionsPane
+
+        WidgetOptions {
+            widget: win.asked
+            grid: win.grid
+            onRestPicked: (situation, size) => {
+                win.touch(win.asked.key);
+                win.asked.setRestIn(situation, size);
+            }
         }
     }
 

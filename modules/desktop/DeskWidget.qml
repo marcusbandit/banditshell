@@ -23,7 +23,9 @@ Item {
     property bool backed: false
     property bool wantsKeys: false
     property bool asked: false
-    property string settingsRow: ""
+    property var situations: []
+    property string situation: ""
+    property var samples: ({})
 
     property Component small
     property Component strip
@@ -41,7 +43,9 @@ Item {
     property real restHeight: 0
     property real restWidth: 0
 
-    readonly property string rest: Placement.validSize(DesktopLayout.sizeOf(root.key, root.fallbackSize), root.fallbackSize, root.forms)
+    readonly property string restChoice: Placement.restOf(DesktopLayout.sizes, root.key, root.situations, root.situation, root.fallbackSize, root.forms)
+    readonly property bool hiddenNow: root.restChoice === "hidden"
+    readonly property string rest: root.hiddenNow ? Placement.validSize(DesktopLayout.sizeOf(root.key, root.fallbackSize), root.fallbackSize, root.forms) : root.restChoice
     readonly property string opens: Placement.validSize(DesktopLayout.opensOf(root.key), "large", root.forms)
     readonly property string form: root.expanded ? root.opens : root.rest
     readonly property bool hovered: hover.hovered
@@ -107,8 +111,24 @@ Item {
         root.wantsKeys = false;
     }
 
+    function sampleIn(situation: string): var {
+        return root.samples[situation] ?? root.samples[""] ?? null;
+    }
+
+    function restIn(situation: string): string {
+        return Placement.restOf(DesktopLayout.sizes, root.key, root.situations, situation, root.fallbackSize, root.forms);
+    }
+
+    function setRest(size: string): void {
+        DesktopLayout.resize(Placement.sizeKey(root.key, root.situations, root.situation), size);
+    }
+
+    function setRestIn(situation: string, size: string): void {
+        DesktopLayout.resize(Placement.sizeKey(root.key, root.situations, situation), size);
+    }
+
     function pin(): void {
-        DesktopLayout.resize(root.key, root.form);
+        root.setRest(root.form);
         root.close();
         root.moved();
     }
@@ -118,6 +138,10 @@ Item {
             root.restHeight = root.shownHeight;
             root.restWidth = root.shown.implicitWidth;
         }
+    }
+
+    function shiftTo(x: real, y: real): void {
+        DesktopLayout.shift(root.output, root.key, Placement.placeAt(x, y, root.restBox.width, root.restBox.height, root.area));
     }
 
     function moveTo(x: real, y: real): void {

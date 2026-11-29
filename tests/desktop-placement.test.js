@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -207,4 +207,39 @@ test("a cell span covers whole cells less one gap, so it snaps back to the same 
     const width = Place.cellSpan(15, g.px, g.gap);
     assert.strictEqual(Place.boxOf(width, width, g).width, width);
     assert.strictEqual(Math.round((width + g.gap) / g.px), 15);
+});
+
+const queue = [{ key: "idle", label: "Queue empty", fallback: "small" }, { key: "busy", label: "Building", fallback: "medium" }];
+const player = [{ key: "playing", label: "Playing", fallback: "" }, { key: "idle", label: "Nothing playing", fallback: "hidden", hides: true }];
+const three = ["small", "medium", "large"];
+
+test("a widget with states rests at the size picked for the state it is in", () => {
+    const sizes = { "builds@busy": "large" };
+    assert.strictEqual(Place.restOf(sizes, "builds", queue, "busy", "medium", three), "large");
+    assert.strictEqual(Place.restOf(sizes, "builds", queue, "idle", "medium", three), "small");
+    assert.strictEqual(Place.restOf({}, "builds", queue, "busy", "medium", three), "medium");
+});
+
+test("a state with no fallback rests where the widget rested before it had states", () => {
+    assert.strictEqual(Place.restOf({ media: "medium" }, "media", player, "playing", "small", three), "medium");
+    assert.strictEqual(Place.restOf({}, "media", player, "playing", "small", three), "small");
+});
+
+test("hidden is only kept for a state that allows it", () => {
+    assert.strictEqual(Place.restOf({}, "media", player, "idle", "small", three), "hidden");
+    assert.strictEqual(Place.restOf({ "media@idle": "medium" }, "media", player, "idle", "small", three), "medium");
+    assert.strictEqual(Place.restOf({ "builds@idle": "hidden" }, "builds", queue, "idle", "medium", three), "small");
+    assert.strictEqual(Place.restOf({ "builds@idle": "strip" }, "builds", queue, "idle", "medium", three), "small");
+});
+
+test("a widget without states keeps its plain size and key", () => {
+    assert.strictEqual(Place.restOf({ clock: "large" }, "clock", [], "", "medium", three), "large");
+    assert.strictEqual(Place.sizeKey("clock", [], ""), "clock");
+    assert.strictEqual(Place.sizeKey("builds", queue, "idle"), "builds@idle");
+    assert.strictEqual(Place.sizeKey("builds", queue, "gone"), "builds");
+});
+
+test("the options list hidden only where the state allows it", () => {
+    assert.deepStrictEqual(Place.choicesOf(queue[0], three), three);
+    assert.deepStrictEqual(Place.choicesOf(player[1], three), [...three, "hidden"]);
 });

@@ -37,8 +37,71 @@ DeskWidget {
 
     key: "limits"
     fallbackSize: "medium"
+    samples: {
+        const soon = minutes => new Date(AgentLimits.nowMs + minutes * 60000).toISOString();
+        return {
+            "": {
+                loading: false,
+                fetchedAt: AgentLimits.nowMs - 4 * 60000,
+                providers: [
+                    {
+                        id: "claude",
+                        name: "Claude",
+                        error: "",
+                        primary: [
+                            {
+                                label: "5-hour",
+                                usedPercent: 38,
+                                resetsAt: soon(131),
+                                durationMins: 300
+                            },
+                            {
+                                label: "Weekly",
+                                usedPercent: 21,
+                                resetsAt: soon(4 * 1440 + 380),
+                                durationMins: 10080
+                            }
+                        ],
+                        extra: [
+                            {
+                                label: "Weekly · Example model",
+                                usedPercent: 9,
+                                resetsAt: soon(4 * 1440 + 380),
+                                durationMins: 10080
+                            }
+                        ]
+                    },
+                    {
+                        id: "antigravity",
+                        name: "Antigravity",
+                        error: "",
+                        primary: [
+                            {
+                                label: "5-hour",
+                                usedPercent: 64,
+                                resetsAt: soon(52),
+                                durationMins: 300
+                            },
+                            {
+                                label: "Weekly",
+                                usedPercent: 47,
+                                resetsAt: soon(2 * 1440 + 600),
+                                durationMins: 10080
+                            }
+                        ],
+                        extra: []
+                    }
+                ]
+            }
+        };
+    }
 
     small: Item {
+        id: smallFace
+
+        property var sample: null
+        readonly property var feed: smallFace.sample ?? AgentLimits
+
         implicitWidth: Math.round(Appearance.font.size.small * 16) + root.pad * 2
         implicitHeight: smallList.implicitHeight + Appearance.padding.normal * 2
 
@@ -51,7 +114,7 @@ DeskWidget {
             spacing: Appearance.padding.small
 
             Repeater {
-                model: AgentLimits.providers
+                model: smallFace.feed.providers
 
                 delegate: Column {
                     id: brief
@@ -105,12 +168,18 @@ DeskWidget {
     }
 
     medium: Item {
+        id: mediumFace
+
+        property var sample: null
+        readonly property var feed: mediumFace.sample ?? AgentLimits
+
         implicitWidth: Math.round(Appearance.font.size.small * 22) + root.pad * 2
         implicitHeight: mediumList.implicitHeight + root.pad * 2
 
         Providers {
             id: mediumList
 
+            feed: mediumFace.feed
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
@@ -119,6 +188,11 @@ DeskWidget {
     }
 
     large: Item {
+        id: largeFace
+
+        property var sample: null
+        readonly property var feed: largeFace.sample ?? AgentLimits
+
         implicitWidth: Math.round(Appearance.font.size.small * 26) + root.pad * 2
         implicitHeight: largeBody.implicitHeight + root.pad * 2
 
@@ -132,6 +206,7 @@ DeskWidget {
 
             Providers {
                 width: parent.width
+                feed: largeFace.feed
                 extra: true
             }
 
@@ -141,7 +216,7 @@ DeskWidget {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: AgentLimits.loading ? "Updating" : AgentLimits.fetchedAt > 0 ? `Updated ${TimeFormat.recent(new Date(AgentLimits.fetchedAt))}` : ""
+                    text: largeFace.feed.loading ? "Updating" : largeFace.feed.fetchedAt > 0 ? `Updated ${TimeFormat.recent(new Date(largeFace.feed.fetchedAt))}` : ""
                     color: Appearance.colour.textFaint
                     font.pixelSize: Appearance.font.size.small
                 }
@@ -164,7 +239,7 @@ DeskWidget {
                         anchors.centerIn: parent
                         name: "refresh"
                         size: Appearance.icon.small
-                        color: AgentLimits.loading ? Appearance.colour.text : Appearance.colour.textDim
+                        color: largeFace.feed.loading ? Appearance.colour.text : Appearance.colour.textDim
                     }
 
                     HoverHandler {
@@ -184,12 +259,13 @@ DeskWidget {
     component Providers: Column {
         id: list
 
+        property var feed: AgentLimits
         property bool extra: false
 
         spacing: Appearance.padding.large
 
         Repeater {
-            model: AgentLimits.providers
+            model: list.feed.providers
 
             delegate: Column {
                 id: providerBlock
