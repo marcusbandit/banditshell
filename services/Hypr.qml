@@ -686,7 +686,6 @@ Singleton {
             togglegroup: ["toplevels"],
             moveintogroup: ["toplevels"],
             moveoutofgroup: ["toplevels"],
-            activewindow: ["toplevels"],
             workspace: ["workspaces", "monitors", "toplevels"],
             focusedmon: ["monitors"],
             createworkspace: ["workspaces", "monitors"],
@@ -700,8 +699,13 @@ Singleton {
 
     property var owed: ({})
 
+    property string lastActive: ""
+
     function owe(event: string): void {
-        const wanted = root.refreshes[event.replace(/v2$/, "")];
+        root.oweKinds(root.refreshes[event.replace(/v2$/, "")]);
+    }
+
+    function oweKinds(wanted: var): void {
         if (!wanted)
             return;
         const next = Object.assign({}, root.owed);
@@ -762,6 +766,10 @@ Singleton {
 
             if (n === "activewindowv2") {
                 const now = root.windowAddress(event.data);
+                if (now !== root.lastActive) {
+                    root.lastActive = now;
+                    root.oweKinds(["toplevels"]);
+                }
                 if (now) {
                     root.focusedAddress = now;
                     root.noteFocus(root.monitorOf(now) || root.focusedScreen, now);
