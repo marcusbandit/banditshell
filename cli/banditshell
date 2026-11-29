@@ -456,7 +456,7 @@ CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/banditshell/config.json"
 HEALTH_WAIT="${BANDITSHELL_HEALTH_WAIT:-8}"
 HEALTH_SCAN="${BANDITSHELL_HEALTH_SCAN:-3}"
 SURFACES=(launcher session clipboard media calculator quickcontrols keyboard settings notifications island hotkeys files mixer wallpaper)
-HELPERS=(bs-pty bs-ls bs-gamma)
+HELPERS=(bs-pty bs-ls bs-gamma bs-nothp)
 IPC_LIMIT="${BANDITSHELL_IPC_LIMIT:-10}"
 HANG_DIR="$STATE_DIR/hangs"
 LIVE_FILE="$STATE_DIR/live"
@@ -1111,6 +1111,7 @@ launch_failed() {
 
 launch() {
     local out tries=0 pid=""
+    local -a nothp=()
     if dry; then
         say_dry "start $1 with qs -d -p"
         say_dry "wait up to ${HEALTH_WAIT}s for shell status to answer over ipc"
@@ -1120,7 +1121,8 @@ launch() {
     HEALTH_LOST=0
     out=$(mktemp)
     find_scope
-    if ! (cd "$HOME" && own_scope shell qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
+    [ -x "$1/bin/bs-nothp" ] && nothp=("$1/bin/bs-nothp")
+    if ! (cd "$HOME" && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
         launch_failed "$1" "$out" "did not load"
         return 1
     fi
@@ -3099,6 +3101,8 @@ build_helpers() {
     echo "src/bs-ls.c -> bin/bs-ls"
     "$cc" "${cflags[@]}" -o "$SHELL_DIR/bin/bs-gamma" "$SHELL_DIR/src/bs-gamma.c" "$SHELL_DIR/src/gamma-client-protocol.c" "${ldflags[@]}" "${wayland[@]}" -lm
     echo "src/bs-gamma.c -> bin/bs-gamma"
+    "$cc" "${cflags[@]}" -o "$SHELL_DIR/bin/bs-nothp" "$SHELL_DIR/src/bs-nothp.c" "${ldflags[@]}"
+    echo "src/bs-nothp.c -> bin/bs-nothp"
 }
 
 build_shaders() {
@@ -3639,7 +3643,13 @@ route_dev() {
         list_worktrees
         ;;
     worktrees) other_worktrees | cut -f2 ;;
-    run) cd "$HOME" || exit 1; exec qs -p "$SHELL_DIR" ;;
+    run)
+        cd "$HOME" || exit 1
+        if [ -x "$SHELL_DIR/bin/bs-nothp" ]; then
+            exec "$SHELL_DIR/bin/bs-nothp" qs -p "$SHELL_DIR"
+        fi
+        exec qs -p "$SHELL_DIR"
+        ;;
     build) build_helpers ;;
     shaders) build_shaders ;;
     test)

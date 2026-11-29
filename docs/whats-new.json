@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-huge-pages",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The shell hands memory back after panels close"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-files-terminal-idle",
       "date": "2026-11-29",
       "changes": [
