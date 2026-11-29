@@ -610,7 +610,7 @@ Item {
                         height: root.pitch
                         opacity: coverFade.value
 
-                        readonly property string title: row.count > 1 ? `${Apps.nameFor(row.appClass)} (${row.count})` : (row.modelData.client?.lastIpcObject?.title || Apps.nameFor(row.appClass))
+                        readonly property string title: row.count > 1 ? `${Apps.nameFor(row.appClass)} (${row.count})` : (row.modelData.client?.title || row.modelData.client?.lastIpcObject?.title || Apps.nameFor(row.appClass))
 
                         HoverTip {
                             text: slotItem.covered ? "" : row.title

@@ -520,6 +520,10 @@ PanelWindow {
             screenOrigin: Qt.point(win.screen?.x ?? 0, win.screen?.y ?? 0)
             live: chassis.reachesIn && !chassis.bare
             active: !chassis.bare
+            clear: {
+                const top = Math.max(chassis.band, chassis.streamed ? Appearance.sizes.streamHeight : 0);
+                return Qt.rect(chassis.holeX, top, chassis.holeWidth, chassis.height - top - chassis.band);
+            }
         }
 
         Chassis {

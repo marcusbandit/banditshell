@@ -683,7 +683,7 @@ QtObject {
             detail: root.openWindows.length === 1 ? "1 window" : `${root.openWindows.length} windows`,
             hidden: !root.openWindows.length,
             confirm: true,
-            run: () => root.openWindows.forEach(t => Hypr.closeWindow(Hypr.windowAddress(t.address)))
+            run: () => Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "").forEach(t => Hypr.closeWindow(Hypr.windowAddress(t.address)))
         }
     ].concat(root.windowCommands, root.layoutCommands, root.presetCommands, root.sourceCommands, Files.drives.map(d => ({
                 id: `eject:${d.path}`,
@@ -704,7 +704,7 @@ QtObject {
         return Hypr.windowAddress(root.target || Hypr.focusedOn(root.screenName));
     }
 
-    readonly property var targetToplevel: Hypr.toplevelFor(root.target || Hypr.focusedOn(root.screenName))
+    readonly property var targetToplevel: root.active ? Hypr.toplevelFor(root.target || Hypr.focusedOn(root.screenName)) : null
     readonly property var targetState: root.targetToplevel?.lastIpcObject ?? {}
     readonly property string targetName: root.targetState.class ? Apps.nameFor(root.targetState.class) : ""
 
@@ -973,7 +973,7 @@ QtObject {
         ];
     }
 
-    readonly property var openWindows: Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "")
+    readonly property var openWindows: root.active ? Hyprland.toplevels.values.filter(t => Hypr.keyOf(t) !== "") : []
 
     readonly property bool airplane: !Network.enabled && !Bluetooth.enabled
 

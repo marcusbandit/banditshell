@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-glass-captures",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Glass recaptures the windows behind it only when they change"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "A changing window title no longer refetches every window"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-wallpaper-decode",
       "date": "2026-11-29",
       "changes": [
