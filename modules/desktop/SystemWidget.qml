@@ -81,7 +81,7 @@ DeskWidget {
     onTapped: (x, y) => {
         if (root.form !== "medium")
             return;
-        const step = root.column + Appearance.padding.normal;
+        const step = root.wideColumn + Appearance.padding.normal;
         const at = Math.floor((x - root.pad + Appearance.padding.normal / 2) / step);
         root.showing = root.meters[Math.max(0, Math.min(root.meters.length - 1, at))];
     }
@@ -120,10 +120,12 @@ DeskWidget {
         }
     }
 
+    readonly property real wideColumn: Math.max(root.column, Math.floor((root.cellsWide(root.defaultCells) - root.pad * 2 - Appearance.padding.normal * (root.meters.length - 1)) / Math.max(1, root.meters.length)))
+
     function ticksFor(): int {
         const histories = root.meters.map(which => root.historyOf(which));
         const large = root.form === "large";
-        return Load.glideTicks(large && root.showing === "cpu" ? histories.concat(root.coreHistories) : histories, large ? root.largeWidth : root.column, root.historyLimit, Screen.devicePixelRatio, 30);
+        return Load.glideTicks(large && root.showing === "cpu" ? histories.concat(root.coreHistories) : histories, large ? root.largeWidth : root.form === "medium" ? root.wideColumn : root.column, root.historyLimit, Screen.devicePixelRatio, 30);
     }
 
     onGlidingChanged: if (!root.gliding)
@@ -358,7 +360,9 @@ DeskWidget {
     }
 
     medium: Item {
-        implicitWidth: mediumRow.implicitWidth + root.pad * 2
+        id: mediumForm
+
+        implicitWidth: root.meters.length * root.wideColumn + (root.meters.length - 1) * Appearance.padding.normal + root.pad * 2
         implicitHeight: mediumRow.implicitHeight + root.pad * 2
 
         Row {
@@ -374,7 +378,7 @@ DeskWidget {
                 delegate: Meter {
                     required property string modelData
 
-                    width: root.column
+                    width: root.wideColumn
                     which: modelData
                 }
             }

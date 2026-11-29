@@ -12,6 +12,101 @@ DeskWidget {
 
     key: "builds"
     fallbackSize: "medium"
+    situations: [
+        {
+            key: "idle",
+            label: "Queue empty",
+            fallback: "small"
+        },
+        {
+            key: "busy",
+            label: "Building",
+            fallback: "medium"
+        }
+    ]
+    situation: BuildQueue.rows.count > 0 ? "busy" : "idle"
+    samples: ({
+            idle: {
+                rows: noJobs,
+                building: 0,
+                waiting: 0,
+                emptyIn: 0
+            },
+            busy: {
+                rows: sampleJobs,
+                building: 2,
+                waiting: 4,
+                emptyIn: 1500
+            }
+        })
+
+    ListModel {
+        id: noJobs
+    }
+
+    ListModel {
+        id: sampleJobs
+
+        ListElement {
+            building: true
+            title: "feat/12-tidy-scroll"
+            pr: 12
+            box: "Example box"
+            progress: 0.62
+            remaining: 140
+            startsIn: 0
+        }
+
+        ListElement {
+            building: true
+            title: "fix/40-crash-on-rotate"
+            pr: 40
+            box: "Example box"
+            progress: 0.18
+            remaining: 410
+            startsIn: 0
+        }
+
+        ListElement {
+            building: false
+            title: "test/7-parser"
+            pr: 7
+            box: ""
+            progress: 0
+            remaining: 0
+            startsIn: 140
+        }
+
+        ListElement {
+            building: false
+            title: "chore/3-deps"
+            pr: 3
+            box: ""
+            progress: 0
+            remaining: 0
+            startsIn: 380
+        }
+
+        ListElement {
+            building: false
+            title: "docs/21-readme"
+            pr: 21
+            box: ""
+            progress: 0
+            remaining: 0
+            startsIn: 620
+        }
+
+        ListElement {
+            building: false
+            title: "feat/9-dark-mode"
+            pr: 9
+            box: ""
+            progress: 0
+            remaining: 0
+            startsIn: 900
+        }
+    }
 
     small: Face {
         columns: 16
@@ -39,9 +134,11 @@ DeskWidget {
         property int waitingRows: 3
         property int buildingRows: 2
         property bool drain: false
+        property var sample: null
 
-        readonly property bool empty: BuildQueue.rows.count === 0
-        readonly property int extra: Math.max(0, BuildQueue.waiting - face.waitingRows) + Math.max(0, BuildQueue.building - face.buildingRows)
+        readonly property var feed: face.sample ?? BuildQueue
+        readonly property bool empty: face.feed.rows.count === 0
+        readonly property int extra: Math.max(0, face.feed.waiting - face.waitingRows) + Math.max(0, face.feed.building - face.buildingRows)
 
         implicitWidth: Math.round(Appearance.font.size.small * face.columns) + root.pad * 2
         implicitHeight: (face.empty ? emptyTile.implicitHeight : list.implicitHeight) + root.pad * 2
@@ -78,11 +175,11 @@ DeskWidget {
             spacing: Appearance.padding.normal
 
             Repeater {
-                model: BuildQueue.rows
+                model: face.feed.rows
 
                 delegate: Job {
                     width: list.width
-                    visible: building ? index < face.buildingRows : index - BuildQueue.building < face.waitingRows
+                    visible: building ? index < face.buildingRows : index - face.feed.building < face.waitingRows
                 }
             }
 
@@ -96,8 +193,8 @@ DeskWidget {
 
             StyledText {
                 width: parent.width
-                visible: face.drain && BuildQueue.emptyIn > 0
-                text: `Empty in ${BuildQueue.duration(BuildQueue.emptyIn)}`
+                visible: face.drain && face.feed.emptyIn > 0
+                text: `Empty in ${BuildQueue.duration(face.feed.emptyIn)}`
                 color: Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }

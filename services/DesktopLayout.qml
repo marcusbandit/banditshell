@@ -17,11 +17,45 @@ Singleton {
     property var clears: ({})
     property var opens: ({})
 
+    property var shifts: ({})
+
     function placeOf(output: string, key: string): var {
-        return root.places[output]?.[key] ?? null;
+        return root.shifts[output]?.[key] ?? root.places[output]?.[key] ?? null;
+    }
+
+    function shift(output: string, key: string, where: var): void {
+        const screen = Object.assign({}, root.shifts[output] ?? {});
+        screen[key] = {
+            side: where.side,
+            edge: where.edge,
+            x: Math.round(where.x),
+            y: Math.round(where.y)
+        };
+        root.shifts = Object.assign({}, root.shifts, {
+            [output]: screen
+        });
+    }
+
+    function unshift(output: string, key: string): void {
+        if (!root.shifts[output]?.[key])
+            return;
+        const screen = Object.assign({}, root.shifts[output]);
+        delete screen[key];
+        root.shifts = Object.assign({}, root.shifts, {
+            [output]: screen
+        });
+    }
+
+    function unshiftAll(output: string): void {
+        if (!root.shifts[output])
+            return;
+        root.shifts = Object.assign({}, root.shifts, {
+            [output]: {}
+        });
     }
 
     function place(output: string, key: string, where: var): void {
+        root.unshift(output, key);
         const screen = Object.assign({}, root.places[output] ?? {});
         screen[key] = {
             side: where.side,

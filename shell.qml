@@ -75,10 +75,6 @@ ShellRoot {
             DesktopWidgets {
                 screen: scope.modelData
                 reserve: frames.reserve
-                onSettingsAsked: (page, row) => shellWindow.pressMark({
-                    settings: page,
-                    row
-                })
             }
 
             ShellWindow {

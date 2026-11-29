@@ -11,3 +11,4 @@ SizePicker 1.0 SizePicker.qml
 SystemWidget 1.0 SystemWidget.qml
 WeatherIcon 1.0 WeatherIcon.qml
 WeatherWidget 1.0 WeatherWidget.qml
+WidgetOptions 1.0 WidgetOptions.qml

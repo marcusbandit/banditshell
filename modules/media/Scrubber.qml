@@ -12,6 +12,7 @@ Item {
 
     property bool watched: true
     property bool perPixel: false
+    property var sample: null
 
     property color ink: Appearance.colour.text
 
@@ -20,7 +21,9 @@ Item {
     readonly property real stroke: Appearance.sizes.scrubStroke
     readonly property real gap: Appearance.padding.small
 
-    readonly property bool timed: Media.length > 0
+    readonly property real trackLength: root.sample ? root.sample.length : Media.length
+    readonly property bool playing: root.sample ? root.sample.playing : Media.playing
+    readonly property bool timed: root.trackLength > 0
 
     readonly property real band: Appearance.padding.hair * 2 + root.stroke * 3
     readonly property real centre: root.band / 2
@@ -34,7 +37,7 @@ Item {
 
     property real dragged: 0
     property real hoverX: 0
-    readonly property real shown: pointer.pressed ? root.dragged : glide.value
+    readonly property real shown: pointer.pressed ? root.dragged : root.sample ? root.sample.at : glide.value
 
     property real live: 0
     property real untimed: 0
@@ -103,7 +106,7 @@ Item {
     FollowColour {
         id: playedTone
 
-        target: Media.playing ? root.ink : Appearance.colour.textDim
+        target: root.playing ? root.ink : Appearance.colour.textDim
         speed: Appearance.animation.revealSpeed
     }
 
@@ -201,7 +204,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: -elapsedInk.tightBoundingRect.x
         anchors.bottom: parent.bottom
-        text: Media.timeLabel(root.timed ? root.shown * Media.length : Media.playing ? root.untimed : Media.position)
+        text: Media.timeLabel(root.timed ? root.shown * root.trackLength : Media.playing ? root.untimed : Media.position)
         color: Appearance.colour.textDim
         font.family: root.family
     }
@@ -212,7 +215,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: -(lengthInk.advanceWidth - lengthInk.tightBoundingRect.x - lengthInk.tightBoundingRect.width)
         anchors.bottom: parent.bottom
-        text: Media.timeLabel(Media.length)
+        text: Media.timeLabel(root.trackLength)
         color: Appearance.colour.textDim
         font.family: root.family
         visible: root.timed
@@ -257,7 +260,7 @@ Item {
 
         preventStealing: true
 
-        enabled: Media.canSeek && root.timed
+        enabled: Media.canSeek && root.timed && !root.sample
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
 
         function place(mx: real): void {

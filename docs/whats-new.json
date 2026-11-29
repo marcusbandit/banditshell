@@ -1,6 +1,43 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-widget-states",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Widget options sets a size per state, like an empty build queue"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Now playing can stay on the desk when nothing plays"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The Size pane picks a state and previews each size with sample data"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-widget-widths",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Weather has a one-line size, 15 by 4, beside small, medium and large"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Media and System widgets are 15 cells wide, like the rest"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-desktop-redraws",
       "date": "2026-11-29",
       "changes": [
