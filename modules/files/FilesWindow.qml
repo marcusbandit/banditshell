@@ -19,7 +19,6 @@ FloatingWindow {
     visible: false
 
     property bool opened: false
-    property bool warmed: false
 
     function follow(): void {
         if (Files.windowOpen)
@@ -28,18 +27,6 @@ FloatingWindow {
     }
 
     Component.onCompleted: win.follow()
-
-    Timer {
-        interval: 9000
-        running: !win.opened && !win.warmed
-
-        onTriggered: {
-            Trace.begin("files warm");
-            Files.refreshPlaces();
-            win.warmed = true;
-            win.opened = true;
-        }
-    }
 
     Timer {
         interval: 120000
