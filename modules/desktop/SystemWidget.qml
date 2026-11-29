@@ -618,14 +618,29 @@ DeskWidget {
         property real fillMiddle: 0.1
         property real fillBottom: 0
         readonly property real step: Load.trailStep(traceBox.width, root.historyLimit)
+        readonly property var cut: Load.trailWindow(traceBox.width, traceBox.step, traceBox.phase, Screen.devicePixelRatio)
+        readonly property real span: traceBox.cut.span
+        readonly property vector4d window: Qt.vector4d(traceBox.cut.x, 0, traceBox.cut.width, 1)
 
-        layer.enabled: true
-        layer.effect: traceBox.clipped ? clippedEffect : fadedEffect
+        ShaderEffectSource {
+            id: picture
+
+            sourceItem: art
+            hideSource: true
+            visible: false
+        }
+
+        Loader {
+            anchors.fill: parent
+            sourceComponent: traceBox.clipped ? clippedEffect : fadedEffect
+        }
 
         Component {
             id: fadedEffect
 
             ShaderEffect {
+                readonly property variant source: picture
+                readonly property vector4d crop: traceBox.window
                 readonly property vector4d fades: Qt.vector4d(traceBox.fadeLeft, traceBox.fadeRight, width, 0)
 
                 fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
@@ -639,61 +654,68 @@ DeskWidget {
                 readonly property real corner: Math.max(0, Math.min(traceBox.corner, width / 2, height / 2))
                 readonly property real power: Appearance.rounding.power
                 readonly property vector2d extent: Qt.vector2d(width, height)
-                readonly property vector4d crop: Qt.vector4d(0, 0, 1, 1)
+                readonly property variant source: picture
+                readonly property vector4d crop: traceBox.window
                 readonly property vector4d notch: Qt.vector4d(0, 0, 0, 0)
 
                 fragmentShader: Qt.resolvedUrl("../../components/cutoutsquircle.frag.qsb")
             }
         }
 
-        Shape {
-            id: traceShape
+        Item {
+            id: art
 
-            x: -traceBox.phase * traceBox.step
-            y: traceBox.headroom
-            width: traceBox.width + traceBox.step
-            height: Math.max(2, traceBox.height - traceBox.headroom - traceBox.footroom)
-            preferredRendererType: Shape.CurveRenderer
+            width: traceBox.span
+            height: traceBox.height
 
-            ShapePath {
-                strokeColor: "transparent"
+            Shape {
+                id: traceShape
 
-                fillGradient: LinearGradient {
-                    x1: 0
-                    y1: 0
-                    x2: 0
-                    y2: traceShape.height
+                y: traceBox.headroom
+                width: traceBox.width + traceBox.step
+                height: Math.max(2, traceBox.height - traceBox.headroom - traceBox.footroom)
+                preferredRendererType: Shape.CurveRenderer
 
-                    GradientStop {
-                        position: 0
-                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillTop)
+                ShapePath {
+                    strokeColor: "transparent"
+
+                    fillGradient: LinearGradient {
+                        x1: 0
+                        y1: 0
+                        x2: 0
+                        y2: traceShape.height
+
+                        GradientStop {
+                            position: 0
+                            color: Appearance.withAlpha(traceBox.tone, traceBox.fillTop)
+                        }
+
+                        GradientStop {
+                            position: 0.65
+                            color: Appearance.withAlpha(traceBox.tone, traceBox.fillMiddle)
+                        }
+
+                        GradientStop {
+                            position: 1
+                            color: Appearance.withAlpha(traceBox.tone, traceBox.fillBottom)
+                        }
                     }
 
-                    GradientStop {
-                        position: 0.65
-                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillMiddle)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Appearance.withAlpha(traceBox.tone, traceBox.fillBottom)
+                    PathSvg {
+                        path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit, traceBox.clipped) : ""
                     }
                 }
 
-                PathSvg {
-                    path: traceBox.filled ? Load.areaPath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit, traceBox.clipped) : ""
-                }
-            }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: traceBox.tone
+                    strokeWidth: traceBox.strokeWidth
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
 
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: traceBox.tone
-                strokeWidth: traceBox.strokeWidth
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-
-                PathSvg {
-                    path: Load.linePath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit)
+                    PathSvg {
+                        path: Load.linePath(traceBox.history, traceBox.width, traceShape.height, root.historyLimit)
+                    }
                 }
             }
         }

@@ -213,9 +213,16 @@ function trailStep(width, limit) {
     return width > 0 ? width / (Math.max(2, Number(limit) || 2) - 1) : 0;
 }
 
+function trailWindow(width, step, phase, pixelRatio) {
+    const ratio = pixelRatio > 0 ? pixelRatio : 1;
+    const span = Math.max(1, Math.ceil(width + step));
+    const offset = Math.round(Math.max(0, Math.min(1, phase)) * step * ratio) / ratio;
+    return { span, x: offset / span, width: Math.max(0, width) / span };
+}
+
 function glideTicks(histories, widest, limit, pixelRatio, most) {
     const slide = trailStep(widest, limit) * (pixelRatio > 0 ? pixelRatio : 1);
-    let ticks = Math.ceil(slide * 2);
+    let ticks = Math.ceil(slide);
     for (const samples of histories || []) {
         if (!Array.isArray(samples) || samples.length < 2)
             continue;
