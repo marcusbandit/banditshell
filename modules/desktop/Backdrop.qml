@@ -25,10 +25,12 @@ Item {
         }
         if (shape.status !== Image.Ready)
             return;
-        if (probe.isImageLoaded(root.url))
+        if (probe.isImageLoaded(root.url)) {
             probe.requestPaint();
-        else
-            probe.loadImage(root.url);
+            return;
+        }
+        const fill = Look.placement(shape.implicitHeight > 0 ? shape.implicitWidth / shape.implicitHeight : 0, probe.width, probe.height);
+        probe.loadImage(root.url, fill ? Qt.size(Math.ceil(fill.width), Math.ceil(fill.height)) : Qt.size(probe.width, probe.height));
     }
 
     onUrlChanged: settle.restart()

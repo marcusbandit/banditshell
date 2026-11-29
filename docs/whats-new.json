@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-wallpaper-decode",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The wallpaper takes less memory behind the glass"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-huge-pages",
       "date": "2026-11-29",
       "changes": [
