@@ -180,6 +180,7 @@ Singleton {
             widgetWeather: "widgets.weather",
             widgetSystem: "widgets.system",
             widgetLimits: "widgets.limits",
+            widgetBuildQueue: "widgets.buildQueue",
             agentLimitsSidebar: "agentLimits.sidebar",
             agentLimitsSize: "agentLimits.size",
             agentLimitsClaude: "agentLimits.claude",

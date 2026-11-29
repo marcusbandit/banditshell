@@ -1,0 +1,22 @@
+{
+  "name": "build-queue",
+  "summary": "the build queue read from a buildwatch status endpoint",
+  "layer": 2,
+  "owns": {
+    "services": ["BuildQueue"],
+    "js": ["services/build-queue.js"],
+    "tests": ["tests/build-queue.test.js"]
+  },
+  "requires": {
+    "packages": ["core"],
+    "optional": []
+  },
+  "provides": {
+    "singletons": ["BuildQueue"],
+    "ipc": []
+  },
+  "config": {
+    "namespace": [],
+    "reads": ["widgets"]
+  }
+}
