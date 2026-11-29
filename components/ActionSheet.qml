@@ -37,9 +37,8 @@ Item {
         root.atX = x;
         root.atY = y;
         root.worn = at;
-        root.selected = Math.max(0, Math.min(root.actions.length - 1, at));
+        root.selected = Math.min(root.actions.length - 1, at);
 
-        main.snap();
         root.open = true;
     }
 
@@ -78,13 +77,13 @@ Item {
         if (root.inner !== index) {
             root.inner = index;
             root.innerSelected = 0;
-            sub.snap();
         }
         return true;
     }
 
     function leave(): void {
         grace.stop();
+        pause.stop();
         root.pending = -1;
         root.deep = false;
         root.inner = -1;
@@ -152,7 +151,14 @@ Item {
         }
         grace.stop();
         root.choose(index);
-        root.enter(index);
+        root.linger(index);
+    }
+
+    function linger(index: int): void {
+        if (root.inner !== index && root.nests(index))
+            pause.restart();
+        else
+            pause.stop();
     }
 
     function hoverInner(index: int): void {
@@ -170,6 +176,14 @@ Item {
     }
 
     Timer {
+        id: pause
+
+        interval: 350
+        onTriggered: if (root.inner < 0 && root.nests(root.selected))
+            root.enter(root.selected)
+    }
+
+    Timer {
         id: grace
 
         interval: 250
@@ -178,9 +192,9 @@ Item {
             root.pending = -1;
             if (to < 0)
                 return;
-            if (!root.enter(to))
-                root.inner = -1;
+            root.inner = -1;
             root.choose(to);
+            root.linger(to);
         }
     }
 
@@ -197,8 +211,9 @@ Item {
 
     readonly property real innerWidth: root.innerPane ? paneHost.width : sub.width
     readonly property real innerHeight: root.innerPane ? paneHost.height : sub.height
-    readonly property bool innerLeft: main.x + main.width + root.innerWidth > root.width - root.edge && main.x - root.innerWidth >= root.edge
-    readonly property real innerX: root.innerLeft ? main.x - root.innerWidth + main.gap : Math.min(main.x + main.width - main.gap, root.width - root.edge - root.innerWidth)
+    readonly property real apart: Appearance.padding.small
+    readonly property bool innerLeft: main.x - root.edge > root.width - root.edge - main.x - main.width
+    readonly property real innerX: root.innerLeft ? Math.max(root.edge, main.x - root.innerWidth - root.apart) : Math.min(main.x + main.width + root.apart, root.width - root.edge - root.innerWidth)
     readonly property real innerY: Math.max(root.edge, Math.min(main.y + main.rowTop(Math.max(0, root.inner)), root.height - root.edge - root.innerHeight))
 
     visible: root.open
@@ -234,10 +249,17 @@ Item {
         selected: root.selected
         worn: root.worn
         opened: root.inner
+        opensLeft: root.innerLeft
         sized: root.sized
         widest: root.width - root.edge * 2
 
         onHovered: index => root.hoverMain(index)
+        onUnhovered: index => {
+            if (root.selected === index && root.inner !== index) {
+                pause.stop();
+                root.selected = -1;
+            }
+        }
         onClicked: index => {
             root.choose(index);
             root.deep = false;

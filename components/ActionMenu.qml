@@ -11,16 +11,14 @@ Item {
     property int selected: 0
     property int worn: -1
     property int opened: -1
+    property bool opensLeft: false
     property real sized: 1
     property real widest: 4000
     property GlassSource backdrop: null
 
     signal hovered(int index)
+    signal unhovered(int index)
     signal clicked(int index)
-
-    function snap(): void {
-        marker.snap();
-    }
 
     function headed(index: int): bool {
         const action = root.actions[index];
@@ -94,13 +92,6 @@ Item {
     implicitWidth: root.rowWidth + root.gap * 2
     implicitHeight: root.heightIn(root.metrics)
 
-    Follow {
-        id: marker
-
-        speed: Appearance.animation.trackSpeed
-        target: root.rowTop(root.selected)
-    }
-
     Column {
         id: measure
 
@@ -136,30 +127,6 @@ Item {
         anchors.fill: parent
         radius: root.groupRadius
         backdrop: root.backdrop
-    }
-
-    SquircleRect {
-        x: root.gap
-        y: root.gap + marker.value
-        width: root.rowWidth
-        height: root.rowHeight
-        radius: root.cellRadius
-        color: Appearance.colour.fillStronger
-
-        SquircleRect {
-            anchors.fill: parent
-            radius: root.cellRadius
-            color: Appearance.colour.alarmFill
-            opacity: alarmShown.value
-
-            Follow {
-                id: alarmShown
-
-                target: root.actions[root.selected]?.alarm ? 1 : 0
-                speed: Appearance.animation.trackSpeed
-                epsilon: Appearance.animation.fadeEpsilon
-            }
-        }
     }
 
     Column {
@@ -205,6 +172,13 @@ Item {
                     y: cell.lead
                     width: parent.width
                     height: root.rowHeight
+
+                    SquircleRect {
+                        anchors.fill: parent
+                        visible: cell.chosen || root.opened === cell.index
+                        radius: root.cellRadius
+                        color: cell.modelData.alarm ? Appearance.colour.alarmFill : Appearance.colour.fillStronger
+                    }
 
                     Icon {
                         id: mark
@@ -255,7 +229,7 @@ Item {
                         anchors.rightMargin: root.inset
                         anchors.verticalCenter: parent.verticalCenter
                         visible: cell.nests
-                        name: "chevron_right"
+                        name: root.opensLeft ? "chevron_left" : "chevron_right"
                         size: root.iconSize
                         color: cell.chosen || root.opened === cell.index ? Appearance.colour.text : Appearance.colour.textFaint
                     }
@@ -290,6 +264,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
 
                     onEntered: root.hovered(cell.index)
+                    onExited: root.unhovered(cell.index)
                     onClicked: root.clicked(cell.index)
                 }
             }

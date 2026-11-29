@@ -153,7 +153,8 @@ Item {
                     anchors.fill: parent
                     radius: Appearance.rounding.large * root.scale
                     backdrop: root.backdrop
-                    raise: card.resting ? 0.6 : card.hovered ? 0.3 : 0
+                    layered: true
+                    raise: 1
                 }
 
                 Item {
@@ -162,7 +163,7 @@ Item {
                     scale: root.scale
                     transformOrigin: Item.TopLeft
                     clip: true
-                    opacity: card.resting || card.opening || card.hovered ? 1 : 0.55
+                    opacity: card.resting || card.opening || card.hovered ? 1 : 0.8
 
                     Loader {
                         id: loader
