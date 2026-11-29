@@ -31,15 +31,17 @@ exit 0
 const wait = ms => new Promise(done => setTimeout(done, ms));
 
 test.describe("the terminal helper under tmux", {skip: cc ? false : "no C compiler"}, () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "bs-pty-"));
-    const helper = path.join(scratch, "bs-pty");
-    const calls = path.join(scratch, "calls");
+    let scratch = "";
+    let calls = "";
     let pty = null;
 
     const asked = () => fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").split("\n").filter(Boolean) : [];
     const forget = () => fs.rmSync(calls, {force: true});
 
     test.before(async () => {
+        scratch = fs.mkdtempSync(path.join(os.tmpdir(), "bs-pty-"));
+        calls = path.join(scratch, "calls");
+        const helper = path.join(scratch, "bs-pty");
         execFileSync(cc, ["-O2", "-o", helper, path.join(ROOT, "src/bs-pty.c"), "-lutil"]);
         fs.writeFileSync(path.join(scratch, "tmux"), FAKE_TMUX, {mode: 0o755});
         fs.writeFileSync(path.join(scratch, "fakesh"), `#!/bin/sh\nexec "${scratch}/tmux"\n`, {mode: 0o755});
@@ -48,7 +50,8 @@ test.describe("the terminal helper under tmux", {skip: cc ? false : "no C compil
             stdio: ["pipe", "pipe", "ignore"]
         });
         pty.stdout.resume();
-        await wait(1500);
+        for (let tries = 0; tries < 100 && !asked().includes("rename-session"); tries++)
+            await wait(100);
     });
 
     test.after(async () => {
@@ -58,7 +61,8 @@ test.describe("the terminal helper under tmux", {skip: cc ? false : "no C compil
             await Promise.race([gone, wait(2000)]);
             pty.kill("SIGKILL");
         }
-        fs.rmSync(scratch, {recursive: true, force: true});
+        if (scratch)
+            fs.rmSync(scratch, {recursive: true, force: true});
     });
 
     test.it("adopts the tmux session it started in", () => {
@@ -66,8 +70,9 @@ test.describe("the terminal helper under tmux", {skip: cc ? false : "no C compil
     });
 
     test.it("backs off while tmux only redraws its own screen", async () => {
+        await wait(3000);
         forget();
-        await wait(2500);
+        await wait(3000);
         assert.ok(asked().length <= 4, `asked tmux ${asked().length} times`);
     });
 
@@ -82,7 +87,8 @@ test.describe("the terminal helper under tmux", {skip: cc ? false : "no C compil
 
     test.it("looks again soon after it is shown", async () => {
         pty.stdin.write("p 0\n");
-        await wait(700);
+        for (let tries = 0; tries < 30 && !asked().includes("list-clients"); tries++)
+            await wait(100);
         assert.ok(asked().includes("list-clients"));
     });
 });

@@ -139,7 +139,7 @@ static int tmux_cwd(char *out, size_t cap) {
         return 0;
 
     char *const argv[] = {"tmux", "list-clients", "-F", "#{client_tty}\t#{pane_current_path}\t#{pane_current_command}", NULL};
-    char buf[8192];
+    static char buf[65536];
     capture(argv, buf, sizeof buf);
 
     int found = 0;
@@ -184,7 +184,7 @@ static void adopt_session(int give_up) {
     if (!tty)
         return;
 
-    char buf[8192];
+    static char buf[65536];
     char *const clients[] = {"tmux", "list-clients", "-F", "#{client_tty}\t#{session_id}\t#{session_name}\t#{session_attached}\t#{session_windows}", NULL};
     capture(clients, buf, sizeof buf);
 
@@ -386,6 +386,8 @@ static void resize(int cols, int rows) {
 }
 
 static int paused = 0;
+static long long paused_at = 0;
+static long long give_up_at = 0;
 
 static int names_window(const unsigned char *data, size_t length) {
     return memmem(data, length, "\033]0;", 4) || memmem(data, length, "\033]2;", 4);
@@ -396,7 +398,12 @@ static int command(char *line) {
         return 0;
 
     if (line[0] == 'p' && line[1] == ' ') {
-        paused = line[2] == '1';
+        int pause = line[2] == '1';
+        if (pause && !paused)
+            paused_at = now_ms();
+        else if (!pause && paused)
+            give_up_at += now_ms() - paused_at;
+        paused = pause;
         return 1;
     }
 
@@ -482,7 +489,7 @@ int main(int argc, char **argv) {
     char last[4096] = "";
     long long next_cwd = 0;
     long long step = LOOK_SOON;
-    long long give_up_at = now_ms() + 8000;
+    give_up_at = now_ms() + 8000;
     int last_busy = -1;
 
     {
@@ -565,7 +572,7 @@ int main(int argc, char **argv) {
         }
         if (!paused && t >= next_cwd) {
             next_cwd = t + step;
-            long long longest = in_tmux ? LOOK_TMUX_IDLE : LOOK_IDLE;
+            long long longest = in_tmux && shell_busy != 1 ? LOOK_TMUX_IDLE : LOOK_IDLE;
             if (step < longest)
                 step = step * 2 < longest ? step * 2 : longest;
 
