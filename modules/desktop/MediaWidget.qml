@@ -89,14 +89,14 @@ DeskWidget {
 
     medium: Item {
         implicitWidth: root.cellsWide(root.defaultCells)
-        implicitHeight: mediumArt.y + mediumArt.height + root.pad
+        implicitHeight: root.cellsTall(5)
 
         Art {
             id: mediumArt
 
             x: root.pad
             y: root.pad
-            size: Math.round(Appearance.font.size.small * 6.4)
+            size: parent.height - root.pad * 2
         }
 
         Column {
