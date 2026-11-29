@@ -5,6 +5,7 @@
 #include <poll.h>
 #include <pty.h>
 #include <signal.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,9 @@
 #define DRAIN_ROUNDS 4
 #define LOOK_SOON 300
 #define LOOK_IDLE 4800
+#define LOOK_TMUX_IDLE 30000
+
+extern char **environ;
 
 static int master = -1;
 static pid_t child = -1;
@@ -41,6 +45,45 @@ static long long now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static size_t capture(char *const argv[], char *out, size_t cap) {
+    out[0] = '\0';
+    int pipe_fds[2];
+    if (pipe2(pipe_fds, O_CLOEXEC) != 0)
+        return 0;
+
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_adddup2(&actions, pipe_fds[1], STDOUT_FILENO);
+    posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+
+    pid_t pid;
+    int failed = posix_spawnp(&pid, argv[0], &actions, NULL, argv, environ);
+    posix_spawn_file_actions_destroy(&actions);
+    close(pipe_fds[1]);
+    if (failed) {
+        close(pipe_fds[0]);
+        return 0;
+    }
+
+    size_t len = 0;
+    while (len < cap - 1) {
+        ssize_t n = read(pipe_fds[0], out + len, cap - 1 - len);
+        if (n > 0) {
+            len += (size_t)n;
+            continue;
+        }
+        if (n < 0 && errno == EINTR)
+            continue;
+        break;
+    }
+    close(pipe_fds[0]);
+    out[len] = '\0';
+    while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
+        ;
+    return len;
 }
 
 static void emit(const char *tag, const unsigned char *data, size_t len) {
@@ -95,14 +138,12 @@ static int tmux_cwd(char *out, size_t cap) {
     if (!tty)
         return 0;
 
-    FILE *f = popen("tmux list-clients -F '#{client_tty}\t#{pane_current_path}\t#{pane_current_command}' 2>/dev/null", "re");
-    if (!f)
-        return 0;
+    char *const argv[] = {"tmux", "list-clients", "-F", "#{client_tty}\t#{pane_current_path}\t#{pane_current_command}", NULL};
+    static char buf[65536];
+    capture(argv, buf, sizeof buf);
 
-    char line[8192];
     int found = 0;
-    while (!found && fgets(line, sizeof line, f)) {
-        line[strcspn(line, "\n")] = '\0';
+    for (char *line = strtok(buf, "\n"); !found && line; line = strtok(NULL, "\n")) {
         char *tab = strchr(line, '\t');
         if (!tab)
             continue;
@@ -121,7 +162,6 @@ static int tmux_cwd(char *out, size_t cap) {
         snprintf(out, cap, "%s", rest);
         found = 1;
     }
-    pclose(f);
     return found;
 }
 
@@ -129,17 +169,6 @@ static char session_id[64] = "";
 static char session_name[128] = "";
 static char last_windows[8192] = "";
 static int session_settled = 0;
-
-static size_t run_capture(const char *cmd, char *out, size_t cap) {
-    out[0] = '\0';
-    FILE *f = popen(cmd, "re");
-    if (!f)
-        return 0;
-    size_t len = fread(out, 1, cap - 1, f);
-    out[len] = '\0';
-    pclose(f);
-    return len;
-}
 
 static int auto_named(const char *s) {
     if (!*s)
@@ -155,9 +184,9 @@ static void adopt_session(int give_up) {
     if (!tty)
         return;
 
-    char buf[8192];
-    run_capture("tmux list-clients -F '#{client_tty}\t#{session_id}\t#{session_name}\t#{session_attached}\t#{session_windows}' 2>/dev/null",
-                buf, sizeof buf);
+    static char buf[65536];
+    char *const clients[] = {"tmux", "list-clients", "-F", "#{client_tty}\t#{session_id}\t#{session_name}\t#{session_attached}\t#{session_windows}", NULL};
+    capture(clients, buf, sizeof buf);
 
     char sid[64] = "", name[128] = "";
     int attached = 0, windows = 0;
@@ -178,9 +207,8 @@ static void adopt_session(int give_up) {
 
     int empty = windows == 1 && attached == 1 && auto_named(name);
     if (empty) {
-        char cmd[256];
-        snprintf(cmd, sizeof cmd, "tmux list-panes -s -t '%s' -F '#{pane_current_command}' 2>/dev/null", sid);
-        size_t n = run_capture(cmd, buf, sizeof buf);
+        char *const panes[] = {"tmux", "list-panes", "-s", "-t", sid, "-F", "#{pane_current_command}", NULL};
+        size_t n = capture(panes, buf, sizeof buf);
         while (n && buf[n - 1] == '\n')
             buf[--n] = '\0';
 
@@ -200,8 +228,8 @@ static void adopt_session(int give_up) {
             return;
         }
     } else {
-        snprintf(cmd, sizeof cmd, "tmux new-session -d -P -F '#{session_id}' -s '%s' 2>/dev/null", ours);
-        run_capture(cmd, buf, sizeof buf);
+        char *const create[] = {"tmux", "new-session", "-d", "-P", "-F", "#{session_id}", "-s", ours, NULL};
+        capture(create, buf, sizeof buf);
         size_t length = strcspn(buf, "\n");
         buf[length] = '\0';
         if (buf[0] != '$' || length >= sizeof sid) {
@@ -229,11 +257,9 @@ static void poll_windows(void) {
     if (!session_id[0])
         return;
 
-    char cmd[256];
-    snprintf(cmd, sizeof cmd, "tmux list-windows -t '%s' -F '#{window_id}\t#{window_name}\t#{window_active}' 2>/dev/null", session_id);
-
+    char *const argv[] = {"tmux", "list-windows", "-t", session_id, "-F", "#{window_id}\t#{window_name}\t#{window_active}", NULL};
     char buf[8192];
-    size_t n = run_capture(cmd, buf, sizeof buf);
+    size_t n = capture(argv, buf, sizeof buf);
 
     while (n && buf[n - 1] == '\n')
         buf[--n] = '\0';
@@ -244,12 +270,15 @@ static void poll_windows(void) {
     emit("w", (const unsigned char *)buf, n);
 }
 
+static int in_tmux = 0;
+
 static int read_cwd(char *out, size_t cap) {
     pid_t fg = tcgetpgrp(master);
     if (fg <= 0)
         fg = child;
 
-    if (looks_like_tmux(fg))
+    in_tmux = looks_like_tmux(fg);
+    if (in_tmux)
         return tmux_cwd(out, cap);
 
     shell_busy = fg != child;
@@ -356,9 +385,27 @@ static void resize(int cols, int rows) {
     ioctl(master, TIOCSWINSZ, &ws);
 }
 
+static int paused = 0;
+static long long paused_at = 0;
+static long long give_up_at = 0;
+
+static int names_window(const unsigned char *data, size_t length) {
+    return memmem(data, length, "\033]0;", 4) || memmem(data, length, "\033]2;", 4);
+}
+
 static int command(char *line) {
     if (line[0] == 'q')
         return 0;
+
+    if (line[0] == 'p' && line[1] == ' ') {
+        int pause = line[2] == '1';
+        if (pause && !paused)
+            paused_at = now_ms();
+        else if (!pause && paused)
+            give_up_at += now_ms() - paused_at;
+        paused = pause;
+        return 1;
+    }
 
     if (line[0] == 'k') {
         if (session_id[0]) {
@@ -442,7 +489,7 @@ int main(int argc, char **argv) {
     char last[4096] = "";
     long long next_cwd = 0;
     long long step = LOOK_SOON;
-    long long give_up_at = now_ms() + 8000;
+    give_up_at = now_ms() + 8000;
     int last_busy = -1;
 
     {
@@ -463,7 +510,9 @@ int main(int argc, char **argv) {
     int hung_up = 0;
 
     while (running) {
-        int busy = 0;
+        int typed = 0;
+        int printed = 0;
+        int titled = 0;
         short wanted = (short)(pending_length() > 0 ? POLLIN | POLLOUT : POLLIN);
         struct pollfd fds[2] = {{master, wanted, 0}, {STDIN_FILENO, POLLIN, 0}};
         int ready = poll(fds, 2, 100);
@@ -477,7 +526,8 @@ int main(int argc, char **argv) {
             for (int round = 0; round < DRAIN_ROUNDS; round++) {
                 ssize_t n = read(master, chunk, sizeof chunk);
                 if (n > 0) {
-                    busy = 1;
+                    printed = 1;
+                    titled = titled || names_window(chunk, (size_t)n);
                     emit("o", chunk, (size_t)n);
                     continue;
                 }
@@ -494,7 +544,7 @@ int main(int argc, char **argv) {
             ssize_t n = read(STDIN_FILENO, in, sizeof in);
             if (n <= 0)
                 break;
-            busy = 1;
+            typed = 1;
             for (ssize_t i = 0; i < n; i++) {
                 if (in[i] != '\n') {
                     if (len + 2 > cap) {
@@ -515,15 +565,16 @@ int main(int argc, char **argv) {
         }
 
         long long t = now_ms();
-        if (busy || !session_settled) {
+        if (typed || (printed && (!in_tmux || titled)) || !session_settled) {
             step = LOOK_SOON;
             if (next_cwd > t + LOOK_SOON)
                 next_cwd = t + LOOK_SOON;
         }
-        if (t >= next_cwd) {
+        if (!paused && t >= next_cwd) {
             next_cwd = t + step;
-            if (step < LOOK_IDLE)
-                step *= 2;
+            long long longest = in_tmux && shell_busy != 1 ? LOOK_TMUX_IDLE : LOOK_IDLE;
+            if (step < longest)
+                step = step * 2 < longest ? step * 2 : longest;
 
             if (!session_settled)
                 adopt_session(t >= give_up_at);
