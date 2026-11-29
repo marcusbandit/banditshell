@@ -680,7 +680,8 @@ Singleton {
                 codex: false,
                 sidebar: true,
                 size: "tall",
-                minutes: 2
+                minutes: 2,
+                antigravityMinutes: 15
             },
 
             widgets: {
