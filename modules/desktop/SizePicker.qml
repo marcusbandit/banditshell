@@ -131,6 +131,8 @@ Item {
         readonly property string size: root.sizes[card.index]
         readonly property Item face: loader.item
         readonly property var box: Placement.boxOf(card.face ? card.face.implicitWidth : 0, card.face ? card.face.implicitHeight : 0, root.grid)
+        readonly property int cols: Math.max(1, Math.round((card.box.width + root.grid.gap) / root.grid.px))
+        readonly property int rows: Math.max(1, Math.round((card.box.height + root.grid.gap) / root.grid.py))
         readonly property bool resting: root.restIndex === card.index
         readonly property bool opening: root.opensIndex === card.index
         readonly property bool hovered: hover.hovered
@@ -198,7 +200,7 @@ Item {
             StyledText {
                 anchors.centerIn: parent
                 visible: !card.hovered
-                text: `${Math.round(card.box.width)} × ${Math.round(card.box.height)}`
+                text: `${card.cols} × ${card.rows}`
                 color: card.resting ? Appearance.colour.text : Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }
