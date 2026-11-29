@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-29-desktop-redraws",
+      "date": "2026-11-29",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The System widget's graphs slide with half the redraws they took"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-debug-views",
       "date": "2026-11-29",
       "changes": [
