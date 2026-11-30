@@ -215,10 +215,11 @@ function readStore(text) {
         }
         return {
             tried: tried,
-            providers: providers
+            providers: providers,
+            installed: cleanInstalled(kept.installed)
         };
     } catch (e) {
-        return { tried: {}, providers: [] };
+        return { tried: {}, providers: [], installed: null };
     }
 }
 
@@ -261,5 +262,135 @@ function pickReadings(readings, wanted) {
     for (var j = 0; j < (wanted || []).length; j++)
         if (byId[wanted[j]])
             out.push(byId[wanted[j]]);
+    return out;
+}
+
+function cleanInstalled(list) {
+    if (!Array.isArray(list))
+        return null;
+    var out = [];
+    for (var i = 0; i < list.length; i++)
+        if (PROVIDER_ORDER.indexOf(list[i]) >= 0 && out.indexOf(list[i]) < 0)
+            out.push(list[i]);
+    return out;
+}
+
+function parseInstalled(text) {
+    try {
+        return cleanInstalled(JSON.parse(String(text || "").trim()).installed);
+    } catch (e) {
+        return null;
+    }
+}
+
+function knownProviders() {
+    var out = [];
+    for (var i = 0; i < PROVIDER_ORDER.length; i++)
+        out.push({ id: PROVIDER_ORDER[i], name: PROVIDER_META[PROVIDER_ORDER[i]].name });
+    return out;
+}
+
+function unionIds(first, second) {
+    var all = (first || []).concat(second || []);
+    var out = [];
+    for (var i = 0; i < PROVIDER_ORDER.length; i++)
+        if (all.indexOf(PROVIDER_ORDER[i]) >= 0)
+            out.push(PROVIDER_ORDER[i]);
+    return out;
+}
+
+function providerOn(values, id, installed, fallback) {
+    var v = (values || {})["provider." + id];
+    if (typeof v === "boolean")
+        return v;
+    return (installed || fallback || []).indexOf(id) >= 0;
+}
+
+function chosenProviders(values, installed, fallback) {
+    var out = [];
+    for (var i = 0; i < PROVIDER_ORDER.length; i++)
+        if (providerOn(values, PROVIDER_ORDER[i], installed, fallback))
+            out.push(PROVIDER_ORDER[i]);
+    return out;
+}
+
+function windowKind(w) {
+    var kind = w && w.kind;
+    if (kind === "session" || kind === "weekly")
+        return kind;
+    var mins = Number(w && w.durationMins);
+    if (mins > 0 && mins <= 1440)
+        return "session";
+    if (mins >= 10080)
+        return "weekly";
+    return "other";
+}
+
+function windowScope(w) {
+    var label = String((w && w.label) || "");
+    var at = label.indexOf(" · ");
+    return at >= 0 ? label.slice(at + 3).trim() : "";
+}
+
+function windowKey(w) {
+    var kind = windowKind(w);
+    var scope = windowScope(w);
+    if (scope)
+        return kind + ":" + scope.toLowerCase();
+    if (kind === "other")
+        return "other:" + String((w && w.label) || "").toLowerCase();
+    return kind;
+}
+
+var BASE_WINDOWS = [
+    { key: "session", label: "5-hour" },
+    { key: "weekly", label: "Weekly" }
+];
+
+function windowChoices(readings) {
+    var out = BASE_WINDOWS.map(function (b) { return { key: b.key, label: b.label }; });
+    var seen = { session: true, weekly: true };
+    for (var i = 0; i < (readings || []).length; i++) {
+        var p = readings[i] || {};
+        var list = (p.primary || []).concat(p.extra || []);
+        for (var j = 0; j < list.length; j++) {
+            var key = windowKey(list[j]);
+            if (seen[key])
+                continue;
+            seen[key] = true;
+            out.push({ key: key, label: String(list[j].label || key) });
+        }
+    }
+    return out;
+}
+
+function defaultWindowOn(size, key) {
+    return key === "session" || key === "weekly" || size === "large";
+}
+
+function windowOn(values, size, key) {
+    var v = (values || {})["windows." + size + "." + key];
+    return typeof v === "boolean" ? v : defaultWindowOn(size, key);
+}
+
+function shownProviders(readings, ids, values, size) {
+    var out = [];
+    var picked = pickReadings(readings, ids);
+    for (var i = 0; i < picked.length; i++) {
+        var p = picked[i];
+        var all = (p.primary || []).concat(p.extra || []);
+        var windows = [];
+        for (var j = 0; j < all.length; j++)
+            if (windowOn(values, size, windowKey(all[j])))
+                windows.push(all[j]);
+        if (hasData(p) && windows.length === 0)
+            continue;
+        out.push({
+            id: p.id,
+            name: p.name || (PROVIDER_META[p.id] ? PROVIDER_META[p.id].name : p.id),
+            error: hasData(p) ? "" : p.error || "",
+            windows: windows
+        });
+    }
     return out;
 }

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
 
 function loadLogic() {
     const src = fs.readFileSync(path.resolve("services/agent-limits.js"), "utf8").replace(/^\.pragma library\s*/m, "");
@@ -147,4 +149,77 @@ test("pickReadings keeps an error reading so it waits for the schedule", () => {
     const picked = Logic.pickReadings(kept, ["antigravity", "claude"]);
     assert.equal(picked.map(p => p.id).join(","), "antigravity,claude");
     assert.equal(Logic.pickReadings(kept, ["codex"]).length, 0);
+});
+
+test("a widget shows the installed providers until one is switched", () => {
+    assert.deepEqual(Array.from(Logic.chosenProviders({}, ["claude", "codex"], ["antigravity"])), ["claude", "codex"]);
+    assert.deepEqual(Array.from(Logic.chosenProviders({ "provider.codex": false, "provider.antigravity": true }, ["claude", "codex"], [])), ["claude", "antigravity"]);
+    assert.deepEqual(Array.from(Logic.chosenProviders({}, null, ["antigravity"])), ["antigravity"]);
+    assert.deepEqual(Array.from(Logic.chosenProviders({ "provider.claude": "yes" }, [], [])), []);
+});
+
+test("windows are keyed by kind and model, whatever their duration or label", () => {
+    assert.equal(Logic.windowKey({ kind: "session", label: "5-hour" }), "session");
+    assert.equal(Logic.windowKey({ label: "Weekly", durationMins: 10080 }), "weekly");
+    assert.equal(Logic.windowKey({ label: "5-hour", durationMins: 300 }), "session");
+    assert.equal(Logic.windowKey({ kind: "weekly", label: "Weekly · Fable" }), "weekly:fable");
+    assert.equal(Logic.windowKey({ kind: "session", label: "5-hour · Claude and GPT models" }), "session:claude and gpt models");
+    assert.equal(Logic.windowKey({ kind: "other", label: "Burst" }), "other:burst");
+});
+
+test("window choices list 5-hour and Weekly first, then every model the data has", () => {
+    const readings = [
+        { id: "claude", primary: [{ kind: "weekly", label: "Weekly" }], extra: [{ kind: "weekly", label: "Weekly · Fable" }] },
+        { id: "antigravity", primary: [{ kind: "session", label: "5-hour" }], extra: [{ kind: "weekly", label: "Weekly · Claude and GPT models" }, { kind: "weekly", label: "Weekly · Fable" }] }
+    ];
+    assert.deepEqual(Array.from(Logic.windowChoices(readings).map(c => c.key)), ["session", "weekly", "weekly:fable", "weekly:claude and gpt models"]);
+    assert.deepEqual(Array.from(Logic.windowChoices([]).map(c => c.label)), ["5-hour", "Weekly"]);
+});
+
+test("model windows show only on the large size until switched on", () => {
+    assert.equal(Logic.windowOn({}, "medium", "weekly"), true);
+    assert.equal(Logic.windowOn({}, "medium", "weekly:fable"), false);
+    assert.equal(Logic.windowOn({}, "large", "weekly:fable"), true);
+    assert.equal(Logic.windowOn({ "windows.medium.weekly:fable": true }, "medium", "weekly:fable"), true);
+    assert.equal(Logic.windowOn({ "windows.small.session": false }, "small", "session"), false);
+});
+
+test("hidden windows leave the list, and a provider with none left goes too", () => {
+    const readings = [
+        { id: "claude", name: "Claude", primary: [{ kind: "session", label: "5-hour" }, { kind: "weekly", label: "Weekly" }], extra: [{ kind: "weekly", label: "Weekly · Fable" }], error: "" },
+        { id: "antigravity", name: "Antigravity", primary: [{ kind: "session", label: "5-hour" }], extra: [], error: "" },
+        { id: "codex", primary: [], extra: [], error: "not signed in" }
+    ];
+    const ids = ["claude", "antigravity", "codex"];
+    const medium = Logic.shownProviders(readings, ids, { "windows.medium.session": false }, "medium");
+    assert.deepEqual(Array.from(medium.map(p => p.id)), ["claude", "codex"]);
+    assert.deepEqual(Array.from(medium[0].windows.map(w => w.label)), ["Weekly"]);
+    assert.equal(medium[1].name, "Codex");
+    assert.equal(medium[1].error, "not signed in");
+    const large = Logic.shownProviders(readings, ["claude"], {}, "large");
+    assert.deepEqual(Array.from(large[0].windows.map(w => w.label)), ["5-hour", "Weekly", "Weekly · Fable"]);
+});
+
+test("unionIds keeps the provider order and drops repeats", () => {
+    assert.deepEqual(Array.from(Logic.unionIds(["codex", "claude"], ["claude", "antigravity", "other"])), ["claude", "antigravity", "codex"]);
+});
+
+test("the installed list survives the store and the probe's output", () => {
+    assert.deepEqual(Array.from(Logic.readStore(JSON.stringify({ providers: [], installed: ["codex", "x", "codex", "claude"] })).installed), ["codex", "claude"]);
+    assert.equal(Logic.readStore(JSON.stringify({ providers: [] })).installed, null);
+    assert.deepEqual(Array.from(Logic.parseInstalled('{"installed": ["antigravity"]}\n')), ["antigravity"]);
+    assert.equal(Logic.parseInstalled("oops"), null);
+});
+
+test("the probe finds a provider by the file its reader needs", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "agent-limits-"));
+    try {
+        fs.mkdirSync(path.join(home, ".codex"));
+        fs.writeFileSync(path.join(home, ".codex", "auth.json"), "{}");
+        const run = spawnSync("python3", ["-I", path.resolve("scripts/agent-limits.py"), "--installed"], { encoding: "utf8", env: { HOME: home, AGY_BIN: path.join(home, "agy"), PATH: process.env.PATH } });
+        assert.equal(run.status, 0, run.stderr);
+        assert.deepEqual(JSON.parse(run.stdout), { installed: ["codex"] });
+    } finally {
+        fs.rmSync(home, { recursive: true, force: true });
+    }
 });

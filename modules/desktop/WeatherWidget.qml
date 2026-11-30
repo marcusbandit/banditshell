@@ -11,6 +11,8 @@ DeskWidget {
     id: root
 
     readonly property real pad: Appearance.padding.card
+    readonly property bool mirrored: root.chosen.align === "right"
+    readonly property bool rangeShown: root.chosen.range && root.range !== ""
     readonly property var days: Weather.forecastReady ? Forecast.upcoming(Weather.forecast, clock.date.getTime()) : []
     readonly property var today: root.days.length > 0 && Forecast.isToday(root.days[0], clock.date.getTime()) ? root.days[0] : null
     readonly property var facts: Facts.facts(Weather.current, Weather.imperial)
@@ -102,6 +104,42 @@ DeskWidget {
     key: "weather"
     fallbackSize: "medium"
     clearByDefault: true
+    options: [
+        {
+            kind: "choice",
+            key: "align",
+            label: "Alignment",
+            value: "left",
+            choices: [
+                {
+                    value: "left",
+                    label: "Left"
+                },
+                {
+                    value: "right",
+                    label: "Right"
+                }
+            ]
+        },
+        {
+            kind: "toggle",
+            key: "place",
+            label: "Place name",
+            value: true
+        },
+        {
+            kind: "toggle",
+            key: "details",
+            label: "Feels like, wind, humidity",
+            value: true
+        },
+        {
+            kind: "toggle",
+            key: "range",
+            label: "High and low",
+            value: true
+        }
+    ]
 
     WallClock {
         id: clock
@@ -119,6 +157,7 @@ DeskWidget {
             x: root.pad
             y: Appearance.padding.normal
             spacing: Appearance.padding.normal
+            layoutDirection: root.mirrored ? Qt.RightToLeft : Qt.LeftToRight
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
@@ -145,7 +184,7 @@ DeskWidget {
         Icon {
             id: stripIcon
 
-            x: root.pad
+            x: root.mirrored ? parent.width - root.pad - width : root.pad
             anchors.verticalCenter: parent.verticalCenter
             name: Weather.icon
             size: Math.round(Appearance.font.iconSize * 2)
@@ -156,7 +195,7 @@ DeskWidget {
         StyledText {
             id: stripTemp
 
-            x: stripIcon.x + stripIcon.width + Appearance.padding.normal
+            x: root.mirrored ? stripIcon.x - Appearance.padding.normal - width : stripIcon.x + stripIcon.width + Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
             text: Weather.temperature
             font.family: Appearance.font.lock
@@ -165,20 +204,22 @@ DeskWidget {
         }
 
         Column {
-            x: stripTemp.x + stripTemp.width + Appearance.padding.large
-            width: parent.width - x - root.pad
+            x: root.mirrored ? root.pad : stripTemp.x + stripTemp.width + Appearance.padding.large
+            width: root.mirrored ? stripTemp.x - Appearance.padding.large - root.pad : parent.width - x - root.pad
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
                 width: parent.width
                 text: Weather.summary.trim()
+                horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
                 elide: Text.ElideRight
             }
 
             StyledText {
                 width: parent.width
-                visible: root.range !== ""
+                visible: root.rangeShown
                 text: root.range
+                horizontalAlignment: root.mirrored ? Text.AlignRight : Text.AlignLeft
                 color: Appearance.colour.textDim
                 elide: Text.ElideRight
             }
@@ -195,6 +236,10 @@ DeskWidget {
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
+            mirrored: root.mirrored
+            place: root.chosen.place
+            details: root.chosen.details
+            range: root.chosen.range
         }
     }
 
@@ -559,6 +604,10 @@ DeskWidget {
         id: now
 
         property bool full: false
+        property bool mirrored: false
+        property bool place: true
+        property bool details: true
+        property bool range: true
 
         spacing: Appearance.padding.normal
 
@@ -567,9 +616,10 @@ DeskWidget {
 
             width: parent.width
             height: Math.max(placeName.implicitHeight, sunRow.height)
+            visible: now.full || now.place
 
             SquircleRect {
-                x: -Appearance.padding.small
+                x: placeRow.x - Appearance.padding.small
                 y: -Appearance.padding.hair
                 width: placeRow.width + Appearance.padding.small * 2
                 height: placeLine.height + Appearance.padding.hair * 2
@@ -581,6 +631,7 @@ DeskWidget {
             Row {
                 id: placeRow
 
+                x: now.mirrored ? placeLine.width - width : 0
                 height: parent.height
                 spacing: Appearance.padding.hair
 
@@ -640,6 +691,7 @@ DeskWidget {
             MouseArea {
                 id: placeTouch
 
+                x: placeRow.x
                 width: placeRow.width
                 height: placeRow.height
                 enabled: now.full
@@ -656,6 +708,7 @@ DeskWidget {
             WeatherIcon {
                 id: nowIcon
 
+                x: now.mirrored ? parent.width - width : 0
                 anchors.verticalCenter: parent.verticalCenter
                 name: Weather.icon
                 size: Math.round(Appearance.font.iconSize * 2.6)
@@ -665,7 +718,7 @@ DeskWidget {
             StyledText {
                 id: nowTemp
 
-                x: nowIcon.width + Appearance.padding.normal
+                x: now.mirrored ? nowIcon.x - Appearance.padding.normal - width : nowIcon.width + Appearance.padding.normal
                 anchors.verticalCenter: parent.verticalCenter
                 text: Weather.temperature
                 font.family: Appearance.font.lock
@@ -676,20 +729,22 @@ DeskWidget {
             Column {
                 id: nowWords
 
-                x: nowTemp.x + nowTemp.width + Appearance.padding.large
-                width: parent.width - x
+                x: now.mirrored ? 0 : nowTemp.x + nowTemp.width + Appearance.padding.large
+                width: now.mirrored ? nowTemp.x - Appearance.padding.large : parent.width - x
                 anchors.verticalCenter: parent.verticalCenter
 
                 StyledText {
                     width: parent.width
                     text: Weather.summary.trim()
+                    horizontalAlignment: now.mirrored ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideRight
                 }
 
                 StyledText {
                     width: parent.width
-                    visible: root.range !== ""
+                    visible: root.range !== "" && (now.full || now.range)
                     text: root.range
+                    horizontalAlignment: now.mirrored ? Text.AlignRight : Text.AlignLeft
                     color: Appearance.colour.textDim
                     elide: Text.ElideRight
                 }
@@ -698,8 +753,9 @@ DeskWidget {
 
         Flow {
             width: parent.width
-            visible: !!root.facts
+            visible: !!root.facts && (now.full || now.details)
             spacing: Appearance.padding.large
+            layoutDirection: now.mirrored ? Qt.RightToLeft : Qt.LeftToRight
 
             Fact {
                 icon: "thermostat"

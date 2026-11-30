@@ -5,7 +5,8 @@
   "owns": {
     "qml": ["modules/desktop", "previews/ActionRunsPreview.qml"],
     "services": ["DesktopLayout"],
-    "tests": ["tests/desktop-load.test.js", "tests/desktop-placement.test.js"]
+    "js": ["services/widget-options.js"],
+    "tests": ["tests/desktop-load.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js"]
   },
   "requires": {
     "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs"],

@@ -5,6 +5,7 @@ import qs.config
 import qs.components
 import qs.services
 import "placement.js" as Placement
+import "../../services/widget-options.js" as Options
 
 Item {
     id: root
@@ -26,6 +27,9 @@ Item {
     property var situations: []
     property string situation: ""
     property var samples: ({})
+    property var options: []
+    readonly property var stored: DesktopLayout.optionsOf(root.key)
+    readonly property var chosen: Options.resolve(root.options, root.stored)
 
     property Component small
     property Component strip
@@ -109,6 +113,10 @@ Item {
         root.closing();
         root.expanded = false;
         root.wantsKeys = false;
+    }
+
+    function setOption(name: string, value: var): void {
+        DesktopLayout.setOption(root.key, name, value);
     }
 
     function sampleIn(situation: string): var {

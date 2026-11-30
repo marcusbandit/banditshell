@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.services
+import "../../services/agent-limits.js" as Logic
 
 DeskWidget {
     id: root
@@ -11,6 +12,21 @@ DeskWidget {
     property bool running: true
 
     readonly property real pad: Appearance.padding.card
+    readonly property var providerIds: Logic.chosenProviders(root.stored, AgentLimits.installed, AgentLimits.enabledIds)
+    readonly property bool names: root.stored.names !== false
+    readonly property var sizeNames: ({
+            small: "Small",
+            medium: "Medium",
+            large: "Large"
+        })
+
+    function shownIn(sample: var, size: string): var {
+        return Logic.shownProviders(sample ? sample.providers : AgentLimits.readings, root.providerIds, root.stored, size);
+    }
+
+    function updatedAt(sample: var): real {
+        return sample ? sample.fetchedAt : Logic.oldestReading(Logic.pickReadings(AgentLimits.readings, root.providerIds));
+    }
 
     function paceWords(note: var): string {
         if (!note)
@@ -37,6 +53,43 @@ DeskWidget {
 
     key: "limits"
     fallbackSize: "medium"
+    options: {
+        const fallback = AgentLimits.installed ?? AgentLimits.enabledIds;
+        const rows = Logic.knownProviders().map(p => ({
+                    kind: "toggle",
+                    key: `provider.${p.id}`,
+                    label: p.name,
+                    value: fallback.indexOf(p.id) >= 0
+                }));
+        rows.push({
+            kind: "toggle",
+            key: "names",
+            label: "Provider names",
+            value: true
+        });
+        rows.push({
+            kind: "separator"
+        });
+        rows.push({
+            kind: "grid",
+            key: "windows",
+            columns: root.forms.map(f => ({
+                        key: f,
+                        label: root.sizeNames[f] ?? f
+                    })),
+            rows: Logic.windowChoices(Logic.pickReadings(AgentLimits.readings, root.providerIds)).map(w => {
+                const value = {};
+                for (const f of root.forms)
+                    value[f] = Logic.defaultWindowOn(f, w.key);
+                return {
+                    key: w.key,
+                    label: w.label,
+                    value
+                };
+            })
+        });
+        return rows;
+    }
     samples: {
         const soon = minutes => new Date(AgentLimits.nowMs + minutes * 60000).toISOString();
         return {
@@ -90,17 +143,44 @@ DeskWidget {
                             }
                         ],
                         extra: []
+                    },
+                    {
+                        id: "codex",
+                        name: "Codex",
+                        error: "",
+                        primary: [
+                            {
+                                label: "5-hour",
+                                usedPercent: 12,
+                                resetsAt: soon(240),
+                                durationMins: 300
+                            },
+                            {
+                                label: "Weekly",
+                                usedPercent: 30,
+                                resetsAt: soon(3 * 1440 + 200),
+                                durationMins: 10080
+                            }
+                        ],
+                        extra: []
                     }
                 ]
             }
         };
     }
 
+    Binding {
+        target: AgentLimits
+        property: "widgetIds"
+        value: root.providerIds
+        restoreMode: Binding.RestoreNone
+    }
+
     small: Item {
         id: smallFace
 
         property var sample: null
-        readonly property var feed: smallFace.sample ?? AgentLimits
+        readonly property var entries: root.shownIn(smallFace.sample, "small")
 
         implicitWidth: Math.round(Appearance.font.size.small * 16) + root.pad * 2
         implicitHeight: smallList.implicitHeight + Appearance.padding.normal * 2
@@ -111,17 +191,17 @@ DeskWidget {
             x: root.pad
             y: Appearance.padding.normal
             width: parent.width - root.pad * 2
-            spacing: Appearance.padding.small
+            spacing: root.names ? Appearance.padding.small : Appearance.padding.normal
 
             Repeater {
-                model: smallFace.feed.providers
+                model: smallFace.entries
 
                 delegate: Column {
                     id: brief
 
                     required property var modelData
 
-                    readonly property var worst: root.tightest(brief.modelData.primary)
+                    readonly property var worst: root.tightest(brief.modelData.windows)
 
                     width: parent.width
                     spacing: Appearance.padding.hair
@@ -133,6 +213,7 @@ DeskWidget {
                     Item {
                         width: parent.width
                         height: briefName.implicitHeight
+                        visible: root.names
 
                         Dot {
                             anchors.verticalCenter: parent.verticalCenter
@@ -171,7 +252,6 @@ DeskWidget {
         id: mediumFace
 
         property var sample: null
-        readonly property var feed: mediumFace.sample ?? AgentLimits
 
         implicitWidth: Math.round(Appearance.font.size.small * 22) + root.pad * 2
         implicitHeight: mediumList.implicitHeight + root.pad * 2
@@ -179,11 +259,10 @@ DeskWidget {
         Providers {
             id: mediumList
 
-            feed: mediumFace.feed
+            entries: root.shownIn(mediumFace.sample, "medium")
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
-            extra: false
         }
     }
 
@@ -191,7 +270,7 @@ DeskWidget {
         id: largeFace
 
         property var sample: null
-        readonly property var feed: largeFace.sample ?? AgentLimits
+        readonly property real fetchedAt: root.updatedAt(largeFace.sample)
 
         implicitWidth: Math.round(Appearance.font.size.small * 26) + root.pad * 2
         implicitHeight: largeBody.implicitHeight + root.pad * 2
@@ -206,8 +285,7 @@ DeskWidget {
 
             Providers {
                 width: parent.width
-                feed: largeFace.feed
-                extra: true
+                entries: root.shownIn(largeFace.sample, "large")
             }
 
             Item {
@@ -216,7 +294,7 @@ DeskWidget {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: largeFace.feed.loading ? "Updating" : largeFace.feed.fetchedAt > 0 ? `Updated ${TimeFormat.recent(new Date(largeFace.feed.fetchedAt))}` : ""
+                    text: !largeFace.sample && AgentLimits.loading ? "Updating" : largeFace.fetchedAt > 0 ? `Updated ${TimeFormat.recent(new Date(largeFace.fetchedAt))}` : ""
                     color: Appearance.colour.textFaint
                     font.pixelSize: Appearance.font.size.small
                 }
@@ -239,7 +317,7 @@ DeskWidget {
                         anchors.centerIn: parent
                         name: "refresh"
                         size: Appearance.icon.small
-                        color: largeFace.feed.loading ? Appearance.colour.text : Appearance.colour.textDim
+                        color: AgentLimits.loading ? Appearance.colour.text : Appearance.colour.textDim
                     }
 
                     HoverHandler {
@@ -259,13 +337,12 @@ DeskWidget {
     component Providers: Column {
         id: list
 
-        property var feed: AgentLimits
-        property bool extra: false
+        property var entries: []
 
         spacing: Appearance.padding.large
 
         Repeater {
-            model: list.feed.providers
+            model: list.entries
 
             delegate: Column {
                 id: providerBlock
@@ -278,6 +355,7 @@ DeskWidget {
                 Item {
                     width: parent.width
                     height: providerName.implicitHeight
+                    visible: root.names
 
                     Dot {
                         anchors.verticalCenter: parent.verticalCenter
@@ -295,7 +373,7 @@ DeskWidget {
 
                 StyledText {
                     width: parent.width
-                    visible: (providerBlock.modelData.primary ?? []).length === 0 && (providerBlock.modelData.error ?? "") !== ""
+                    visible: providerBlock.modelData.windows.length === 0 && providerBlock.modelData.error !== ""
                     text: providerBlock.modelData.error ?? ""
                     color: Appearance.colour.textDim
                     font.pixelSize: Appearance.font.size.small
@@ -303,7 +381,7 @@ DeskWidget {
                 }
 
                 Repeater {
-                    model: (providerBlock.modelData.primary ?? []).concat(list.extra ? providerBlock.modelData.extra ?? [] : [])
+                    model: providerBlock.modelData.windows
 
                     delegate: Line {
                         required property var modelData

@@ -214,6 +214,18 @@ def fetch_codex():
     return {"id": "codex", "name": "Codex", "primary": primary, "extra": [], "error": ""}
 
 
+def installed():
+    home = os.path.expanduser("~")
+    found = []
+    if os.path.exists(os.path.join(home, ".claude", ".credentials.json")):
+        found.append("claude")
+    if os.path.exists(os.environ.get("AGY_BIN", os.path.join(home, ".local", "bin", "agy"))):
+        found.append("antigravity")
+    if os.path.exists(os.path.join(home, ".codex", "auth.json")):
+        found.append("codex")
+    return found
+
+
 FETCHERS = {
     "claude": fetch_claude,
     "antigravity": fetch_antigravity,
@@ -224,7 +236,11 @@ FETCHERS = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--providers", default="claude,antigravity")
+    parser.add_argument("--installed", action="store_true")
     args = parser.parse_args()
+    if args.installed:
+        json.dump({"installed": installed()}, sys.stdout)
+        return
     wanted = [p.strip() for p in args.providers.split(",") if p.strip() in FETCHERS]
     if not wanted:
         json.dump({"providers": []}, sys.stdout)

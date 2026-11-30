@@ -14,7 +14,10 @@ Singleton {
     readonly property var enabledIds: Logic.enabledProviders(root.cfg)
     readonly property bool anyEnabled: root.enabledIds.length > 0
     readonly property bool sidebarWanted: root.anyEnabled && (root.cfg?.sidebar ?? true)
-    readonly property bool widgetWanted: root.anyEnabled && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
+    property var widgetIds: []
+    property var installed: null
+    readonly property bool widgetWanted: root.widgetIds.length > 0 && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
+    readonly property var fetchIds: Logic.unionIds(root.enabledIds, root.widgetWanted ? root.widgetIds : [])
     readonly property bool shown: root.sidebarWanted || root.widgetWanted
     readonly property bool wanted: root.shown && !away.isIdle
 
@@ -64,7 +67,13 @@ Singleton {
     }
 
     function refresh(): void {
-        root.fetch(root.enabledIds.slice());
+        root.probe();
+        root.fetch(root.fetchIds.slice());
+    }
+
+    function probe(): void {
+        if (!finder.running)
+            finder.running = true;
     }
 
     function fetch(list: var): void {
@@ -79,17 +88,19 @@ Singleton {
 
     function keepFresh(): void {
         if (root.wanted)
-            root.fetch(Logic.dueProviders(root.enabledIds, root.tried, Date.now(), root.cfg));
+            root.fetch(Logic.dueProviders(root.fetchIds, root.tried, Date.now(), root.cfg));
     }
 
     function keep(): void {
         store.setText(JSON.stringify({
             tried: root.tried,
-            providers: root.readings
+            providers: root.readings,
+            installed: root.installed
         }));
     }
 
-    onEnabledIdsChanged: root.keepFresh()
+    onFetchIdsChanged: root.keepFresh()
+    Component.onCompleted: root.probe()
     onWantedChanged: root.keepFresh()
     onSettledChanged: root.keepFresh()
 
@@ -126,6 +137,22 @@ Singleton {
         }
     }
 
+    Process {
+        id: finder
+
+        command: ["python3", Quickshell.shellPath("scripts/agent-limits.py"), "--installed"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = Logic.parseInstalled(text);
+                if (!found || JSON.stringify(found) === JSON.stringify(root.installed))
+                    return;
+                root.installed = found;
+                if (root.restored)
+                    root.keep();
+            }
+        }
+    }
+
     FileView {
         id: store
 
@@ -136,6 +163,8 @@ Singleton {
             const kept = Logic.readStore(store.text());
             root.tried = kept.tried;
             root.readings = kept.providers;
+            if (!root.installed)
+                root.installed = kept.installed;
             root.restored = true;
             root.keepFresh();
         }

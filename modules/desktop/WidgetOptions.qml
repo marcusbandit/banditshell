@@ -5,6 +5,7 @@ import qs.config
 import qs.components
 import qs.services
 import "placement.js" as Placement
+import "../../services/widget-options.js" as Options
 
 Item {
     id: root
@@ -27,10 +28,39 @@ Item {
         return w;
     }
 
+    readonly property var optionRows: root.widget?.options ?? []
+    readonly property bool hasStates: rows.count > 0
+    readonly property bool hasOptions: root.optionRows.length > 0
+    readonly property real indent: root.hasStates ? root.dot + Appearance.padding.normal : 0
+    readonly property real lineHeight: Math.max(Appearance.font.line.small, Appearance.sizes.toggleHeight) + Appearance.padding.small * 2
+    readonly property real span: {
+        let w = background.natural;
+        for (let i = 0; i < rows.count; i++) {
+            const row = rows.itemAt(i);
+            if (row)
+                w = Math.max(w, row.width);
+        }
+        for (let i = 0; i < options.count; i++) {
+            const option = options.itemAt(i);
+            if (option)
+                w = Math.max(w, option.natural);
+        }
+        return w;
+    }
+
     signal restPicked(string situation, string size)
 
     function cells(length: real, pitch: real): int {
         return Math.max(1, Math.round((length + root.grid.gap) / pitch));
+    }
+
+    function valueOf(key: string): var {
+        return root.widget?.chosen?.[key];
+    }
+
+    function choose(key: string, value: var): void {
+        if (root.widget)
+            root.widget.setOption(key, value);
     }
 
     implicitWidth: body.implicitWidth
@@ -42,6 +72,13 @@ Item {
         font.family: Appearance.font.family
         font.pixelSize: Appearance.font.size.small
         text: "00 × 00"
+    }
+
+    FontMetrics {
+        id: ink
+
+        font.family: Appearance.font.family
+        font.pixelSize: Appearance.font.size.small
     }
 
     Column {
@@ -58,19 +95,36 @@ Item {
         }
 
         Separator {
-            visible: rows.count > 0
-            width: body.width
+            visible: root.hasStates && root.hasOptions
+            width: root.span
+        }
+
+        Repeater {
+            id: options
+
+            model: root.optionRows
+
+            OptionRow {}
+        }
+
+        Separator {
+            visible: root.hasStates || root.hasOptions
+            width: root.span
         }
 
         Item {
-            width: Math.max(backgroundLabel.implicitWidth + Appearance.padding.large + toggle.implicitWidth, rows.count > 0 ? body.width : 0)
+            id: background
+
+            readonly property real natural: root.indent + backgroundLabel.implicitWidth + Appearance.padding.large + toggle.implicitWidth
+
+            width: root.span
             height: Math.max(backgroundLabel.implicitHeight, toggle.implicitHeight) + Appearance.padding.small * 2
 
             StyledText {
                 id: backgroundLabel
 
                 anchors.verticalCenter: parent.verticalCenter
-                x: rows.count > 0 ? root.dot + Appearance.padding.normal : 0
+                x: root.indent
                 text: "Hide background until hover"
                 color: Appearance.colour.textDim
             }
@@ -83,6 +137,149 @@ Item {
                 checked: root.widget?.clearAtRest ?? false
                 onToggled: if (root.widget)
                     DesktopLayout.setClear(root.widget.key, !root.widget.clearAtRest)
+            }
+        }
+    }
+
+    component OptionRow: Item {
+        id: option
+
+        required property var modelData
+
+        readonly property string kind: option.modelData.kind ?? ""
+        readonly property var columns: option.modelData.columns ?? []
+        readonly property var lines: option.modelData.rows ?? []
+        readonly property real column: {
+            let w = Appearance.sizes.toggleWidth;
+            for (const c of option.columns)
+                w = Math.max(w, Math.ceil(ink.advanceWidth(c.label)));
+            return w + Appearance.padding.normal;
+        }
+        readonly property real lineLabel: {
+            let w = 0;
+            for (const l of option.lines)
+                w = Math.max(w, Math.ceil(ink.advanceWidth(l.label)));
+            return w;
+        }
+        readonly property real natural: option.kind === "toggle" ? root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionToggle.implicitWidth : option.kind === "choice" ? root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionChoice.implicitWidth : option.kind === "grid" ? root.indent + option.lineLabel + Appearance.padding.large + option.columns.length * option.column : 0
+
+        function columnX(index: int): real {
+            return option.width - (option.columns.length - index) * option.column;
+        }
+
+        width: root.span
+        height: option.kind === "separator" ? 1 : option.kind === "grid" ? table.implicitHeight : option.kind === "choice" ? Math.max(root.lineHeight, optionChoice.height) : option.kind === "" ? 0 : root.lineHeight
+
+        Separator {
+            visible: option.kind === "separator"
+            width: parent.width
+        }
+
+        StyledText {
+            id: optionLabel
+
+            visible: option.kind === "toggle" || option.kind === "choice"
+            x: root.indent
+            anchors.verticalCenter: parent.verticalCenter
+            text: option.modelData.label ?? ""
+            color: Appearance.colour.textDim
+        }
+
+        Toggle {
+            id: optionToggle
+
+            visible: option.kind === "toggle"
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: option.kind === "toggle" && root.valueOf(option.modelData.key) === true
+            onToggled: root.choose(option.modelData.key, !optionToggle.checked)
+        }
+
+        Segments {
+            id: optionChoice
+
+            readonly property var choices: option.modelData.choices ?? []
+
+            visible: option.kind === "choice"
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            fit: true
+            options: optionChoice.choices.map(c => c.label)
+            current: optionChoice.choices.findIndex(c => c.value === root.valueOf(option.modelData.key))
+            onPicked: index => root.choose(option.modelData.key, optionChoice.choices[index].value)
+        }
+
+        Column {
+            id: table
+
+            visible: option.kind === "grid"
+            width: parent.width
+            spacing: Appearance.padding.small
+
+            Item {
+                width: parent.width
+                height: root.lineHeight
+
+                Repeater {
+                    model: option.columns
+
+                    StyledText {
+                        required property var modelData
+                        required property int index
+
+                        x: option.columnX(index)
+                        width: option.column
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignHCenter
+                        text: modelData.label
+                        color: Appearance.colour.textFaint
+                    }
+                }
+            }
+
+            Repeater {
+                model: option.lines
+
+                Item {
+                    id: line
+
+                    required property var modelData
+
+                    width: table.width
+                    height: root.lineHeight
+
+                    StyledText {
+                        x: root.indent
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: line.modelData.label
+                        color: Appearance.colour.textDim
+                    }
+
+                    Repeater {
+                        model: option.columns
+
+                        Item {
+                            id: cell
+
+                            required property var modelData
+                            required property int index
+
+                            readonly property string key: Options.gridKey(option.modelData.key, cell.modelData.key, line.modelData.key)
+
+                            x: option.columnX(cell.index)
+                            width: option.column
+                            height: line.height
+
+                            Toggle {
+                                id: cellToggle
+
+                                anchors.centerIn: parent
+                                checked: root.valueOf(cell.key) === true
+                                onToggled: root.choose(cell.key, !cellToggle.checked)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
