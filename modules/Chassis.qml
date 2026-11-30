@@ -40,6 +40,14 @@ Item {
     property var panels: []
     property Item backdrop: null
     property bool readable: false
+    property real melt: 0
+
+    readonly property real ring: Appearance.sizes.seam
+    readonly property real edgeCorner: Appearance.sizes.roundOuter ? Appearance.sizes.windowRadius : 0
+
+    function toward(rest: real, edge: real): real {
+        return rest + (edge - rest) * root.melt;
+    }
 
     Follow {
         id: readableShown
@@ -69,11 +77,12 @@ Item {
 
         colour: Appearance.blend(Appearance.colour.surface, Appearance.colour.readableSurface, readableShown.value)
 
-        content: Qt.vector4d(root.holeX, root.holeY, root.holeWidth, root.holeHeight)
+        content: Qt.vector4d(root.toward(root.holeX, root.ring), root.toward(root.holeY, root.ring), root.toward(root.holeWidth, root.width - root.ring * 2), root.toward(root.holeHeight, root.height - root.ring * 2))
 
-        gap: root.gap
+        gap: root.toward(root.gap, root.gap + Appearance.sizes.band - root.ring)
+        band: root.toward(Appearance.sizes.band, root.ring)
 
-        baseRadius: root.corners
+        baseRadius: Qt.vector4d(root.toward(root.corners.x, root.edgeCorner), root.toward(root.corners.y, root.edgeCorner), root.toward(root.corners.z, root.edgeCorner), root.toward(root.corners.w, root.edgeCorner))
 
         frameOn: Appearance.sizes.roundOuter && !root.bare ? 1 : 0
     }
