@@ -271,7 +271,7 @@ Item {
 
                 GlassPanel {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large * card.fit
+                    radius: (root.widget?.corner ?? Appearance.rounding.large) * card.fit
                     backdrop: root.backdrop
                     layered: true
                     raise: 1
@@ -305,7 +305,7 @@ Item {
 
                 SquircleRect {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large * card.fit
+                    radius: (root.widget?.corner ?? Appearance.rounding.large) * card.fit
                     stroke: Appearance.colour.text
                     strokeWidth: card.resting ? 2 : 0
                 }
