@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-build-queue-threads",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Build queue rows show the T3 Code thread that started them"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Build queue rows show the command, crate, branch, host and place"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-actions-widget",
       "date": "2026-11-29",
       "changes": [

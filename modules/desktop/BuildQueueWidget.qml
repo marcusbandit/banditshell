@@ -28,14 +28,10 @@ DeskWidget {
     samples: ({
             idle: {
                 rows: noJobs,
-                building: 0,
-                waiting: 0,
                 emptyIn: 0
             },
             busy: {
                 rows: sampleJobs,
-                building: 2,
-                waiting: 4,
                 emptyIn: 1500
             }
         })
@@ -50,80 +46,102 @@ DeskWidget {
         ListElement {
             building: true
             title: "feat/12-tidy-scroll"
+            thread: "Smoother list scrolling"
+            repo: "example-app"
+            branch: "feat/12-tidy-scroll"
+            task: "cargo test -p example-core"
+            crate: "example-core"
             pr: 12
             box: "Example box"
             progress: 0.62
             remaining: 140
             startsIn: 0
+            place: 0
+            guessed: false
         }
 
         ListElement {
             building: true
             title: "fix/40-crash-on-rotate"
+            thread: "Crash when the screen rotates"
+            repo: "example-app"
+            branch: "fix/40-crash-on-rotate"
+            task: "scripts/build.sh"
+            crate: ""
             pr: 40
             box: "Example box"
             progress: 0.18
             remaining: 410
             startsIn: 0
+            place: 0
+            guessed: true
         }
 
         ListElement {
             building: false
             title: "test/7-parser"
+            thread: "Parser edge cases"
+            repo: "example-tool"
+            branch: "test/7-parser"
+            task: "cargo test"
+            crate: ""
             pr: 7
-            box: ""
+            box: "Example box"
             progress: 0
             remaining: 0
             startsIn: 140
+            place: 1
+            guessed: false
         }
 
         ListElement {
             building: false
             title: "chore/3-deps"
+            thread: ""
+            repo: "example-site"
+            branch: "chore/3-deps"
+            task: "npm test"
+            crate: ""
             pr: 3
-            box: ""
+            box: "Example box"
             progress: 0
             remaining: 0
             startsIn: 380
+            place: 2
+            guessed: false
         }
 
         ListElement {
             building: false
             title: "docs/21-readme"
+            thread: "Rewrite the readme"
+            repo: "example-app"
+            branch: "docs/21-readme"
+            task: "cargo build --release"
+            crate: ""
             pr: 21
-            box: ""
+            box: "Example box"
             progress: 0
             remaining: 0
             startsIn: 620
-        }
-
-        ListElement {
-            building: false
-            title: "feat/9-dark-mode"
-            pr: 9
-            box: ""
-            progress: 0
-            remaining: 0
-            startsIn: 900
+            place: 3
+            guessed: false
         }
     }
 
     small: Face {
-        columns: 16
-        waitingRows: 0
-        buildingRows: 1
+        columns: 18
+        shownRows: 1
     }
 
     medium: Face {
         columns: 22
-        waitingRows: 3
-        buildingRows: 2
+        shownRows: 3
     }
 
     large: Face {
         columns: 26
-        waitingRows: 8
-        buildingRows: 4
+        shownRows: 6
         drain: true
     }
 
@@ -131,17 +149,28 @@ DeskWidget {
         id: face
 
         property int columns: 22
-        property int waitingRows: 3
-        property int buildingRows: 2
+        property int shownRows: 3
         property bool drain: false
         property var sample: null
 
         readonly property var feed: face.sample ?? BuildQueue
         readonly property bool empty: face.feed.rows.count === 0
-        readonly property int extra: Math.max(0, face.feed.waiting - face.waitingRows) + Math.max(0, face.feed.building - face.buildingRows)
+        readonly property real gap: Appearance.padding.card
+        readonly property bool draining: face.drain && !face.empty && face.feed.emptyIn > 0
+        readonly property real viewHeight: {
+            if (rows.count <= face.shownRows || list.implicitHeight <= 0)
+                return list.implicitHeight;
+            let height = 0;
+            for (let i = 0; i < face.shownRows; i++) {
+                const item = rows.itemAt(i);
+                height += item ? item.implicitHeight + face.gap : 0;
+            }
+            const next = rows.itemAt(face.shownRows);
+            return height + Math.round((next ? next.headHeight : 0) * 0.6);
+        }
 
         implicitWidth: Math.round(Appearance.font.size.small * face.columns) + root.pad * 2
-        implicitHeight: (face.empty ? emptyTile.implicitHeight : list.implicitHeight) + root.pad * 2
+        implicitHeight: (face.empty ? emptyTile.implicitHeight : face.viewHeight + (face.draining ? drained.implicitHeight + Appearance.padding.normal : 0)) + root.pad * 2
 
         Row {
             id: emptyTile
@@ -165,68 +194,119 @@ DeskWidget {
             }
         }
 
-        Column {
-            id: list
+        Flickable {
+            id: scroller
+
+            readonly property real fade: Appearance.padding.huge
 
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
+            height: face.viewHeight
             visible: !face.empty
-            spacing: Appearance.padding.normal
+            contentWidth: width
+            contentHeight: list.implicitHeight
+            interactive: scroller.contentHeight > scroller.height + 0.5
+            flickableDirection: Flickable.VerticalFlick
+            acceptedButtons: Qt.NoButton
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            onContentXChanged: if (scroller.contentX !== 0)
+                scroller.contentX = 0
 
-            Repeater {
-                model: face.feed.rows
+            layer.enabled: scroller.interactive
+            layer.effect: ShaderEffect {
+                readonly property vector4d fades: Qt.vector4d(scroller.atYBeginning ? 0 : scroller.fade, scroller.atYEnd ? 0 : scroller.fade, height, 1)
+                readonly property vector4d crop: Qt.vector4d(0, 0, 0, 0)
 
-                delegate: Job {
-                    width: list.width
-                    visible: building ? index < face.buildingRows : index - face.feed.building < face.waitingRows
+                fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
+            }
+
+            WheelStep {
+                flick: scroller
+            }
+
+            Column {
+                id: list
+
+                width: scroller.width
+                spacing: face.gap
+
+                Repeater {
+                    id: rows
+
+                    model: face.feed.rows
+
+                    delegate: Job {
+                        width: list.width
+                    }
                 }
             }
+        }
 
-            StyledText {
-                width: parent.width
-                visible: face.extra > 0
-                text: `${face.extra} more`
-                color: Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
-            }
+        StyledText {
+            id: drained
 
-            StyledText {
-                width: parent.width
-                visible: face.drain && face.feed.emptyIn > 0
-                text: `Empty in ${BuildQueue.duration(face.feed.emptyIn)}`
-                color: Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
-            }
+            x: root.pad
+            y: scroller.y + scroller.height + Appearance.padding.normal
+            width: parent.width - root.pad * 2
+            visible: face.draining
+            text: `Empty in ${BuildQueue.duration(face.feed.emptyIn)}`
+            color: Appearance.colour.textFaint
+            font.pixelSize: Appearance.font.size.small
         }
     }
 
     component Job: Column {
         id: job
 
-        required property int index
         required property bool building
         required property string title
+        required property string thread
+        required property string repo
+        required property string branch
+        required property string task
+        required property string crate
         required property int pr
         required property string box
         required property real progress
         required property real remaining
         required property real startsIn
+        required property int place
+        required property bool guessed
+
+        readonly property var facts: ({
+                building: job.building,
+                title: job.title,
+                thread: job.thread,
+                repo: job.repo,
+                branch: job.branch,
+                task: job.task,
+                crate: job.crate,
+                pr: job.pr,
+                box: job.box,
+                remaining: job.remaining,
+                startsIn: job.startsIn,
+                place: job.place
+            })
+        readonly property real headHeight: head.height
 
         spacing: Appearance.padding.hair
 
         Item {
+            id: head
+
             width: parent.width
-            height: jobTitle.implicitHeight
+            height: jobName.implicitHeight
 
             StyledText {
-                id: jobTitle
+                id: jobName
 
                 width: jobWhen.x - Appearance.padding.normal
-                text: job.title
+                text: BuildQueue.name(job.facts)
                 color: job.building ? Appearance.colour.text : Appearance.colour.textDim
-                font.weight: job.building ? Font.DemiBold : Font.Normal
-                font.pixelSize: job.building ? Appearance.font.size.normal : Appearance.font.size.small
+                font.weight: Font.DemiBold
+                font.pixelSize: Appearance.font.size.normal
                 elide: Text.ElideRight
             }
 
@@ -234,9 +314,9 @@ DeskWidget {
                 id: jobWhen
 
                 anchors.right: parent.right
-                anchors.baseline: jobTitle.baseline
-                text: job.building ? (job.remaining > 0 ? `${BuildQueue.duration(job.remaining)} left` : "") : job.startsIn > 0 ? `in ${BuildQueue.duration(job.startsIn)}` : "next"
-                color: job.building ? Appearance.colour.textDim : Appearance.colour.textFaint
+                anchors.baseline: jobName.baseline
+                text: BuildQueue.left(job.facts)
+                color: job.building ? Appearance.colour.text : Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
             }
         }
@@ -244,28 +324,35 @@ DeskWidget {
         StyledText {
             width: parent.width
             visible: job.building && text !== ""
-            text: [job.pr > 0 ? `#${job.pr}` : "", job.box].filter(s => s !== "").join("  ·  ")
+            text: BuildQueue.doing(job.facts)
+            color: Appearance.colour.text
+            font.pixelSize: Appearance.font.size.small
+            elide: Text.ElideRight
+        }
+
+        StyledText {
+            width: parent.width
+            visible: text !== ""
+            text: BuildQueue.meta(job.facts)
             color: Appearance.colour.textFaint
             font.pixelSize: Appearance.font.size.small
             elide: Text.ElideRight
         }
 
-        Item {
+        Gauge {
             width: parent.width
-            height: 4
-            visible: job.building
+            implicitHeight: 4
+            value: eased.value
+            track: Appearance.colour.fill
+            fill: !job.building ? "transparent" : job.guessed ? Qt.alpha(Appearance.colour.accent, 0.55) : Appearance.colour.accent
 
-            SquircleRect {
-                anchors.fill: parent
-                pill: "object"
-                color: Appearance.colour.fill
-            }
+            Follow {
+                id: eased
 
-            SquircleRect {
-                width: job.progress > 0 ? Math.max(parent.height, parent.width * job.progress) : 0
-                height: parent.height
-                pill: "object"
-                color: Qt.alpha(Appearance.colour.accent, 0.85)
+                target: job.progress
+                speed: Appearance.animation.revealSpeed
+                epsilon: 0.001
+                startsAtTarget: true
             }
         }
     }

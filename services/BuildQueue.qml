@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "build-queue.js" as Logic
+import "build-queue-threads.js" as Threads
 
 Singleton {
     id: root
@@ -22,6 +23,10 @@ Singleton {
     property int waiting: 0
     property real emptyIn: 0
     property var pending: null
+    property string host: ""
+    property var found: null
+    property string asked: ""
+    property bool again: false
 
     readonly property ListModel rows: ListModel {}
 
@@ -29,13 +34,73 @@ Singleton {
         return Logic.duration(s);
     }
 
+    function name(row: var): string {
+        return Logic.name(row);
+    }
+
+    function doing(row: var): string {
+        return Logic.doing(row);
+    }
+
+    function meta(row: var): string {
+        return Logic.meta(row);
+    }
+
+    function left(row: var): string {
+        return Logic.left(row);
+    }
+
+    function threadOf(row: var): string {
+        return Threads.sameHost(root.found, root.host) ? Threads.pick(root.found, row) : "";
+    }
+
+    function jobs(): var {
+        const out = [];
+        for (let i = 0; i < root.rows.count; i++) {
+            const r = root.rows.get(i);
+            out.push({
+                id: r.id,
+                checkout: r.checkout,
+                slug: r.slug,
+                queued: r.queued
+            });
+        }
+        return out;
+    }
+
+    function lookUp(): void {
+        const list = root.jobs();
+        const key = Threads.key(list);
+        if (!key || key === root.asked)
+            return;
+        if (looker.running) {
+            root.again = true;
+            return;
+        }
+        root.asked = key;
+        root.again = false;
+        looker.command = ["python3", "-I", `${Quickshell.shellDir}/scripts/build-queue-threads.py`, JSON.stringify(Threads.lookups(list))];
+        looker.running = true;
+    }
+
+    function rename(): void {
+        for (let i = 0; i < root.rows.count; i++) {
+            const t = root.threadOf(root.rows.get(i));
+            if (root.rows.get(i).thread !== t)
+                root.rows.setProperty(i, "thread", t);
+        }
+    }
+
     function apply(next: var): void {
         const ids = [];
         for (let i = 0; i < root.rows.count; i++)
             ids.push(root.rows.get(i).id);
         const byId = Object.create(null);
-        for (const r of next.rows)
+        root.host = next.host;
+        for (const r of next.rows) {
+            r.thread = root.threadOf(r);
             byId[r.id] = r;
+        }
         for (const s of Logic.steps(ids, next.rows.map(r => r.id))) {
             if (s.op === "remove")
                 root.rows.remove(s.at, 1);
@@ -54,6 +119,7 @@ Singleton {
         root.building = next.building;
         root.waiting = next.waiting;
         root.emptyIn = next.emptyIn;
+        root.lookUp();
     }
 
     function poll(): void {
@@ -134,6 +200,23 @@ Singleton {
         id: ticker
 
         onTriggered: root.poll()
+    }
+
+    Process {
+        id: looker
+
+        stdout: StdioCollector {
+            id: looked
+        }
+        onExited: code => {
+            const got = code === 0 ? Threads.parse(looked.text) : null;
+            if (got) {
+                root.found = got;
+                root.rename();
+            }
+            if (root.again)
+                Qt.callLater(root.lookUp);
+        }
     }
 
     Process {

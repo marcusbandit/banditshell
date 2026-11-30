@@ -20,7 +20,7 @@ const STATUS = {
     drained: 1900,
     jobs: [
         { id: "12", state: "waiting", branch: "feat/2-example-two", slug: "app-feat-2", pr: null, where: "", likely_on: "box-b", place: 2, start_at: 1400, done_at: 1900, guessed: true },
-        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
+        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", repo: "app", checkout: "/work/app-feat-7", queued: 880, cmd: "RUST_LOG=warn /opt/tools/bin/cargo test -p app-core", current: "app-core", pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
         { id: "11", state: "waiting", branch: "", slug: "app-main", pr: null, where: "", likely_on: "box-a", place: 1, start_at: 1300, done_at: 1400 },
         { id: "13", state: "held", branch: "fix/9-held", place: 3 }
     ]
@@ -36,11 +36,50 @@ test("parse puts building first, then waiting in queue order, and drops other st
 
 test("parse measures time left and start from the server clock", () => {
     const [building, next] = plain(Logic.parse(JSON.stringify(STATUS)).rows);
-    assert.deepEqual(building, { id: "10", building: true, title: "feat/7-example", repo: "", pr: 42, box: "box-a", progress: 0.25, remaining: 300, startsIn: 0, guessed: false });
+    assert.deepEqual(building, {
+        id: "10", building: true, title: "feat/7-example", thread: "", repo: "app", branch: "feat/7-example", checkout: "/work/app-feat-7",
+        slug: "app-feat-7", queued: 880, task: "cargo test -p app-core", crate: "app-core", pr: 42, box: "box-a", progress: 0.25,
+        remaining: 300, startsIn: 0, place: 0, guessed: false
+    });
     assert.equal(next.title, "app-main");
     assert.equal(next.box, "box-a");
     assert.equal(next.startsIn, 300);
     assert.equal(next.progress, 0);
+    assert.equal(next.place, 1);
+    assert.equal(next.crate, "");
+});
+
+test("task drops env settings and long program paths but keeps a short script path", () => {
+    assert.equal(Logic.task("env CARGO_TERM_COLOR=never cargo build --release"), "cargo build --release");
+    assert.equal(Logic.task("/opt/venv/bin/python -m pytest tests -q"), "python -m pytest tests -q");
+    assert.equal(Logic.task(".venv/bin/python -m pytest"), "python -m pytest");
+    assert.equal(Logic.task("scripts/build.sh :app:test"), "scripts/build.sh :app:test");
+    assert.equal(Logic.task("  "), "");
+});
+
+test("a row is named by its thread, and the branch moves into the meta line", () => {
+    const base = { building: true, title: "feat/7-example", thread: "", repo: "app", branch: "feat/7-example", task: "cargo test", crate: "app-core", pr: 42, box: "box-a", remaining: 300, startsIn: 0, place: 0 };
+    assert.equal(Logic.name(base), "feat/7-example");
+    assert.equal(Logic.meta(base), "app  ·  box-a  ·  #42");
+    const named = Object.assign({}, base, { thread: "Faster startup" });
+    assert.equal(Logic.name(named), "Faster startup");
+    assert.equal(Logic.meta(named), "app  ·  box-a  ·  #42  ·  feat/7-example");
+    assert.equal(Logic.doing(named), "cargo test  ·  compiling app-core");
+    assert.equal(Logic.doing(Object.assign({}, named, { task: "cargo test -p app-core" })), "cargo test -p app-core");
+    const waiting = Object.assign({}, named, { building: false, crate: "", place: 2, startsIn: 300 });
+    assert.equal(Logic.meta(waiting), "2nd in line  ·  app  ·  box-a  ·  #42  ·  feat/7-example  ·  cargo test");
+});
+
+test("left says time left while building and when a waiting job starts", () => {
+    assert.equal(Logic.left({ building: true, remaining: 300 }), "5m left");
+    assert.equal(Logic.left({ building: true, remaining: 20 }), "almost done");
+    assert.equal(Logic.left({ building: true, remaining: -1 }), "building");
+    assert.equal(Logic.left({ building: false, startsIn: 140 }), "in 2m");
+    assert.equal(Logic.left({ building: false, startsIn: 0 }), "next");
+});
+
+test("ordinal reads like a place in line", () => {
+    assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101].map(n => Logic.ordinal(n)), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st"]);
 });
 
 test("parse refuses anything that is not a status reply", () => {
