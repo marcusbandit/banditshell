@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-lyrics-band-scrolls",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The lyrics card holds one height and scrolls through the whole song"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30-lyrics-band-fits",
       "date": "2026-11-30",
       "changes": [
