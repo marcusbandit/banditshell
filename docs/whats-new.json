@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-widget-corners",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every desktop widget has the same corner rounding"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30-widget-options",
       "date": "2026-11-30",
       "changes": [
