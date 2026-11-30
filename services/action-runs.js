@@ -119,6 +119,61 @@ function estimate(jobs, table, startedAt, now) {
     };
 }
 
+function stepName(name) {
+    const s = String(name || "").trim();
+    const m = /^(Post )?Run ([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+)@\S+$/.exec(s);
+    return m ? `${m[1] || ""}${m[2]}` : s;
+}
+
+function headline(title, workflow) {
+    const t = String(title || "").split("\n")[0].trim();
+    const m = /^(.*\S)\s+\(#(\d+)\)$/.exec(t);
+    const text = m ? m[1] : t;
+    return {
+        text: text === String(workflow || "") ? "" : text,
+        change: m ? Number(m[2]) : 0
+    };
+}
+
+function lanes(jobs, table, now) {
+    const out = [];
+    for (const j of Array.isArray(jobs) ? jobs : []) {
+        if (!j || j.conclusion === "skipped")
+            continue;
+        const s = job(j, expected(String(j.name || ""), table), now);
+        const total = Number(j.steps) || 0;
+        let state = s.state;
+        if (state === "done")
+            state = j.conclusion === "success" || !j.conclusion ? "done" : j.conclusion === "cancelled" ? "cancelled" : "failed";
+        out.push({
+            name: s.name,
+            state,
+            progress: s.progress,
+            step: state === "running" ? stepName(j.step) : "",
+            at: total > 0 ? Math.min(total, (Number(j.done) || 0) + 1) : 0,
+            of: total,
+            left: state === "running" && s.finish > 0 ? Math.max(0, s.finish - now) : -1,
+            finish: s.finish
+        });
+    }
+    const rank = { done: 0, failed: 0, cancelled: 0, running: 1, waiting: 2 };
+    const order = out.map((l, i) => [l, i]).sort((a, b) => {
+        const d = rank[a[0].state] - rank[b[0].state];
+        if (d)
+            return d;
+        if (rank[a[0].state] === 0)
+            return a[0].finish - b[0].finish || a[1] - b[1];
+        if (a[0].state === "running")
+            return b[0].progress - a[0].progress || a[1] - b[1];
+        return a[1] - b[1];
+    }).map(p => p[0]);
+    return order.map(l => ({ name: l.name, state: l.state, progress: l.progress, step: l.step, at: l.at, of: l.of, left: l.left }));
+}
+
+function busy(list) {
+    return (Array.isArray(list) ? list : []).filter(l => l.state === "running").sort((a, b) => (b.left < 0 ? Infinity : b.left) - (a.left < 0 ? Infinity : a.left) || a.progress - b.progress);
+}
+
 function key(repo, workflow) {
     return `${String(repo).toLowerCase()}#${workflow}`;
 }
@@ -131,6 +186,7 @@ function run(r) {
         workflow: Number(r.workflow) || 0,
         branch: String(r.branch || ""),
         pr: Number(r.pr) > 0 ? Number(r.pr) : 0,
+        title: String(r.title || ""),
         status: String(r.status || ""),
         conclusion: String(r.conclusion || ""),
         created: epoch(r.created),
@@ -219,6 +275,8 @@ function rows(snapshot, tables, seen, now, linger) {
         const state = tone(r);
         const table = tables && tables[key(r.repo, r.workflow)] ? tables[key(r.repo, r.workflow)].jobs : null;
         const guess = state === "running" ? estimate(snapshot.jobs[r.id], table, r.started, now) : null;
+        const head = headline(r.title, r.name);
+        const shownLanes = state === "running" ? lanes(snapshot.jobs[r.id], table, now) : [];
         return {
             id: r.id,
             repo: r.repo.split("/").pop(),
@@ -227,7 +285,11 @@ function rows(snapshot, tables, seen, now, linger) {
             state,
             progress: guess ? guess.progress : state === "queued" ? 0 : 1,
             remaining: guess ? guess.remaining : -1,
-            job: guess ? guess.job : ""
+            job: guess ? guess.job : "",
+            title: head.text,
+            change: head.change > 0 && head.change !== r.pr ? `#${head.change}` : "",
+            lanes: JSON.stringify(shownLanes),
+            lines: JSON.stringify(busy(shownLanes))
         };
     });
 }
@@ -266,6 +328,16 @@ function left(r) {
         return `${m} min left`;
     const h = Math.floor(m / 60);
     return m % 60 ? `${h} h ${m % 60} min left` : `${h} h left`;
+}
+
+function soon(lane) {
+    if (lane.left >= 0) {
+        const m = Math.max(1, Math.round(lane.left / 60));
+        if (m < 60)
+            return `${m} min`;
+        return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
+    }
+    return lane.of > 0 ? `${lane.at}/${lane.of}` : "";
 }
 
 function counts(list) {

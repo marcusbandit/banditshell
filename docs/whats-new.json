@@ -1,6 +1,33 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-widgets-return-home",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A widget pushed aside by a growing one slides back once there is room"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-actions-nightly-view",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A running Action shows what it builds and a bar of all its jobs"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Each job still running shows its current step and time left"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30-widget-corners",
       "date": "2026-11-30",
       "changes": [
