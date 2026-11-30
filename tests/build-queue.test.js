@@ -20,7 +20,7 @@ const STATUS = {
     drained: 1900,
     jobs: [
         { id: "12", state: "waiting", branch: "feat/2-example-two", slug: "app-feat-2", pr: null, where: "", likely_on: "box-b", place: 2, start_at: 1400, done_at: 1900, guessed: true },
-        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
+        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", repo: "app", checkout: "/work/app-feat-7", queued: 880, started: 900, pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
         { id: "11", state: "waiting", branch: "", slug: "app-main", pr: null, where: "", likely_on: "box-a", place: 1, start_at: 1300, done_at: 1400 },
         { id: "13", state: "held", branch: "fix/9-held", place: 3 }
     ]
@@ -34,13 +34,46 @@ test("parse puts building first, then waiting in queue order, and drops other st
     assert.equal(q.emptyIn, 900);
 });
 
-test("parse measures time left and start from the server clock", () => {
+test("parse measures time left, time running and time waiting from the server clock", () => {
     const [building, next] = plain(Logic.parse(JSON.stringify(STATUS)).rows);
-    assert.deepEqual(building, { id: "10", building: true, title: "feat/7-example", repo: "", pr: 42, box: "box-a", progress: 0.25, remaining: 300, startsIn: 0, guessed: false });
+    assert.deepEqual(building, {
+        id: "10", building: true, title: "feat/7-example", thread: "", project: "", icon: "", glyph: "", tint: "", repo: "app",
+        checkout: "/work/app-feat-7", slug: "app-feat-7", queued: 880, progress: 0.25, elapsed: 100, remaining: 300, guessed: false
+    });
     assert.equal(next.title, "app-main");
-    assert.equal(next.box, "box-a");
-    assert.equal(next.startsIn, 300);
+    assert.equal(next.remaining, 400);
     assert.equal(next.progress, 0);
+    assert.equal(next.elapsed, -1);
+});
+
+test("a row is named by its thread, with its project and how long it has run beside it", () => {
+    const base = { building: true, title: "feat/7-example", thread: "", project: "", repo: "app", slug: "app-feat-7", elapsed: 240, remaining: 300 };
+    assert.equal(Logic.name(base), "feat/7-example");
+    assert.equal(Logic.meta(base), "app  ·  running 4m");
+    const named = Object.assign({}, base, { thread: "Faster startup", project: "Example App" });
+    assert.equal(Logic.name(named), "Faster startup");
+    assert.equal(Logic.meta(named), "Example App  ·  running 4m");
+    assert.equal(Logic.meta(Object.assign({}, named, { building: false, elapsed: 90 })), "Example App  ·  waiting 2m");
+    assert.equal(Logic.meta(Object.assign({}, named, { elapsed: -1 })), "Example App");
+});
+
+test("left says time left while building and when a waiting job should be done", () => {
+    assert.equal(Logic.left({ building: true, remaining: 300 }), "5m left");
+    assert.equal(Logic.left({ building: true, remaining: 20 }), "almost done");
+    assert.equal(Logic.left({ building: true, remaining: -1 }), "building");
+    assert.equal(Logic.left({ building: false, remaining: 540 }), "done in 9m");
+    assert.equal(Logic.left({ building: false, remaining: -1 }), "waiting");
+    assert.equal(Logic.drained(1620), "Queue empty in 27m");
+    assert.equal(Logic.drained(0), "");
+});
+
+test("the plain mark is the project's first letter, and icon paths become file urls", () => {
+    assert.equal(Logic.initial({ project: "example app", title: "x" }), "E");
+    assert.equal(Logic.initial({ project: "", repo: ".dotfiles", title: "x" }), "D");
+    assert.equal(Logic.initial({ project: "", repo: "", slug: "", title: "" }), "");
+    assert.equal(Logic.fileUrl("/work/my app/icon #1.png"), "file:///work/my%20app/icon%20%231.png");
+    assert.equal(Logic.fileUrl("relative.png"), "");
+    assert.equal(Logic.fileUrl(""), "");
 });
 
 test("parse refuses anything that is not a status reply", () => {

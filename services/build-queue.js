@@ -32,18 +32,62 @@ function title(job) {
 function row(job, now) {
     const building = job.state === "building";
     const progress = Number(job.progress);
+    const queued = Number(job.queued) > 0 ? Number(job.queued) : 0;
+    const started = Number(job.started) > 0 ? Number(job.started) : Number(job.start_at);
+    const since = building ? started : queued;
     return {
         id: String(job.id),
         building,
         title: title(job),
+        thread: "",
+        project: "",
+        icon: "",
+        glyph: "",
+        tint: "",
         repo: String(job.repo || ""),
-        pr: job.pr && Number(job.pr.number) > 0 ? Number(job.pr.number) : 0,
-        box: String((building ? job.where : job.likely_on || job.where) || ""),
+        checkout: String(job.checkout || ""),
+        slug: String(job.slug || ""),
+        queued,
         progress: building && isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0,
+        elapsed: since > 0 ? Math.max(0, now - since) : -1,
         remaining: seconds(job.done_at, now),
-        startsIn: building ? 0 : seconds(job.start_at, now),
         guessed: !!job.guessed
     };
+}
+
+function name(r) {
+    return r.thread || r.title;
+}
+
+function project(r) {
+    return r.project || r.repo || r.slug || "";
+}
+
+function meta(r) {
+    const since = duration(r.elapsed);
+    return [project(r) !== name(r) ? project(r) : "", since ? `${r.building ? "running" : "waiting"} ${since}` : ""].filter(s => s !== "").join("  ·  ");
+}
+
+function left(r) {
+    if (!(r.remaining >= 0))
+        return r.building ? "building" : "waiting";
+    if (r.building && r.remaining < 45)
+        return "almost done";
+    return r.building ? `${duration(r.remaining)} left` : `done in ${duration(r.remaining)}`;
+}
+
+function initial(r) {
+    const first = Array.from(String(project(r) || name(r)).replace(/^[^A-Za-z0-9\u00C0-\uFFFF]+/, ""))[0] || "";
+    return first.toUpperCase();
+}
+
+function fileUrl(path) {
+    const p = String(path || "");
+    return p.charAt(0) === "/" ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
+}
+
+function drained(s) {
+    return s > 0 ? `Queue empty in ${duration(s)}` : "";
 }
 
 function parse(text) {
@@ -60,6 +104,7 @@ function parse(text) {
     const building = jobs.filter(j => j.state === "building").map(j => row(j, now));
     const waiting = jobs.filter(j => j.state === "waiting").sort((a, b) => (a.place || 0) - (b.place || 0)).map(j => row(j, now));
     return {
+        host: String(data.host || ""),
         rows: building.concat(waiting),
         building: building.length,
         waiting: waiting.length,
