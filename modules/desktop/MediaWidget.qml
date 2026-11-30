@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 import qs.config
 import qs.components
 import qs.services
@@ -327,74 +328,151 @@ DeskWidget {
 
             readonly property int focal: Math.max(0, root.lyricIndex)
             readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
-            readonly property Item nextItem: lyricRows.count > lyricBand.focal + 1 ? lyricRows.itemAt(lyricBand.focal + 1) : null
-            readonly property real reserve: (lyricBand.focusItem ? lyricBand.focusItem.full : 0) + (lyricBand.nextItem ? lyricBand.nextItem.full : 0)
+            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
+            readonly property real fade: Appearance.padding.large
+            readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
+            readonly property real maxScroll: Math.max(0, lyricColumn.height - lyricBand.height + lyricBand.fade)
+            property bool browsing: false
+            property real browseTarget: 0
 
             x: root.pad - Appearance.padding.normal
             y: mediumFace.belowY
             width: parent.width - x * 2
             height: lyricBand.reserve
             visible: mediumFace.sung
-            clip: true
 
             Follow {
                 id: lyricScroll
 
-                target: lyricBand.focusItem ? lyricBand.focusItem.y : 0
-                speed: Appearance.animation.scrollSpeed * 0.55
+                target: lyricBand.browsing ? lyricBand.browseTarget : lyricBand.focusItem ? lyricBand.focusItem.y : 0
+                speed: lyricBand.browsing ? Appearance.animation.scrollSpeed : Appearance.animation.scrollSpeed * 0.55
                 epsilon: 0.2
                 startsAtTarget: true
+            }
+
+            Timer {
+                id: lyricComeBack
+
+                interval: 3500
+
+                onTriggered: lyricBand.browsing = false
             }
 
             Connections {
                 target: root
 
                 function onBandChanged(): void {
+                    lyricBand.browsing = false;
                     Qt.callLater(lyricScroll.snap);
                 }
             }
 
-            Column {
-                width: parent.width
-                y: -lyricScroll.value
+            Item {
+                anchors.fill: parent
+                clip: true
 
-                Repeater {
-                    id: lyricRows
+                layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: lyricEdges
+                    maskThresholdMin: 0.0
+                    maskSpreadAtMin: 1.0
+                }
 
-                    model: lyricBand.visible && root.hasLyrics ? Lyrics.lines : []
+                Column {
+                    id: lyricColumn
 
-                    delegate: Item {
-                        id: lyricRow
+                    width: parent.width
+                    y: -lyricScroll.value
 
-                        required property var modelData
-                        required property int index
+                    Repeater {
+                        id: lyricRows
 
-                        readonly property bool gap: !!lyricRow.modelData.gap
-                        readonly property bool near: lyricRow.index >= lyricBand.focal - 1 && lyricRow.index <= lyricBand.focal + 2
-                        readonly property real full: sungLine.height
+                        model: lyricBand.visible && root.hasLyrics ? Lyrics.lines : []
 
-                        width: lyricBand.width
-                        height: sungLine.height
-                        opacity: shown.value
+                        delegate: LyricLine {
+                            id: lyricRow
 
-                        Follow {
-                            id: shown
+                            readonly property bool gap: !!lyricRow.modelData.gap
+                            readonly property bool near: lyricRow.index >= lyricBand.focal - 1 && lyricRow.index <= lyricBand.focal + 3
 
-                            target: lyricRow.index >= lyricBand.focal && lyricRow.index <= lyricBand.focal + 1 ? 1 : 0
-                            speed: Appearance.animation.revealSpeed * 0.5
-                            epsilon: Appearance.animation.fadeEpsilon
-                            startsAtTarget: true
-                        }
-
-                        LyricLine {
-                            id: sungLine
-
-                            modelData: lyricRow.modelData
-                            index: lyricRow.index
                             current: root.lyricIndex
                             time: lyricRow.near ? root.lyricTime : -1
                         }
                     }
+                }
+            }
+
+            Item {
+                id: lyricEdges
+
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+
+                Rectangle {
+                    width: parent.width
+                    height: lyricBand.edge
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0
+                            color: "transparent"
+                        }
+                        GradientStop {
+                            position: 1
+                            color: "white"
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: lyricBand.edge
+                    width: parent.width
+                    height: Math.max(0, parent.height - y - lyricBand.edge)
+                    color: "white"
+                }
+
+                Rectangle {
+                    y: parent.height - lyricBand.edge
+                    width: parent.width
+                    height: lyricBand.edge
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0
+                            color: "white"
+                        }
+                        GradientStop {
+                            position: 1
+                            color: "transparent"
+                        }
+                    }
+                }
+            }
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                onWheel: event => {
+                    if (event.phase === Qt.ScrollBegin || event.phase === Qt.ScrollEnd) {
+                        event.accepted = false;
+                        return;
+                    }
+                    if (Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) || Math.abs(event.pixelDelta.x) > Math.abs(event.pixelDelta.y) || event.angleDelta.y === 0 && event.pixelDelta.y === 0) {
+                        event.accepted = false;
+                        return;
+                    }
+                    if (!lyricBand.browsing) {
+                        lyricBand.browsing = true;
+                        lyricBand.browseTarget = lyricScroll.value;
+                    }
+                    if (event.phase === Qt.NoScrollPhase) {
+                        const notches = event.angleDelta.y !== 0 ? event.angleDelta.y / 120 : event.pixelDelta.y / 15;
+                        lyricBand.browseTarget = Math.max(0, Math.min(lyricBand.maxScroll, lyricBand.browseTarget - notches * ControlTuning.wheelNotch));
+                    } else {
+                        lyricBand.browseTarget = Math.max(0, Math.min(lyricBand.maxScroll, lyricScroll.value - event.pixelDelta.y));
+                        lyricScroll.snap();
+                    }
+                    lyricComeBack.restart();
                 }
             }
         }
