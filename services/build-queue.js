@@ -29,48 +29,28 @@ function title(job) {
     return String(job.cmd || "").trim().split(/\s+/).slice(0, 3).join(" ");
 }
 
-function task(cmd) {
-    const words = String(cmd || "").trim().split(/\s+/).filter(w => w !== "");
-    while (words.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]))
-        words.shift();
-    if (words[0] === "env" && words.length > 1) {
-        words.shift();
-        while (words.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]))
-            words.shift();
-    }
-    if (words.length && (words[0].charAt(0) === "/" || words[0].split("/").length > 2))
-        words[0] = words[0].slice(words[0].lastIndexOf("/") + 1);
-    return words.join(" ");
-}
-
-function ordinal(n) {
-    const t = n % 100;
-    const s = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
-    return `${n}${s}`;
-}
-
 function row(job, now) {
     const building = job.state === "building";
     const progress = Number(job.progress);
-    const place = Number(job.place);
+    const queued = Number(job.queued) > 0 ? Number(job.queued) : 0;
+    const started = Number(job.started) > 0 ? Number(job.started) : Number(job.start_at);
+    const since = building ? started : queued;
     return {
         id: String(job.id),
         building,
         title: title(job),
         thread: "",
+        project: "",
+        icon: "",
+        glyph: "",
+        tint: "",
         repo: String(job.repo || ""),
-        branch: String(job.branch || "").trim(),
         checkout: String(job.checkout || ""),
         slug: String(job.slug || ""),
-        queued: Number(job.queued) > 0 ? Number(job.queued) : 0,
-        task: task(job.cmd),
-        crate: building ? String(job.current || "") : "",
-        pr: job.pr && Number(job.pr.number) > 0 ? Number(job.pr.number) : 0,
-        box: String((building ? job.where : job.likely_on || job.where) || ""),
+        queued,
         progress: building && isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0,
+        elapsed: since > 0 ? Math.max(0, now - since) : -1,
         remaining: seconds(job.done_at, now),
-        startsIn: building ? 0 : seconds(job.start_at, now),
-        place: !building && place > 0 ? place : 0,
         guessed: !!job.guessed
     };
 }
@@ -79,26 +59,35 @@ function name(r) {
     return r.thread || r.title;
 }
 
-function doing(r) {
-    const crate = r.crate && r.task.split(/\s+/).indexOf(r.crate) < 0 ? `compiling ${r.crate}` : "";
-    return [r.task, crate].filter(s => s !== "").join("  ·  ");
+function project(r) {
+    return r.project || r.repo || r.slug || "";
 }
 
 function meta(r) {
-    const branch = r.branch && r.branch !== name(r) ? r.branch : "";
-    const where = r.repo && r.repo !== name(r) ? r.repo : "";
-    const place = !r.building && r.place > 0 ? `${ordinal(r.place)} in line` : "";
-    return [place, where, r.box, r.pr > 0 ? `#${r.pr}` : "", branch, r.building ? "" : r.task].filter(s => s !== "").join("  ·  ");
+    const since = duration(r.elapsed);
+    return [project(r) !== name(r) ? project(r) : "", since ? `${r.building ? "running" : "waiting"} ${since}` : ""].filter(s => s !== "").join("  ·  ");
 }
 
 function left(r) {
-    if (!r.building)
-        return r.startsIn > 0 ? `in ${duration(r.startsIn)}` : "next";
     if (!(r.remaining >= 0))
-        return "building";
-    if (r.remaining < 45)
+        return r.building ? "building" : "waiting";
+    if (r.building && r.remaining < 45)
         return "almost done";
-    return `${duration(r.remaining)} left`;
+    return r.building ? `${duration(r.remaining)} left` : `done in ${duration(r.remaining)}`;
+}
+
+function initial(r) {
+    const first = Array.from(String(project(r) || name(r)).replace(/^[^A-Za-z0-9\u00C0-\uFFFF]+/, ""))[0] || "";
+    return first.toUpperCase();
+}
+
+function fileUrl(path) {
+    const p = String(path || "");
+    return p.charAt(0) === "/" ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
+}
+
+function drained(s) {
+    return s > 0 ? `Queue empty in ${duration(s)}` : "";
 }
 
 function parse(text) {

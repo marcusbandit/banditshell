@@ -71,6 +71,43 @@ function stamp(at) {
     return isFinite(t) ? t / 1000 : 0;
 }
 
+const HUES = {
+    red: "red",
+    rose: "red",
+    orange: "yellow",
+    amber: "yellow",
+    yellow: "yellow",
+    lime: "green",
+    green: "green",
+    emerald: "green",
+    teal: "cyan",
+    cyan: "cyan",
+    sky: "cyan",
+    blue: "blue",
+    indigo: "blue",
+    violet: "magenta",
+    purple: "magenta",
+    fuchsia: "magenta",
+    pink: "magenta"
+};
+
+function hue(name) {
+    return HUES[String(name || "").toLowerCase()] || "";
+}
+
+function project(p) {
+    const shown = p.icon && typeof p.icon === "object" ? p.icon : {};
+    const favicon = clean(p.favicon);
+    return {
+        id: String(p.id || ""),
+        title: String(p.title || "").trim(),
+        root: clean(p.root),
+        icon: favicon,
+        glyph: shown.kind === "emoji" ? String(shown.emoji || "") : "",
+        tint: shown.kind === "lucide" ? hue(shown.color) : ""
+    };
+}
+
 function parse(text) {
     let data = null;
     try {
@@ -88,30 +125,33 @@ function parse(text) {
                     root: clean(t.root),
                     updated: stamp(t.updated),
                     running: !!t.running,
-                    child: !!t.child
+                    child: !!t.child,
+                    project: String(t.project || "")
                 })),
         agents: data.agents.filter(a => a && a.native).map(a => ({
                     native: String(a.native),
-                    title: String(a.title || "").trim() || String(a.parent || "").trim()
-                }))
+                    title: String(a.title || "").trim() || String(a.parent || "").trim(),
+                    project: String(a.project || "")
+                })),
+        projects: (Array.isArray(data.projects) ? data.projects : []).filter(p => p && p.id).map(project)
     };
 }
 
 function best(list, queued, strict) {
     const ok = strict ? list.filter(t => t.running || t.updated >= queued - SLACK) : list;
     ok.sort((a, b) => (b.running - a.running) || (b.updated - a.updated));
-    return ok.length ? ok[0].title : "";
+    return ok.length ? ok[0] : null;
 }
 
-function pick(found, job) {
+function threadFor(found, job) {
     if (!found || !job)
-        return "";
+        return null;
     const at = Number(job.queued) > 0 ? Number(job.queued) : 0;
     for (const p of levels(job.checkout, job.slug)) {
         const a = agentOf(p);
         const hit = a ? found.agents.find(x => x.native === a && x.title) : null;
         if (hit)
-            return hit.title;
+            return hit;
         const own = found.threads.filter(t => t.worktree === p);
         if (own.length)
             return best(own, at, false);
@@ -119,7 +159,38 @@ function pick(found, job) {
         if (shared.length)
             return best(shared, at, true);
     }
-    return "";
+    return null;
+}
+
+function pick(found, job) {
+    const t = threadFor(found, job);
+    return t ? t.title : "";
+}
+
+function projectFor(found, job, thread) {
+    if (!found || !job)
+        return null;
+    const own = thread && thread.project ? found.projects.find(p => p.id === thread.project) : null;
+    if (own)
+        return own;
+    for (const p of levels(job.checkout, job.slug)) {
+        const hit = found.projects.find(x => x.root === p);
+        if (hit)
+            return hit;
+    }
+    return null;
+}
+
+function describe(found, job) {
+    const thread = threadFor(found, job);
+    const p = projectFor(found, job, thread);
+    return {
+        thread: thread ? thread.title : "",
+        project: p ? p.title : "",
+        icon: p ? p.icon : "",
+        glyph: p ? p.glyph : "",
+        tint: p ? p.tint : ""
+    };
 }
 
 function sameHost(found, host) {

@@ -38,8 +38,16 @@ Singleton {
         return Logic.name(row);
     }
 
-    function doing(row: var): string {
-        return Logic.doing(row);
+    function initial(row: var): string {
+        return Logic.initial(row);
+    }
+
+    function fileUrl(path: string): string {
+        return Logic.fileUrl(path);
+    }
+
+    function drained(s: real): string {
+        return Logic.drained(s);
     }
 
     function meta(row: var): string {
@@ -50,8 +58,8 @@ Singleton {
         return Logic.left(row);
     }
 
-    function threadOf(row: var): string {
-        return Threads.sameHost(root.found, root.host) ? Threads.pick(root.found, row) : "";
+    function describe(row: var): var {
+        return Threads.describe(Threads.sameHost(root.found, root.host) ? root.found : null, row);
     }
 
     function jobs(): var {
@@ -85,9 +93,10 @@ Singleton {
 
     function rename(): void {
         for (let i = 0; i < root.rows.count; i++) {
-            const t = root.threadOf(root.rows.get(i));
-            if (root.rows.get(i).thread !== t)
-                root.rows.setProperty(i, "thread", t);
+            const seen = root.describe(root.rows.get(i));
+            for (const k in seen)
+                if (root.rows.get(i)[k] !== seen[k])
+                    root.rows.setProperty(i, k, seen[k]);
         }
     }
 
@@ -98,7 +107,7 @@ Singleton {
         const byId = Object.create(null);
         root.host = next.host;
         for (const r of next.rows) {
-            r.thread = root.threadOf(r);
+            Object.assign(r, root.describe(r));
             byId[r.id] = r;
         }
         for (const s of Logic.steps(ids, next.rows.map(r => r.id))) {

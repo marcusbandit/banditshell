@@ -12,7 +12,12 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "Build queue rows show the command, crate, branch, host and place"
+          "text": "Build queue rows show the project's icon, time running and time left"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The build queue says when the whole queue will be empty"
         }
       ]
     },

@@ -20,7 +20,7 @@ const STATUS = {
     drained: 1900,
     jobs: [
         { id: "12", state: "waiting", branch: "feat/2-example-two", slug: "app-feat-2", pr: null, where: "", likely_on: "box-b", place: 2, start_at: 1400, done_at: 1900, guessed: true },
-        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", repo: "app", checkout: "/work/app-feat-7", queued: 880, cmd: "RUST_LOG=warn /opt/tools/bin/cargo test -p app-core", current: "app-core", pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
+        { id: "10", state: "building", branch: "feat/7-example", slug: "app-feat-7", repo: "app", checkout: "/work/app-feat-7", queued: 880, started: 900, pr: { number: 42, title: "Example" }, where: "box-a", progress: 0.25, start_at: 900, done_at: 1300, guessed: false },
         { id: "11", state: "waiting", branch: "", slug: "app-main", pr: null, where: "", likely_on: "box-a", place: 1, start_at: 1300, done_at: 1400 },
         { id: "13", state: "held", branch: "fix/9-held", place: 3 }
     ]
@@ -34,52 +34,46 @@ test("parse puts building first, then waiting in queue order, and drops other st
     assert.equal(q.emptyIn, 900);
 });
 
-test("parse measures time left and start from the server clock", () => {
+test("parse measures time left, time running and time waiting from the server clock", () => {
     const [building, next] = plain(Logic.parse(JSON.stringify(STATUS)).rows);
     assert.deepEqual(building, {
-        id: "10", building: true, title: "feat/7-example", thread: "", repo: "app", branch: "feat/7-example", checkout: "/work/app-feat-7",
-        slug: "app-feat-7", queued: 880, task: "cargo test -p app-core", crate: "app-core", pr: 42, box: "box-a", progress: 0.25,
-        remaining: 300, startsIn: 0, place: 0, guessed: false
+        id: "10", building: true, title: "feat/7-example", thread: "", project: "", icon: "", glyph: "", tint: "", repo: "app",
+        checkout: "/work/app-feat-7", slug: "app-feat-7", queued: 880, progress: 0.25, elapsed: 100, remaining: 300, guessed: false
     });
     assert.equal(next.title, "app-main");
-    assert.equal(next.box, "box-a");
-    assert.equal(next.startsIn, 300);
+    assert.equal(next.remaining, 400);
     assert.equal(next.progress, 0);
-    assert.equal(next.place, 1);
-    assert.equal(next.crate, "");
+    assert.equal(next.elapsed, -1);
 });
 
-test("task drops env settings and long program paths but keeps a short script path", () => {
-    assert.equal(Logic.task("env CARGO_TERM_COLOR=never cargo build --release"), "cargo build --release");
-    assert.equal(Logic.task("/opt/venv/bin/python -m pytest tests -q"), "python -m pytest tests -q");
-    assert.equal(Logic.task(".venv/bin/python -m pytest"), "python -m pytest");
-    assert.equal(Logic.task("scripts/build.sh :app:test"), "scripts/build.sh :app:test");
-    assert.equal(Logic.task("  "), "");
-});
-
-test("a row is named by its thread, and the branch moves into the meta line", () => {
-    const base = { building: true, title: "feat/7-example", thread: "", repo: "app", branch: "feat/7-example", task: "cargo test", crate: "app-core", pr: 42, box: "box-a", remaining: 300, startsIn: 0, place: 0 };
+test("a row is named by its thread, with its project and how long it has run beside it", () => {
+    const base = { building: true, title: "feat/7-example", thread: "", project: "", repo: "app", slug: "app-feat-7", elapsed: 240, remaining: 300 };
     assert.equal(Logic.name(base), "feat/7-example");
-    assert.equal(Logic.meta(base), "app  ·  box-a  ·  #42");
-    const named = Object.assign({}, base, { thread: "Faster startup" });
+    assert.equal(Logic.meta(base), "app  ·  running 4m");
+    const named = Object.assign({}, base, { thread: "Faster startup", project: "Example App" });
     assert.equal(Logic.name(named), "Faster startup");
-    assert.equal(Logic.meta(named), "app  ·  box-a  ·  #42  ·  feat/7-example");
-    assert.equal(Logic.doing(named), "cargo test  ·  compiling app-core");
-    assert.equal(Logic.doing(Object.assign({}, named, { task: "cargo test -p app-core" })), "cargo test -p app-core");
-    const waiting = Object.assign({}, named, { building: false, crate: "", place: 2, startsIn: 300 });
-    assert.equal(Logic.meta(waiting), "2nd in line  ·  app  ·  box-a  ·  #42  ·  feat/7-example  ·  cargo test");
+    assert.equal(Logic.meta(named), "Example App  ·  running 4m");
+    assert.equal(Logic.meta(Object.assign({}, named, { building: false, elapsed: 90 })), "Example App  ·  waiting 2m");
+    assert.equal(Logic.meta(Object.assign({}, named, { elapsed: -1 })), "Example App");
 });
 
-test("left says time left while building and when a waiting job starts", () => {
+test("left says time left while building and when a waiting job should be done", () => {
     assert.equal(Logic.left({ building: true, remaining: 300 }), "5m left");
     assert.equal(Logic.left({ building: true, remaining: 20 }), "almost done");
     assert.equal(Logic.left({ building: true, remaining: -1 }), "building");
-    assert.equal(Logic.left({ building: false, startsIn: 140 }), "in 2m");
-    assert.equal(Logic.left({ building: false, startsIn: 0 }), "next");
+    assert.equal(Logic.left({ building: false, remaining: 540 }), "done in 9m");
+    assert.equal(Logic.left({ building: false, remaining: -1 }), "waiting");
+    assert.equal(Logic.drained(1620), "Queue empty in 27m");
+    assert.equal(Logic.drained(0), "");
 });
 
-test("ordinal reads like a place in line", () => {
-    assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101].map(n => Logic.ordinal(n)), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st"]);
+test("the plain mark is the project's first letter, and icon paths become file urls", () => {
+    assert.equal(Logic.initial({ project: "example app", title: "x" }), "E");
+    assert.equal(Logic.initial({ project: "", repo: ".dotfiles", title: "x" }), "D");
+    assert.equal(Logic.initial({ project: "", repo: "", slug: "", title: "" }), "");
+    assert.equal(Logic.fileUrl("/work/my app/icon #1.png"), "file:///work/my%20app/icon%20%231.png");
+    assert.equal(Logic.fileUrl("relative.png"), "");
+    assert.equal(Logic.fileUrl(""), "");
 });
 
 test("parse refuses anything that is not a status reply", () => {

@@ -21,7 +21,7 @@ const at = s => new Date(s * 1000).toISOString();
 const FOUND = {
     host: "box-a",
     threads: [
-        { title: "Own worktree thread", worktree: "/work/.t3/worktrees/app/1a2b", root: "/work/app", updated: at(500), running: false, child: false },
+        { title: "Own worktree thread", worktree: "/work/.t3/worktrees/app/1a2b", root: "/work/app", updated: at(500), running: false, child: false, project: "p-app" },
         { title: "Older main thread", worktree: "", root: "/work/app", updated: at(100), running: false, child: false },
         { title: "Busy main thread", worktree: "", root: "/work/app", updated: at(950), running: true, child: false },
         { title: "Recent main thread", worktree: "", root: "/work/app", updated: at(990), running: false, child: false },
@@ -30,8 +30,13 @@ const FOUND = {
         { title: "Home thread", worktree: "", root: "/work", updated: at(999), running: true, child: false }
     ],
     agents: [
-        { native: "abc123", title: "Agent task", parent: "Busy main thread" },
+        { native: "abc123", title: "Agent task", parent: "Busy main thread", project: "p-app" },
         { native: "def456", title: "", parent: "Parent of an untitled agent" }
+    ],
+    projects: [
+        { id: "p-app", title: "Example App", root: "/work/app", favicon: "/work/app/icon.png", icon: null },
+        { id: "p-site", title: "Example Site", root: "/work/site", favicon: "", icon: { kind: "lucide", name: "rss", color: "Orange" } },
+        { id: "p-tool", title: "Example Tool", root: "/work/other/tool", favicon: "", icon: { kind: "emoji", emoji: "x" } }
     ]
 };
 
@@ -68,6 +73,25 @@ test("the walk stops at the repo, so a thread in a parent folder never claims it
     assert.equal(Logic.pick(found, { checkout: "/work/other/tool", slug: "", queued: 900 }), "");
 });
 
+test("a job carries its project's icon, from the thread's project or the folder it ran in", () => {
+    assert.deepEqual(plain(Logic.describe(found, { checkout: "/work/.t3/worktrees/app/1a2b", slug: "1a2b", queued: 900 })),
+        { thread: "Own worktree thread", project: "Example App", icon: "/work/app/icon.png", glyph: "", tint: "" });
+    assert.deepEqual(plain(Logic.describe(found, { checkout: "/work/site", slug: "site", queued: 900 })),
+        { thread: "", project: "Example Site", icon: "", glyph: "", tint: "yellow" });
+    assert.deepEqual(plain(Logic.describe(found, { checkout: "/work/other/tool/sub", slug: "tool", queued: 900 })),
+        { thread: "", project: "Example Tool", icon: "", glyph: "x", tint: "" });
+    assert.deepEqual(plain(Logic.describe(found, { checkout: "/work/none", slug: "none", queued: 900 })),
+        { thread: "", project: "", icon: "", glyph: "", tint: "" });
+    assert.equal(Logic.describe(null, { checkout: "/work/app" }).project, "");
+});
+
+test("a T3 colour name becomes one of the theme's hues", () => {
+    assert.equal(Logic.hue("sky"), "cyan");
+    assert.equal(Logic.hue("Fuchsia"), "magenta");
+    assert.equal(Logic.hue("gray"), "");
+    assert.equal(Logic.hue(undefined), "");
+});
+
 test("lookups ask for each level up to the repo once, and every agent id", () => {
     const l = plain(Logic.lookups([
         { checkout: "/work/app/.claude/worktrees/agent-abc123/sub", slug: "agent-abc123", queued: 900 },
@@ -96,12 +120,15 @@ test("names are only trusted from the box that runs the queue", () => {
 });
 
 const SCHEMA = `
-CREATE TABLE projection_projects (project_id TEXT PRIMARY KEY, workspace_root TEXT NOT NULL);
+CREATE TABLE projection_projects (project_id TEXT PRIMARY KEY, title TEXT NOT NULL, workspace_root TEXT NOT NULL, favicon_path TEXT,
+    project_icon_json TEXT, deleted_at TEXT);
 CREATE TABLE orchestration_v2_projection_threads (thread_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT NOT NULL,
     updated_at TEXT NOT NULL, archived_at TEXT, deleted_at TEXT, payload_json TEXT NOT NULL);
 CREATE TABLE orchestration_v2_projection_runs (run_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, status TEXT NOT NULL);
 CREATE TABLE orchestration_v2_projection_subagents (subagent_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, child_thread_id TEXT, payload_json TEXT NOT NULL);
-INSERT INTO projection_projects VALUES ('p1', '/work/app');
+INSERT INTO projection_projects VALUES ('p1', 'Example App', '/work/app', NULL, '{"kind":"lucide","name":"rss","color":"sky"}', NULL),
+    ('p2', 'Missing Icon', '/work/wt', '/work/nowhere/icon.png', NULL, NULL),
+    ('p3', 'Gone', '/work/gone', NULL, NULL, '2030-01-01');
 INSERT INTO orchestration_v2_projection_threads VALUES
     ('t1', 'p1', 'Main thread', '2030-01-01T00:00:00.000Z', NULL, NULL, '{"worktreePath":null}'),
     ('t2', 'p1', 'Worktree thread', '2020-01-01T00:00:00.000Z', NULL, NULL, '{"worktreePath":"/work/wt/one"}'),
@@ -124,7 +151,7 @@ test("the reader script finds threads and agents in a T3 database without changi
         const made = spawnSync("python3", ["-I", "-c", "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()", db, SCHEMA]);
         assert.equal(made.status, 0, String(made.stderr));
         const before = fs.readFileSync(db);
-        const ask = { paths: ["/work/wt/one", "/work/app"], agents: ["abc123"], since: "2025-01-01T00:00:00.000Z" };
+        const ask = { paths: ["/work/wt/one", "/work/app", "/work/wt", "/work/gone"], agents: ["abc123"], since: "2025-01-01T00:00:00.000Z" };
         const run = spawnSync("python3", ["-I", path.resolve("scripts/build-queue-threads.py"), JSON.stringify(ask)], {
             encoding: "utf8",
             env: { PATH: process.env.PATH, HOME: home },
@@ -136,7 +163,9 @@ test("the reader script finds threads and agents in a T3 database without changi
         assert.deepEqual(plain(out.threads.map(t => t.title).sort()), ["Agent child", "Main thread", "Old but running", "Worktree thread"]);
         assert.equal(plain(out.threads.find(t => t.title === "Old but running")).running, true);
         assert.equal(plain(out.threads.find(t => t.title === "Agent child")).child, true);
-        assert.deepEqual(plain(out.agents), [{ native: "abc123", title: "Agent child" }]);
+        assert.deepEqual(plain(out.agents), [{ native: "abc123", title: "Agent child", project: "p1" }]);
+        assert.deepEqual(plain(out.projects.map(p => [p.title, p.icon, p.tint]).sort()), [["Example App", "", "cyan"], ["Missing Icon", "", ""]]);
+        assert.equal(Logic.describe(out, { checkout: "/work/wt/one", slug: "one", queued: 0 }).project, "Example App");
         assert.deepEqual(fs.readFileSync(db), before);
         assert.equal(Logic.pick(out, { checkout: "/work/wt/one", slug: "one", queued: 0 }), "Worktree thread");
     } finally {
