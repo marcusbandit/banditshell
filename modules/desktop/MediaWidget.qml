@@ -35,14 +35,15 @@ DeskWidget {
     readonly property bool hasLyrics: Lyrics.synced && root.band.texts.length > 0
     readonly property bool lyricsRoom: root.wantsLyrics && (root.hasLyrics || Lyrics.loading && root.hadLyrics)
     property int lyricIndex: -1
-    readonly property var lyricPlace: Face.placeIn(Lyrics.lines, root.band, root.lyricIndex)
+    property real lyricTime: 0
 
     function measure(): void {
         root.progress = Media.length > 0 ? Math.max(0, Math.min(1, Media.now() / Media.length)) : 0;
     }
 
     function follow(): void {
-        root.lyricIndex = root.wantsLyrics && root.hasLyrics ? Lyrics.indexAt(Media.now()) : -1;
+        root.lyricTime = Media.now();
+        root.lyricIndex = root.wantsLyrics && root.hasLyrics ? Lyrics.indexAt(root.lyricTime) : -1;
     }
 
     function holdLyrics(want: bool): void {
@@ -112,10 +113,7 @@ DeskWidget {
         onTriggered: root.measure()
     }
 
-    Timer {
-        interval: 100
-        repeat: true
-        triggeredOnStart: true
+    FrameAnimation {
         running: root.wantsLyrics && root.hasLyrics && Media.playing
         onTriggered: root.follow()
     }
@@ -227,8 +225,7 @@ DeskWidget {
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
         readonly property real head: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
         readonly property real artHeight: mediumFace.head - root.pad * 2
-        readonly property real row: Appearance.font.line.normal
-        readonly property real below: mediumFace.sung ? mediumFace.row * 2 : mediumFace.video ? videoTitle.implicitHeight : 0
+        readonly property real below: mediumFace.sung ? lyricBand.reserve : mediumFace.video ? videoTitle.implicitHeight : 0
         readonly property real belowY: mediumFace.head + Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.below) / 2)
 
         implicitWidth: root.cellsWide(root.defaultCells)
@@ -328,17 +325,33 @@ DeskWidget {
         Item {
             id: lyricBand
 
-            x: root.pad
+            readonly property int focal: Math.max(0, root.lyricIndex)
+            readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
+            readonly property real reserve: {
+                let best = 0;
+                let last = -1;
+                for (let i = 0; i < lyricRows.count; i++) {
+                    const row = lyricRows.itemAt(i);
+                    if (!row || row.gap)
+                        continue;
+                    const here = row.full;
+                    best = Math.max(best, here + Math.max(last, 0));
+                    last = here;
+                }
+                return best;
+            }
+
+            x: root.pad - Appearance.padding.normal
             y: mediumFace.belowY
-            width: parent.width - root.pad * 2
-            height: mediumFace.row * 2
+            width: parent.width - x * 2
+            height: lyricBand.reserve
             visible: mediumFace.sung
             clip: true
 
             Follow {
                 id: lyricScroll
 
-                target: root.lyricPlace.row * mediumFace.row
+                target: lyricBand.focusItem ? lyricBand.focusItem.y : 0
                 speed: Appearance.animation.scrollSpeed * 0.55
                 epsilon: 0.2
                 startsAtTarget: true
@@ -348,40 +361,50 @@ DeskWidget {
                 target: root
 
                 function onBandChanged(): void {
-                    lyricScroll.snap();
+                    Qt.callLater(lyricScroll.snap);
                 }
             }
 
-            Repeater {
-                model: lyricBand.visible && root.hasLyrics ? root.band.texts : []
+            Column {
+                width: parent.width
+                y: -lyricScroll.value
 
-                delegate: StyledText {
-                    id: lyric
+                Repeater {
+                    id: lyricRows
 
-                    required property string modelData
-                    required property int index
+                    model: lyricBand.visible && root.hasLyrics ? Lyrics.lines : []
 
-                    readonly property real offset: lyric.index - lyricScroll.value / mediumFace.row
+                    delegate: Item {
+                        id: lyricRow
 
-                    y: lyric.index * mediumFace.row - lyricScroll.value
-                    width: lyricBand.width
-                    height: mediumFace.row
-                    visible: lyric.offset > -1 && lyric.offset < 2
-                    opacity: Math.max(0, Math.min(1, lyric.offset + 1, 2 - lyric.offset))
-                    text: lyric.modelData
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.font.size.normal
-                    font.weight: Font.DemiBold
-                    color: Appearance.blend(Appearance.colour.textFaint, Appearance.colour.text, lit.value)
+                        required property var modelData
+                        required property int index
 
-                    Follow {
-                        id: lit
+                        readonly property bool gap: !!lyricRow.modelData.gap
+                        readonly property bool near: lyricRow.index >= lyricBand.focal - 1 && lyricRow.index <= lyricBand.focal + 2
+                        readonly property real full: sungLine.height
 
-                        target: lyric.index === root.lyricPlace.row && root.lyricPlace.sung ? 1 : 0
-                        speed: Appearance.animation.revealSpeed
-                        epsilon: Appearance.animation.fadeEpsilon
-                        startsAtTarget: true
+                        width: lyricBand.width
+                        height: sungLine.height
+                        opacity: shown.value
+
+                        Follow {
+                            id: shown
+
+                            target: lyricRow.index >= lyricBand.focal && lyricRow.index <= lyricBand.focal + 1 ? 1 : 0
+                            speed: Appearance.animation.revealSpeed * 0.5
+                            epsilon: Appearance.animation.fadeEpsilon
+                            startsAtTarget: true
+                        }
+
+                        LyricLine {
+                            id: sungLine
+
+                            modelData: lyricRow.modelData
+                            index: lyricRow.index
+                            current: root.lyricIndex
+                            time: lyricRow.near ? root.lyricTime : -1
+                        }
                     }
                 }
             }

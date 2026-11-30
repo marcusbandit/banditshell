@@ -44,21 +44,7 @@ function needsArt(player) {
 }
 
 function band(lines) {
-    const texts = [];
-    const rowOf = [];
-    for (const line of lines ?? []) {
-        if (!line.gap && String(line.text ?? "").trim() !== "")
-            texts.push(line.text);
-        rowOf.push(texts.length - 1);
-    }
-    return { texts, rowOf };
-}
-
-function placeIn(lines, shape, index) {
-    if (index < 0 || index >= shape.rowOf.length)
-        return { row: -1, sung: false };
-    const line = lines[index];
-    return { row: shape.rowOf[index], sung: !line.gap && String(line.text ?? "").trim() !== "" };
+    return { texts: (lines ?? []).filter(line => !line.gap && String(line.text ?? "").trim() !== "").map(line => line.text) };
 }
 
 function thumbAspect(aspect) {

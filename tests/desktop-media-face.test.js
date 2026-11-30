@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/desktop/media-face.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Face = new Function(`${src}\nreturn { kindOf, needsArt, band, placeIn, thumbAspect };`)();
+const Face = new Function(`${src}\nreturn { kindOf, needsArt, band, thumbAspect };`)();
 
 const browser = url => ({ bus: "org.mpris.MediaPlayer2.firefox.instance_1_23", identity: "Mozilla Firefox", entry: "firefox", url, aspect: 0 });
 
@@ -61,27 +61,8 @@ test.describe("band", () => {
         assert.deepStrictEqual(shape.texts, ["first line", "second line", "third line"]);
     });
 
-    test.it("waits before the first row during the opening gap", () => {
-        assert.deepStrictEqual(Face.placeIn(lines, shape, 0), { row: -1, sung: false });
-        assert.deepStrictEqual(Face.placeIn(lines, shape, -1), { row: -1, sung: false });
-    });
-
-    test.it("lights the line being sung and keeps the one after it next", () => {
-        assert.deepStrictEqual(Face.placeIn(lines, shape, 1), { row: 0, sung: true });
-        assert.deepStrictEqual(Face.placeIn(lines, shape, 2), { row: 1, sung: true });
-        assert.deepStrictEqual(Face.placeIn(lines, shape, 4), { row: 2, sung: true });
-    });
-
-    test.it("holds the last sung line unlit through an instrumental break", () => {
-        assert.deepStrictEqual(Face.placeIn(lines, shape, 3), { row: 1, sung: false });
-    });
-
     test.it("skips blank lines that are not marked as gaps", () => {
-        const odd = [line(1, "one"), line(3, "  "), line(5, "two")];
-        const s = Face.band(odd);
-        assert.deepStrictEqual(s.texts, ["one", "two"]);
-        assert.deepStrictEqual(Face.placeIn(odd, s, 1), { row: 0, sung: false });
-        assert.deepStrictEqual(Face.placeIn(odd, s, 2), { row: 1, sung: true });
+        assert.deepStrictEqual(Face.band([line(1, "one"), line(3, "  "), line(5, "two")]).texts, ["one", "two"]);
     });
 
     test.it("has nothing to show for no lyrics", () => {
