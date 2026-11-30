@@ -28,14 +28,10 @@ DeskWidget {
     samples: ({
             idle: {
                 rows: noJobs,
-                building: 0,
-                waiting: 0,
                 emptyIn: 0
             },
             busy: {
                 rows: sampleJobs,
-                building: 2,
-                waiting: 4,
                 emptyIn: 1500
             }
         })
@@ -50,98 +46,108 @@ DeskWidget {
         ListElement {
             building: true
             title: "feat/12-tidy-scroll"
-            pr: 12
-            box: "Example box"
+            thread: "Smoother list scrolling"
+            project: "Example App"
+            icon: ""
+            glyph: ""
+            tint: "cyan"
+            repo: "example-app"
+            slug: "example-app"
             progress: 0.62
+            elapsed: 230
             remaining: 140
-            startsIn: 0
+            guessed: false
         }
 
         ListElement {
             building: true
             title: "fix/40-crash-on-rotate"
-            pr: 40
-            box: "Example box"
+            thread: "Crash when the screen rotates"
+            project: "Example Phone"
+            icon: ""
+            glyph: ""
+            tint: "green"
+            repo: "example-phone"
+            slug: "example-phone"
             progress: 0.18
+            elapsed: 90
             remaining: 410
-            startsIn: 0
+            guessed: true
         }
 
         ListElement {
             building: false
             title: "test/7-parser"
-            pr: 7
-            box: ""
+            thread: "Parser edge cases"
+            project: "Example Tool"
+            icon: ""
+            glyph: ""
+            tint: "magenta"
+            repo: "example-tool"
+            slug: "example-tool"
             progress: 0
-            remaining: 0
-            startsIn: 140
-        }
-
-        ListElement {
-            building: false
-            title: "chore/3-deps"
-            pr: 3
-            box: ""
-            progress: 0
-            remaining: 0
-            startsIn: 380
+            elapsed: 60
+            remaining: 600
+            guessed: false
         }
 
         ListElement {
             building: false
             title: "docs/21-readme"
-            pr: 21
-            box: ""
+            thread: "Rewrite the readme"
+            project: "Example App"
+            icon: ""
+            glyph: ""
+            tint: "cyan"
+            repo: "example-app"
+            slug: "example-app"
             progress: 0
-            remaining: 0
-            startsIn: 620
-        }
-
-        ListElement {
-            building: false
-            title: "feat/9-dark-mode"
-            pr: 9
-            box: ""
-            progress: 0
-            remaining: 0
-            startsIn: 900
+            elapsed: 30
+            remaining: 1500
+            guessed: false
         }
     }
 
     small: Face {
-        columns: 16
-        waitingRows: 0
-        buildingRows: 1
+        columns: 18
+        shownRows: 1
     }
 
     medium: Face {
         columns: 22
-        waitingRows: 3
-        buildingRows: 2
+        shownRows: 3
     }
 
     large: Face {
         columns: 26
-        waitingRows: 8
-        buildingRows: 4
-        drain: true
+        shownRows: 6
     }
 
     component Face: Item {
         id: face
 
         property int columns: 22
-        property int waitingRows: 3
-        property int buildingRows: 2
-        property bool drain: false
+        property int shownRows: 3
         property var sample: null
 
         readonly property var feed: face.sample ?? BuildQueue
         readonly property bool empty: face.feed.rows.count === 0
-        readonly property int extra: Math.max(0, face.feed.waiting - face.waitingRows) + Math.max(0, face.feed.building - face.buildingRows)
+        readonly property real gap: Appearance.padding.card
+        readonly property bool draining: !face.empty && face.feed.emptyIn > 0
+        readonly property real viewHeight: {
+            if (rows.count <= face.shownRows || list.implicitHeight <= 0)
+                return list.implicitHeight;
+            let height = 0;
+            for (let i = 0; i < face.shownRows; i++) {
+                const item = rows.itemAt(i);
+                height += item ? item.implicitHeight + face.gap : 0;
+            }
+            const next = rows.itemAt(face.shownRows);
+            return height + Math.round((next ? next.headHeight : 0) * 0.6);
+        }
 
         implicitWidth: Math.round(Appearance.font.size.small * face.columns) + root.pad * 2
-        implicitHeight: (face.empty ? emptyTile.implicitHeight : list.implicitHeight) + root.pad * 2
+        implicitHeight: (face.empty ? emptyTile.implicitHeight : face.viewHeight + (face.draining ? drainTile.implicitHeight + face.gap : 0)) + root.pad * 2
 
         Row {
             id: emptyTile
@@ -165,107 +171,220 @@ DeskWidget {
             }
         }
 
-        Column {
-            id: list
+        Flickable {
+            id: scroller
+
+            readonly property real fade: Appearance.padding.huge
 
             x: root.pad
             y: root.pad
             width: parent.width - root.pad * 2
+            height: face.viewHeight
             visible: !face.empty
-            spacing: Appearance.padding.normal
+            contentWidth: width
+            contentHeight: list.implicitHeight
+            interactive: scroller.contentHeight > scroller.height + 0.5
+            flickableDirection: Flickable.VerticalFlick
+            acceptedButtons: Qt.NoButton
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            onContentXChanged: if (scroller.contentX !== 0)
+                scroller.contentX = 0
 
-            Repeater {
-                model: face.feed.rows
+            layer.enabled: scroller.interactive
+            layer.effect: ShaderEffect {
+                readonly property vector4d fades: Qt.vector4d(scroller.atYBeginning ? 0 : scroller.fade, scroller.atYEnd ? 0 : scroller.fade, height, 1)
+                readonly property vector4d crop: Qt.vector4d(0, 0, 0, 0)
 
-                delegate: Job {
-                    width: list.width
-                    visible: building ? index < face.buildingRows : index - face.feed.building < face.waitingRows
+                fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
+            }
+
+            WheelStep {
+                flick: scroller
+            }
+
+            Column {
+                id: list
+
+                width: scroller.width
+                spacing: face.gap
+
+                Repeater {
+                    id: rows
+
+                    model: face.feed.rows
+
+                    delegate: Job {
+                        width: list.width
+                    }
                 }
             }
+        }
 
-            StyledText {
-                width: parent.width
-                visible: face.extra > 0
-                text: `${face.extra} more`
-                color: Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
+        Row {
+            id: drainTile
+
+            x: root.pad
+            y: scroller.y + scroller.height + face.gap
+            visible: face.draining
+            spacing: Appearance.padding.normal
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "done_all"
+                size: Appearance.icon.small
+                color: Appearance.colour.textDim
             }
 
             StyledText {
-                width: parent.width
-                visible: face.drain && face.feed.emptyIn > 0
-                text: `Empty in ${BuildQueue.duration(face.feed.emptyIn)}`
-                color: Appearance.colour.textFaint
+                anchors.verticalCenter: parent.verticalCenter
+                text: BuildQueue.drained(face.feed.emptyIn)
+                color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
             }
         }
     }
 
-    component Job: Column {
-        id: job
+    component Mark: Item {
+        id: mark
 
-        required property int index
-        required property bool building
-        required property string title
-        required property int pr
-        required property string box
-        required property real progress
-        required property real remaining
-        required property real startsIn
+        property string icon
+        property string glyph
+        property string tint
+        property string letter
 
-        spacing: Appearance.padding.hair
+        readonly property color hue: mark.tint !== "" ? (Appearance.hue.ansi[mark.tint] ?? Appearance.colour.textDim) : Appearance.colour.textDim
+        readonly property bool pictured: mark.icon !== "" && picture.ready
 
-        Item {
-            width: parent.width
-            height: jobTitle.implicitHeight
+        SquircleRect {
+            anchors.fill: parent
+            visible: !mark.pictured
+            radius: mark.width * 0.3
+            color: mark.tint !== "" ? Qt.alpha(mark.hue, 0.2) : Appearance.colour.fill
 
             StyledText {
-                id: jobTitle
+                anchors.centerIn: parent
+                text: mark.glyph !== "" ? mark.glyph : mark.letter
+                color: mark.tint !== "" ? mark.hue : Appearance.colour.textDim
+                font.pixelSize: Appearance.font.size.normal
+                font.weight: Font.DemiBold
+            }
+        }
 
-                width: jobWhen.x - Appearance.padding.normal
-                text: job.title
-                color: job.building ? Appearance.colour.text : Appearance.colour.textDim
-                font.weight: job.building ? Font.DemiBold : Font.Normal
-                font.pixelSize: job.building ? Appearance.font.size.normal : Appearance.font.size.small
+        SquircleImage {
+            id: picture
+
+            anchors.fill: parent
+            visible: mark.pictured
+            radius: mark.width * 0.3
+            fillMode: Image.PreserveAspectFit
+            source: BuildQueue.fileUrl(mark.icon)
+        }
+    }
+
+    component Job: Item {
+        id: job
+
+        required property bool building
+        required property string title
+        required property string thread
+        required property string project
+        required property string icon
+        required property string glyph
+        required property string tint
+        required property string repo
+        required property string slug
+        required property real progress
+        required property real elapsed
+        required property real remaining
+        required property bool guessed
+
+        readonly property var facts: ({
+                building: job.building,
+                title: job.title,
+                thread: job.thread,
+                project: job.project,
+                repo: job.repo,
+                slug: job.slug,
+                elapsed: job.elapsed,
+                remaining: job.remaining
+            })
+        readonly property real headHeight: head.height
+        readonly property real side: jobName.implicitHeight + jobMeta.implicitHeight + Appearance.padding.hair
+
+        implicitHeight: Math.max(job.side, words.implicitHeight)
+
+        Mark {
+            width: job.side
+            height: job.side
+            opacity: job.building ? 1 : 0.6
+            icon: job.icon
+            glyph: job.glyph
+            tint: job.tint
+            letter: BuildQueue.initial(job.facts)
+        }
+
+        Column {
+            id: words
+
+            x: job.side + Appearance.padding.normal
+            width: parent.width - x
+            spacing: Appearance.padding.hair
+
+            Item {
+                id: head
+
+                width: parent.width
+                height: jobName.implicitHeight
+
+                StyledText {
+                    id: jobName
+
+                    width: jobWhen.x - Appearance.padding.normal
+                    text: BuildQueue.name(job.facts)
+                    color: job.building ? Appearance.colour.text : Appearance.colour.textDim
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Appearance.font.size.normal
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    id: jobWhen
+
+                    anchors.right: parent.right
+                    anchors.baseline: jobName.baseline
+                    text: BuildQueue.left(job.facts)
+                    color: job.building ? Appearance.colour.text : Appearance.colour.textDim
+                    font.pixelSize: Appearance.font.size.small
+                }
+            }
+
+            StyledText {
+                id: jobMeta
+
+                width: parent.width
+                text: BuildQueue.meta(job.facts)
+                color: Appearance.colour.textFaint
+                font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight
             }
 
-            StyledText {
-                id: jobWhen
+            Gauge {
+                width: parent.width
+                implicitHeight: 4
+                visible: job.building
+                value: eased.value
+                track: Appearance.colour.fill
+                fill: job.guessed ? Qt.alpha(Appearance.colour.accent, 0.55) : Appearance.colour.accent
 
-                anchors.right: parent.right
-                anchors.baseline: jobTitle.baseline
-                text: job.building ? (job.remaining > 0 ? `${BuildQueue.duration(job.remaining)} left` : "") : job.startsIn > 0 ? `in ${BuildQueue.duration(job.startsIn)}` : "next"
-                color: job.building ? Appearance.colour.textDim : Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
-            }
-        }
+                Follow {
+                    id: eased
 
-        StyledText {
-            width: parent.width
-            visible: job.building && text !== ""
-            text: [job.pr > 0 ? `#${job.pr}` : "", job.box].filter(s => s !== "").join("  ·  ")
-            color: Appearance.colour.textFaint
-            font.pixelSize: Appearance.font.size.small
-            elide: Text.ElideRight
-        }
-
-        Item {
-            width: parent.width
-            height: 4
-            visible: job.building
-
-            SquircleRect {
-                anchors.fill: parent
-                pill: "object"
-                color: Appearance.colour.fill
-            }
-
-            SquircleRect {
-                width: job.progress > 0 ? Math.max(parent.height, parent.width * job.progress) : 0
-                height: parent.height
-                pill: "object"
-                color: Qt.alpha(Appearance.colour.accent, 0.85)
+                    target: job.progress
+                    speed: Appearance.animation.revealSpeed
+                    epsilon: 0.001
+                    startsAtTarget: true
+                }
             }
         }
     }

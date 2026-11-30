@@ -4,8 +4,9 @@
   "layer": 2,
   "owns": {
     "services": ["BuildQueue"],
-    "js": ["services/build-queue.js"],
-    "tests": ["tests/build-queue.test.js"]
+    "js": ["services/build-queue.js", "services/build-queue-threads.js"],
+    "scripts": ["scripts/build-queue-threads.py"],
+    "tests": ["tests/build-queue.test.js", "tests/build-queue-threads.test.js"]
   },
   "requires": {
     "packages": ["core"],
