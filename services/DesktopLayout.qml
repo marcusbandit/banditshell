@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import "widget-options.js" as Options
 
 Singleton {
     id: root
@@ -16,6 +17,7 @@ Singleton {
     property var sizes: ({})
     property var clears: ({})
     property var opens: ({})
+    property var options: ({})
 
     property var shifts: ({})
 
@@ -118,6 +120,17 @@ Singleton {
         root.save();
     }
 
+    function optionsOf(key: string): var {
+        return root.options[key] ?? ({});
+    }
+
+    function setOption(key: string, name: string, value: var): void {
+        if (root.options[key]?.[name] === value)
+            return;
+        root.options = Options.withOption(root.options, key, name, value);
+        root.save();
+    }
+
     function save(): void {
         if (!root.loaded || !root.keep)
             return;
@@ -125,7 +138,8 @@ Singleton {
             places: root.places,
             sizes: root.sizes,
             clears: root.clears,
-            opens: root.opens
+            opens: root.opens,
+            options: root.options
         }, null, 4) + "\n");
     }
 
@@ -137,6 +151,7 @@ Singleton {
         root.sizes = clean(disk?.sizes);
         root.clears = clean(disk?.clears);
         root.opens = clean(disk?.opens);
+        root.options = Options.cleanStore(disk?.options);
         root.loaded = true;
     }
 

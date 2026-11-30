@@ -28,17 +28,6 @@
       ]
     },
     {
-      "id": "2026-11-30-widget-corners",
-      "date": "2026-11-30",
-      "changes": [
-        {
-          "type": "ui",
-          "severity": "minor",
-          "text": "Every desktop widget has the same corner rounding"
-        }
-      ]
-    },
-    {
       "id": "2026-11-30-media-lyrics-video",
       "date": "2026-11-30",
       "changes": [
@@ -52,6 +41,35 @@
           "type": "ui",
           "severity": "minor",
           "text": "Medium Now playing shows videos as a wide thumbnail with the title"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-widget-corners",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every desktop widget has the same corner rounding"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-widget-options",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The Limits widget picks its providers, bars per size and names",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The Weather widget can sit right-aligned and hide its details",
+          "go": "panel settings open widgets"
         }
       ]
     },

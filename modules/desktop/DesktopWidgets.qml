@@ -416,7 +416,7 @@ PanelWindow {
             grid: win.grid
             neighbours: win.othersOf(limits)
             heights: win.heights
-            visible: win.cfg.limits && AgentLimits.anyEnabled
+            visible: win.cfg.limits && limits.providerIds.length > 0
             running: win.live && win.cfg.limits
             onOpened: win.closeAll(limits)
             onMoved: {
