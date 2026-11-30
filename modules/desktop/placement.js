@@ -24,11 +24,11 @@ function topLeft(place, width, height, area) {
     };
 }
 
-function placeAt(x, y, width, height, area) {
+function placeAt(x, y, width, height, area, anchor) {
     const left = clamp(x, area.x, Math.max(area.x, area.x + area.width - width));
     const top = clamp(y, area.y, Math.max(area.y, area.y + area.height - height));
-    const side = left + width / 2 > area.x + area.width / 2 ? "right" : "left";
-    const edge = top + height / 2 > area.y + area.height / 2 ? "bottom" : "top";
+    const side = anchor ? anchor.side : left + width / 2 > area.x + area.width / 2 ? "right" : "left";
+    const edge = anchor ? anchor.edge : top + height / 2 > area.y + area.height / 2 ? "bottom" : "top";
     return {
         side,
         edge,
@@ -157,6 +157,35 @@ function freeSpot(x, y, width, height, others, g) {
     }
     const fallback = { x: g.x + wantCol * g.px, y: g.y + wantRow * g.py };
     return best ? { x: best.x, y: best.y } : fallback;
+}
+
+function cellsOf(box, g) {
+    return `${Math.round((box.width + g.gap) / g.px)}x${Math.round((box.height + g.gap) / g.py)}`;
+}
+
+function reclaim(claims, before, now, displaced) {
+    const changed = Object.keys(now).filter(key => now[key] !== before[key] && !displaced.includes(key));
+    return changed.concat(claims.filter(key => !changed.includes(key)));
+}
+
+function ranked(keys, claims) {
+    const first = claims.filter(key => keys.includes(key));
+    return first.concat(keys.filter(key => !first.includes(key)));
+}
+
+function pushed(order, homes, g) {
+    const taken = [];
+    const away = {};
+    for (const key of order) {
+        const home = homes[key];
+        if (!home)
+            continue;
+        const spot = taken.some(o => crowds(home, o, g.gap)) ? freeSpot(home.x, home.y, home.width, home.height, taken, g) : { x: home.x, y: home.y };
+        taken.push({ x: spot.x, y: spot.y, width: home.width, height: home.height });
+        if (Math.abs(spot.x - home.x) > 0.5 || Math.abs(spot.y - home.y) > 0.5)
+            away[key] = spot;
+    }
+    return away;
 }
 
 function uncovered(rect, cover) {

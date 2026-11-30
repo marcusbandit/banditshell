@@ -21,20 +21,27 @@ Singleton {
 
     property var shifts: ({})
 
-    function placeOf(output: string, key: string): var {
-        return root.shifts[output]?.[key] ?? root.places[output]?.[key] ?? null;
+    function homeOf(output: string, key: string): var {
+        return root.places[output]?.[key] ?? null;
     }
 
-    function shift(output: string, key: string, where: var): void {
-        const screen = Object.assign({}, root.shifts[output] ?? {});
-        screen[key] = {
-            side: where.side,
-            edge: where.edge,
-            x: Math.round(where.x),
-            y: Math.round(where.y)
-        };
+    function shiftOf(output: string, key: string): var {
+        return root.shifts[output]?.[key] ?? null;
+    }
+
+    function displace(output: string, moved: var): void {
+        const next = {};
+        for (const key of Object.keys(moved).sort())
+            next[key] = {
+                side: moved[key].side,
+                edge: moved[key].edge,
+                x: Math.round(moved[key].x),
+                y: Math.round(moved[key].y)
+            };
+        if (JSON.stringify(next) === JSON.stringify(root.shifts[output] ?? {}))
+            return;
         root.shifts = Object.assign({}, root.shifts, {
-            [output]: screen
+            [output]: next
         });
     }
 
@@ -45,14 +52,6 @@ Singleton {
         delete screen[key];
         root.shifts = Object.assign({}, root.shifts, {
             [output]: screen
-        });
-    }
-
-    function unshiftAll(output: string): void {
-        if (!root.shifts[output])
-            return;
-        root.shifts = Object.assign({}, root.shifts, {
-            [output]: {}
         });
     }
 
