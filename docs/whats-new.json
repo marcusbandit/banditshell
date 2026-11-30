@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-actions-nightly-view",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A running Action shows what it builds and a bar of all its jobs"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Each job still running shows its current step and time left"
+        }
+      ]
+    },
+    {
       "id": "2026-11-29-actions-widget",
       "date": "2026-11-29",
       "changes": [

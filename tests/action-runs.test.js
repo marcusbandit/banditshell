@@ -86,6 +86,44 @@ test("a run between jobs waits on the longest job to come", () => {
 
 const run = (id, status, extra) => Object.assign({ id, repo: "example/app", name: "CI", workflow: 7, branch: "main", pr: 0, status, conclusion: null, created: iso(0), started: iso(0), updated: iso(0) }, extra);
 
+test("step names drop the action's ref and the Run prefix", () => {
+    assert.equal(Logic.stepName("Run example/cache-action@v3"), "example/cache-action");
+    assert.equal(Logic.stepName("Post Run example/setup@0a1b2c"), "Post example/setup");
+    assert.equal(Logic.stepName("Run the tests"), "Run the tests");
+    assert.equal(Logic.stepName(null), "");
+});
+
+test("a headline keeps the first line, lifts a trailing PR number, and drops a repeat of the workflow", () => {
+    assert.deepEqual(plain(Logic.headline("Faster seeking (#88)\n\nbody", "Nightly")), { text: "Faster seeking", change: 88 });
+    assert.deepEqual(plain(Logic.headline("Automerge", "Automerge")), { text: "", change: 0 });
+    assert.deepEqual(plain(Logic.headline("Fix #3 in the parser", "CI")), { text: "Fix #3 in the parser", change: 0 });
+});
+
+test("lanes run finished, then running fullest first, then waiting, without skipped jobs", () => {
+    const now = T0 + 1220;
+    const jobs = [
+        { name: "publish", status: "queued", steps: 0, done: 0 },
+        { name: "linux / build", status: "in_progress", started: iso(20), steps: 20, done: 4, step: "Run example/cache-action@v3" },
+        { name: "windows / build", status: "in_progress", started: iso(20), steps: 10, done: 9, step: "Bundle" },
+        { name: "android / apk", status: "completed", conclusion: "failure", started: iso(20), completed: iso(400), steps: 8, done: 8 },
+        { name: "gate", status: "completed", conclusion: "success", started: iso(0), completed: iso(20), steps: 3, done: 3 },
+        { name: "phone", status: "completed", conclusion: "skipped", steps: 0, done: 0 }
+    ];
+    const l = plain(Logic.lanes(jobs, TABLE, now));
+    assert.deepEqual(l.map(x => [x.name, x.state]), [["gate", "done"], ["android / apk", "failed"], ["windows / build", "running"], ["linux / build", "running"], ["publish", "waiting"]]);
+    assert.deepEqual(l[3], { name: "linux / build", state: "running", progress: 0.5, step: "example/cache-action", at: 5, of: 20, left: 1200 });
+    assert.equal(l[2].left, 0);
+    assert.deepEqual(plain(Logic.busy(l)).map(x => x.name), ["linux / build", "windows / build"]);
+});
+
+test("a lane reads its time left, or its step count when no history says", () => {
+    assert.equal(Logic.soon({ left: 20, at: 1, of: 9 }), "1 min");
+    assert.equal(Logic.soon({ left: 1500, at: 1, of: 9 }), "25 min");
+    assert.equal(Logic.soon({ left: 4500 }), "1 h 15 min");
+    assert.equal(Logic.soon({ left: -1, at: 3, of: 9 }), "3/9");
+    assert.equal(Logic.soon({ left: -1, at: 0, of: 0 }), "");
+});
+
 function snapshot(runs, jobs) {
     return Logic.parse(JSON.stringify({ repos: [runs], jobs: jobs ?? {} }));
 }
@@ -171,14 +209,25 @@ test("polls every 30 s while anything shows, a few minutes when idle, and backs 
 test("the fixture reads as the widget shows it", () => {
     const f = JSON.parse(fs.readFileSync(path.resolve("tests/fixtures/action-runs.json"), "utf8"));
     const rows = plain(Logic.rows(Logic.parse(JSON.stringify(f.reply)), f.tables, f.seen, Logic.epoch(f.now)));
-    assert.deepEqual(rows.map(r => [r.repo, r.where, Logic.left(r), r.job]), [
-        ["player", "main", "16 min left", "linux / build"],
-        ["mobile", "main", "5 min left", "apk"],
-        ["kit", "main", "running", "test"],
-        ["api", "#7", "failed", ""],
-        ["site", "#42", "1 min left", "test"],
-        ["docs", "main", "done", ""],
-        ["tool", "main", "queued", ""],
-        ["mobile", "#9", "queued", ""]
+    assert.deepEqual(rows.map(r => [r.repo, r.where, Logic.left(r), r.job, r.title, r.change]), [
+        ["player", "main", "16 min left", "linux / build", "Faster seeking in long episodes", "#88"],
+        ["mobile", "main", "5 min left", "apk", "Bigger tap targets on the player", "#31"],
+        ["kit", "main", "running", "test", "Split the parser into its own module", ""],
+        ["api", "#7", "failed", "", "Retry uploads that time out", ""],
+        ["site", "#42", "1 min left", "test", "Dark mode for the reader", ""],
+        ["docs", "main", "done", "", "", ""],
+        ["tool", "main", "queued", "", "", ""],
+        ["mobile", "#9", "queued", "", "Quieter lint output", ""]
     ]);
+    const nightly = JSON.parse(rows[0].lanes);
+    assert.deepEqual(nightly.map(l => [l.name, l.state, l.step]), [
+        ["gate", "done", ""],
+        ["android / apk", "done", ""],
+        ["windows / build", "running", "example/cache-action"],
+        ["linux / build", "running", "Test the core"],
+        ["record", "waiting", ""],
+        ["publish", "waiting", ""]
+    ]);
+    assert.deepEqual(JSON.parse(rows[0].lines).map(l => l.name), ["linux / build", "windows / build"]);
+    assert.equal(rows[3].lanes, "[]");
 });

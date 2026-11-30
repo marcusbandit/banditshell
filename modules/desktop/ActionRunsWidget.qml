@@ -65,6 +65,10 @@ DeskWidget {
             progress: 0.64
             remaining: 960
             job: "linux / build"
+            title: "Faster seeking in long episodes"
+            change: "#88"
+            lanes: '[{"name":"gate","state":"done","progress":1,"step":"","at":5,"of":5,"left":-1},{"name":"android / apk","state":"done","progress":1,"step":"","at":15,"of":15,"left":-1},{"name":"windows / build","state":"running","progress":0.8,"step":"Bundle","at":21,"of":25,"left":240},{"name":"linux / build","state":"running","progress":0.64,"step":"Test the core","at":13,"of":30,"left":900},{"name":"publish","state":"waiting","progress":0,"step":"","at":0,"of":0,"left":-1}]'
+            lines: '[{"name":"linux / build","state":"running","progress":0.64,"step":"Test the core","at":13,"of":30,"left":900},{"name":"windows / build","state":"running","progress":0.8,"step":"Bundle","at":21,"of":25,"left":240}]'
         }
 
         ListElement {
@@ -75,6 +79,10 @@ DeskWidget {
             progress: 0.3
             remaining: 240
             job: "test"
+            title: "Dark mode for the reader"
+            change: ""
+            lanes: '[{"name":"lint","state":"done","progress":1,"step":"","at":4,"of":4,"left":-1},{"name":"test","state":"running","progress":0.3,"step":"Unit tests","at":4,"of":8,"left":240}]'
+            lines: '[{"name":"test","state":"running","progress":0.3,"step":"Unit tests","at":4,"of":8,"left":240}]'
         }
 
         ListElement {
@@ -85,22 +93,29 @@ DeskWidget {
             progress: 0
             remaining: -1
             job: ""
+            title: ""
+            change: ""
+            lanes: "[]"
+            lines: "[]"
         }
     }
 
     small: Face {
         columns: 18
         shownRows: 1
+        shownLines: 1
     }
 
     medium: Face {
         columns: 22
-        shownRows: 3
+        shownRows: 2
+        shownLines: 3
     }
 
     large: Face {
         columns: 26
-        shownRows: 6
+        shownRows: 4
+        shownLines: 8
     }
 
     component Face: Item {
@@ -108,13 +123,23 @@ DeskWidget {
 
         property int columns: 22
         property int shownRows: 3
+        property int shownLines: 3
         property var sample: null
 
         readonly property var feed: face.sample ?? ActionRuns
         readonly property bool empty: face.feed.rows.count === 0
-        readonly property real gap: Appearance.padding.normal
-        readonly property real rowHeight: rows.count > 0 && rows.itemAt(0) ? rows.itemAt(0).implicitHeight : 0
-        readonly property real viewHeight: rows.count > face.shownRows ? face.shownRows * (face.rowHeight + face.gap) + Math.round(face.rowHeight * 0.45) : list.implicitHeight
+        readonly property real gap: Appearance.padding.card
+        readonly property real viewHeight: {
+            if (rows.count <= face.shownRows || list.implicitHeight <= 0)
+                return list.implicitHeight;
+            let height = 0;
+            for (let i = 0; i < face.shownRows; i++) {
+                const item = rows.itemAt(i);
+                height += item ? item.implicitHeight + face.gap : 0;
+            }
+            const next = rows.itemAt(face.shownRows);
+            return height + Math.round((next ? next.headHeight : 0) * 0.6);
+        }
 
         implicitWidth: Math.round(Appearance.font.size.small * face.columns) + root.pad * 2
         implicitHeight: (face.empty ? emptyTile.implicitHeight : face.viewHeight) + root.pad * 2
@@ -186,6 +211,7 @@ DeskWidget {
 
                     delegate: Run {
                         width: list.width
+                        shownLines: face.shownLines
                     }
                 }
             }
@@ -202,13 +228,26 @@ DeskWidget {
         required property real progress
         required property real remaining
         required property string job
+        required property string title
+        required property string change
+        required property string lanes
+        required property string lines
+
+        property int shownLines: 3
 
         readonly property bool waiting: run.state === "queued"
+        readonly property bool live: run.state === "running"
         readonly property color tone: root.tint(run.state)
+        readonly property var parts: ActionRuns.lanes(run.lanes)
+        readonly property var busy: ActionRuns.lanes(run.lines)
+        readonly property bool staged: run.live && run.parts.length > 0
+        readonly property real headHeight: head.height
 
         spacing: Appearance.padding.hair
 
         Item {
+            id: head
+
             width: parent.width
             height: runTitle.implicitHeight
 
@@ -219,6 +258,7 @@ DeskWidget {
                 text: run.workflow
                 color: run.waiting ? Appearance.colour.textDim : Appearance.colour.text
                 font.weight: Font.DemiBold
+                font.pixelSize: run.staged ? Appearance.font.size.large : Appearance.font.size.normal
                 elide: Text.ElideRight
             }
 
@@ -231,14 +271,23 @@ DeskWidget {
                     state: run.state,
                     remaining: run.remaining
                 })
-                color: run.state === "running" || run.waiting ? Appearance.colour.textDim : run.tone
+                color: run.live ? Appearance.colour.text : run.waiting ? Appearance.colour.textDim : run.tone
                 font.pixelSize: Appearance.font.size.small
             }
         }
 
         StyledText {
             width: parent.width
-            text: [run.repo, run.where, run.job].filter(s => s !== "").join("  ·  ")
+            visible: run.live && run.title !== ""
+            text: run.title
+            color: Appearance.colour.text
+            font.pixelSize: Appearance.font.size.small
+            elide: Text.ElideRight
+        }
+
+        StyledText {
+            width: parent.width
+            text: [run.repo, run.where, run.change, run.live ? (run.staged && run.busy.length > 0 ? "" : run.job) : run.title].filter(s => s !== "").join("  ·  ")
             color: Appearance.colour.textFaint
             font.pixelSize: Appearance.font.size.small
             elide: Text.ElideRight
@@ -247,6 +296,7 @@ DeskWidget {
         Gauge {
             width: parent.width
             implicitHeight: 4
+            visible: !run.staged
             value: eased.value
             track: Appearance.colour.fill
             fill: run.waiting ? "transparent" : run.tone
@@ -258,6 +308,119 @@ DeskWidget {
                 speed: Appearance.animation.revealSpeed
                 epsilon: 0.001
                 startsAtTarget: true
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Appearance.padding.hair
+            visible: run.staged
+        }
+
+        Row {
+            id: track
+
+            readonly property real gap: Appearance.padding.hair
+
+            width: parent.width
+            height: Appearance.padding.small
+            visible: run.staged
+            spacing: track.gap
+
+            Repeater {
+                model: run.parts.length
+
+                delegate: Item {
+                    id: part
+
+                    required property int index
+                    readonly property var lane: run.parts[part.index] ?? ({})
+
+                    width: (track.width - track.gap * (run.parts.length - 1)) / Math.max(1, run.parts.length)
+                    height: track.height
+
+                    SquircleRect {
+                        anchors.fill: parent
+                        pill: "place"
+                        color: Appearance.colour.fill
+                    }
+
+                    SquircleRect {
+                        width: partFill.value > 0 ? Math.max(Math.min(part.height, part.width), part.width * partFill.value) : 0
+                        height: part.height
+                        pill: "place"
+                        color: part.lane.state === "done" ? root.tint("success") : part.lane.state === "failed" ? root.tint("failure") : part.lane.state === "cancelled" ? root.tint("cancelled") : Appearance.colour.accent
+                    }
+
+                    Follow {
+                        id: partFill
+
+                        target: part.lane.state === "waiting" ? 0 : Math.max(0, Math.min(1, Number(part.lane.progress) || 0))
+                        speed: Appearance.animation.revealSpeed
+                        epsilon: 0.001
+                        startsAtTarget: true
+                    }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Appearance.padding.hair
+            visible: run.staged && run.busy.length > 0
+        }
+
+        Repeater {
+            model: run.staged ? Math.min(run.busy.length, run.shownLines) : 0
+
+            delegate: Item {
+                id: line
+
+                required property int index
+                readonly property var lane: run.busy[line.index] ?? ({})
+
+                width: run.width
+                height: lineName.implicitHeight
+
+                SquircleRect {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Appearance.padding.small
+                    height: Appearance.padding.small
+                    pill: "object"
+                    color: Appearance.colour.accent
+                }
+
+                StyledText {
+                    id: lineName
+
+                    x: Appearance.padding.small + Appearance.padding.normal
+                    width: Math.min(implicitWidth, (lineWhen.x - x) * 0.6)
+                    text: line.lane.name ?? ""
+                    color: Appearance.colour.text
+                    font.pixelSize: Appearance.font.size.small
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    x: lineName.x + lineName.width + Appearance.padding.normal
+                    width: Math.max(0, lineWhen.x - x - Appearance.padding.normal)
+                    anchors.baseline: lineName.baseline
+                    visible: width >= Appearance.font.size.small * 6
+                    text: line.lane.step ?? ""
+                    color: Appearance.colour.textFaint
+                    font.pixelSize: Appearance.font.size.small
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    id: lineWhen
+
+                    anchors.right: parent.right
+                    anchors.baseline: lineName.baseline
+                    text: ActionRuns.soon(line.lane)
+                    color: Appearance.colour.textDim
+                    font.pixelSize: Appearance.font.size.small
+                }
             }
         }
     }
