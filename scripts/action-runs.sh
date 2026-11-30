@@ -34,12 +34,12 @@ list_repos() {
 }
 
 jobs_of() {
-    gh api "repos/$1/actions/runs/$2/jobs?per_page=100" --jq '[.jobs[] | {name, status, conclusion, started: .started_at, completed: .completed_at, steps: (.steps | length), done: ([.steps[] | select(.status == "completed")] | length)}]' >"$work/jobs-$2" 2>/dev/null
+    gh api "repos/$1/actions/runs/$2/jobs?per_page=100" --jq '[.jobs[] | {name, status, conclusion, started: .started_at, completed: .completed_at, steps: (.steps | length), done: ([.steps[] | select(.status == "completed")] | length), step: ([.steps[] | select(.status == "in_progress") | .name][0] // "")}]' >"$work/jobs-$2" 2>/dev/null
 }
 
 runs_of() {
     local repo="$1" file="$work/runs-$2" id
-    gh api "repos/$repo/actions/runs?per_page=20" --jq '([.workflow_runs[] | select(.status != "completed" or ((.updated_at | fromdateiso8601) > (now - 900))) | {id, repo: .repository.full_name, name, path, workflow: .workflow_id, branch: .head_branch, pr: ((.pull_requests[0].number) // 0), status, conclusion, created: .created_at, started: .run_started_at, updated: .updated_at}] | tojson), (.workflow_runs[] | select(.status == "in_progress") | .id)' >"$file" 2>/dev/null || {
+    gh api "repos/$repo/actions/runs?per_page=20" --jq '([.workflow_runs[] | select(.status != "completed" or ((.updated_at | fromdateiso8601) > (now - 900))) | {id, repo: .repository.full_name, name, path, title: .display_title, workflow: .workflow_id, branch: .head_branch, pr: ((.pull_requests[0].number) // 0), status, conclusion, created: .created_at, started: .run_started_at, updated: .updated_at}] | tojson), (.workflow_runs[] | select(.status == "in_progress") | .id)' >"$file" 2>/dev/null || {
         rm -f "$file"
         return
     }

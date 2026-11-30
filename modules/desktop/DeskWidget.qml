@@ -5,6 +5,7 @@ import qs.config
 import qs.components
 import qs.services
 import "placement.js" as Placement
+import "../../services/widget-options.js" as Options
 
 Item {
     id: root
@@ -26,6 +27,9 @@ Item {
     property var situations: []
     property string situation: ""
     property var samples: ({})
+    property var options: []
+    readonly property var stored: DesktopLayout.optionsOf(root.key)
+    readonly property var chosen: Options.resolve(root.options, root.stored)
 
     property Component small
     property Component strip
@@ -33,6 +37,9 @@ Item {
     property Component large
 
     readonly property int defaultCells: 15
+    readonly property real cardHeight: root.cellsTall(3)
+    readonly property real corner: Math.min(Appearance.rounding.large, root.cardHeight / 2)
+    readonly property real bezel: Math.min(Appearance.padding.large * 1.25, root.cardHeight * 0.3)
     readonly property var forms: ["small", "strip", "medium", "large"].filter(size => !!root.faceOf(size))
 
     property bool expanded: false
@@ -51,8 +58,11 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property bool held: grip.pressed || root.dragging
     readonly property bool lifted: root.form !== root.rest || root.dragging
-    readonly property var saved: DesktopLayout.placeOf(root.output, root.key)
-    readonly property var place: Placement.snapPlace(Placement.isPlace(root.saved) ? root.saved : Placement.stacked(root.key, root.heights, root.gap), root.grid)
+    readonly property var saved: DesktopLayout.homeOf(root.output, root.key)
+    readonly property var home: Placement.snapPlace(Placement.isPlace(root.saved) ? root.saved : Placement.stacked(root.key, root.heights, root.gap), root.grid)
+    readonly property var shifted: DesktopLayout.shiftOf(root.output, root.key)
+    readonly property var place: Placement.isPlace(root.shifted) ? Placement.snapPlace(root.shifted, root.grid) : root.home
+    property var lastPlace: null
     readonly property Item shown: root.viewOf(root.form).item
     readonly property real shownHeight: root.shown ? root.shown.implicitHeight : 0
     readonly property real shownWidth: root.shown ? root.shown.implicitWidth : 0
@@ -60,6 +70,8 @@ Item {
     readonly property var restBox: Placement.boxOf(root.restWidth, root.restHeight, root.grid)
     readonly property var restSpot: Placement.topLeft(root.place, root.restBox.width, root.restBox.height, root.area)
     readonly property rect restRect: Qt.rect(root.restSpot.x, root.restSpot.y, root.restBox.width, root.restBox.height)
+    readonly property var homeSpot: Placement.topLeft(root.home, root.restBox.width, root.restBox.height, root.area)
+    readonly property rect homeRect: Qt.rect(root.homeSpot.x, root.homeSpot.y, root.restBox.width, root.restBox.height)
     readonly property var opening: root.expanded && root.restHeight > 0 && root.shownHeight > 0 && root.shown === root.viewOf(root.opens).item ? Placement.opening(root.restRect, root.place, root.box.width, root.box.height, root.neighbours, root.area) : null
     readonly property bool resting: !root.expanded && wide.settled && tall.settled
     property bool turned: false
@@ -111,6 +123,10 @@ Item {
         root.wantsKeys = false;
     }
 
+    function setOption(name: string, value: var): void {
+        DesktopLayout.setOption(root.key, name, value);
+    }
+
     function sampleIn(situation: string): var {
         return root.samples[situation] ?? root.samples[""] ?? null;
     }
@@ -140,8 +156,19 @@ Item {
         }
     }
 
-    function shiftTo(x: real, y: real): void {
-        DesktopLayout.shift(root.output, root.key, Placement.placeAt(x, y, root.restBox.width, root.restBox.height, root.area));
+    function placeFor(x: real, y: real): var {
+        return Placement.placeAt(x, y, root.restBox.width, root.restBox.height, root.area, root.home);
+    }
+
+    function glide(): void {
+        const before = root.lastPlace;
+        root.lastPlace = root.place;
+        if (!before || !DesktopLayout.loaded || root.dragging || !root.visible || !(root.restHeight > 0))
+            return;
+        const from = Placement.topLeft(before, root.restBox.width, root.restBox.height, root.area);
+        const to = Placement.topLeft(root.place, root.restBox.width, root.restBox.height, root.area);
+        slideX.value += from.x - to.x;
+        slideY.value += from.y - to.y;
     }
 
     function moveTo(x: real, y: real): void {
@@ -171,6 +198,7 @@ Item {
     }
     onRestingChanged: if (root.resting)
         root.turned = false
+    onPlaceChanged: root.glide()
     onShownHeightChanged: root.noteRest()
     onShownWidthChanged: root.noteRest()
     onFormChanged: root.noteRest()
@@ -238,6 +266,8 @@ Item {
         anchors.fill: parent
         backdrop: root.backdrop
         origin: Qt.point(root.x, root.y)
+        radius: root.corner
+        bezel: Math.min(root.bezel, Math.min(root.width, root.height) * 0.3)
         opacity: root.clearAtRest ? Math.min(1, Math.max(raised.value / 0.25, backing.value)) : 1
         frosting: (root.expanded ? 1 : 0.85) * raised.value
         sheen: 0.14 + 0.1 * raised.value

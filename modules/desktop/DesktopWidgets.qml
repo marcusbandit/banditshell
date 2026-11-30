@@ -34,8 +34,9 @@ PanelWindow {
     readonly property Item carried: win.widgets.find(w => w.visible && w.dragging) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
-    property var recent: []
-    property string firm: ""
+    readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
+    property var claims: []
+    property var cells: ({})
     readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && w.expanded)
     readonly property bool grabbing: win.widgets.some(w => w.held)
     readonly property var heights: ({
@@ -53,38 +54,27 @@ PanelWindow {
     }
 
     function touch(key: string): void {
-        win.firm = "";
-        win.recent = [...win.recent.filter(k => k !== key), key];
-    }
-
-    function rank(key: string): int {
-        return key === win.firm ? -2 : win.recent.indexOf(key);
+        win.claims = [key, ...win.claims.filter(k => k !== key)];
     }
 
     function resolve(): void {
         if (win.carried)
             return;
-        const order = win.widgets.filter(w => w.visible && w.restHeight > 0).sort((a, b) => win.rank(a.key) - win.rank(b.key));
-        const kept = [];
-        for (const w of order) {
-            const r = w.restRect;
-            if (kept.some(o => Placement.crowds(r, o, win.grid.gap))) {
-                const to = Placement.freeSpot(r.x, r.y, r.width, r.height, kept, win.grid);
-                if (win.firm !== "" && w.key !== win.firm)
-                    w.shiftTo(to.x, to.y);
-                else
-                    w.moveTo(to.x, to.y);
-                kept.push(Qt.rect(to.x, to.y, r.width, r.height));
-            } else {
-                kept.push(r);
-            }
+        const shown = win.widgets.filter(w => w.visible && w.restHeight > 0);
+        const homes = {};
+        const cells = {};
+        for (const w of shown) {
+            homes[w.key] = w.homeRect;
+            cells[w.key] = Placement.cellsOf(w.restBox, win.grid);
         }
-        win.firm = "";
-    }
-
-    function stateMoved(w: Item): void {
-        DesktopLayout.unshiftAll(win.output);
-        win.firm = w.key;
+        win.claims = Placement.reclaim(win.claims, win.cells, cells, Object.keys(DesktopLayout.shifts[win.output] ?? {}));
+        win.cells = cells;
+        const away = Placement.pushed(Placement.ranked(shown.map(w => w.key), win.claims), homes, win.grid);
+        const moved = {};
+        for (const w of shown)
+            if (away[w.key])
+                moved[w.key] = w.placeFor(away[w.key].x, away[w.key].y);
+        DesktopLayout.displace(win.output, moved);
     }
 
     function closeAll(except: Item): void {
@@ -95,8 +85,8 @@ PanelWindow {
 
     function settle(): void {
         for (const w of win.widgets)
-            if (w.visible && !DesktopLayout.placeOf(win.output, w.key))
-                DesktopLayout.place(win.output, w.key, w.place);
+            if (w.visible && !DesktopLayout.homeOf(win.output, w.key))
+                DesktopLayout.place(win.output, w.key, w.home);
     }
 
     property Item asked: null
@@ -150,6 +140,7 @@ PanelWindow {
     onShowingChanged: if (!win.showing)
         win.closeAll(null)
     onRestRectsChanged: tidy.restart()
+    onHomeRectsChanged: tidy.restart()
     onCarriedChanged: if (win.carried)
         gridLines.card = win.carried
 
@@ -385,7 +376,6 @@ PanelWindow {
             visible: win.cfg.media && !media.hiddenNow
             running: win.live
             onOpened: win.closeAll(media)
-            onSituationChanged: win.stateMoved(media)
             onMoved: {
                 win.touch(media.key);
                 win.settle();
@@ -426,7 +416,7 @@ PanelWindow {
             grid: win.grid
             neighbours: win.othersOf(limits)
             heights: win.heights
-            visible: win.cfg.limits && AgentLimits.anyEnabled
+            visible: win.cfg.limits && limits.providerIds.length > 0
             running: win.live && win.cfg.limits
             onOpened: win.closeAll(limits)
             onMoved: {
@@ -449,7 +439,6 @@ PanelWindow {
             heights: win.heights
             visible: win.cfg.buildQueue && BuildQueue.ready
             onOpened: win.closeAll(builds)
-            onSituationChanged: win.stateMoved(builds)
             onMoved: {
                 win.touch(builds.key);
                 win.settle();
@@ -471,7 +460,6 @@ PanelWindow {
             visible: win.cfg.actionRuns && ActionRuns.ready
             running: win.live && win.cfg.actionRuns
             onOpened: win.closeAll(actions)
-            onSituationChanged: win.stateMoved(actions)
             onMoved: {
                 win.touch(actions.key);
                 win.settle();
