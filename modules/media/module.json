@@ -14,7 +14,7 @@
     "optional": []
   },
   "provides": {
-    "singletons": ["Media"],
+    "singletons": ["Lyrics", "Media"],
     "ipc": ["media"]
   },
   "config": {

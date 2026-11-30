@@ -7,6 +7,7 @@ import qs.components
 import qs.services
 import qs.modules.media
 import "../../components/squircle.js" as Squircle
+import "media-face.js" as Face
 
 DeskWidget {
     id: root
@@ -17,9 +18,50 @@ DeskWidget {
     readonly property real pad: Appearance.padding.card
     readonly property bool idle: !Media.hasTrack
 
+    property real artAspect: 0
+    readonly property var player: ({
+            bus: Media.active?.dbusName ?? "",
+            entry: Media.active?.desktopEntry ?? "",
+            identity: Media.active?.identity ?? "",
+            url: Media.urlOf(Media.active),
+            aspect: root.artAspect
+        })
+    readonly property string kind: Face.kindOf(root.player)
+
+    readonly property bool wantsLyrics: root.visible && root.running && !root.idle && root.kind === "music" && root.form === "medium"
+    property bool holdingLyrics: false
+    property bool hadLyrics: false
+    readonly property var band: Face.band(Lyrics.lines)
+    readonly property bool hasLyrics: Lyrics.synced && root.band.texts.length > 0
+    readonly property bool lyricsRoom: root.wantsLyrics && (root.hasLyrics || Lyrics.loading && root.hadLyrics)
+    property int lyricIndex: -1
+    readonly property var lyricPlace: Face.placeIn(Lyrics.lines, root.band, root.lyricIndex)
+
     function measure(): void {
         root.progress = Media.length > 0 ? Math.max(0, Math.min(1, Media.now() / Media.length)) : 0;
     }
+
+    function follow(): void {
+        root.lyricIndex = root.wantsLyrics && root.hasLyrics ? Lyrics.indexAt(Media.now()) : -1;
+    }
+
+    function holdLyrics(want: bool): void {
+        if (want === root.holdingLyrics)
+            return;
+        root.holdingLyrics = want;
+        if (want)
+            Lyrics.hold();
+        else
+            Lyrics.release();
+    }
+
+    onWantsLyricsChanged: {
+        root.holdLyrics(root.wantsLyrics);
+        root.follow();
+    }
+    onHasLyricsChanged: root.follow()
+    Component.onCompleted: root.holdLyrics(root.wantsLyrics)
+    Component.onDestruction: root.holdLyrics(false)
 
     key: "media"
     fallbackSize: "small"
@@ -70,11 +112,47 @@ DeskWidget {
         onTriggered: root.measure()
     }
 
+    Timer {
+        interval: 100
+        repeat: true
+        triggeredOnStart: true
+        running: root.wantsLyrics && root.hasLyrics && Media.playing
+        onTriggered: root.follow()
+    }
+
+    Connections {
+        target: Lyrics
+
+        function onStateChanged(): void {
+            if (!Lyrics.loading)
+                root.hadLyrics = root.hasLyrics;
+        }
+
+        function onLinesChanged(): void {
+            root.follow();
+        }
+    }
+
+    Image {
+        id: probe
+
+        visible: false
+        asynchronous: true
+        source: !root.idle && Face.needsArt(root.player) ? Media.artUrl : ""
+        sourceSize.width: 64
+        sourceSize.height: 64
+        onStatusChanged: if (probe.status === Image.Ready && probe.implicitHeight > 0)
+            root.artAspect = probe.implicitWidth / probe.implicitHeight
+        onSourceChanged: if (probe.source.toString() === "")
+            root.artAspect = 0
+    }
+
     Connections {
         target: Media
 
         function onPositionChanged(): void {
             root.measure();
+            root.follow();
         }
 
         function onLengthChanged(): void {
@@ -143,11 +221,18 @@ DeskWidget {
         property var sample: null
         readonly property var feed: mediumFace.sample ?? Media
         readonly property bool idle: !mediumFace.feed.hasTrack
+        readonly property bool video: !mediumFace.idle && (mediumFace.sample ? mediumFace.sample.kind === "video" : root.kind === "video")
+        readonly property bool sung: !mediumFace.sample && !mediumFace.video && root.lyricsRoom
         readonly property real progress: mediumFace.sample ? mediumFace.sample.at : root.progress
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
+        readonly property real head: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
+        readonly property real artHeight: mediumFace.head - root.pad * 2
+        readonly property real row: Appearance.font.line.normal
+        readonly property real below: mediumFace.sung ? mediumFace.row * 2 : mediumFace.video ? videoTitle.implicitHeight : 0
+        readonly property real belowY: mediumFace.head + Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.below) / 2)
 
         implicitWidth: root.cellsWide(root.defaultCells)
-        implicitHeight: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
+        implicitHeight: mediumFace.below > 0 ? root.cellsTall(Math.ceil((mediumFace.head + mediumFace.below + root.pad + root.grid.gap) / root.grid.py)) : mediumFace.head
 
         Art {
             id: mediumArt
@@ -155,7 +240,9 @@ DeskWidget {
             feed: mediumFace.feed
             x: root.pad
             y: root.pad
-            size: parent.height - root.pad * 2
+            size: mediumFace.artHeight
+            across: mediumFace.video ? Math.round(mediumFace.artHeight * Face.thumbAspect(mediumFace.sample ? mediumFace.sample.aspect : root.artAspect)) : mediumFace.artHeight
+            glyph: mediumFace.video ? "movie" : "music_note"
         }
 
         Column {
@@ -166,9 +253,44 @@ DeskWidget {
 
             Words {
                 width: parent.width
+                visible: !mediumFace.video
                 feed: mediumFace.feed
                 lines: 1
             }
+
+            StyledText {
+                width: parent.width
+                visible: mediumFace.video
+                text: mediumFace.feed.artist || mediumFace.feed.app
+                color: Appearance.colour.text
+                font.pixelSize: Appearance.font.size.normal
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+
+            StyledText {
+                width: parent.width
+                visible: mediumFace.video && text !== ""
+                text: mediumFace.sample ? mediumFace.feed.app : Media.source
+                color: Appearance.colour.textDim
+                elide: Text.ElideRight
+            }
+        }
+
+        StyledText {
+            id: videoTitle
+
+            x: root.pad
+            y: mediumFace.belowY
+            width: parent.width - root.pad * 2
+            visible: mediumFace.video
+            text: mediumFace.feed.title
+            color: Appearance.colour.text
+            font.pixelSize: Appearance.font.size.normal
+            font.weight: Font.DemiBold
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
         }
 
         Controls {
@@ -179,7 +301,7 @@ DeskWidget {
             x: mediumArt.x + mediumArt.width + root.pad - Appearance.padding.small
             readonly property real glyph: Math.round(Appearance.font.iconSize * 1.05)
 
-            y: Math.max(root.pad + parent.wordsHeight, mediumArt.y + mediumArt.height - height + Math.round((height - glyph) / 2 + glyph * 0.22))
+            y: Math.max(root.pad + mediumFace.wordsHeight, mediumArt.y + mediumArt.height - height + Math.round((height - glyph) / 2 + glyph * 0.22))
         }
 
         Item {
@@ -187,7 +309,7 @@ DeskWidget {
             width: parent.width - x - root.pad
             height: 3
             anchors.verticalCenter: mediumControls.verticalCenter
-            visible: !mediumFace.idle && mediumFace.feed.length > 0
+            visible: !mediumFace.idle && mediumFace.feed.length > 0 && width > height * 4
 
             SquircleRect {
                 anchors.fill: parent
@@ -200,6 +322,68 @@ DeskWidget {
                 height: parent.height
                 pill: "object"
                 color: Appearance.colour.text
+            }
+        }
+
+        Item {
+            id: lyricBand
+
+            x: root.pad
+            y: mediumFace.belowY
+            width: parent.width - root.pad * 2
+            height: mediumFace.row * 2
+            visible: mediumFace.sung
+            clip: true
+
+            Follow {
+                id: lyricScroll
+
+                target: root.lyricPlace.row * mediumFace.row
+                speed: Appearance.animation.scrollSpeed * 0.55
+                epsilon: 0.2
+                startsAtTarget: true
+            }
+
+            Connections {
+                target: root
+
+                function onBandChanged(): void {
+                    lyricScroll.snap();
+                }
+            }
+
+            Repeater {
+                model: lyricBand.visible && root.hasLyrics ? root.band.texts : []
+
+                delegate: StyledText {
+                    id: lyric
+
+                    required property string modelData
+                    required property int index
+
+                    readonly property real offset: lyric.index - lyricScroll.value / mediumFace.row
+
+                    y: lyric.index * mediumFace.row - lyricScroll.value
+                    width: lyricBand.width
+                    height: mediumFace.row
+                    visible: lyric.offset > -1 && lyric.offset < 2
+                    opacity: Math.max(0, Math.min(1, lyric.offset + 1, 2 - lyric.offset))
+                    text: lyric.modelData
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.font.size.normal
+                    font.weight: Font.DemiBold
+                    color: Appearance.blend(Appearance.colour.textFaint, Appearance.colour.text, lit.value)
+
+                    Follow {
+                        id: lit
+
+                        target: lyric.index === root.lyricPlace.row && root.lyricPlace.sung ? 1 : 0
+                        speed: Appearance.animation.revealSpeed
+                        epsilon: Appearance.animation.fadeEpsilon
+                        startsAtTarget: true
+                    }
+                }
             }
         }
     }
@@ -277,9 +461,11 @@ DeskWidget {
 
         property var feed: Media
         property real size: 64
+        property real across: art.size
         property real corner: Appearance.rounding.normal
+        property string glyph: "music_note"
 
-        width: art.size
+        width: art.across
         height: art.size
 
         SquircleRect {
@@ -291,7 +477,7 @@ DeskWidget {
         Icon {
             anchors.centerIn: parent
             visible: !cover.ready && !art.feed.cover
-            name: "music_note"
+            name: art.glyph
             size: Math.round(art.size * 0.4)
             color: Appearance.colour.textFaint
         }
@@ -315,7 +501,7 @@ DeskWidget {
                 fillGradient: LinearGradient {
                     x1: 0
                     y1: 0
-                    x2: art.size
+                    x2: art.across
                     y2: art.size
 
                     GradientStop {
@@ -330,7 +516,7 @@ DeskWidget {
                 }
 
                 PathSvg {
-                    path: Squircle.path(art.size, art.size, art.corner, art.corner, art.corner, art.corner, Appearance.rounding.power)
+                    path: Squircle.path(art.across, art.size, art.corner, art.corner, art.corner, art.corner, Appearance.rounding.power)
                 }
             }
         }
