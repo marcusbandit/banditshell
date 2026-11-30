@@ -327,19 +327,8 @@ DeskWidget {
 
             readonly property int focal: Math.max(0, root.lyricIndex)
             readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
-            readonly property real reserve: {
-                let best = 0;
-                let last = -1;
-                for (let i = 0; i < lyricRows.count; i++) {
-                    const row = lyricRows.itemAt(i);
-                    if (!row || row.gap)
-                        continue;
-                    const here = row.full;
-                    best = Math.max(best, here + Math.max(last, 0));
-                    last = here;
-                }
-                return best;
-            }
+            readonly property Item nextItem: lyricRows.count > lyricBand.focal + 1 ? lyricRows.itemAt(lyricBand.focal + 1) : null
+            readonly property real reserve: (lyricBand.focusItem ? lyricBand.focusItem.full : 0) + (lyricBand.nextItem ? lyricBand.nextItem.full : 0)
 
             x: root.pad - Appearance.padding.normal
             y: mediumFace.belowY
