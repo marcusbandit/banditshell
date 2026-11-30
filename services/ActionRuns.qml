@@ -44,6 +44,19 @@ Singleton {
         return Logic.left(row);
     }
 
+    function soon(lane: var): string {
+        return Logic.soon(lane);
+    }
+
+    function lanes(text: string): var {
+        try {
+            const list = JSON.parse(text || "[]");
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
     function apply(next: var): void {
         const ids = [];
         for (let i = 0; i < root.rows.count; i++)

@@ -39,6 +39,7 @@
           "repo": "example/player",
           "name": "Nightly",
           "path": ".github/workflows/nightly.yml",
+          "title": "Faster seeking in long episodes (#88)",
           "workflow": 11,
           "branch": "main",
           "pr": 0,
@@ -55,6 +56,7 @@
           "repo": "example/site",
           "name": "CI",
           "path": ".github/workflows/ci.yml",
+          "title": "Dark mode for the reader",
           "workflow": 21,
           "branch": "feat/42-dark-mode",
           "pr": 42,
@@ -71,6 +73,7 @@
           "repo": "example/tool",
           "name": "Release",
           "path": ".github/workflows/release.yml",
+          "title": "Release",
           "workflow": 31,
           "branch": "main",
           "pr": 0,
@@ -87,6 +90,7 @@
           "repo": "example/docs",
           "name": "Pages",
           "path": ".github/workflows/pages.yml",
+          "title": "Pages",
           "workflow": 51,
           "branch": "main",
           "pr": 0,
@@ -101,6 +105,7 @@
           "repo": "example/docs",
           "name": "Labels",
           "path": ".github/workflows/labels.yml",
+          "title": "Labels",
           "workflow": 52,
           "branch": "main",
           "pr": 0,
@@ -117,6 +122,7 @@
           "repo": "example/api",
           "name": "CI",
           "path": ".github/workflows/ci.yml",
+          "title": "Retry uploads that time out",
           "workflow": 61,
           "branch": "fix/7-timeout",
           "pr": 7,
@@ -133,6 +139,7 @@
           "repo": "example/mobile",
           "name": "Build",
           "path": ".github/workflows/build.yml",
+          "title": "Bigger tap targets on the player (#31)",
           "workflow": 71,
           "branch": "main",
           "pr": 0,
@@ -147,6 +154,7 @@
           "repo": "example/mobile",
           "name": "Lint",
           "path": ".github/workflows/lint.yml",
+          "title": "Quieter lint output",
           "workflow": 72,
           "branch": "feat/9-share-sheet",
           "pr": 9,
@@ -163,6 +171,7 @@
           "repo": "example/kit",
           "name": "CI",
           "path": ".github/workflows/ci.yml",
+          "title": "Split the parser into its own module",
           "workflow": 81,
           "branch": "main",
           "pr": 0,
@@ -183,7 +192,8 @@
           "started": "2026-01-10T12:00:00Z",
           "completed": "2026-01-10T12:00:20Z",
           "steps": 5,
-          "done": 5
+          "done": 5,
+          "step": ""
         },
         {
           "name": "linux / build",
@@ -192,7 +202,8 @@
           "started": "2026-01-10T12:00:22Z",
           "completed": null,
           "steps": 30,
-          "done": 12
+          "done": 12,
+          "step": "Test the core"
         },
         {
           "name": "windows / build",
@@ -201,7 +212,8 @@
           "started": "2026-01-10T12:00:22Z",
           "completed": null,
           "steps": 25,
-          "done": 20
+          "done": 20,
+          "step": "Run example/cache-action@v3"
         },
         {
           "name": "android / apk",
@@ -210,7 +222,8 @@
           "started": "2026-01-10T12:00:22Z",
           "completed": "2026-01-10T12:22:00Z",
           "steps": 15,
-          "done": 15
+          "done": 15,
+          "step": ""
         },
         {
           "name": "record",
@@ -219,7 +232,8 @@
           "started": null,
           "completed": null,
           "steps": 0,
-          "done": 0
+          "done": 0,
+          "step": ""
         },
         {
           "name": "publish",
@@ -228,7 +242,8 @@
           "started": null,
           "completed": null,
           "steps": 0,
-          "done": 0
+          "done": 0,
+          "step": ""
         }
       ],
       "201": [
@@ -239,7 +254,8 @@
           "started": "2026-01-10T12:26:05Z",
           "completed": "2026-01-10T12:27:00Z",
           "steps": 4,
-          "done": 4
+          "done": 4,
+          "step": ""
         },
         {
           "name": "test",
@@ -248,7 +264,8 @@
           "started": "2026-01-10T12:26:05Z",
           "completed": null,
           "steps": 8,
-          "done": 5
+          "done": 5,
+          "step": "Unit tests"
         }
       ],
       "701": [
@@ -259,7 +276,8 @@
           "started": "2026-01-10T12:10:05Z",
           "completed": null,
           "steps": 14,
-          "done": 9
+          "done": 9,
+          "step": "Build"
         },
         {
           "name": "ipa",
@@ -268,7 +286,8 @@
           "started": "2026-01-10T12:10:05Z",
           "completed": "2026-01-10T12:28:00Z",
           "steps": 12,
-          "done": 12
+          "done": 12,
+          "step": ""
         }
       ],
       "801": [
@@ -279,7 +298,8 @@
           "started": "2026-01-10T12:20:10Z",
           "completed": null,
           "steps": 8,
-          "done": 3
+          "done": 3,
+          "step": "Integration tests"
         }
       ]
     }
