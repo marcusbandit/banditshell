@@ -33,6 +33,9 @@ Item {
     property Component large
 
     readonly property int defaultCells: 15
+    readonly property real cardHeight: root.cellsTall(3)
+    readonly property real corner: Math.min(Appearance.rounding.large, root.cardHeight / 2)
+    readonly property real bezel: Math.min(Appearance.padding.large * 1.25, root.cardHeight * 0.3)
     readonly property var forms: ["small", "strip", "medium", "large"].filter(size => !!root.faceOf(size))
 
     property bool expanded: false
@@ -238,6 +241,8 @@ Item {
         anchors.fill: parent
         backdrop: root.backdrop
         origin: Qt.point(root.x, root.y)
+        radius: root.corner
+        bezel: Math.min(root.bezel, Math.min(root.width, root.height) * 0.3)
         opacity: root.clearAtRest ? Math.min(1, Math.max(raised.value / 0.25, backing.value)) : 1
         frosting: (root.expanded ? 1 : 0.85) * raised.value
         sheen: 0.14 + 0.1 * raised.value
