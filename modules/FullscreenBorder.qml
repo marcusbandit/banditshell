@@ -76,6 +76,7 @@ PanelWindow {
 
         backdrop: win.backdrop
         melt: win.progress
+        dim: win.progress * 0.9
     }
 
     Item {

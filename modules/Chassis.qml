@@ -41,6 +41,7 @@ Item {
     property Item backdrop: null
     property bool readable: false
     property real melt: 0
+    property real dim: 0
 
     readonly property real ring: Appearance.sizes.seam
     readonly property real edgeCorner: Appearance.sizes.roundOuter ? Appearance.sizes.windowRadius : 0
@@ -85,5 +86,6 @@ Item {
         baseRadius: Qt.vector4d(root.toward(root.corners.x, root.edgeCorner), root.toward(root.corners.y, root.edgeCorner), root.toward(root.corners.z, root.edgeCorner), root.toward(root.corners.w, root.edgeCorner))
 
         frameOn: Appearance.sizes.roundOuter && !root.bare ? 1 : 0
+        dim: root.dim
     }
 }

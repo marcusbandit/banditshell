@@ -31,7 +31,7 @@ ShaderEffect {
 
     property real sheenWidth: Appearance.sizes.seam
     property color sheenColour: Appearance.colour.rim
-    property real pad2: 0
+    property real dim: 0
     property real pad3: 0
 
     readonly property vector4d size: Qt.vector4d(width, height, 0, 0)

@@ -54,7 +54,7 @@ layout(std140, binding = 0) uniform buf {
     float outlineWidth;
 
     float sheenWidth;
-    float pad2;
+    float dim;
     float pad3;
 
     vec4 sheenColour;
@@ -202,11 +202,13 @@ void main() {
 
     if (glass > 0.5) {
         vec4 body = cover > 0.0 ? glassBody(p, d, shell, cover) : vec4(0.0);
+        body.rgb *= 1.0 - dim;
         fragColor = (frameColour * outside + body * (1.0 - outside)) * qt_Opacity;
         return;
     }
 
     vec4 body = colour * cover;
+    body.rgb *= 1.0 - dim;
 
     vec4 result = frameColour * outside + body * (1.0 - outside);
     if (outlineWidth > 0.0) {
@@ -224,6 +226,7 @@ void main() {
         float lit = litFrom(normal);
 
         vec4 edge = sheenColour * ring * (0.35 + 0.65 * lit);
+        edge.rgb *= 1.0 - dim;
         result = edge + result * (1.0 - edge.a);
     }
 

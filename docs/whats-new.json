@@ -7,7 +7,12 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "The ring around fullscreen windows is the same glass as the frame"
+          "text": "Fullscreen keeps the rounded corners with a dark glass edge"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Black movie bars no longer show a grey line at the screen edge"
         }
       ]
     },
