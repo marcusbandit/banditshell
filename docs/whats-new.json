@@ -12,17 +12,6 @@
       ]
     },
     {
-      "id": "2026-11-30-widget-corners",
-      "date": "2026-11-30",
-      "changes": [
-        {
-          "type": "ui",
-          "severity": "minor",
-          "text": "Every desktop widget has the same corner rounding"
-        }
-      ]
-    },
-    {
       "id": "2026-11-30-actions-nightly-view",
       "date": "2026-11-30",
       "changes": [
@@ -35,6 +24,34 @@
           "type": "ui",
           "severity": "minor",
           "text": "Each job still running shows its current step and time left"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-widget-corners",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every desktop widget has the same corner rounding"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-media-lyrics-video",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Medium Now playing shows the current and next lyric line",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Medium Now playing shows videos as a wide thumbnail with the title"
         }
       ]
     },
