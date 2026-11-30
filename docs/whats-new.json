@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-fullscreen-ring-glass",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Fullscreen keeps the rounded corners with a dark glass edge"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Black movie bars no longer show a grey line at the screen edge"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30-lyrics-band-scrolls",
       "date": "2026-11-30",
       "changes": [

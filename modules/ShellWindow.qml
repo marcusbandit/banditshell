@@ -438,10 +438,21 @@ PanelWindow {
         screen: win.screen
         chassis: chassis
         covering: win.underFullscreen && Appearance.sizes.fullscreenEdge
-        window: Hypr.fullscreenWindowOn(win.screen?.name ?? "")
         hosting: win.launcherAbove || win.passwordAbove
         taking: win.launcherAbove && launcherLayer.open || win.passwordAbove && keyringLayer.open
         hostedBlobs: body.lowered([...launcherLayer.blobs, ...keyringLayer.blobs])
+        backdrop: fullscreenBehind
+
+        ScreenBackdrop {
+            id: fullscreenBehind
+
+            anchors.fill: parent
+            z: -1
+            output: win.screen?.name ?? ""
+            screenOrigin: Qt.point(win.screen?.x ?? 0, win.screen?.y ?? 0)
+            live: fullscreenBorder.yielded && fullscreenBorder.progress < 0.999
+            active: fullscreenBorder.visible && !chassis.bare
+        }
     }
 
     IdleInhibitor {
