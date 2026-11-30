@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf", "cellsOf", "reclaim", "ranked", "pushed"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -242,4 +242,44 @@ test("a widget without states keeps its plain size and key", () => {
 test("the options list hidden only where the state allows it", () => {
     assert.deepStrictEqual(Place.choicesOf(queue[0], three), three);
     assert.deepStrictEqual(Place.choicesOf(player[1], three), [...three, "hidden"]);
+});
+
+test("a widget pushed by a growing neighbour goes back home once it shrinks", () => {
+    const g = Place.grid({ x: 0, y: 0, width: 496, height: 496 }, 32, 16);
+    const below = { x: 0, y: 128, width: 112, height: 112 };
+    const small = { x: 0, y: 0, width: 112, height: 112 };
+    const tall = { x: 0, y: 0, width: 112, height: 240 };
+    const away = Place.pushed(["media", "clock"], { media: tall, clock: below }, g);
+    assert.deepStrictEqual(Object.keys(away), ["clock"]);
+    assert.strictEqual(Place.crowds({ ...away.clock, width: 112, height: 112 }, tall, 16), false);
+    assert.deepStrictEqual(Place.pushed(["media", "clock"], { media: small, clock: below }, g), {});
+});
+
+test("the widget ranked first keeps its home and the later one moves", () => {
+    const g = Place.grid({ x: 0, y: 0, width: 496, height: 496 }, 32, 16);
+    const homes = { a: { x: 0, y: 0, width: 240, height: 112 }, b: { x: 128, y: 0, width: 112, height: 112 } };
+    assert.deepStrictEqual(Object.keys(Place.pushed(["a", "b"], homes, g)), ["b"]);
+    assert.deepStrictEqual(Object.keys(Place.pushed(["b", "a"], homes, g)), ["a"]);
+});
+
+test("a widget that changes size at home claims first; a pushed one does not", () => {
+    const before = { clock: "15x6", media: "15x4", builds: "15x4" };
+    assert.deepStrictEqual(Place.reclaim(["clock", "builds"], before, { ...before, media: "15x9" }, []), ["media", "clock", "builds"]);
+    assert.deepStrictEqual(Place.reclaim(["clock", "builds"], before, { ...before, media: "15x9" }, ["media"]), ["clock", "builds"]);
+    assert.deepStrictEqual(Place.reclaim(["clock"], before, before, []), ["clock"]);
+    assert.deepStrictEqual(Place.reclaim([], {}, { clock: "15x6" }, []), ["clock"]);
+});
+
+test("claimed widgets rank first, the rest keep their own order", () => {
+    assert.deepStrictEqual(Place.ranked(["clock", "weather", "media"], ["media", "gone"]), ["media", "clock", "weather"]);
+});
+
+test("a widget's size in cells ignores the grid stretching", () => {
+    const wide = Place.grid({ x: 0, y: 0, width: 1000, height: 600 }, 32, 16);
+    const narrow = Place.grid({ x: 0, y: 0, width: 990, height: 600 }, 32, 16);
+    assert.strictEqual(Place.cellsOf(Place.boxOf(220, 90, wide), wide), Place.cellsOf(Place.boxOf(220, 90, narrow), narrow));
+});
+
+test("a pushed place keeps the anchor of the widget's home", () => {
+    assert.deepStrictEqual(Place.placeAt(100, 100, 200, 100, area, { side: "right", edge: "bottom" }), { side: "right", edge: "bottom", x: 740, y: 430 });
 });

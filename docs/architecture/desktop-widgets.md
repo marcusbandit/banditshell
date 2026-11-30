@@ -174,8 +174,12 @@ Each widget is placed on its own and remembered per screen in
   The grid shows as thin lines in the gutters between cells, brightest at the pointer and fading
   to nothing a few cells away. On release the widget glides softly into the nearest free cell. While any widget is held, the whole screen takes pointer
   input, so a fast drag that outruns the widget keeps going.
-- Widgets never overlap at rest. A drop, a resize or a pin that would crowd another widget sends
-  the one just touched to the nearest free cell; the others keep their places.
+- Widgets never overlap at rest. A drop lands on the nearest free cell, and that cell becomes the
+  widget's home. Only a drop writes a home (#982).
+- A widget that grows, by a resize, a pin or a change of state, keeps its cells, and any neighbour
+  it now crowds is pushed to the nearest free cell. A push is never saved: every arrangement is
+  worked out again from the homes, so once the space frees the pushed widget glides back home.
+  The widget that last grew or was dropped wins a crowd; a pushed widget that grows does not.
 - With nothing saved, the widgets stack from the top in two groups: work on the left (system,
   AI limits), time and the day on the right (clock, weather, now playing). The first drag saves
   every widget's place, so nothing shifts later when, say, the weather loads.
@@ -251,8 +255,7 @@ the widget off the desk while that state lasts. `placement.js` `restOf()` holds 
   at its top, starting at the current one, and Rest sets the size for the state chosen there;
   Click stays one size for the whole widget. A state that hides adds a Hidden row to the list.
 - The widget keeps its anchored corner when its state changes its size. The widget that changed
-  keeps its cells and any neighbour it now crowds moves to the nearest free cell, the reverse of a
-  drop, where the widget just touched is the one that moves.
+  keeps its cells and any neighbour it now crowds is pushed aside until the space frees.
 - Now playing's idle face is a music note in place of the cover and "Nothing playing", with no
   controls. Idle means nothing has played: a browser tab nobody played is still never shown.
 - Widgets without states show only the background toggle in Widget options.
