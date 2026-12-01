@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import qs.config
 import "reminders.js" as Logic
 
@@ -13,8 +12,7 @@ Singleton {
     readonly property var cfg: Config.values.widgets
     readonly property bool switchedOn: Config.loaded && (root.cfg?.enabled ?? false) && (root.cfg?.reminders ?? false)
     property var watchers: []
-    readonly property bool watched: root.switchedOn && root.watchers.length > 0
-    readonly property bool wanted: root.watched && !away.isIdle
+    readonly property bool wanted: root.switchedOn && root.watchers.length > 0
 
     property string state: "unknown"
     readonly property bool ready: root.state === "ready"
@@ -77,13 +75,6 @@ Singleton {
     Component.onCompleted: root.start()
     onWantedChanged: root.start()
 
-    IdleMonitor {
-        id: away
-
-        timeout: 300
-        respectInhibitors: false
-    }
-
     Timer {
         id: poller
 
@@ -93,7 +84,7 @@ Singleton {
     Timer {
         interval: 1000
         repeat: true
-        running: root.watched && root.known.length > 0
+        running: root.wanted && root.known.length > 0
         onTriggered: root.refresh()
     }
 
