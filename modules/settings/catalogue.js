@@ -43,7 +43,7 @@ const LAYOUTS = [
     { id: "custom", name: "add custom", detail: "your own · drawn in the layout workshop" }
 ];
 
-const WIDGET_CARDS = ["widgetClock", "widgetMedia", "widgetWeather", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns"];
+const WIDGET_CARDS = ["widgetClock", "widgetMedia", "widgetWeather", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"];
 
 const WIDGET_TITLES = {
     winLayouts: "Layout", via: "VIA layout", modes: "Modes", usage: "Today", recent: "Recent changes", nets: "Networks",
@@ -505,7 +505,8 @@ const PAGES_SOURCE = {
                 { n: [], icon: "memory", label: "System", k: "widgetSystem", kind: "toggle", cfg: "widgets.system", dis: s => !s.v("widgetsOn"), kw: "desktop widget cpu memory ram load" },
                 { n: [], icon: "speed", label: "AI limits", k: "widgetLimits", kind: "toggle", cfg: "widgets.limits", dis: s => !s.v("widgetsOn"), kw: "desktop widget ai agent limits claude antigravity codex quota" },
                 { n: [], icon: "construction", label: "Build queue", k: "widgetBuildQueue", kind: "toggle", cfg: "widgets.buildQueue", dis: s => !s.v("widgetsOn"), kw: "desktop widget build queue buildq buildwatch cargo gradle jobs progress" },
-                { n: [], icon: "play_circle", label: "GitHub Actions", k: "widgetActionRuns", kind: "toggle", cfg: "widgets.actionRuns", dis: s => !s.v("widgetsOn"), kw: "desktop widget github actions workflow runs ci progress eta" }
+                { n: [], icon: "play_circle", label: "GitHub Actions", k: "widgetActionRuns", kind: "toggle", cfg: "widgets.actionRuns", dis: s => !s.v("widgetsOn"), kw: "desktop widget github actions workflow runs ci progress eta" },
+                { n: [], icon: "alarm", label: "Reminders", k: "widgetReminders", kind: "toggle", cfg: "widgets.reminders", dis: s => !s.v("widgetsOn"), kw: "desktop widget reminders diablo countdown timer alarm due" }
             ] }
         ]
     },

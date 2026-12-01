@@ -8,6 +8,7 @@ DeskWidget 1.0 DeskWidget.qml
 DesktopWidgets 1.0 DesktopWidgets.qml
 MediaWidget 1.0 MediaWidget.qml
 MonthGrid 1.0 MonthGrid.qml
+RemindersWidget 1.0 RemindersWidget.qml
 SizePicker 1.0 SizePicker.qml
 SystemWidget 1.0 SystemWidget.qml
 WeatherIcon 1.0 WeatherIcon.qml

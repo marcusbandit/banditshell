@@ -29,7 +29,7 @@ PanelWindow {
         })
     readonly property rect area: Qt.rect(win.reserve.left + win.margin, win.reserve.top + win.margin, Math.max(0, win.width - win.reserve.left - win.reserve.right - win.margin * 2), Math.max(0, win.height - win.reserve.top - win.reserve.bottom - win.margin * 2))
 
-    readonly property var widgets: [clock, weather, media, system, limits, builds, actions]
+    readonly property var widgets: [clock, weather, media, system, limits, builds, actions, reminders]
     readonly property var grid: Placement.grid(win.area, Appearance.padding.huge, Appearance.padding.large)
     readonly property Item carried: win.widgets.find(w => w.visible && w.dragging) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
@@ -46,7 +46,8 @@ PanelWindow {
             system: system.visible ? system.restBox.height : 0,
             limits: limits.visible ? limits.restBox.height : 0,
             builds: builds.visible ? builds.restBox.height : 0,
-            actions: actions.visible ? actions.restBox.height : 0
+            actions: actions.visible ? actions.restBox.height : 0,
+            reminders: reminders.visible ? reminders.restBox.height : 0
         })
 
     function othersOf(w: Item): var {
@@ -184,6 +185,11 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
+            item: reminders.visible ? reminders : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
             item: clock.visible ? clock.badge : null
         }
 
@@ -215,6 +221,11 @@ PanelWindow {
         Region {
             intersection: Intersection.Combine
             item: actions.visible ? actions.badge : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
+            item: reminders.visible ? reminders.badge : null
         }
     }
 
@@ -465,6 +476,27 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(actions, x, y)
+        }
+
+        RemindersWidget {
+            id: reminders
+
+            asked: win.asked === reminders
+            parent: reminders.overlaid ? above : desk
+            output: win.output
+            backdrop: reminders.overlaid ? under : glass
+            area: win.area
+            grid: win.grid
+            neighbours: win.othersOf(reminders)
+            heights: win.heights
+            visible: win.cfg.reminders && Reminders.ready && Reminders.rows.count > 0
+            running: win.live && win.cfg.reminders
+            onOpened: win.closeAll(reminders)
+            onMoved: {
+                win.touch(reminders.key);
+                win.settle();
+            }
+            onMenuAsked: (x, y) => win.menu(reminders, x, y)
         }
     }
 

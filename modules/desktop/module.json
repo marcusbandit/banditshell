@@ -9,7 +9,7 @@
     "tests": ["tests/desktop-load.test.js", "tests/desktop-media-face.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs"],
+    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs", "reminders"],
     "optional": []
   },
   "provides": {
