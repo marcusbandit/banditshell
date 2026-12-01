@@ -182,6 +182,7 @@ Singleton {
             widgetLimits: "widgets.limits",
             widgetBuildQueue: "widgets.buildQueue",
             widgetActionRuns: "widgets.actionRuns",
+            widgetReminders: "widgets.reminders",
             agentLimitsSidebar: "agentLimits.sidebar",
             agentLimitsSize: "agentLimits.size",
             agentLimitsClaude: "agentLimits.claude",

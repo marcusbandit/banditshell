@@ -698,6 +698,7 @@ Singleton {
                 buildQueue: true,
                 buildQueueUrl: "",
                 actionRuns: true,
+                reminders: true,
                 actionRepos: []
             },
 

@@ -1,0 +1,23 @@
+{
+  "name": "reminders",
+  "summary": "upcoming Diablo reminders with a live countdown",
+  "layer": 2,
+  "owns": {
+    "services": ["Reminders"],
+    "js": ["services/reminders.js"],
+    "scripts": ["scripts/reminders.py"],
+    "tests": ["tests/reminders.test.js"]
+  },
+  "requires": {
+    "packages": ["core"],
+    "optional": []
+  },
+  "provides": {
+    "singletons": ["Reminders"],
+    "ipc": []
+  },
+  "config": {
+    "namespace": [],
+    "reads": ["widgets"]
+  }
+}

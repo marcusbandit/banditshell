@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-reminders-widget",
+      "date": "2026-12-01",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "A desktop widget counts down to your next Diablo reminders",
+          "go": "panel settings open widgetReminders"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30-fullscreen-ring-glass",
       "date": "2026-11-30",
       "changes": [
