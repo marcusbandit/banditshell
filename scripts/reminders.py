@@ -10,6 +10,11 @@ HOME = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.
 
 def hub_url():
     try:
+        with open(os.path.join(HOME, "config.toml"), "rb") as config:
+            fallback = str(tomllib.load(config).get("hub_url") or "").rstrip("/")
+    except (OSError, tomllib.TOMLDecodeError):
+        fallback = ""
+    try:
         with open(os.path.join(HOME, "local.env"), encoding="utf-8") as env:
             for line in env:
                 key, _, value = line.strip().partition("=")
@@ -17,7 +22,7 @@ def hub_url():
                     return value.strip().strip('"').rstrip("/")
     except OSError:
         pass
-    return ""
+    return fallback
 
 
 def hub_token():

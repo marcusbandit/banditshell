@@ -41,14 +41,24 @@ Singleton {
     function refresh(): void {
         root.now = Date.now() / 1000;
         const next = Logic.shown(root.known, root.now);
-        let same = next.length === root.rows.count;
-        for (let i = 0; same && i < next.length; i++)
-            same = root.rows.get(i).key === next[i].key && root.rows.get(i).text === next[i].text;
-        if (same)
-            return;
-        root.rows.clear();
-        for (const row of next)
-            root.rows.append(row);
+        const keys = next.map(row => row.key);
+        for (let i = root.rows.count - 1; i >= 0; i--)
+            if (!keys.includes(root.rows.get(i).key))
+                root.rows.remove(i, 1);
+        for (let i = 0; i < next.length; i++) {
+            let at = i;
+            while (at < root.rows.count && root.rows.get(at).key !== next[i].key)
+                at++;
+            if (at === root.rows.count) {
+                root.rows.insert(i, next[i]);
+                continue;
+            }
+            if (at !== i)
+                root.rows.move(at, i, 1);
+            for (const k of ["text", "kind"])
+                if (root.rows.get(i)[k] !== next[i][k])
+                    root.rows.setProperty(i, k, next[i][k]);
+        }
     }
 
     function poll(): void {
@@ -98,8 +108,8 @@ Singleton {
         onExited: code => {
             if (code === 3) {
                 root.state = "missing";
-                root.failures = Math.max(root.failures, 4);
-                root.schedule();
+                poller.interval = 15 * 60000;
+                poller.restart();
                 return;
             }
             const fresh = code === 0 ? Logic.parse(fetched.text) : null;

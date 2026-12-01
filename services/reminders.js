@@ -61,7 +61,7 @@ function at(due, now) {
     const when = new Date(due * 1000);
     const pad = n => String(n).padStart(2, "0");
     const clock = `${pad(when.getHours())}:${pad(when.getMinutes())}`;
-    return when.toDateString() === new Date(now * 1000).toDateString() ? clock : `Tomorrow ${clock}`;
+    return due <= now || when.toDateString() === new Date(now * 1000).toDateString() ? clock : `Tomorrow ${clock}`;
 }
 
 function nextPoll(failures) {

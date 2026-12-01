@@ -4,7 +4,7 @@ const SIZES = ["small", "strip", "medium", "large"];
 
 const COLUMNS = {
     left: ["system", "limits", "builds", "actions"],
-    right: ["clock", "reminders", "weather", "media"]
+    right: ["clock", "weather", "media", "reminders"]
 };
 
 function clamp(value, low, high) {

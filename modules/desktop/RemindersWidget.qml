@@ -18,8 +18,8 @@ DeskWidget {
             "": {
                 rows: sampleReminders,
                 now: 0,
-                countdown: due => ["04:12", "2:35", "13:05"][Math.round(due)] ?? "",
-                at: due => ["21:40", "Tomorrow 00:10", "Tomorrow 10:45"][Math.round(due)] ?? ""
+                countdown: due => ["04:12", "2:35", "9:05"][Math.round(due)] ?? "",
+                at: due => ["21:40", "Tomorrow 00:10", "Tomorrow 06:45"][Math.round(due)] ?? ""
             }
         })
 
