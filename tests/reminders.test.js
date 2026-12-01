@@ -67,12 +67,12 @@ test("countdown reads mm:ss under an hour and h:mm above", () => {
     assert.equal(Logic.countdown(3 * 3600 + 7 * 60 + 59), "3:07");
 });
 
-test("at says the clock time, and Tomorrow past midnight", () => {
+test("clockOf says the clock time, and Tomorrow past midnight", () => {
     const noon = new Date(2030, 0, 10, 12, 0).getTime() / 1000;
-    assert.equal(Logic.at(noon + 3600 * 2 + 300, noon), "14:05");
-    assert.equal(Logic.at(new Date(2030, 0, 11, 9, 30).getTime() / 1000, noon), "Tomorrow 09:30");
+    assert.equal(Logic.clockOf(noon + 3600 * 2 + 300, noon), "14:05");
+    assert.equal(Logic.clockOf(new Date(2030, 0, 11, 9, 30).getTime() / 1000, noon), "Tomorrow 09:30");
     const justAfterMidnight = new Date(2030, 0, 11, 0, 0, 10).getTime() / 1000;
-    assert.equal(Logic.at(new Date(2030, 0, 10, 23, 59, 40).getTime() / 1000, justAfterMidnight), "23:59");
+    assert.equal(Logic.clockOf(new Date(2030, 0, 10, 23, 59, 40).getTime() / 1000, justAfterMidnight), "23:59");
 });
 
 test("polls every 30 s and backs off on failure", () => {

@@ -19,7 +19,7 @@ DeskWidget {
                 rows: sampleReminders,
                 now: 0,
                 countdown: due => ["04:12", "2:35", "9:05"][Math.round(due)] ?? "",
-                at: due => ["21:40", "Tomorrow 00:10", "Tomorrow 06:45"][Math.round(due)] ?? ""
+                clockOf: due => ["21:40", "Tomorrow 00:10", "Tomorrow 06:45"][Math.round(due)] ?? ""
             }
         })
 
@@ -161,7 +161,7 @@ DeskWidget {
 
             StyledText {
                 width: parent.width
-                text: reminder.feed.at(reminder.due, reminder.feed.now)
+                text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
                 color: Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight

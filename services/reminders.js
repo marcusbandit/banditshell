@@ -57,7 +57,7 @@ function countdown(left) {
     return `${Math.floor(m / 60)}:${pad(m % 60)}`;
 }
 
-function at(due, now) {
+function clockOf(due, now) {
     const when = new Date(due * 1000);
     const pad = n => String(n).padStart(2, "0");
     const clock = `${pad(when.getHours())}:${pad(when.getMinutes())}`;

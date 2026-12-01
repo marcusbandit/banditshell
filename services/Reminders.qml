@@ -34,8 +34,8 @@ Singleton {
         return Logic.countdown(due - now);
     }
 
-    function at(due: real, now: real): string {
-        return Logic.at(due, now);
+    function clockOf(due: real, now: real): string {
+        return Logic.clockOf(due, now);
     }
 
     function refresh(): void {
@@ -46,15 +46,15 @@ Singleton {
             if (!keys.includes(root.rows.get(i).key))
                 root.rows.remove(i, 1);
         for (let i = 0; i < next.length; i++) {
-            let at = i;
-            while (at < root.rows.count && root.rows.get(at).key !== next[i].key)
-                at++;
-            if (at === root.rows.count) {
+            let found = i;
+            while (found < root.rows.count && root.rows.get(found).key !== next[i].key)
+                found++;
+            if (found === root.rows.count) {
                 root.rows.insert(i, next[i]);
                 continue;
             }
-            if (at !== i)
-                root.rows.move(at, i, 1);
+            if (found !== i)
+                root.rows.move(found, i, 1);
             for (const k of ["text", "kind"])
                 if (root.rows.get(i)[k] !== next[i][k])
                     root.rows.setProperty(i, k, next[i][k]);
