@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-wallpaper-crop-area",
+      "date": "2026-12-04",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Choose which part of a wallpaper shows on your screen",
+          "go": "panel wallpaper open"
+        }
+      ]
+    },
+    {
       "id": "2026-12-04-solid-menus",
       "date": "2026-12-04",
       "changes": [
