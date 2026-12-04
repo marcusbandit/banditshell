@@ -1456,3 +1456,21 @@ test("a second update at the same time is turned away", () => {
     assert.match(holder.stdout, /exit 1/);
     assert.match(holder.stderr, /another update is already running/);
 });
+
+test("update apply refuses while the session is locked", () => {
+    const world = makeWorld();
+    const target = advance(world, "v2", { "shell.qml": "// v2\n" });
+    run(world, ["update", "check"]);
+    const runtime = fs.mkdtempSync(path.join(os.tmpdir(), "banditshell-lock-run-"));
+    try {
+        fs.writeFileSync(path.join(world.fakebin, "loginctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(world.fakebin, "hyprctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(runtime, "banditshell-lock-hint-auto.json"), '{"session":"","told":true}\n');
+        const got = run(world, ["update", "apply", "--to", target], { XDG_RUNTIME_DIR: runtime });
+        assert.notStrictEqual(got.status, 0);
+        assert.match(got.err, /session is locked/);
+        assert.notStrictEqual(liveHead(world), target);
+    } finally {
+        fs.rmSync(runtime, { recursive: true, force: true });
+    }
+});

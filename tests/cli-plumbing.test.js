@@ -741,3 +741,44 @@ test("perf boots take the live session's Qt theme from the caller, else from the
     assert.deepStrictEqual(run({}, bare.dir), []);
     assert.deepStrictEqual(run({ XDG_CURRENT_DESKTOP: "Hyprland" }, bare.dir), ["XDG_CURRENT_DESKTOP=Hyprland"]);
 });
+
+test("answers rejects a shell whose lock surface failed to render", () => {
+    const src = fs.readFileSync(path.join(ROOT, "cli/banditshell"), "utf8");
+    const statusFn = /\nshell_status_of\(\) \{[\s\S]*?\n\}\n/.exec(src)[0];
+    const answersFn = /\nanswers\(\) \{[\s\S]*?\n\}\n/.exec(src)[0];
+    const stub = stubs();
+    fs.writeFileSync(path.join(stub.dir, "qs"), '#!/bin/sh\nprintf "%s\\n" "$QS_OUT"\n', { mode: 0o755 });
+    const ask = out => spawnSync("bash", ["--norc", "--noprofile", "-c", `${statusFn}${answersFn}answers $$`], {
+        env: { PATH: `${stub.dir}:/usr/bin:/bin`, HOME: "/tmp", QS_OUT: out }
+    }).status;
+    assert.strictEqual(ask("compositor  hyprland\nlock        locked\nscreens     HDMI-A-1"), 0);
+    assert.strictEqual(ask("compositor  hyprland\nlock        unlocked\nscreens     HDMI-A-1"), 0);
+    assert.strictEqual(ask(""), 0);
+    assert.notStrictEqual(ask("compositor  hyprland\nlock        broken\nscreens     HDMI-A-1"), 0);
+});
+
+test("allow_lock_restore falls back to legacy keyword when Lua eval fails", () => {
+    const src = fs.readFileSync(path.join(ROOT, "cli/banditshell"), "utf8");
+    const fn = /\nallow_lock_restore\(\) \{[\s\S]*?\n\}\n/.exec(src)[0];
+    const stub = stubs();
+    fs.writeFileSync(path.join(stub.dir, "hyprctl"), '#!/bin/sh\necho "hyprctl $*" >>"$STUB_LOG"\n[ "$1" = keyword ]\n', { mode: 0o755 });
+    const res = spawnSync("bash", ["--norc", "--noprofile", "-c", `${fn}\nallow_lock_restore`], {
+        env: { PATH: `${stub.dir}:/usr/bin:/bin`, STUB_LOG: stub.log }
+    });
+    assert.strictEqual(res.status, 0);
+    const calls = fs.readFileSync(stub.log, "utf8").trim().split("\n");
+    assert.strictEqual(calls.length, 2);
+    assert.match(calls[0], /^hyprctl eval /);
+    assert.strictEqual(calls[1], "hyprctl keyword misc:allow_session_lock_restore true");
+});
+
+test("dev try refuses while the session is locked", () => {
+    const stub = stubs();
+    const home = directory("home");
+    fs.mkdirSync(path.join(home, "run"), { recursive: true });
+    fs.writeFileSync(path.join(stub.dir, "loginctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(stub.dir, "hyprctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(home, "run", "banditshell-lock-hint-auto.json"), '{"session":"","told":true}\n');
+    const run = cli(["dev", "try", "0"], { stub, home });
+    assert.match(run.err, /session is locked/);
+});

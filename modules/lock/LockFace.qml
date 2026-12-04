@@ -165,6 +165,8 @@ Item {
         target: root.active && !(root.opening && gathered.value > 0.6) ? 1 : 0
         speed: root.opening ? Appearance.sizes.lockReveal * 1.4 : Appearance.sizes.lockReveal
         epsilon: 0.001
+        onValueChanged: if (cover.value > root.releaseAt)
+            root.armed = true
     }
 
     Follow {
@@ -211,8 +213,10 @@ Item {
         epsilon: Appearance.animation.fadeEpsilon
     }
 
+    property bool armed: false
+
     readonly property bool sealed: cover.value === 1
-    readonly property bool gone: root.opening && cover.value <= root.releaseAt
+    readonly property bool gone: root.armed && root.opening && cover.value <= root.releaseAt
 
     onSealedChanged: if (root.sealed)
         Lock.covered()
@@ -220,7 +224,16 @@ Item {
         Lock.covered()
     onActiveChanged: root.place()
     onGoneChanged: if (root.gone)
-        Lock.opened()
+        Qt.callLater(Lock.opened)
+
+    Connections {
+        target: root.Window.window
+
+        function onSceneGraphError(error, message): void {
+            console.warn(`LockFace: scene graph error (${error}): ${message}`);
+            Lock.markBroken();
+        }
+    }
 
     Component.onCompleted: {
         root.place();

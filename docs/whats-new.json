@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-lock-crash-recovery",
+      "date": "2026-12-04",
+      "changes": [
+        {
+          "type": "fixes",
+          "severity": "minor",
+          "text": "Screen hotplug during unlock no longer crashes the lock screen"
+        },
+        {
+          "type": "fixes",
+          "severity": "minor",
+          "text": "A failed lock surface restarts cleanly with session restore on"
+        }
+      ]
+    },
+    {
       "id": "2026-12-01-reminders-widget",
       "date": "2026-12-01",
       "changes": [

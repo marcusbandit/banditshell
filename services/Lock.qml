@@ -67,6 +67,7 @@ Singleton {
 
     readonly property int verdictWait: Config.values.lock.verdict
     readonly property int foldDeadline: 2000
+    readonly property int sealDeadline: 5000
     readonly property int xrayDeadline: 400
     readonly property int xrayLinger: 1000
 
@@ -98,6 +99,8 @@ Singleton {
     property bool releasing: false
 
     property bool seeingThrough: false
+
+    property bool surfaceBroken: false
 
     QtObject {
         id: entry
@@ -147,6 +150,12 @@ Singleton {
         value: root.sleeping
     }
 
+    Binding {
+        target: SessionControl
+        property: "lockState"
+        value: !root.active ? "unlocked" : root.surfaceBroken ? "broken" : "locked"
+    }
+
     function lock(): void {
         if (root.opening || root.releasing) {
             root.opening = false;
@@ -164,6 +173,7 @@ Singleton {
         root.forget();
         root.message = "";
         root.failed = false;
+        root.surfaceBroken = false;
         root.unseal();
         root.stir();
         root.arming = true;
@@ -183,16 +193,28 @@ Singleton {
         root.forget();
         root.message = "";
         root.failed = false;
+        root.surfaceBroken = false;
         root.unseal();
         root.stir();
         if (root.seeingThrough)
             root.seeThrough(false, null);
-        root.active = true;
+        const command = CompositorSync.lockRestoreFallbackCommand();
+        if (!command.length) {
+            root.active = true;
+            return;
+        }
+        root.arming = true;
+        restore.pending = true;
+        restore.command = command;
+        restore.running = true;
+        restoreCap.restart();
     }
 
     function release(): void {
         if (root.arming) {
             root.arming = false;
+            restore.pending = false;
+            restoreCap.stop();
             return;
         }
         if (!root.active || root.opening || root.releasing)
@@ -215,10 +237,18 @@ Singleton {
     }
 
     function covered(): void {
+        root.surfaceBroken = false;
         if (root.active && !root.opening && !root.sealedAt)
             root.sealedAt = Date.now();
         if (root.active && !root.opening && root.seeingThrough)
             root.seeThrough(false, null);
+    }
+
+    function markBroken(): void {
+        if (!root.active || root.opening || root.surfaceBroken)
+            return;
+        console.warn("Lock: lock surface failed to render");
+        root.surfaceBroken = true;
     }
 
     function unseal(): void {
@@ -303,7 +333,10 @@ Singleton {
         root.secure = false;
         root.opening = false;
         root.releasing = false;
+        root.surfaceBroken = false;
         root.active = false;
+        restore.pending = false;
+        restoreCap.stop();
         if (root.hinted || !SessionControl.logind)
             root.tellLogind(false);
         root.letSleep();
@@ -465,6 +498,41 @@ Singleton {
 
         interval: root.foldDeadline
         onTriggered: root.opened()
+    }
+
+    Timer {
+        id: sealWatch
+
+        interval: root.sealDeadline
+        running: root.active && !root.opening && !root.sealedAt && !root.surfaceBroken && Quickshell.screens.length > 0
+        onTriggered: root.markBroken()
+    }
+
+    Process {
+        id: restore
+
+        property bool pending: false
+
+        function proceed(): void {
+            restoreCap.stop();
+            if (!restore.pending)
+                return;
+            restore.pending = false;
+            if (!root.arming)
+                return;
+            root.arming = false;
+            root.active = true;
+        }
+
+        onRunningChanged: if (!restore.running)
+            restore.proceed()
+    }
+
+    Timer {
+        id: restoreCap
+
+        interval: root.xrayDeadline
+        onTriggered: restore.proceed()
     }
 
     Process {

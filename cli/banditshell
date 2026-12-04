@@ -1049,7 +1049,7 @@ log_length() {
 }
 
 lost_surface() {
-    log_since "$1" "${2:-0}" | grep -oE 'Could not create EGL surface.*|eglSwapBuffers failed with 0x3003' | head -1 || true
+    log_since "$1" "${2:-0}" | grep -oE 'Could not create EGL surface.*|eglSwapBuffers failed with 0x300[3d]' | head -1 || true
 }
 
 shell_gone() {
@@ -1278,6 +1278,39 @@ session_locked() {
     [ -n "${XDG_RUNTIME_DIR:-}" ] && grep -q '"session":"","told":true' "$record" 2>/dev/null
 }
 
+allow_lock_restore() {
+    hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null 2>&1 ||
+        hyprctl keyword misc:allow_session_lock_restore true >/dev/null 2>&1 || true
+}
+
+hypr_session_id() {
+    local pid session
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 1
+    pid=$(hyprctl instances 2>/dev/null | awk -v sig="$HYPRLAND_INSTANCE_SIGNATURE" '
+        /^instance / { here = index($0, sig) > 0 }
+        here && /pid:/ { print $NF; exit }
+    ')
+    [ -n "$pid" ] && session=$(cat "/proc/$pid/sessionid" 2>/dev/null) &&
+        [ -n "$session" ] && [ "$session" != 4294967295 ] || return 1
+    echo "$session"
+}
+
+export_hypr_session() {
+    local session
+    [ -z "${XDG_SESSION_ID:-}" ] || return 0
+    session=$(hypr_session_id) || return 0
+    export XDG_SESSION_ID="$session"
+}
+
+broken_lock_pid() {
+    local pid out
+    for pid in $(shell_pids); do
+        out=$(shell_status_of "$pid") || continue
+        grep -Eq '^lock[[:space:]]+broken$' <<<"$out" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 frozen_pid() {
     local pid
     for pid in $(shell_pids); do
@@ -1318,8 +1351,13 @@ dump_frozen() {
 unstick() {
     local pid live="" file="" tries
     reach_hyprland || { complain "no Hyprland to bring the shell back into"; return 1; }
-    hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null 2>&1 || true
-    if pid=$(frozen_pid); then
+    allow_lock_restore
+    export_hypr_session
+    if pid=$(broken_lock_pid); then
+        live=$(live_worktree || true)
+        echo "the lock screen failed to render; restarting the shell"
+        stop_shell || true
+    elif pid=$(frozen_pid); then
         live=$(live_worktree || true)
         mkdir -p "$HANG_DIR"
         file="$HANG_DIR/$(date +%F-%H%M%S).txt"
@@ -1344,7 +1382,7 @@ unstick() {
         fi
     fi
     if session_locked; then
-        loginctl lock-session >/dev/null 2>&1 || true
+        loginctl lock-session "${XDG_SESSION_ID:-}" >/dev/null 2>&1 || loginctl lock-session >/dev/null 2>&1 || true
     fi
 }
 
@@ -1353,8 +1391,14 @@ lock_screen() {
     ipc shell lock
 }
 
+shell_status_of() {
+    kill -0 "$1" 2>/dev/null && (cd "$HOME" && timeout 5 qs ipc --pid "$1" call shell status) 2>/dev/null
+}
+
 answers() {
-    kill -0 "$1" 2>/dev/null && (cd "$HOME" && timeout 5 qs ipc --pid "$1" call shell status) >/dev/null 2>&1
+    local out
+    out=$(shell_status_of "$1") || return 1
+    ! grep -Eq '^lock[[:space:]]+broken$' <<<"$out"
 }
 
 answering_pid() {
@@ -3148,6 +3192,10 @@ go_back() {
 }
 
 switch_to() {
+    if ! dry && session_locked; then
+        complain "the session is locked; unlock before switching worktrees"
+        return 1
+    fi
     if [ "$1" = "$(live_dir || true)" ]; then
         echo "${yellow}already on $(branch_of "$1")$plain$dim - banditshell restart reloads it$plain"
         return 1
@@ -3161,6 +3209,10 @@ switch_to() {
 
 try_command() {
     local target answer
+    if ! dry && session_locked; then
+        complain "the session is locked; unlock before switching worktrees"
+        exit 1
+    fi
     if [ -n "${1:-}" ]; then
         target=$(match_worktree "$1") || {
             echo "${red}banditshell: no single worktree matches $1$plain" >&2
@@ -3545,6 +3597,10 @@ EOF
 
 restart_shell() {
     local trial
+    if ! dry && session_locked; then
+        allow_lock_restore
+        export_hypr_session
+    fi
     if trial=$(live_worktree); then
         try_worktree "$trial"
         echo "$1"
@@ -4527,6 +4583,9 @@ update_apply() {
         update_phase plan "$A_SUMMARY"
         update_plan
         return 0
+    fi
+    if session_locked; then
+        update_fail "the session is locked; unlock before updating"
     fi
     update_phase stage "Getting it..."
     update_stage
