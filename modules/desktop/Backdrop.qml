@@ -6,6 +6,7 @@ Item {
     id: root
 
     property string source: ""
+    property point focusPoint: Qt.point(0.5, 0.5)
     property size screen: Qt.size(0, 0)
     property rect region: Qt.rect(0, 0, 0, 0)
 
@@ -29,11 +30,12 @@ Item {
             probe.requestPaint();
             return;
         }
-        const fill = Look.placement(shape.implicitHeight > 0 ? shape.implicitWidth / shape.implicitHeight : 0, probe.width, probe.height);
+        const fill = Look.placement(shape.implicitHeight > 0 ? shape.implicitWidth / shape.implicitHeight : 0, probe.width, probe.height, root.focusPoint);
         probe.loadImage(root.url, fill ? Qt.size(Math.ceil(fill.width), Math.ceil(fill.height)) : Qt.size(probe.width, probe.height));
     }
 
     onUrlChanged: settle.restart()
+    onFocusPointChanged: settle.restart()
     onScreenChanged: settle.restart()
     onRegionChanged: settle.restart()
     onInkOnDarkChanged: settle.restart()
@@ -73,7 +75,7 @@ Item {
             const url = root.url;
             if (!url || !probe.isImageLoaded(url))
                 return;
-            const fill = Look.placement(shape.implicitHeight > 0 ? shape.implicitWidth / shape.implicitHeight : 0, probe.width, probe.height);
+            const fill = Look.placement(shape.implicitHeight > 0 ? shape.implicitWidth / shape.implicitHeight : 0, probe.width, probe.height, root.focusPoint);
             const spot = Look.shrunk(root.region, root.factor, probe.width, probe.height);
             const ctx = probe.getContext("2d");
             ctx.clearRect(0, 0, probe.width, probe.height);

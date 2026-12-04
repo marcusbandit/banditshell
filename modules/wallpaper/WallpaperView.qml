@@ -142,6 +142,7 @@ Item {
         anchors.fill: parent
         z: slot.order
         visible: slot.order > 0
+        focusPoint: Wallpaper.focusOn(root.output, slot.path)
 
         playing: root.playing && root.front === slot
         audible: root.audible
@@ -171,6 +172,7 @@ Item {
                 underItem: slot.under
                 field: run.field
                 line: run.line
+                focusPoint: slot.focusPoint
                 t: run.t
                 outline: run.outline
                 ember: run.ember

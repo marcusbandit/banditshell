@@ -14,6 +14,7 @@ ButtonPair 1.0 ButtonPair.qml
 CodeBlock 1.0 CodeBlock.qml
 CommandJob 1.0 CommandJob.qml
 CommandQueue 1.0 CommandQueue.qml
+CoverImage 1.0 CoverImage.qml
 CrossfadeText 1.0 CrossfadeText.qml
 DropShadow 1.0 DropShadow.qml
 FittedImage 1.0 FittedImage.qml

@@ -1,12 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.components
 import qs.services
+import "../../components/cover.js" as Cover
 
 Item {
     id: root
 
     property string path: ""
+
+    property point focusPoint: Qt.point(0.5, 0.5)
 
     property bool playing: true
 
@@ -38,35 +42,44 @@ Item {
     Component {
         id: still
 
-        Image {
-            id: image
+        Item {
+            readonly property bool ready: image.status === Image.Ready
 
-            readonly property bool ready: status === Image.Ready
+            CoverImage {
+                id: image
 
-            anchors.fill: parent
-            source: root.path
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+                focusPoint: root.focusPoint
+                source: root.path
+                asynchronous: true
 
-            sourceSize.width: Math.round(root.width * Screen.devicePixelRatio)
-            sourceSize.height: Math.round(root.height * Screen.devicePixelRatio)
+                sourceSize.width: Math.round(root.width * Screen.devicePixelRatio)
+                sourceSize.height: Math.round(root.height * Screen.devicePixelRatio)
+            }
         }
     }
 
     Component {
         id: motion
 
-        AnimatedImage {
-            readonly property bool ready: status === AnimatedImage.Ready
+        Item {
+            readonly property bool ready: moving.status === AnimatedImage.Ready
 
-            anchors.fill: parent
-            source: root.path
-            fillMode: AnimatedImage.PreserveAspectCrop
-            asynchronous: true
-            cache: false
+            AnimatedImage {
+                id: moving
 
-            paused: !root.playing
+                readonly property var place: Cover.placed(moving.implicitWidth, moving.implicitHeight, root.width, root.height, root.focusPoint, Screen.devicePixelRatio)
 
+                x: moving.place.x
+                y: moving.place.y
+                width: moving.place.width
+                height: moving.place.height
+                source: root.path
+                fillMode: AnimatedImage.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+
+                paused: !root.playing
+            }
         }
     }
 
@@ -85,6 +98,7 @@ Item {
                 playback.item.playing = Qt.binding(() => root.playing);
                 playback.item.audible = Qt.binding(() => root.audible);
                 playback.item.blank = Qt.binding(() => root.blank);
+                playback.item.focusPoint = Qt.binding(() => root.focusPoint);
                 playback.item.path = Qt.binding(() => root.path);
             }
         }

@@ -8,6 +8,7 @@ Item {
     property real radius: Appearance.rounding.normal
     property real power: Appearance.rounding.power
     property int fillMode: Image.PreserveAspectCrop
+    property point focusPoint: Qt.point(0.5, 0.5)
 
     readonly property bool ready: image.status === Image.Ready
 
@@ -36,10 +37,10 @@ Item {
         const tall = root.height / down;
         if (wide > tall) {
             const rows = Math.floor(tall / wide * down);
-            return Qt.vector4d(0, Math.ceil((down - rows) / 2) / down, 1, rows / down);
+            return Qt.vector4d(0, Math.ceil((down - rows) * root.focusPoint.y) / down, 1, rows / down);
         }
         const columns = Math.floor(wide / tall * across);
-        return Qt.vector4d(Math.ceil((across - columns) / 2) / across, 0, columns / across, 1);
+        return Qt.vector4d(Math.ceil((across - columns) * root.focusPoint.x) / across, 0, columns / across, 1);
     }
 
     Image {

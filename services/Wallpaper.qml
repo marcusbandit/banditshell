@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.config
 import "wallpaper-library.js" as Library
 import "wallpaper-paths.js" as Paths
+import "../components/cover.js" as Cover
 
 Singleton {
     id: root
@@ -187,6 +188,41 @@ Singleton {
 
     function fits(path: string, screenAspect: real): bool {
         return Paths.fits(root.aspectOf(path), screenAspect, Config.values.wallpaper.fit);
+    }
+
+    function spills(path: string, screenAspect: real): bool {
+        return root.kindOf(path) !== "audio" && Cover.spills(root.aspectOf(path), screenAspect);
+    }
+
+    property var aimed: null
+
+    function focusOn(screen: string, path: string): point {
+        if (root.aimed && root.aimed.screen === screen && root.aimed.path === path)
+            return Qt.point(root.aimed.x, root.aimed.y);
+        const kept = (Config.values.wallpaper.focus ?? {})[root.stored(path)]?.[screen];
+        return Array.isArray(kept) ? Qt.point(Cover.share(kept[0]), Cover.share(kept[1])) : root.centre;
+    }
+
+    function aim(screen: string, path: string, x: real, y: real): void {
+        root.aimed = {
+            screen,
+            path,
+            x,
+            y
+        };
+    }
+
+    function keepAim(): void {
+        const at = root.aimed;
+        if (!at)
+            return;
+        const next = Object.assign({}, Config.values.wallpaper.focus ?? {});
+        const key = root.stored(at.path);
+        next[key] = Object.assign({}, next[key], {
+            [at.screen]: [Math.round(at.x * 10000) / 10000, Math.round(at.y * 10000) / 10000]
+        });
+        Config.set("wallpaper.focus", next);
+        root.aimed = null;
     }
 
     function fittedFor(screenAspect: real): var {

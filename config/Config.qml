@@ -252,6 +252,8 @@ Singleton {
 
                 perScreen: {},
 
+                focus: {},
+
                 animate: true,
 
                 reveal: 900,

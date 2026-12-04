@@ -5,6 +5,7 @@ Item {
     id: root
 
     property string source: ""
+    property point focusPoint: Qt.point(0.5, 0.5)
     property real softBlur: 6
     property real frostBlur: 48
 
@@ -36,15 +37,13 @@ Item {
         visible: false
     }
 
-    Image {
+    CoverImage {
         id: picture
 
         parent: scene
-        width: root.width
-        height: root.height
+        focusPoint: root.focusPoint
         source: root.source ? (root.source.startsWith("/") ? `file://${root.source}` : root.source) : ""
         sourceSize: root.fine
-        fillMode: Image.PreserveAspectCrop
         asynchronous: true
         retainWhileLoading: true
         smooth: true
