@@ -299,6 +299,7 @@ Singleton {
         readonly property real disabled: 0.4
         readonly property real trail: 0.55
         readonly property real glow: 0.8
+        readonly property real menu: 0.92
     }
 
     readonly property QtObject stroke: QtObject {

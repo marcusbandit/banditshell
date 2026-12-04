@@ -18,6 +18,8 @@ ShaderEffect {
     property real shade: 1
     property real lift: 0.03
     property real saturation: 0.9
+    property real solid: 0
+    property color body: Appearance.colour.surfaceSolid
 
     readonly property vector4d area: Qt.vector4d(root.origin.x, root.origin.y, root.width, root.height)
     readonly property vector2d view: Qt.vector2d(Math.max(1, root.backdrop.width), Math.max(1, root.backdrop.height))
@@ -27,5 +29,5 @@ ShaderEffect {
 
     visible: root.backdrop.ready && root.width > 0 && root.height > 0 && root.opacity > 0
     blending: true
-    fragmentShader: Qt.resolvedUrl("glass.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("frostedglass.frag.qsb")
 }

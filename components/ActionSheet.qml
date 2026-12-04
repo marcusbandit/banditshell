@@ -337,6 +337,7 @@ Item {
         width: paneLoader.item ? paneLoader.item.implicitWidth + main.gap * 2 : 0
         height: paneLoader.item ? paneLoader.item.implicitHeight + main.gap * 2 : 0
         radius: main.groupRadius
+        solid: Appearance.opacity.menu
         backdrop: root.backdrop
 
         MouseArea {

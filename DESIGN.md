@@ -81,7 +81,7 @@ hover only lights the rim; and a pin on the corner makes the shown size the rest
 Drops settle on a soft grid, so neighbours line up one gap apart, and widgets never overlap
 at rest. The surface is glass with no tint: the
 wallpaper behind it, lightly blurred at rest and frosted while it is in use, bent by a
-convex rim the way Apple's Liquid Glass bends it (`components/glass.frag`), lit by a thin
+convex rim the way Apple's Liquid Glass bends it (`components/frostedglass.frag`), lit by a thin
 highlight from the top left and dimmed only as far as white text needs. The clock keeps no
 glass at rest. The calendar card folded into the clock's large form, and timers left the
 desktop. The reasoning and the numbers are in `docs/architecture/desktop-widgets.md`.

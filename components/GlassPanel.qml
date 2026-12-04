@@ -11,6 +11,7 @@ Item {
     property GlassSource backdrop: null
     property point origin: root.placed
     property real raise: 1
+    property real solid: 0
     property bool layered: root.place.beneath
 
     default property alias content: inner.data
@@ -42,6 +43,7 @@ Item {
             origin: root.origin
             radius: root.radius
             power: root.pill === "object" ? 2 : Appearance.rounding.power
+            solid: root.solid
             frosting: Math.min(1, 0.85 * root.raise + 0.15 * root.depth)
             sheen: 0.14 + 0.1 * root.raise + 0.06 * root.depth
             lift: 0.025 + 0.035 * root.raise + 0.035 * root.depth
@@ -55,7 +57,7 @@ Item {
         visible: !root.glassy
         radius: root.radius
         cornerPower: root.pill === "object" ? 2 : Appearance.rounding.power
-        color: root.source ? Appearance.colour.readableSurface : Appearance.colour.pane
+        color: root.source ? Qt.alpha(Appearance.colour.surfaceSolid, Math.max(Appearance.readableAlpha, root.solid)) : Appearance.colour.pane
         rim: 1
     }
 

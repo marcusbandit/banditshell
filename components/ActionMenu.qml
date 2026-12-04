@@ -139,6 +139,7 @@ Item {
     GlassPanel {
         anchors.fill: parent
         radius: root.groupRadius
+        solid: Appearance.opacity.menu
         backdrop: root.backdrop
     }
 
