@@ -38,7 +38,7 @@ ignores exclusive zones: its coordinates are the wallpaper's.
 
 Apple's Liquid Glass reads as glass because of its edge: near the rim the picture behind it is
 pulled inward and magnified, as if the pane were a thick slab with a rounded bevel. The centre is
-left alone, so text over it is never distorted. `components/glass.frag` does the same with a small
+left alone, so text over it is never distorted. `components/frostedglass.frag` does the same with a small
 physical model, per pixel:
 
 ```text

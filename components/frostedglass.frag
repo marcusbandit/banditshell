@@ -21,6 +21,8 @@ layout(std140, binding = 0) uniform buf {
     float shade;
     float lift;
     float saturation;
+    float solid;
+    vec4 body;
 };
 
 layout(binding = 1) uniform sampler2D soft;
@@ -80,6 +82,7 @@ void main() {
     colour = mix(vec3(light), colour, saturation);
     colour *= min(1.0, ceiling / max(broad, 0.0001));
     colour = colour * shade + lift;
+    colour = mix(colour, body.rgb, solid * mix(0.6, 1.0, smoothstep(0.0, 0.4, x)));
 
     float facing = dot(normal, normalize(vec2(-0.55, -0.85)));
     float lit = facing > 0.0 ? pow(facing, 1.5) : 0.6 * pow(-facing, 1.5);
