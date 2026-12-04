@@ -9,6 +9,7 @@ Singleton {
 
     property bool sleeping: false
     property bool logind: true
+    property string lockState: "unlocked"
     property var told: ({})
 
     signal lockRequested

@@ -21,6 +21,7 @@ Singleton {
     Component.onCompleted: {
         root.refresh();
         root.pushBorderColours();
+        root.ensureLockRestore();
     }
 
     Process {
@@ -136,16 +137,40 @@ Singleton {
         return ["hyprctl", "keyword", "misc:session_lock_xray", on ? "true" : "false"];
     }
 
+    function lockRestoreCommand(on: bool): var {
+        if (!Compositor.isHyprland || !Hypr.parserKnown)
+            return [];
+        if (Hypr.lua)
+            return ["hyprctl", "eval", `hl.config({ misc = { allow_session_lock_restore = ${on} } })`];
+        return ["hyprctl", "keyword", "misc:allow_session_lock_restore", on ? "true" : "false"];
+    }
+
+    function lockRestoreFallbackCommand(): var {
+        if (!Compositor.isHyprland)
+            return [];
+        if (Hypr.parserKnown)
+            return root.lockRestoreCommand(true);
+        return ["sh", "-c", "hyprctl eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null 2>&1 || hyprctl keyword misc:allow_session_lock_restore true >/dev/null 2>&1"];
+    }
+
+    function ensureLockRestore(): void {
+        const command = root.lockRestoreCommand(true);
+        if (command.length > 0)
+            Quickshell.execDetached(command);
+    }
+
     Connections {
         target: Hypr
 
         function onConfigReloaded(): void {
             root.refresh();
             root.pushBorderColours();
+            root.ensureLockRestore();
         }
 
         function onParserKnownChanged(): void {
             root.pushBorderColours();
+            root.ensureLockRestore();
         }
     }
 
