@@ -159,6 +159,7 @@ Item {
                     anchors.fill: parent
                     radius: 6
                     source: Wallpaper.faceOf(Wallpaper.currentOn(Settings.screenName))
+                    focusPoint: Wallpaper.focusOn(Settings.screenName, Wallpaper.currentOn(Settings.screenName))
                     fillMode: Image.PreserveAspectCrop
                 }
 

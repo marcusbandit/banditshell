@@ -8,6 +8,7 @@ ShaderEffect {
     property Item field: null
     property Item line: null
 
+    property point focusPoint: Qt.point(0.5, 0.5)
     property real t: 0
     property bool outline: false
     property color ember
@@ -31,7 +32,7 @@ ShaderEffect {
         const s = Math.max(root.sw / root.fw, root.sh / root.fh);
         const w = root.sw / (root.fw * s);
         const h = root.sh / (root.fh * s);
-        return Qt.vector4d((1 - w) / 2, (1 - h) / 2, w, h);
+        return Qt.vector4d((1 - w) * root.focusPoint.x, (1 - h) * root.focusPoint.y, w, h);
     }
 
     ShaderEffectSource {

@@ -243,6 +243,7 @@ Item {
         root.chosenAt = null;
         root.accepted = false;
 
+        root.framing = false;
         root.everywhere = false;
         root.showAll = false;
         root.colour = "";
@@ -297,6 +298,22 @@ Item {
         root.hide();
     }
 
+    property bool framing: false
+
+    readonly property bool spills: Wallpaper.spills(strip.currentPath, root.screenAspect)
+
+    onSpillsChanged: if (!root.spills)
+        root.framing = false
+
+    function arrow(event: var, dx: int, dy: int): void {
+        if (root.framing)
+            area.nudge(dx, dy);
+        else if (dx)
+            root.stepByKey(dx);
+        else
+            event.accepted = false;
+    }
+
     function badgeFor(path: string): string {
         const k = Wallpaper.kindOf(path);
         if (k === "motion")
@@ -308,8 +325,15 @@ Item {
         return Wallpaper.isFrozen(path) ? "motion_photos_off" : "";
     }
 
-    Keys.onLeftPressed: root.stepByKey(-1)
-    Keys.onRightPressed: root.stepByKey(1)
+    Keys.onLeftPressed: event => root.arrow(event, -1, 0)
+    Keys.onRightPressed: event => root.arrow(event, 1, 0)
+    Keys.onUpPressed: event => root.arrow(event, 0, -1)
+    Keys.onDownPressed: event => root.arrow(event, 0, 1)
+
+    Keys.onEscapePressed: event => {
+        event.accepted = root.framing;
+        root.framing = false;
+    }
 
     Keys.onReturnPressed: root.accept(null)
     Keys.onEnterPressed: root.accept(null)
@@ -523,6 +547,7 @@ Item {
                         anchors.fill: parent
                         radius: Appearance.rounding.normal
                         source: Wallpaper.faceOf(card.path)
+                        focusPoint: Wallpaper.focusOn(root.screen, card.path)
                         fillMode: Image.PreserveAspectCrop
                         decodeWidth: root.heroWidth
                         decodeHeight: root.heroHeight
@@ -648,6 +673,19 @@ Item {
             }
             onMoved: dx => strip.scrub(dx)
             onEnded: strip.coast(scroll.vx)
+        }
+
+        WallpaperArea {
+            id: area
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Appearance.sizes.border + Appearance.padding.huge
+            width: Math.round(root.width * 0.7)
+            height: Math.max(0, strip.y - area.y - Appearance.padding.huge)
+            path: strip.currentPath
+            screen: root.screen
+            screenAspect: root.screenAspect
+            open: root.framing
         }
 
         Item {
@@ -812,6 +850,20 @@ Item {
                         root.stopSearch();
                         event.accepted = true;
                     }
+                }
+
+                Button {
+                    id: reframe
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    keyed: keys.active
+                    visible: root.spills
+                    size: 0
+                    checkable: true
+                    checked: root.framing
+                    icon: "crop"
+                    text: "Crop area"
+                    onToggled: root.framing = !root.framing
                 }
 
                 Button {

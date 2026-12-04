@@ -3,13 +3,13 @@
 const ENOUGH = 3;
 const BUSY = 0.12;
 
-function placement(aspect, width, height) {
+function placement(aspect, width, height, focus = { x: 0.5, y: 0.5 }) {
     if (!(aspect > 0) || width <= 0 || height <= 0)
         return null;
     const wide = aspect > width / height;
     const w = wide ? height * aspect : width;
     const h = wide ? height : width / aspect;
-    return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+    return { x: (width - w) * focus.x, y: (height - h) * focus.y, width: w, height: h };
 }
 
 function shrunk(rect, factor, width, height) {

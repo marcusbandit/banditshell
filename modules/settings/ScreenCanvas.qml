@@ -329,6 +329,7 @@ FocusScope {
                 visible: mon.on && SettingsState.v("wallOn")
                 radius: 6
                 source: Wallpaper.faceOf(Wallpaper.currentOn(mon.follows || mon.modelData))
+                focusPoint: Wallpaper.focusOn(mon.follows || mon.modelData, Wallpaper.currentOn(mon.follows || mon.modelData))
                 fillMode: Image.PreserveAspectCrop
             }
 

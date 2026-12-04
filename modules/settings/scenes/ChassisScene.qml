@@ -28,6 +28,7 @@ Item {
             visible: SettingsState.v("wallOn")
             radius: root.corner
             source: Wallpaper.faceOf(Wallpaper.currentOn(Settings.screenName))
+            focusPoint: Wallpaper.focusOn(Settings.screenName, Wallpaper.currentOn(Settings.screenName))
             fillMode: Image.PreserveAspectCrop
         }
 

@@ -36,6 +36,7 @@ GlassSource {
     }
 
     source: Wallpaper.enabled ? Wallpaper.faceOf(Wallpaper.shownOn(root.output)) : ""
+    focusPoint: Wallpaper.focusOn(root.output, Wallpaper.shownOn(root.output))
 
     onCapturingChanged: if (root.capturing)
         Hyprland.refreshToplevels()

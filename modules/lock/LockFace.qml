@@ -277,25 +277,30 @@ Item {
             color: Appearance.colour.ink
         }
 
-        Image {
+        Item {
             id: paper
 
             anchors.fill: parent
             anchors.margins: -root.overscan
-
-            source: Wallpaper.enabled && root.width > 0 ? Wallpaper.faceOf(Wallpaper.currentOn(root.output)) : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-
-            sourceSize.width: Math.round(paper.width * Screen.devicePixelRatio)
-            sourceSize.height: Math.round(paper.height * Screen.devicePixelRatio)
+            layer.enabled: picture.status === Image.Ready
             visible: false
+
+            CoverImage {
+                id: picture
+
+                focusPoint: Wallpaper.focusOn(root.output, Wallpaper.currentOn(root.output))
+                source: Wallpaper.enabled && root.width > 0 ? Wallpaper.faceOf(Wallpaper.currentOn(root.output)) : ""
+                asynchronous: true
+
+                sourceSize.width: Math.round(paper.width * Screen.devicePixelRatio)
+                sourceSize.height: Math.round(paper.height * Screen.devicePixelRatio)
+            }
         }
 
         MultiEffect {
             anchors.fill: paper
             source: paper
-            visible: paper.status === Image.Ready
+            visible: picture.status === Image.Ready
 
             blurEnabled: true
             blurMax: 64

@@ -265,12 +265,14 @@ PanelWindow {
 
         anchors.fill: parent
         source: Wallpaper.enabled && win.wanted ? Wallpaper.faceOf(Wallpaper.shownOn(win.output)) : ""
+        focusPoint: Wallpaper.focusOn(win.output, Wallpaper.shownOn(win.output))
     }
 
     Backdrop {
         id: backdrop
 
         source: Wallpaper.enabled ? Wallpaper.faceOf(Wallpaper.shownOn(win.output)) : ""
+        focusPoint: glass.focusPoint
         screen: Qt.size(win.width, win.height)
         region: clock.visible ? Qt.rect(clock.x, clock.y, clock.width, clock.height) : Qt.rect(0, 0, 0, 0)
     }
@@ -280,6 +282,7 @@ PanelWindow {
 
         anchors.fill: parent
         source: glass.source
+        focusPoint: glass.focusPoint
 
         ShaderEffectSource {
             anchors.fill: parent
