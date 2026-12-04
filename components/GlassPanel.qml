@@ -57,7 +57,7 @@ Item {
         visible: !root.glassy
         radius: root.radius
         cornerPower: root.pill === "object" ? 2 : Appearance.rounding.power
-        color: root.source ? Appearance.colour.readableSurface : Appearance.colour.pane
+        color: root.source ? Qt.alpha(Appearance.colour.surfaceSolid, Math.max(Appearance.readableAlpha, root.solid)) : Appearance.colour.pane
         rim: 1
     }
 
