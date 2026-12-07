@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import qs.components
 
 Item {
@@ -52,11 +53,22 @@ Item {
             required property int index
 
             readonly property var move: root.motion?.parts?.[syllable.index] ?? null
+            readonly property real glow: syllable.move?.glow ?? 0
             readonly property var letters: syllable.move?.letters ?? null
             readonly property real reach: Math.max(0, Math.min(syllable.width, syllable.move ? syllable.move.fill * syllable.width : 0))
             readonly property bool lit: root.litOpacity > 0.004 && syllable.reach > 0
 
             x: root.packed.xs[syllable.index] ?? syllable.modelData.x
+            layer.enabled: syllable.glow > 0.01 && root.litOpacity > 0.004
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: root.bright
+                shadowBlur: 0.45
+                blurMax: 12
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+                shadowOpacity: syllable.glow * 0.35 * root.litOpacity
+            }
             width: syllable.modelData.width
             height: root.height
 
@@ -124,11 +136,22 @@ Item {
                     required property int index
 
                     readonly property var move: syllable.letters?.[letter.index] ?? null
+                    readonly property real glow: letter.move?.glow ?? 0
                     readonly property var at: syllable.modelData.letterX
 
                     x: (letter.at[letter.index] ?? 0) + (letter.move ? letter.move.shift : 0)
                     width: (letter.at[letter.index + 1] ?? syllable.width) - (letter.at[letter.index] ?? 0)
                     height: syllable.height
+                    layer.enabled: letter.glow > 0.01 && root.litOpacity > 0.004
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: root.bright
+                        shadowBlur: 0.6
+                        blurMax: 16
+                        shadowHorizontalOffset: 0
+                        shadowVerticalOffset: 0
+                        shadowOpacity: letter.glow * 0.8 * root.litOpacity
+                    }
 
                     transform: [
                         Scale {

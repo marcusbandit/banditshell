@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const load = file => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\.pragma .*$/m, "");
-const Motion = new Function(load("services/lyric-motion.js") + "\nreturn { riseStep, letterWave, motions, balance, held, letterTimes, syllables, rightToLeft };")();
+const Motion = new Function(load("services/lyric-motion.js") + "\nreturn { riseStep, motions, balance, held, letterTimes, syllables, rightToLeft };")();
 const { layout } = new Function(load("services/lyrics.js") + "\nreturn { layout };")();
 
 const word = (text, start, end) => ({ text: text, start: start, end: end, parts: [{ size: text.length, start: start, end: end }] });
@@ -79,10 +79,11 @@ test.describe("held syllables", () => {
         assert.ok(part.lift < 0);
     });
 
-    test.it("letters swell and spread out from the middle", () => {
-        const wave = Motion.letterWave([10, 10, 10, 10], 0.5, 0, 2);
-        assert.ok(wave.scale[0] > 1);
-        assert.ok(wave.shift[0] < 0 && wave.shift[3] > 0);
+    test.it("each letter of a held syllable swells in its own slice of the note", () => {
+        const m = Motion.motions([word("dom", 0, 2.25)], 0.45, 3, null, 0, true)[0].parts[0].letters;
+        assert.ok(m[0].scale > 1.1);
+        assert.strictEqual(m[2].scale, 0.95);
+        assert.ok(m[0].lift < 0);
     });
 
     test.it("right-to-left text is spotted", () => {

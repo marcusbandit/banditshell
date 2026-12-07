@@ -3,7 +3,11 @@
 const rise = { em: 0.065, omega: 5, damping: 0.93 };
 const swell = [[0, 0.95], [0.7, 1.0505], [1, 1]];
 const scaleSpring = { frequency: 0.88, damping: 0.64 };
-const wave = { scale: 0.14, from: 1, to: 2, stagger: 0.4, maxStagger: 0.4, maxPhase: 3 };
+const letterSwell = [[0, 0.95], [0.6, 1.3], [1, 1]];
+const letterLift = [[0, 0.01], [0.7, -0.1], [1, 0]];
+const liftSpring = { frequency: 1.45, damping: 0.4 };
+const glowCurve = [[0, 0], [0.15, 1], [0.6, 1], [1, 0]];
+const letterSpring = { frequency: 2.2, damping: 0.55 };
 const heldFor = 1;
 const letterTail = 0.25;
 
@@ -74,13 +78,13 @@ function curve(points, x) {
     return points[points.length - 1][1];
 }
 
-function spring(state, goal, dt) {
+function spring(state, goal, dt, tuning) {
     if (!state || Math.abs(dt) > 0.25)
         return { p: goal, v: 0 };
     if (!(dt > 0))
         return state;
-    const d = scaleSpring.damping;
-    const w = scaleSpring.frequency * 2 * Math.PI;
+    const d = (tuning ?? scaleSpring).damping;
+    const w = (tuning ?? scaleSpring).frequency * 2 * Math.PI;
     const decay = Math.exp(-d * w * dt);
     const root = Math.sqrt(1 - d * d);
     const c = Math.cos(w * root * dt);
@@ -133,52 +137,6 @@ function letterTimes(syllable, tail) {
     return out;
 }
 
-function letterWave(widths, t, start, duration) {
-    const n = Math.max(1, widths.length);
-    const phase = Math.min(duration, wave.maxPhase);
-    const stagger = Math.min(wave.stagger * duration / n, wave.maxStagger);
-    const peakAt = 2 * duration / n;
-    const extra = wave.scale * (Math.max(1, Math.min(duration / wave.from, wave.to / wave.from)) - 1);
-    const peak = ease(Math.min(1, peakAt / phase));
-    const since = t - start;
-
-    const scale = [];
-    const lift = [];
-    for (let i = 0; i < n; i++) {
-        const s = since - i * stagger;
-        let p = 0;
-        if (s > 0 && s < peakAt)
-            p = ease(Math.min(1, s / phase));
-        else if (s >= peakAt)
-            p = peak * (1 - ease(Math.min(1, (s - peakAt) / phase)));
-        scale.push(1 + extra * p);
-        lift.push(riseStep(s));
-    }
-
-    const grow = scale.map((k, i) => (k - 1) * (widths[i] ?? 0) / 2);
-    const shift = new Array(n).fill(0);
-    const mid = n % 2 === 0 ? n / 2 - 0.5 : Math.floor(n / 2);
-    const left = Number.isInteger(mid) ? mid - 1 : Math.floor(mid);
-    const right = Number.isInteger(mid) ? mid + 1 : Math.ceil(mid);
-    for (let i = left; i >= 0; i--) {
-        let s = grow[i];
-        if (i + 1 <= mid)
-            s += grow[i + 1];
-        if (i + 1 < mid)
-            s += Math.abs(shift[i + 1]);
-        shift[i] = -s / 2;
-    }
-    for (let i = right; i < n; i++) {
-        let s = grow[i];
-        if (i - 1 >= mid)
-            s += grow[i - 1];
-        if (i - 1 > mid)
-            s += Math.abs(shift[i - 1]);
-        shift[i] = s / 2;
-    }
-    return { scale: scale, shift: shift, lift: lift };
-}
-
 function settle(t, lineEnd) {
     return t > lineEnd ? 1 - riseStep(t - lineEnd) : 1;
 }
@@ -197,17 +155,25 @@ function motions(words, t, lineEnd, previous, dt, timed, letterWidths) {
             const goal = t < s.start ? swell[0][1] : split || t >= s.end ? 1 : curve(swell, progress);
             const scale = spring(previous?.[i]?.parts?.[k]?.spring ?? null, goal, dt);
             lifted = Math.min(lifted, riseStep(t - s.start));
-            const part = { text: s.text, from: s.from, fill: progress, scale: scale.p, spring: scale, lift: -rise.em * lifted * after, letters: null };
+            const part = { text: s.text, from: s.from, fill: progress, scale: scale.p, spring: scale, lift: -rise.em * lifted * after, glow: t > s.start && t < s.end ? curve(glowCurve, progress) : 0, letters: null };
             if (split && t >= s.start) {
                 const times = letterTimes(s, letterTail);
-                const motion = letterWave(letterWidths ? letterWidths(s.text) : times.map(() => 0), t, s.start, s.end - s.start);
-                part.lift = 0;
-                part.letters = times.map((lt, n) => ({
-                    fill: fill(lt.start, lt.end, t),
-                    scale: 1 + (motion.scale[n] - 1) * after,
-                    shift: motion.shift[n] * after,
-                    lift: -rise.em * motion.lift[n] * after
-                }));
+                const before = previous?.[i]?.parts?.[k]?.letters;
+                part.glow = 0;
+                part.letters = times.map((lt, n) => {
+                    const p = fill(lt.start, lt.end, t);
+                    const size = spring(before?.[n]?.spring ?? null, curve(letterSwell, p), dt, letterSpring);
+                    const up = spring(before?.[n]?.upSpring ?? null, curve(letterLift, p), dt, liftSpring);
+                    return {
+                        fill: p,
+                        scale: size.p,
+                        spring: size,
+                        upSpring: up,
+                        shift: 0,
+                        lift: up.p,
+                        glow: t > lt.start && t < lt.end + 0.3 ? curve(glowCurve, Math.min(1, (t - lt.start) / (lt.end + 0.3 - lt.start))) : 0
+                    };
+                });
             }
             parts.push(part);
         }
