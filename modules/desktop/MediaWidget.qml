@@ -35,6 +35,7 @@ DeskWidget {
     readonly property var band: Face.band(Lyrics.lines)
     readonly property bool hasLyrics: Lyrics.synced && root.band.texts.length > 0
     readonly property bool lyricsRoom: root.wantsLyrics && (root.hasLyrics || Lyrics.loading && root.hadLyrics)
+    readonly property real mediumHead: Math.max(root.cellsTall(5), root.pad * 2 + Appearance.font.line.normal + Appearance.font.line.small + 2 + Math.round(Appearance.font.iconSize * 1.8))
     property int lyricIndex: -1
     property real lyricTime: 0
 
@@ -67,6 +68,11 @@ DeskWidget {
 
     key: "media"
     fallbackSize: "small"
+    resizableForms: ["medium"]
+    minSpan: ({
+            cols: 10,
+            rows: Math.ceil((root.mediumHead + root.grid.gap) / root.grid.py - 1e-6)
+        })
     situations: [
         {
             key: "playing",
@@ -221,18 +227,20 @@ DeskWidget {
         readonly property var feed: mediumFace.sample ?? Media
         readonly property bool idle: !mediumFace.feed.hasTrack
         readonly property bool video: !mediumFace.idle && (mediumFace.sample ? mediumFace.sample.kind === "video" : root.kind === "video")
-        readonly property bool sung: !mediumFace.sample && !mediumFace.video && root.lyricsRoom
+        readonly property bool carried: !mediumFace.sample && root.dragging
+        readonly property var reach: mediumFace.sample ? null : root.reach
+        readonly property bool sung: !mediumFace.sample && !mediumFace.video && !mediumFace.carried && root.lyricsRoom && mediumFace.stretch >= lyricBand.reserve / 4
         readonly property real progress: mediumFace.sample ? mediumFace.sample.at : root.progress
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
-        readonly property real head: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
+        readonly property real head: root.mediumHead
         readonly property real artHeight: mediumFace.head - root.pad * 2
         readonly property int fillCells: Math.floor((root.room + root.grid.gap) / root.grid.py + 1e-6)
-        readonly property real stretch: Math.max(lyricBand.reserve, root.cellsTall(mediumFace.fillCells) - mediumFace.head - root.pad - root.grid.gap)
+        readonly property real stretch: mediumFace.reach ? Math.max(0, root.cellsTall(mediumFace.reach.rows) - mediumFace.head - root.pad - root.grid.gap) : Math.max(lyricBand.reserve, root.cellsTall(mediumFace.fillCells) - mediumFace.head - root.pad - root.grid.gap)
         readonly property real below: mediumFace.sung ? mediumFace.stretch : mediumFace.video ? videoTitle.implicitHeight : 0
         readonly property real belowY: mediumFace.head + Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.below) / 2)
 
-        implicitWidth: root.cellsWide(root.defaultCells)
-        implicitHeight: mediumFace.below > 0 ? root.cellsTall(Math.ceil((mediumFace.head + mediumFace.below + root.pad + root.grid.gap) / root.grid.py)) : mediumFace.head
+        implicitWidth: root.cellsWide(mediumFace.reach ? Math.max(root.minSpan.cols, mediumFace.reach.cols) : root.defaultCells)
+        implicitHeight: mediumFace.carried ? mediumFace.head : mediumFace.reach ? Math.max(mediumFace.head, root.cellsTall(mediumFace.reach.rows)) : mediumFace.below > 0 ? root.cellsTall(Math.ceil((mediumFace.head + mediumFace.below + root.pad + root.grid.gap) / root.grid.py)) : mediumFace.head
 
         Art {
             id: mediumArt

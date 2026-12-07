@@ -49,6 +49,16 @@ Item {
     property point dragTo: Qt.point(0, 0)
     property real restHeight: 0
     property real restWidth: 0
+    property var resizableForms: []
+    property var minSpan: ({
+            cols: 1,
+            rows: 1
+        })
+    readonly property bool resizable: root.resizableForms.indexOf(root.rest) >= 0
+    property bool resizing: false
+    property var pull: null
+    readonly property var span: DesktopLayout.spanOf(root.key)
+    readonly property var reach: root.pull ?? root.span
 
     readonly property string restChoice: Placement.restOf(DesktopLayout.sizes, root.key, root.situations, root.situation, root.fallbackSize, root.forms)
     readonly property bool hiddenNow: root.restChoice === "hidden"
@@ -122,6 +132,59 @@ Item {
         root.closing();
         root.expanded = false;
         root.wantsKeys = false;
+        root.resizing = false;
+    }
+
+    function startResize(): void {
+        root.expanded = false;
+        root.resizing = root.resizable;
+    }
+
+    function fitSpace(): void {
+        DesktopLayout.clearSpan(root.key);
+        root.moved();
+    }
+
+    function pulled(start: var, dx: real, dy: real, edges: var): var {
+        const g = root.grid;
+        const lastCol = Math.max(1, Math.round((g.width + g.gap) / g.px));
+        const lastRow = Math.max(1, Math.round((g.height + g.gap) / g.py));
+        const minCols = Math.min(lastCol, root.minSpan.cols);
+        const minRows = Math.min(lastRow, root.minSpan.rows);
+        let c0 = Math.round((start.x - g.x) / g.px);
+        let c1 = Math.round((start.x + start.width + g.gap - g.x) / g.px);
+        let r0 = Math.round((start.y - g.y) / g.py);
+        let r1 = Math.round((start.y + start.height + g.gap - g.y) / g.py);
+        if (edges.left)
+            c0 = Placement.clamp(Math.round((start.x + dx - g.x) / g.px), 0, c1 - minCols);
+        if (edges.right)
+            c1 = Placement.clamp(Math.round((start.x + start.width + dx + g.gap - g.x) / g.px), c0 + minCols, lastCol);
+        if (edges.top)
+            r0 = Placement.clamp(Math.round((start.y + dy - g.y) / g.py), 0, r1 - minRows);
+        if (edges.bottom)
+            r1 = Placement.clamp(Math.round((start.y + start.height + dy + g.gap - g.y) / g.py), r0 + minRows, lastRow);
+        return {
+            cols: c1 - c0,
+            rows: r1 - r0,
+            x: g.x + c0 * g.px,
+            y: g.y + r0 * g.py,
+            width: (c1 - c0) * g.px - g.gap,
+            height: (r1 - r0) * g.py - g.gap
+        };
+    }
+
+    function letGo(): void {
+        const to = root.pull;
+        if (!to)
+            return;
+        DesktopLayout.setSpan(root.key, to.cols, to.rows);
+        DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area));
+        slideX.value = 0;
+        slideY.value = 0;
+        root.pull = null;
+        wide.snap();
+        tall.snap();
+        root.moved();
     }
 
     function setOption(name: string, value: var): void {
@@ -205,11 +268,11 @@ Item {
     onFormChanged: root.noteRest()
     onRestChanged: root.noteRest()
 
-    x: root.dragging ? root.dragTo.x : root.spot.x + slideX.value
-    y: root.dragging ? root.dragTo.y : root.spot.y + slideY.value
-    width: wide.value
-    height: tall.value
-    z: root.dragging ? 30 : root.overlaid ? 20 : root.lifted ? 10 : 0
+    x: root.pull ? root.pull.x : root.dragging ? root.dragTo.x : root.spot.x + slideX.value
+    y: root.pull ? root.pull.y : root.dragging ? root.dragTo.y : root.spot.y + slideY.value
+    width: root.pull ? root.pull.width : wide.value
+    height: root.pull ? root.pull.height : tall.value
+    z: root.dragging || root.pull ? 30 : root.resizing ? 25 : root.overlaid ? 20 : root.lifted ? 10 : 0
 
     Follow {
         id: slideX
@@ -319,6 +382,8 @@ Item {
             if (m.button === Qt.RightButton) {
                 const at = grip.mapToItem(root.parent, m.x, m.y);
                 root.menuAsked(at.x, at.y);
+            } else if (root.resizing) {
+                root.resizing = false;
             } else if (!root.dragged) {
                 root.tapped(m.x, m.y);
                 root.toggle();
@@ -360,6 +425,134 @@ Item {
 
             name: "large"
             face: root.large
+        }
+    }
+
+    Item {
+        id: frame
+
+        readonly property real ring: 2
+        readonly property real dot: Math.round(Appearance.font.iconSize * 0.7)
+        readonly property real band: Math.round(Appearance.font.iconSize * 1.1)
+        property rect raw: Qt.rect(0, 0, 0, 0)
+        readonly property bool live: root.pull !== null
+
+        x: frame.live ? frame.raw.x - root.x : 0
+        y: frame.live ? frame.raw.y - root.y : 0
+        width: frame.live ? frame.raw.width : root.width
+        height: frame.live ? frame.raw.height : root.height
+        visible: frameFade.value > 0.002
+        opacity: frameFade.value
+
+        Follow {
+            id: frameFade
+
+            target: root.resizing ? 1 : 0
+            speed: Appearance.animation.revealSpeed
+            epsilon: Appearance.animation.fadeEpsilon
+            startsAtTarget: true
+        }
+
+        SquircleRect {
+            anchors.fill: parent
+            radius: root.corner
+            color: "transparent"
+            strokeWidth: frame.ring
+            stroke: Appearance.colour.text
+        }
+
+        Handle {
+            edges: ({
+                    left: true
+                })
+            x: -width / 2
+            y: 0
+            width: frame.band
+            height: frame.height
+        }
+
+        Handle {
+            edges: ({
+                    right: true
+                })
+            x: frame.width - width / 2
+            y: 0
+            width: frame.band
+            height: frame.height
+        }
+
+        Handle {
+            edges: ({
+                    top: true
+                })
+            x: 0
+            y: -height / 2
+            width: frame.width
+            height: frame.band
+        }
+
+        Handle {
+            edges: ({
+                    bottom: true
+                })
+            x: 0
+            y: frame.height - height / 2
+            width: frame.width
+            height: frame.band
+        }
+    }
+
+    component Handle: MouseArea {
+        id: handle
+
+        required property var edges
+        readonly property bool across: !!(handle.edges.left || handle.edges.right)
+        property rect start: Qt.rect(0, 0, 0, 0)
+        property point pressAt: Qt.point(0, 0)
+
+        enabled: root.resizing
+        cursorShape: handle.across ? Qt.SizeHorCursor : Qt.SizeVerCursor
+        preventStealing: true
+
+        onPressed: m => {
+            handle.pressAt = handle.mapToItem(root.parent, m.x, m.y);
+            handle.start = Qt.rect(root.x, root.y, root.width, root.height);
+            frame.raw = handle.start;
+            root.pull = root.pulled(handle.start, 0, 0, handle.edges);
+        }
+
+        onPositionChanged: m => {
+            if (!handle.pressed)
+                return;
+            const at = handle.mapToItem(root.parent, m.x, m.y);
+            const dx = at.x - handle.pressAt.x;
+            const dy = at.y - handle.pressAt.y;
+            const s = handle.start;
+            const next = root.pulled(s, dx, dy, handle.edges);
+            const minW = root.cellsWide(root.minSpan.cols);
+            const minH = root.cellsTall(root.minSpan.rows);
+            let left = s.x, top = s.y, right = s.x + s.width, bottom = s.y + s.height;
+            if (handle.edges.left)
+                left = Placement.clamp(s.x + dx, root.area.x, right - minW);
+            if (handle.edges.right)
+                right = Placement.clamp(right + dx, left + minW, root.area.x + root.area.width);
+            if (handle.edges.top)
+                top = Placement.clamp(s.y + dy, root.area.y, bottom - minH);
+            if (handle.edges.bottom)
+                bottom = Placement.clamp(bottom + dy, top + minH, root.area.y + root.area.height);
+            frame.raw = Qt.rect(left, top, right - left, bottom - top);
+            root.pull = next;
+        }
+
+        onReleased: root.letGo()
+        onCanceled: root.letGo()
+
+        SquircleRect {
+            anchors.centerIn: parent
+            width: handle.across ? frame.dot * 0.55 : frame.dot * 1.8
+            height: handle.across ? frame.dot * 1.8 : frame.dot * 0.55
+            pill: "object"
+            color: Appearance.colour.text
         }
     }
 

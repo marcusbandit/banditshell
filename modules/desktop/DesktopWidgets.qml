@@ -31,13 +31,13 @@ PanelWindow {
 
     readonly property var widgets: [clock, weather, media, system, limits, builds, actions, reminders]
     readonly property var grid: Placement.grid(win.area, Appearance.padding.huge, Appearance.padding.large)
-    readonly property Item carried: win.widgets.find(w => w.visible && w.dragging) ?? null
+    readonly property Item carried: win.widgets.find(w => w.visible && (w.dragging || w.pull)) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
     readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
     property var claims: []
     property var cells: ({})
-    readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && w.expanded)
+    readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && (w.expanded || w.resizing))
     readonly property bool grabbing: win.widgets.some(w => w.held)
     readonly property var heights: ({
             clock: clock.visible ? clock.restBox.height : 0,
@@ -103,12 +103,26 @@ PanelWindow {
     function menu(w: Item, x: real, y: real): void {
         win.closeAll(w);
         win.asked = w;
+        const reshape = !w.resizable ? [] : [
+            {
+                icon: "open_in_full",
+                label: "Resize",
+                run: () => w.startResize()
+            }
+        ].concat(w.span ? [
+            {
+                icon: "fit_screen",
+                label: "Fit to free space",
+                run: () => w.fitSpace()
+            }
+        ] : []);
         sheet.popup(x, y, [
             {
                 icon: "aspect_ratio",
                 label: "Size",
                 pane: sizePane
             },
+            ...reshape,
             {
                 icon: "tune",
                 label: "Widget options",
