@@ -150,6 +150,31 @@ function capsulePath(cx, cy, facing, rIn, rOut, from, to) {
     return [`M ${xy(at(lo, rOut))}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(at(hi, rOut))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(hi, rIn))}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(at(lo, rIn))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(lo, rOut))}`, "Z"].join(" ");
 }
 
+function segmentPath(cx, cy, facing, rIn, rOut, from, to, startCorner, endCorner) {
+    if (rOut <= rIn || to <= from)
+        return "";
+    const half = (rOut - rIn) / 2;
+    let a = clamp(startCorner, 0, half);
+    let b = clamp(endCorner, 0, half);
+    const reach = (c, r) => Math.asin(clamp(c / Math.max(0.0001, r), 0, 1));
+    const need = Math.max(reach(a, rOut - a) + reach(b, rOut - b), reach(a, rIn + a) + reach(b, rIn + b));
+    if (need > to - from) {
+        const k = (to - from) / need * 0.999;
+        a *= k;
+        b *= k;
+    }
+    const at = (phi, r) => point(cx, cy, along(phi, facing), r);
+    const xy = q => `${fmt(q.x)} ${fmt(q.y)}`;
+    const s = facing < 0 ? 0 : 1;
+    const back = 1 - s;
+    const oa = reach(a, rOut - a);
+    const ob = reach(b, rOut - b);
+    const ia = reach(a, rIn + a);
+    const ib = reach(b, rIn + b);
+    const large = to - from > Math.PI ? 1 : 0;
+    return [`M ${xy(at(from + oa, rOut))}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(at(to - ob, rOut))}`, `A ${fmt(b)} ${fmt(b)} 0 0 ${s} ${xy(at(to, (rOut - b) * Math.cos(ob)))}`, `L ${xy(at(to, (rIn + b) * Math.cos(ib)))}`, `A ${fmt(b)} ${fmt(b)} 0 0 ${s} ${xy(at(to - ib, rIn))}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(at(from + ia, rIn))}`, `A ${fmt(a)} ${fmt(a)} 0 0 ${s} ${xy(at(from, (rIn + a) * Math.cos(ia)))}`, `L ${xy(at(from, (rOut - a) * Math.cos(oa)))}`, `A ${fmt(a)} ${fmt(a)} 0 0 ${s} ${xy(at(from + oa, rOut))}`, "Z"].join(" ");
+}
+
 function bands(count, span, gap, midRadius, cap) {
     const out = [];
     const step = span / Math.max(1, count);

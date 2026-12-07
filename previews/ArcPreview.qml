@@ -68,16 +68,14 @@ ShellRoot {
         readonly property string first: Quickshell.env("ARC_RING") || "sound"
         readonly property string second: Quickshell.env("ARC_SUBRING") || "sound.outputs"
 
-        readonly property var steps: [() => arc.openAt(arc.height / 2), () => win.go(0, win.first, (arc.hole + arc.ring) / 2), () => {
-                win.go(0, win.first, arc.bandReach + 10);
-            }, () => {
+        readonly property var steps: [() => arc.openAt(arc.height / 2), () => win.go(0, win.first, (arc.hole + arc.ring) / 2), () => win.go(0, win.first, (arc.hole + arc.ring) / 2 + 1), () => {
                 const b = arc.boundsOf(1);
                 win.go(1, win.second, (b.inner + b.outer) / 2);
-                win.go(1, win.second, b.outer + 20);
             }, () => {
                 const b = arc.boundsOf(2);
                 win.go(2, arc.itemsOf(2)[0]?.key ?? "", (b.inner + b.outer) / 2);
             }, () => {
+                arc.closeTo(0);
                 arc.track(arc.width - 10, arc.originY);
                 const band = arc.bandArcs[arc.levels.findIndex(level => level.key === "warmth")];
                 const p = win.place(Geo.valueAngle(0.35, band), arc.bandInner + arc.bandWidth / 2);
@@ -98,8 +96,8 @@ ShellRoot {
                     Qt.callLater(Qt.quit);
                     return;
                 }
-                win.steps[win.stepIndex]();
                 win.stepIndex++;
+                win.steps[win.stepIndex - 1]();
             }
         }
     }

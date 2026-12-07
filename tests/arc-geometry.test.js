@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/arc/arc-geometry.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Geo = new Function(`${src}\nreturn { spanFor, radians, polar, layout, sliceAt, bands, bandAt, bandValue, valueAngle, originY, holdProgress, wedgePath };`)();
+const Geo = new Function(`${src}\nreturn { spanFor, radians, polar, layout, sliceAt, bands, bandAt, bandValue, valueAngle, originY, holdProgress, wedgePath, segmentPath };`)();
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 
@@ -107,4 +107,11 @@ test("the pointer's radius picks the deepest open ring it has reached", () => {
     assert.strictEqual(Rings.levelAt(200, bounds, 2, 3), 1);
     assert.strictEqual(Rings.levelAt(400, bounds, 2, 3), 2);
     assert.strictEqual(Rings.levelAt(400, bounds, 1, 3), 1);
+});
+
+test("segment path squeezes its corners into a short piece", () => {
+    const path = Geo.segmentPath(0, 0, -1, 100, 130, 0, 0.05, 15, 4);
+    assert.ok(path.startsWith("M "));
+    assert.ok(!path.includes("NaN"));
+    assert.equal(Geo.segmentPath(0, 0, -1, 100, 130, 0.1, 0.1, 15, 4), "");
 });

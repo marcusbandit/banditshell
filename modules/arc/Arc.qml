@@ -361,9 +361,9 @@ Item {
     property string gesture: ""
     property int pressedLevel: -1
     property int pressedIndex: -1
-    property var weights: []
-    property var pushes: []
     property var growths: []
+    property string focusKey: ""
+    property string fadingKey: ""
 
     readonly property bool active: root.open || bloom.value > 0.001
 
@@ -374,7 +374,34 @@ Item {
     readonly property real span: root.fullSpan * (0.55 + 0.45 * Math.max(0, bloom.value))
     readonly property real spread: 0.6 + 0.4 * bloom.value
 
-    readonly property var slices: Geo.layout(root.weights.length === root.items.length ? root.weights : root.items.map(() => 1), root.span)
+    function growOf(level: int, index: int): real {
+        const key = `${level}:${index}`;
+        const g = key === root.focusKey ? growIn.value : key === root.fadingKey ? growOut.value : 0;
+        return root.path.length > level && root.path[level].opener === index ? Math.max(g, 1) : g;
+    }
+
+    function weigh(level: int, count: int): var {
+        const out = [];
+        for (let i = 0; i < count; i++)
+            out.push(1 + 0.32 * root.growOf(level, i));
+        return out;
+    }
+
+    function spreadOver(even: var, weights: var): var {
+        if (!even.length)
+            return [];
+        const from = even[0].from;
+        const to = even[even.length - 1].to;
+        const centre = (from + to) / 2;
+        return Geo.layout(weights, to - from).map(slice => ({
+                    from: slice.from + centre,
+                    to: slice.to + centre,
+                    mid: slice.mid + centre
+                }));
+    }
+
+    readonly property var evenSlices: Geo.layout(root.items.map(() => 1), root.span)
+    readonly property var slices: Geo.layout(root.weigh(0, root.items.length), root.span)
     readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2, root.bandWidth / 2)
 
     function boundsOf(level: int): var {
@@ -386,7 +413,7 @@ Item {
 
     readonly property var rings: {
         const out = [];
-        let parentSlices = root.slices;
+        let parentSlices = root.evenSlices;
         for (let k = 0; k < root.path.length; k++) {
             const level = k + 1;
             const bounds = root.boundsOf(level);
@@ -395,15 +422,15 @@ Item {
             const room = Geo.roomAt(root.originY, 0, root.height, bounds.outer, root.margin);
             const list = root.fit(root.childrenOf(root.path[k].key), Geo.ringCapacity(room.up, room.down, slot));
             const opener = parentSlices[root.path[k].opener];
-            const slices = Geo.ringLayout(list.length, opener ? opener.mid : 0, slot, room.up, room.down);
+            const even = Geo.ringLayout(list.length, opener ? opener.mid : 0, slot, room.up, room.down);
             out.push({
                 level: level,
                 inner: bounds.inner,
                 outer: bounds.outer,
                 items: list,
-                slices: slices
+                slices: root.spreadOver(even, root.weigh(level, list.length))
             });
-            parentSlices = slices;
+            parentSlices = even;
         }
         return out;
     }
@@ -421,20 +448,20 @@ Item {
     readonly property real centreX: stage.width
     readonly property real centreY: root.reachNow + root.pad
 
-    readonly property var wedges: root.slices.map((slice, i) => {
-        const out = root.pushes[i] ?? 0;
-        const dir = Geo.along(slice.mid, -1);
-        return {
-            cx: root.centreX + dir.x * out,
-            cy: root.centreY + dir.y * out,
-            from: slice.from,
-            to: slice.to,
-            mid: slice.mid,
-            inner: root.hole * root.spread,
-            outer: root.ring * root.spread,
-            corner: root.corner * (1 + 0.6 * out / Math.max(1, root.push))
-        };
-    })
+    function lift(level: int, index: int): real {
+        return level === root.path.length ? root.push * root.growOf(level, index) : 0;
+    }
+
+    readonly property var wedges: root.slices.map((slice, i) => ({
+                cx: root.centreX,
+                cy: root.centreY,
+                from: slice.from,
+                to: slice.to,
+                mid: slice.mid,
+                inner: root.hole * root.spread,
+                outer: (root.ring + root.lift(0, i)) * root.spread,
+                corner: root.corner
+            }))
 
     readonly property var cells: {
         const out = [];
@@ -450,7 +477,7 @@ Item {
                         to: slice.to,
                         mid: slice.mid,
                         inner: r.inner * scale,
-                        outer: r.outer * scale,
+                        outer: (r.outer + root.lift(r.level, i)) * scale,
                         corner: root.corner * 0.8
                     }));
         }
@@ -469,16 +496,57 @@ Item {
 
     readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map(t => Geo.capsulePath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, t.to)) : []).join(" ")
 
+    property int known: 0
+
     function resize(): void {
-        if (root.weights.length === root.items.length)
+        if (root.known === root.items.length)
             return;
-        root.weights = root.items.map(() => 1);
-        root.pushes = root.items.map(() => 0);
+        root.known = root.items.length;
         root.closeTo(0);
         root.hover = -1;
+        root.focusKey = "";
+        root.fadingKey = "";
     }
 
     onItemsChanged: Qt.callLater(root.resize)
+
+    function setFocus(key: string): void {
+        if (key === root.focusKey)
+            return;
+        root.fadingKey = root.focusKey;
+        growOut.value = growIn.value;
+        growOut.velocity = 0;
+        root.focusKey = key;
+        growIn.value = 0;
+        growIn.velocity = 0;
+    }
+
+    onHoverChanged: root.setFocus(root.hover >= 0 && !root.locked ? `${root.hoverLevel}:${root.hover}` : "")
+    onHoverLevelChanged: root.setFocus(root.hover >= 0 && !root.locked ? `${root.hoverLevel}:${root.hover}` : "")
+    onLockedChanged: root.setFocus(root.hover >= 0 && !root.locked ? `${root.hoverLevel}:${root.hover}` : "")
+
+    function hitAt(p: var): var {
+        for (let level = root.path.length; level >= 0; level--) {
+            const bounds = root.boundsOf(level);
+            if (p.r < bounds.inner)
+                continue;
+            const list = root.slicesOf(level);
+            const inset = root.gap / 2 / Math.max(1, p.r);
+            for (let i = 0; i < list.length; i++) {
+                if (p.phi < list[i].from + inset || p.phi > list[i].to - inset)
+                    continue;
+                if (p.r <= bounds.outer + root.lift(level, i))
+                    return {
+                        level: level,
+                        index: i
+                    };
+            }
+        }
+        return {
+            level: root.hoverLevel,
+            index: -1
+        };
+    }
     onLevelsChanged: if (root.growths.length !== root.levels.length)
         root.growths = root.levels.map(() => 0)
 
@@ -491,8 +559,15 @@ Item {
     }
 
     function closeTo(depth: int): void {
-        if (root.path.length > depth)
-            root.path = root.path.slice(0, depth);
+        if (root.path.length <= depth)
+            return;
+        const key = `${depth}:${root.path[depth].opener}`;
+        if (key !== root.focusKey) {
+            root.fadingKey = key;
+            growOut.value = 1;
+            growOut.velocity = 0;
+        }
+        root.path = root.path.slice(0, depth);
     }
 
     function openRing(key: string, opener: int): void {
@@ -604,13 +679,21 @@ Item {
         }
         while (root.pressing && root.path.length > 0 && p.r < root.midOf(root.path.length - 1) - root.reachOut)
             root.closeTo(root.path.length - 1);
-        const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
-                inner: r.inner,
-                outer: r.outer
-            })));
-        const level = Geo.levelAt(p.r, bounds, root.path.length, 3 * root.unit);
-        const index = Geo.sliceAt(p.phi, root.slicesOf(level));
-        if (level < root.path.length && root.path[level].opener !== index)
+        let level = root.hoverLevel;
+        let index = -1;
+        if (root.pressing) {
+            const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
+                    inner: r.inner,
+                    outer: r.outer
+                })));
+            level = Geo.levelAt(p.r, bounds, root.path.length, 3 * root.unit);
+            index = Geo.sliceAt(p.phi, root.slicesOf(level));
+        } else {
+            const hit = root.hitAt(p);
+            level = hit.level;
+            index = hit.index;
+        }
+        if (index >= 0 && level < root.path.length && root.path[level].opener !== index)
             root.closeTo(level);
         if (level !== root.hoverLevel || index !== root.hover) {
             root.cue("hover");
@@ -637,7 +720,7 @@ Item {
         const item = root.itemsOf(level)[index];
         const bandRoom = root.levels.length === 0 ? 0 : root.gesture === "drag" ? root.bandInner - root.ring : root.bandReach - root.ring + 4 * root.unit;
         const beyond = root.boundsOf(level).outer + (level === 0 ? bandRoom : root.reachOut);
-        if (item?.ring && level === root.path.length && p.r > beyond)
+        if (root.pressing && item?.ring && level === root.path.length && p.r > beyond)
             root.openRing(item.key, index);
     }
 
@@ -721,6 +804,25 @@ Item {
         target: root.open ? 1 : 0
         stiffness: root.open ? 700 : 1400
         damping: Geo.dampingFor(bloom.stiffness, root.open ? 0.72 : 1)
+        epsilon: 0.001
+    }
+
+    Spring {
+        id: growIn
+
+        target: 1
+        value: 1
+        stiffness: 800
+        damping: Geo.dampingFor(800, 0.62)
+        epsilon: 0.001
+    }
+
+    Spring {
+        id: growOut
+
+        target: 0
+        stiffness: 1400
+        damping: Geo.dampingFor(1400, 1)
         epsilon: 0.001
     }
 
@@ -813,8 +915,13 @@ Item {
         property bool hovered: false
         property bool opened: false
         property bool dimmed: false
+        property real iconScale: 1.3
 
         readonly property bool on: wedge.item?.on ?? false
+        readonly property var inside: wedge.cell ? Geo.along(wedge.cell.mid, -1) : ({
+                x: 0,
+                y: 0
+            })
         readonly property real faded: fade.value
         readonly property real middle: wedge.cell ? (wedge.cell.inner + wedge.cell.outer) / 2 : 0
         readonly property var spot: wedge.cell ? Geo.along(wedge.cell.mid, -1) : ({
@@ -873,9 +980,24 @@ Item {
             visible: !!wedge.cell
 
             ShapePath {
-                fillColor: tone.value
-                strokeColor: wedge.on ? "transparent" : Appearance.colour.rim
+                strokeColor: wedge.on ? Appearance.withAlpha(Appearance.colour.onChosen, 0.12) : Appearance.colour.rim
                 strokeWidth: 1
+                fillGradient: LinearGradient {
+                    x1: (wedge.cell?.cx ?? 0) + wedge.inside.x * (wedge.cell?.inner ?? 0)
+                    y1: (wedge.cell?.cy ?? 0) + wedge.inside.y * (wedge.cell?.inner ?? 0)
+                    x2: (wedge.cell?.cx ?? 0) + wedge.inside.x * (wedge.cell?.outer ?? 0)
+                    y2: (wedge.cell?.cy ?? 0) + wedge.inside.y * (wedge.cell?.outer ?? 0)
+
+                    GradientStop {
+                        position: 0
+                        color: Appearance.blend(tone.value, "black", 0.14)
+                    }
+
+                    GradientStop {
+                        position: 1
+                        color: Appearance.blend(tone.value, "white", 0.1)
+                    }
+                }
 
                 PathSvg {
                     path: wedge.cell ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
@@ -894,8 +1016,9 @@ Item {
         }
 
         Icon {
-            x: (wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2
-            y: (wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2
+            x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
+            y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
+            size: Math.round(Appearance.font.iconSize * wedge.iconScale)
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
             color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
@@ -945,14 +1068,46 @@ Item {
             }
         }
 
+        Shape {
+            id: shade
+
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            layer.enabled: true
+            visible: false
+
+            ShapePath {
+                fillColor: Appearance.withAlpha(Appearance.colour.scrim, Appearance.light ? 0.22 : 0.4)
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillRule: ShapePath.WindingFill
+
+                PathSvg {
+                    path: root.outline
+                }
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            anchors.topMargin: Math.round(5 * root.unit)
+            anchors.bottomMargin: -Math.round(5 * root.unit)
+            source: shade
+            blurEnabled: true
+            blur: 1
+            blurMax: Math.round(22 * root.unit)
+            autoPaddingEnabled: false
+        }
+
         Item {
             anchors.fill: parent
             layer.enabled: true
+            layer.smooth: true
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: mask
                 maskThresholdMin: 0.5
-                maskSpreadAtMin: 0
+                maskSpreadAtMin: 0.4
             }
 
             GlassPanel {
@@ -977,26 +1132,6 @@ Item {
                 hovered: slice.here
                 opened: root.path.length > 0 && root.path[0].opener === slice.index
                 dimmed: root.locked || root.path.length > 0 && !slice.opened
-
-                Spring {
-                    id: weight
-
-                    target: slice.here || slice.opened ? 1.32 : 1
-                    stiffness: 1400
-                    damping: Geo.dampingFor(1400, 0.9)
-                    epsilon: 0.001
-                    onValueChanged: root.setAt("weights", slice.index, weight.value, root.items.length, 1)
-                }
-
-                Spring {
-                    id: out
-
-                    target: slice.here && root.path.length === 0 ? root.push : 0
-                    stiffness: 800
-                    damping: Geo.dampingFor(800, 0.6)
-                    epsilon: 0.05
-                    onValueChanged: root.setAt("pushes", slice.index, out.value, root.items.length, 0)
-                }
             }
         }
 
@@ -1012,6 +1147,7 @@ Item {
 
                 cell: cellWedge.spec
                 item: cellWedge.spec?.item ?? null
+                iconScale: 1.15
                 hovered: !!cellWedge.spec && root.hoverLevel === cellWedge.spec.level && root.hover === cellWedge.spec.index
                 opened: !!cellWedge.spec && root.path.length > cellWedge.spec.level && root.path[cellWedge.spec.level].opener === cellWedge.spec.index
                 dimmed: !!cellWedge.spec && root.path.length > cellWedge.spec.level && !cellWedge.opened
@@ -1034,6 +1170,9 @@ Item {
                 readonly property real thumb: band.arc ? Geo.valueAngle(shown.value, band.arc.arc) : 0
                 readonly property var thumbDir: Geo.along(band.thumb, -1)
                 readonly property real capAngle: band.arc ? (band.arc.outer - band.arc.inner) / 2 / Math.max(1, band.middle) : 0
+                readonly property real half: band.arc ? (band.arc.outer - band.arc.inner) / 2 : 0
+                readonly property real nick: 4 * root.unit
+                readonly property real split: (Math.max(3, Math.round(4 * root.unit)) / 2 + 6 * root.unit) / Math.max(1, band.middle)
                 readonly property real unity: band.level?.unity ?? 0
                 readonly property real unityAngle: band.arc && band.unity > 0 ? Geo.valueAngle(band.unity, band.arc.arc) : 0
                 readonly property var unityDir: Geo.along(band.unityAngle, -1)
@@ -1077,7 +1216,7 @@ Item {
                         strokeWidth: 1
 
                         PathSvg {
-                            path: band.arc ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.arc.from, band.arc.to) : ""
+                            path: band.arc && band.thumb - band.split - band.arc.from > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.arc.from, band.thumb - band.split, band.half, band.nick) : ""
                         }
                     }
 
@@ -1087,7 +1226,7 @@ Item {
                         strokeColor: "transparent"
 
                         PathSvg {
-                            path: band.arc && band.over ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.thumb - band.capAngle, band.arc.to) : ""
+                            path: band.arc && band.over ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.thumb + band.split, band.arc.to, band.nick, band.half) : ""
                         }
                     }
 
@@ -1097,31 +1236,42 @@ Item {
                         strokeColor: "transparent"
 
                         PathSvg {
-                            path: band.arc && shown.value > 0.005 ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, (band.over ? band.unityAngle : band.thumb) - band.capAngle, band.arc.to) : ""
+                            path: band.arc && band.arc.to - band.thumb - band.split > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.over ? band.unityAngle : band.thumb + band.split, band.arc.to, band.over ? 0 : band.nick, band.half) : ""
                         }
                     }
                 }
 
                 SquircleRect {
-                    x: root.centreX + band.unityDir.x * band.middle - width / 2
-                    y: root.centreY + band.unityDir.y * band.middle - height / 2
-                    width: band.arc ? (band.arc.outer - band.arc.inner) * 0.45 : 0
-                    height: Appearance.stroke.ring
+                    readonly property var spot: Geo.along(band.arc ? band.arc.from + band.capAngle : 0, -1)
+
+                    x: Math.round(root.centreX + spot.x * band.middle - width / 2)
+                    y: Math.round(root.centreY + spot.y * band.middle - height / 2)
+                    width: Math.round(5 * root.unit)
+                    height: width
                     pill: "object"
-                    color: band.over ? Appearance.colour.onChosen : Appearance.colour.textFaint
-                    rotation: Math.atan2(band.unityDir.y, band.unityDir.x) * 180 / Math.PI
-                    visible: !!band.arc && band.unity > 0
+                    color: Appearance.colour.chosen
+                    visible: !!band.arc && band.thumb - band.split - band.arc.from > band.capAngle * 2.2
                 }
 
                 SquircleRect {
-                    readonly property real length: band.arc ? band.arc.outer - band.arc.inner + 12 * root.unit : 0
+                    x: Math.round(root.centreX + band.unityDir.x * band.middle - width / 2)
+                    y: Math.round(root.centreY + band.unityDir.y * band.middle - height / 2)
+                    width: Math.round(4 * root.unit)
+                    height: width
+                    pill: "object"
+                    color: Appearance.colour.textFaint
+                    visible: !!band.arc && band.unity > 0 && band.unity < 0.999 && !band.over && Math.abs(band.unityAngle - band.thumb) > band.split * 1.6
+                }
+
+                SquircleRect {
+                    readonly property real length: band.arc ? band.arc.outer - band.arc.inner + 10 * root.unit : 0
 
                     x: root.centreX + band.thumbDir.x * band.middle - width / 2
                     y: root.centreY + band.thumbDir.y * band.middle - height / 2
                     width: length
-                    height: band.lit ? 2 : 4
+                    height: Math.max(3, Math.round(4 * root.unit))
                     pill: "object"
-                    color: Appearance.colour.text
+                    color: band.over ? Appearance.colour.warning : Appearance.colour.chosen
                     rotation: Math.atan2(band.thumbDir.y, band.thumbDir.x) * 180 / Math.PI
                     visible: !!band.arc
                 }
