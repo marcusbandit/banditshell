@@ -437,9 +437,10 @@ Singleton {
         onDue: root.sync()
     }
 
-    function sync(): void {
+    function sync(tolerance: real): void {
         if (!root.active || probe.running)
             return;
+        probe.tolerance = tolerance > 0 ? tolerance : 0.35;
         probe.key = root.trackKey;
         probe.playing = root.playing;
         probe.askedAt = Date.now();
@@ -452,6 +453,7 @@ Singleton {
         property string key: ""
         property bool playing: false
         property real askedAt: 0
+        property real tolerance: 0.35
 
         command: ["busctl", "--user", "get-property", root.active?.dbusName ?? "", "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "Position"]
 
@@ -464,7 +466,7 @@ Singleton {
                     return;
                 const lag = root.playing ? (Date.now() - probe.askedAt) / 2000 : 0;
                 const heard = parseInt(m[1], 10) / 1e6 + lag;
-                if (Math.abs(heard - root.now()) > 0.35)
+                if (Math.abs(heard - root.now()) > probe.tolerance)
                     root.place(heard);
             }
         }

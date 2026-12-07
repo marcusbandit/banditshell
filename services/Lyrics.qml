@@ -81,6 +81,15 @@ Singleton {
     readonly property bool ready: root.synced || root.plain
     readonly property bool loading: root.state === "loading"
 
+    Timer {
+        interval: 2000
+        repeat: true
+        triggeredOnStart: true
+        running: root.demand > 0 && root.synced && Media.playing
+
+        onTriggered: Media.sync(0.06)
+    }
+
     property var cache: ({})
     property var order: []
     readonly property int cacheSize: 64
