@@ -15,6 +15,28 @@ Item {
     property color bright
 
     readonly property real feather: root.pixelSize * 0.45
+    readonly property real boost: root.pixelSize > 0 ? Math.max(1, Math.min(2.5, 44 / root.pixelSize)) : 1
+
+    readonly property var packed: {
+        const list = root.piece.syllables;
+        const scales = list.map((s, i) => root.grown(root.motion?.parts?.[i] ? root.motion.parts[i].scale : root.rest));
+        const order = list.map((s, i) => i).sort((a, b) => list[a].x - list[b].x);
+        const total = order.reduce((sum, i) => sum + list[i].width * scales[i], 0);
+        const xs = [];
+        let at = (root.width - total) / 2;
+        for (const i of order) {
+            xs[i] = at;
+            at += list[i].width * scales[i];
+        }
+        return {
+            scales: scales,
+            xs: xs
+        };
+    }
+
+    function grown(scale: real): real {
+        return 1 + (scale - 1) * root.boost;
+    }
 
     x: root.piece.x
     y: root.piece.y
@@ -34,19 +56,18 @@ Item {
             readonly property real reach: Math.max(0, Math.min(syllable.width, syllable.move ? syllable.move.fill * syllable.width : 0))
             readonly property bool lit: root.litOpacity > 0.004 && syllable.reach > 0
 
-            x: syllable.modelData.x
+            x: root.packed.xs[syllable.index] ?? syllable.modelData.x
             width: syllable.modelData.width
             height: root.height
 
             transform: [
                 Scale {
-                    origin.x: syllable.width / 2
                     origin.y: syllable.height / 2
-                    xScale: syllable.move ? syllable.move.scale : root.rest
-                    yScale: syllable.move ? syllable.move.scale : root.rest
+                    xScale: root.packed.scales[syllable.index] ?? 1
+                    yScale: root.packed.scales[syllable.index] ?? 1
                 },
                 Translate {
-                    y: syllable.move ? syllable.move.lift * root.pixelSize : 0
+                    y: syllable.move ? syllable.move.lift * root.pixelSize * root.boost : 0
                 }
             ]
 
@@ -105,7 +126,7 @@ Item {
                     readonly property var move: syllable.letters?.[letter.index] ?? null
                     readonly property var at: syllable.modelData.letterX
 
-                    x: (letter.at[letter.index] ?? 0) + (letter.move ? letter.move.shift : 0)
+                    x: (letter.at[letter.index] ?? 0) + (letter.move ? letter.move.shift * root.boost : 0)
                     width: (letter.at[letter.index + 1] ?? syllable.width) - (letter.at[letter.index] ?? 0)
                     height: syllable.height
 
@@ -113,11 +134,11 @@ Item {
                         Scale {
                             origin.x: letter.width / 2
                             origin.y: letter.height / 2
-                            xScale: letter.move ? letter.move.scale : 1
-                            yScale: letter.move ? letter.move.scale : 1
+                            xScale: root.grown(letter.move ? letter.move.scale : 1)
+                            yScale: root.grown(letter.move ? letter.move.scale : 1)
                         },
                         Translate {
-                            y: letter.move ? letter.move.lift * root.pixelSize : 0
+                            y: letter.move ? letter.move.lift * root.pixelSize * root.boost : 0
                         }
                     ]
 
