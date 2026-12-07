@@ -31,6 +31,14 @@ test("a hovered slice widens and its neighbours share what is left", () => {
     close(grown[3].to, span / 2);
 });
 
+test("a full band puts the value line where the rounded end of the track begins", () => {
+    const [band] = Geo.bands(1, Geo.radians(100), 4, 200, 15);
+    close(band.high - band.top, 15 / 200);
+    close(Geo.valueAngle(1, band), band.high);
+    close(Geo.valueAngle(0, band), band.low);
+    close(Geo.bandValue(band.top, band), 1);
+});
+
 test("angles past either end pick the end slice", () => {
     const slices = Geo.layout([1, 1, 1], Geo.radians(100));
     assert.strictEqual(Geo.sliceAt(-3, slices), 0);

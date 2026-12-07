@@ -150,18 +150,24 @@ function capsulePath(cx, cy, facing, rIn, rOut, from, to) {
     return [`M ${xy(at(lo, rOut))}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(at(hi, rOut))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(hi, rIn))}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(at(lo, rIn))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(lo, rOut))}`, "Z"].join(" ");
 }
 
-function bands(count, span, gap, midRadius) {
+function bands(count, span, gap, midRadius, cap) {
     const out = [];
     const step = span / Math.max(1, count);
     const inset = ((Math.max(gap, 4) + 4) / 2) / Math.max(1, midRadius);
+    const end = (cap || 0) / Math.max(1, midRadius);
     for (let k = 0; k < count; k++) {
         const from = -span / 2 + k * step;
         const to = from + step;
+        const top = from + inset;
+        const bottom = to - inset;
+        const room = Math.max(0, (bottom - top) / 2 - 0.0001);
         out.push({
             from,
             to,
-            top: from + inset,
-            bottom: to - inset
+            top,
+            bottom,
+            high: top + Math.min(end, room),
+            low: bottom - Math.min(end, room)
         });
     }
     return out;
@@ -178,11 +184,15 @@ function bandAt(phi, list) {
 }
 
 function bandValue(phi, band) {
-    return clamp((band.bottom - phi) / (band.bottom - band.top), 0, 1);
+    const high = band.high ?? band.top;
+    const low = band.low ?? band.bottom;
+    return clamp((low - phi) / (low - high), 0, 1);
 }
 
 function valueAngle(value, band) {
-    return band.bottom - clamp(value, 0, 1) * (band.bottom - band.top);
+    const high = band.high ?? band.top;
+    const low = band.low ?? band.bottom;
+    return low - clamp(value, 0, 1) * (low - high);
 }
 
 function originY(y, top, bottom, reach, span, above, margin) {

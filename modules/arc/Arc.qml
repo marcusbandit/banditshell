@@ -17,6 +17,7 @@ Item {
     property bool engaged: true
 
     signal pageWanted(string key)
+    signal flashed(string key)
 
     readonly property real unit: Appearance.sizes.rowHeight / 42
     readonly property real ring: Math.round(176 * root.unit)
@@ -70,27 +71,12 @@ Item {
             on: !Audio.muted,
             ring: true,
             act: true
-        } : null, root.hasPower ? {
-            key: "power",
-            icon: PowerProfile.icon(PowerProfile.profile),
-            label: "Power mode",
-            detail: PowerProfile.label(PowerProfile.profile),
-            on: !!PowerProfile.profile && PowerProfile.profile !== "balanced",
-            ring: true,
-            act: true
         } : null, {
             key: "quiet",
             icon: Notifications.quiet ? "do_not_disturb_on" : "do_not_disturb_off",
             label: "Do not disturb",
             detail: Notifications.quiet ? "On" : "Off",
             on: Notifications.quiet,
-            act: true
-        }, {
-            key: "dark",
-            icon: Appearance.light ? "light_mode" : "dark_mode",
-            label: "Dark mode",
-            detail: Appearance.light ? "Off" : "On",
-            on: !Appearance.light,
             act: true
         }, {
             key: "more",
@@ -212,6 +198,23 @@ Item {
         }
         if (key === "more") {
             return [
+                root.hasPower ? {
+                    key: "power",
+                    icon: PowerProfile.icon(PowerProfile.profile),
+                    label: "Power mode",
+                    detail: PowerProfile.label(PowerProfile.profile),
+                    on: !!PowerProfile.profile && PowerProfile.profile !== "balanced",
+                    ring: true,
+                    act: true
+                } : null,
+                {
+                    key: "dark",
+                    icon: Appearance.light ? "light_mode" : "dark_mode",
+                    label: "Dark mode",
+                    detail: Appearance.light ? "Off" : "On",
+                    on: !Appearance.light,
+                    act: true
+                },
                 {
                     key: "awake",
                     icon: "coffee",
@@ -251,6 +254,10 @@ Item {
     function tap(item: var): void {
         if (!item)
             return;
+        if (item.act || item.page) {
+            root.cue("select");
+            root.flashed(item.key);
+        }
         if (item.page) {
             root.pageWanted(item.page);
             root.hide();
@@ -311,21 +318,24 @@ Item {
             label: "Brightness",
             value: Display.levelKnown ? Geo.fromLevel(Display.level, Display.floor, 1) : 0,
             reading: Display.levelKnown ? `${Math.round(Display.level * 100)}%` : "",
-            step: 1 / 20
+            step: 1 / 20,
+            unity: 0
         } : null, {
             key: "warmth",
             icon: "nightlight",
             label: "Warmth",
             value: root.warmthLevel,
             reading: Display.kelvin > 0 ? `${Display.kelvin}K` : "Off",
-            step: 1 / 20
+            step: 1 / 20,
+            unity: 0
         }, Audio.sink ? {
             key: "volume",
             icon: Audio.icon(Audio.volume, Audio.muted),
             label: "Volume",
             value: Geo.fromLevel(Audio.volume, 0, Audio.maxVolume),
             reading: Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`,
-            step: root.step / Math.max(0.01, Audio.maxVolume)
+            step: root.step / Math.max(0.01, Audio.maxVolume),
+            unity: Audio.maxVolume > 1 ? 1 / Audio.maxVolume : 0
         } : null].filter(level => level !== null)
 
     function setLevel(key: string, value: real): void {
@@ -365,7 +375,7 @@ Item {
     readonly property real spread: 0.6 + 0.4 * bloom.value
 
     readonly property var slices: Geo.layout(root.weights.length === root.items.length ? root.weights : root.items.map(() => 1), root.span)
-    readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2)
+    readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2, root.bandWidth / 2)
 
     function boundsOf(level: int): var {
         return level === 0 ? {
@@ -495,13 +505,17 @@ Item {
         root.band = -1;
         ringIn.value = 0;
         ringIn.velocity = 0;
+        root.cue("ring");
     }
 
     function openAt(y: real): void {
         if (!root.engaged)
             return;
-        if (!root.open)
+        if (!root.open) {
             root.originY = Geo.originY(y, 0, root.height, root.bandReach, root.fullSpan, root.pillHeight + root.pillGap, root.margin);
+            root.stepAt = -1;
+            root.cue("open");
+        }
         root.open = true;
         grace.stop();
     }
@@ -524,7 +538,38 @@ Item {
     function levelValue(index: int, phi: real): void {
         const level = root.levels[index];
         if (level)
-            root.setLevel(level.key, Geo.bandValue(phi, root.bandArcs[index]));
+            root.moveLevel(level, Geo.bandValue(phi, root.bandArcs[index]));
+    }
+
+    property string stepKey: ""
+    property int stepAt: -1
+    property double tickedAt: 0
+
+    function moveLevel(level: var, value: real): void {
+        const v = Math.max(0, Math.min(1, value));
+        const steps = Math.max(1, Math.round(1 / Math.max(0.001, level.step)));
+        const index = Math.round(v * steps);
+        const before = root.stepKey === level.key ? root.stepAt : -1;
+        root.stepKey = level.key;
+        root.stepAt = index;
+        root.setLevel(level.key, v);
+        if (before < 0 || before === index)
+            return;
+        const unity = level.unity > 0 ? Math.round(level.unity * steps) : -1;
+        if (index === 0 || index === steps || (unity > 0 && (before < unity) !== (index < unity))) {
+            root.cue("edge");
+        } else if (Date.now() - root.tickedAt >= 50) {
+            root.tickedAt = Date.now();
+            root.cue(`tick${Math.max(0, Math.min(4, Math.round(v * 4)))}`);
+        }
+    }
+
+    readonly property bool sounding: Config.values.arc.sounds !== false
+
+    function cue(name: string): void {
+        if (!root.sounding)
+            return;
+        sounds.item?.play(name);
     }
 
     function midOf(level: int): real {
@@ -549,6 +594,8 @@ Item {
             }
         }
         if (p.r < root.deadZone) {
+            if (root.hover >= 0 || root.path.length > 0)
+                root.cue("cancel");
             root.closeTo(0);
             root.hoverLevel = 0;
             root.hover = -1;
@@ -565,6 +612,8 @@ Item {
         const index = Geo.sliceAt(p.phi, root.slicesOf(level));
         if (level < root.path.length && root.path[level].opener !== index)
             root.closeTo(level);
+        if (level !== root.hoverLevel || index !== root.hover)
+            root.cue("hover");
         root.hoverLevel = level;
         root.hover = index;
         if (root.bandsShown && p.r >= root.engageAt && root.levels.length > 0) {
@@ -631,6 +680,8 @@ Item {
         } else if (gesture === "drag" && root.wandered) {
             if (!wasLocked && item && (item.act || item.page))
                 root.tap(item);
+            else if (!wasLocked)
+                root.cue("cancel");
             root.hide();
         } else if (gesture === "slice" && item && level === root.pressedLevel && root.hover === root.pressedIndex) {
             if (item.act || item.page) {
@@ -650,9 +701,16 @@ Item {
         const notches = wheel.angleDelta.y / 120 * (natural ? -1 : 1);
         const level = root.open && root.band >= 0 ? root.levels[root.band] : null;
         if (level)
-            root.setLevel(level.key, level.value + notches * level.step);
+            root.moveLevel(level, level.value + notches * level.step);
         else
             Audio.setVolume(Audio.volume + notches * root.step);
+    }
+
+    Loader {
+        id: sounds
+
+        active: root.sounding
+        source: Qt.resolvedUrl("ArcSounds.qml")
     }
 
     Spring {
@@ -770,6 +828,23 @@ Item {
             startsAtTarget: true
         }
 
+        Follow {
+            id: flash
+
+            target: 0
+            speed: Appearance.animation.revealSpeed * 0.6
+            epsilon: 0.005
+        }
+
+        Connections {
+            target: root
+
+            function onFlashed(key: string): void {
+                if (wedge.item?.key === key)
+                    flash.value = 1;
+            }
+        }
+
         FollowColour {
             id: tone
 
@@ -789,6 +864,16 @@ Item {
 
                 PathSvg {
                     path: wedge.cell ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
+                }
+            }
+
+            ShapePath {
+                fillColor: Appearance.withAlpha(wedge.on ? Appearance.colour.onChosen : Appearance.colour.text, 0.4 * flash.value)
+                strokeWidth: 0
+                strokeColor: "transparent"
+
+                PathSvg {
+                    path: wedge.cell && flash.value > 0.01 ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
                 }
             }
         }
@@ -933,6 +1018,11 @@ Item {
                 readonly property real middle: band.arc ? (band.arc.inner + band.arc.outer) / 2 : 0
                 readonly property real thumb: band.arc ? Geo.valueAngle(shown.value, band.arc.arc) : 0
                 readonly property var thumbDir: Geo.along(band.thumb, -1)
+                readonly property real capAngle: band.arc ? (band.arc.outer - band.arc.inner) / 2 / Math.max(1, band.middle) : 0
+                readonly property real unity: band.level?.unity ?? 0
+                readonly property real unityAngle: band.arc && band.unity > 0 ? Geo.valueAngle(band.unity, band.arc.arc) : 0
+                readonly property var unityDir: Geo.along(band.unityAngle, -1)
+                readonly property bool over: band.unity > 0 && shown.value > band.unity + 0.002
                 readonly property var iconDir: band.arc ? Geo.along(band.arc.to - (band.arc.outer - band.arc.inner) / 2 / Math.max(1, band.middle), -1) : ({
                         x: 0,
                         y: 0
@@ -977,14 +1067,35 @@ Item {
                     }
 
                     ShapePath {
+                        fillColor: Appearance.colour.warning
+                        strokeWidth: 0
+                        strokeColor: "transparent"
+
+                        PathSvg {
+                            path: band.arc && band.over ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.thumb - band.capAngle, band.arc.to) : ""
+                        }
+                    }
+
+                    ShapePath {
                         fillColor: Appearance.colour.chosen
                         strokeWidth: 0
                         strokeColor: "transparent"
 
                         PathSvg {
-                            path: band.arc && shown.value > 0.001 ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, Math.min(band.thumb - (band.arc.outer - band.arc.inner) / 2 / Math.max(1, band.middle), band.arc.to - 0.001), band.arc.to) : ""
+                            path: band.arc && shown.value > 0.005 ? Geo.capsulePath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, (band.over ? band.unityAngle : band.thumb) - band.capAngle, band.arc.to) : ""
                         }
                     }
+                }
+
+                SquircleRect {
+                    x: root.centreX + band.unityDir.x * band.middle - width / 2
+                    y: root.centreY + band.unityDir.y * band.middle - height / 2
+                    width: band.arc ? (band.arc.outer - band.arc.inner) * 0.45 : 0
+                    height: Appearance.stroke.ring
+                    pill: "object"
+                    color: band.over ? Appearance.colour.onChosen : Appearance.colour.textFaint
+                    rotation: Math.atan2(band.unityDir.y, band.unityDir.x) * 180 / Math.PI
+                    visible: !!band.arc && band.unity > 0
                 }
 
                 SquircleRect {
@@ -1071,7 +1182,7 @@ Item {
             StyledText {
                 visible: pill.note !== ""
                 text: pill.note
-                color: Appearance.colour.textDim
+                color: pill.level && pill.level.unity > 0 && pill.level.value > pill.level.unity + 0.002 ? Appearance.colour.warning : Appearance.colour.textDim
             }
         }
     }

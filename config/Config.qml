@@ -742,7 +742,9 @@ Singleton {
             },
 
             arc: {
-                enabled: false
+                enabled: false,
+
+                sounds: true
             },
 
             volume: {

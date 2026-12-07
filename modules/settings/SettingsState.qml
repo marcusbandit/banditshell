@@ -344,6 +344,7 @@ Singleton {
             sheetBoard: "cheatsheet.board",
             touchEdges: "control.touchEdges",
             arcEdge: "arc.enabled",
+            arcSounds: "arc.sounds",
             gestureFeel: "control.pullCommit",
             autoKeyboard: "tablet.autoKeyboard",
             docked: "tablet.docked",

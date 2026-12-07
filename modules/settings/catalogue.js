@@ -818,6 +818,7 @@ const PAGES_SOURCE = {
             { t: "Behaviour", rows: [
                 { n: 115, icon: "keyboard_tab", label: "Tab completion", k: "tabComplete", kind: "toggle" },
                 { n: [], icon: "donut_large", label: "Arc on the right edge", k: "arcEdge", kind: "toggle", cfg: "arc.enabled", kw: "arc pie radial quick controls right edge" },
+                { n: [], icon: "volume_up", label: "Arc sounds", k: "arcSounds", kind: "toggle", cfg: "arc.sounds", dis: s => !s.v("arcEdge"), kw: "arc feedback clicks ticks sounds" },
                 { n: 116, icon: "edit_document", label: "Edit Hyprland files", k: "sourceEdits", kind: "toggle", cfg: "sourceEdits.acknowledged", state: s => s.v("sourceEdits") ? "only its own include" : "hands off", kw: "permission to edit hyprland files" },
                 { n: [], icon: "password", label: "Ask for passwords", k: "polkitAgent", kind: "toggle", cfg: "polkit.agent", state: s => s.polkitNote, kw: "polkit password prompt authentication agent pkexec admin" }
             ] },
