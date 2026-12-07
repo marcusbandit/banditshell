@@ -30,4 +30,13 @@ ShaderEffect {
     visible: root.backdrop.ready && root.width > 0 && root.height > 0 && root.opacity > 0
     blending: true
     fragmentShader: Qt.resolvedUrl("frostedglass.frag.qsb")
+
+    SquircleRect {
+        anchors.fill: parent
+        visible: Appearance.oled
+        radius: root.radius
+        cornerPower: root.power
+        color: "#000000"
+        rim: 0.5
+    }
 }

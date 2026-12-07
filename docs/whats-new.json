@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-07-oled-black",
+      "date": "2026-12-07",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "OLED black turns every panel pure black in dark mode",
+          "go": "panel colour open"
+        }
+      ]
+    },
+    {
       "id": "2026-12-07-lyrics-word-motion",
       "date": "2026-12-07",
       "changes": [
