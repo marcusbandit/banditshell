@@ -467,9 +467,19 @@ Singleton {
     function closeCorrection(drift: real): real {
         const previous = root.lastDrift;
         root.lastDrift = drift;
-        if (Math.abs(drift) < 0.06 || Math.abs(drift) > 1 || Math.abs(previous) < 0.06 || Math.sign(previous) !== Math.sign(drift))
+        if (Math.abs(drift) > 1)
+            return Math.abs(previous - drift) < 0.25 ? drift : 0;
+        if (Math.abs(drift) < 0.06 || Math.abs(previous) < 0.06 || Math.sign(previous) !== Math.sign(drift))
             return 0;
         return Math.sign(drift) * Math.min(Math.abs(drift), Math.abs(previous));
+    }
+
+    Timer {
+        id: confirmJump
+
+        interval: 300
+
+        onTriggered: root.syncClosely()
     }
 
     Process {
@@ -503,6 +513,8 @@ Singleton {
                     const correction = root.closeCorrection(drift);
                     if (correction !== 0)
                         root.place(root.now() + correction);
+                    else if (Math.abs(drift) > 1)
+                        confirmJump.restart();
                 } else if (Math.abs(drift) > 0.35)
                     root.place(heard);
             }

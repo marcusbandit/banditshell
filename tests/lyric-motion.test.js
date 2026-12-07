@@ -73,11 +73,10 @@ test.describe("held syllables", () => {
         assert.ok(Motion.motions([word("love", 0, 2)], 0.5, 3, null, 0, true)[0].parts[0].letters);
     });
 
-    test.it("every timed syllable's letters jump in a wave behind the highlight", () => {
-        const m = Motion.motions([word("hello", 0, 0.5)], 0.25, 1, null, 0, true)[0].parts[0].letters;
-        assert.strictEqual(m.length, 5);
-        assert.ok(m[0].lift < 0 && m[1].lift < 0);
-        assert.ok(m[4].lift === 0);
+    test.it("a short syllable moves as one piece, never as letters", () => {
+        const part = Motion.motions([word("hello", 0, 0.5)], 0.25, 1, null, 0, true)[0].parts[0];
+        assert.strictEqual(part.letters, null);
+        assert.ok(part.lift < 0);
     });
 
     test.it("letters swell and spread out from the middle", () => {
