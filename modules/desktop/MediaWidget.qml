@@ -328,7 +328,7 @@ DeskWidget {
 
             readonly property int focal: Math.max(0, root.lyricIndex)
             readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
-            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
+            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 6 + Appearance.padding.hair * 6
             readonly property real fade: Appearance.padding.large
             readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
             readonly property real maxScroll: Math.max(0, lyricColumn.height - lyricBand.height + lyricBand.fade)
