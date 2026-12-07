@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "lyrics.js" as Parse
+import "lyric-motion.js" as Motion
 
 Singleton {
     id: root
@@ -129,6 +130,18 @@ Singleton {
 
     function litWidth(row: var, widths: var, position: real): real {
         return Parse.litWidth(row, widths, position);
+    }
+
+    function balance(widths: var, space: real, room: real, joined: var): var {
+        return Motion.balance(Parse.layout, widths, space, room, joined);
+    }
+
+    function motions(words: var, t: real, lineEnd: real, previous: var, dt: real, letterWidths: var): var {
+        return Motion.motions(words, t, lineEnd, previous, dt, letterWidths);
+    }
+
+    function held(word: var): bool {
+        return Motion.held(word);
     }
 
     function remember(key: string, found: var): void {

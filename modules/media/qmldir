@@ -3,6 +3,7 @@ ArtCrossfade 1.0 ArtCrossfade.qml
 Equalizer 1.0 Equalizer.qml
 LyricBlock 1.0 LyricBlock.qml
 LyricLine 1.0 LyricLine.qml
+LyricWord 1.0 LyricWord.qml
 LyricsView 1.0 LyricsView.qml
 MediaController 1.0 MediaController.qml
 MediaIpc 1.0 MediaIpc.qml

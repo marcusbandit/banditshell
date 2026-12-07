@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-07-lyrics-word-motion",
+      "date": "2026-12-07",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Lyric words swell and lift as they are sung, like Spicy Lyrics"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Lyric lines break evenly and never split a word"
+        }
+      ]
+    },
+    {
       "id": "2026-12-07-lyrics-stay-in-time",
       "date": "2026-12-07",
       "changes": [
