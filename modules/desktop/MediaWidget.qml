@@ -37,6 +37,7 @@ DeskWidget {
     readonly property bool hasLyrics: Lyrics.synced && root.band.texts.length > 0
     readonly property bool lyricsRoom: root.wantsLyrics && (root.hasLyrics || Lyrics.loading && root.hadLyrics)
     readonly property real mediumHead: Math.max(root.cellsTall(5), root.pad * 2 + Appearance.font.line.normal + Appearance.font.line.small + 2 + Math.round(Appearance.font.iconSize * 1.8))
+    readonly property real lyricReserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
     property int lyricIndex: -1
     property real lyricTime: 0
 
@@ -70,6 +71,8 @@ DeskWidget {
     key: "media"
     fallbackSize: "small"
     resizableForms: ["medium"]
+    fills: root.form === "medium" && !root.reach && root.lyricsRoom
+    fillFloor: root.cellsTall(Math.ceil((root.mediumHead + root.lyricReserve + root.pad + root.grid.gap) / root.grid.py))
     options: [
         {
             kind: "toggle",
@@ -387,7 +390,7 @@ DeskWidget {
                 return at;
             }
             readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.topIndex, lyricRows.count - 1)) : null
-            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
+            readonly property real reserve: root.lyricReserve
             readonly property real fade: Appearance.padding.large
             readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
             readonly property real maxScroll: Math.max(0, lyricColumn.height - lyricBand.height + lyricBand.fade)

@@ -58,6 +58,8 @@ Item {
     readonly property bool resizable: root.resizableForms.indexOf(root.rest) >= 0
     property bool resizing: false
     property var pull: null
+    property bool fills: false
+    property real fillFloor: 0
     property rect stretched: Qt.rect(0, 0, 0, 0)
     readonly property var span: DesktopLayout.spanOf(root.key)
     readonly property var reach: root.pull ?? root.span
@@ -99,7 +101,16 @@ Item {
         })
     readonly property var landing: root.dragging ? Placement.freeSpot(root.dragTo.x, root.dragTo.y, root.restBox.width, root.restBox.height, root.neighbours, root.grid) : root.restSpot
     readonly property Item badge: badgeButton.visible ? badgeButton : null
-    readonly property rect target: root.pull ? Qt.rect(root.pull.x, root.pull.y, root.pull.width, root.pull.height) : root.dragging ? Qt.rect(root.landing.x, root.landing.y, root.restBox.width, root.restBox.height) : Qt.rect(0, 0, 0, 0)
+    readonly property var settled: {
+        const at = {
+            x: root.landing.x,
+            y: root.landing.y,
+            width: root.restBox.width,
+            height: root.restBox.height
+        };
+        return root.fills && !root.expanded ? Placement.filled(at, root.neighbours, root.grid, Math.max(root.restBox.height, root.fillFloor)) : at;
+    }
+    readonly property rect target: root.pull ? Qt.rect(root.pull.x, root.pull.y, root.pull.width, root.pull.height) : root.dragging ? Qt.rect(root.settled.x, root.settled.y, root.settled.width, root.settled.height) : Qt.rect(0, 0, 0, 0)
 
     signal opened
     signal closing
@@ -244,7 +255,8 @@ Item {
     }
 
     function drop(): void {
-        const to = root.landing;
+        const to = root.dragging ? root.settled : root.landing;
+        const filling = root.fills && !root.expanded;
         if (root.expanded) {
             root.turnedSide = "left";
             root.turnedEdge = "top";
@@ -252,7 +264,15 @@ Item {
         }
         slideX.value = root.dragTo.x - (root.expanded ? Placement.clamp(to.x, root.area.x, Math.max(root.area.x, root.area.x + root.area.width - root.width)) : to.x);
         slideY.value = root.dragTo.y - (root.expanded ? Placement.clamp(to.y, root.area.y, Math.max(root.area.y, root.area.y + root.area.height - root.height)) : to.y);
-        root.moveTo(to.x, to.y);
+        if (filling) {
+            const free = Placement.placeAt(to.x, to.y, to.width, to.height, root.area);
+            DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area, {
+                side: free.side,
+                edge: "top"
+            }));
+        } else {
+            root.moveTo(to.x, to.y);
+        }
         root.dragging = false;
         root.moved();
     }

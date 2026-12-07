@@ -343,7 +343,7 @@ PanelWindow {
         id: landingMark
 
         readonly property rect at: win.carried ? win.carried.target : Qt.rect(0, 0, 0, 0)
-        readonly property real corner: Math.min(Appearance.rounding.large, landingMark.height / 2)
+        readonly property real corner: win.carried ? Math.min(win.carried.corner, landingMark.width / 2, landingMark.height / 2) : 0
 
         x: landingMark.at.x
         y: landingMark.at.y
