@@ -34,6 +34,10 @@ Loader {
 
         property int frames: 0
         property int own: 0
+        property real lastFrame: 0
+        property real lastGap: 1000
+        property real worst: 0
+        property int slow: 0
         property var drawn: []
         property var zones: []
         property string seen: ""
@@ -52,10 +56,14 @@ Loader {
                 key: view.key,
                 frames: view.frames,
                 own: view.own,
+                worst: view.worst,
+                slow: view.slow,
                 shown: !!(view.QsWindow.window?.visible)
             };
             view.frames = 0;
             view.own = 0;
+            view.worst = 0;
+            view.slow = 0;
             return sample;
         }
 
@@ -130,6 +138,16 @@ Loader {
 
             function onFrameSwapped(): void {
                 view.frames++;
+                const now = Date.now();
+                const gap = now - view.lastFrame;
+                const steady = view.lastGap <= 25;
+                view.lastFrame = now;
+                view.lastGap = gap;
+                if (gap > 250 || !steady)
+                    return;
+                view.worst = Math.max(view.worst, gap);
+                if (gap > 25)
+                    view.slow++;
             }
         }
 
@@ -323,9 +341,9 @@ Loader {
                         }
 
                         Text {
-                            width: Appearance.font.size.small * 3
+                            width: Appearance.font.size.small * 7
                             horizontalAlignment: Text.AlignRight
-                            text: row.modelData.rate
+                            text: row.modelData.rate > 0 ? `${row.modelData.rate}/s  ${row.modelData.worst} ms  ${row.modelData.slow} slow` : row.modelData.rate
                             color: row.tone
                             font.family: Appearance.font.family
                             font.pixelSize: Appearance.font.size.small

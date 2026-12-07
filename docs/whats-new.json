@@ -7,7 +7,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "Resize the media widget from its edges: right-click, Resize",
+          "text": "Resize any desktop widget from its edges: right-click, Resize",
           "go": "panel settings open widgets"
         },
         {

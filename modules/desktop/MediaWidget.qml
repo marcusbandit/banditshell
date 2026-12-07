@@ -70,6 +70,7 @@ DeskWidget {
 
     key: "media"
     fallbackSize: "small"
+    sizesItself: true
     resizableForms: ["medium"]
     fills: root.form === "medium" && !root.reach && root.lyricsRoom
     fillFloor: root.cellsTall(Math.ceil((root.mediumHead + root.lyricReserve + root.pad + root.grid.gap) / root.grid.py))
@@ -163,7 +164,7 @@ DeskWidget {
     }
 
     FrameAnimation {
-        running: root.wantsLyrics && root.hasLyrics && Media.playing
+        running: root.wantsLyrics && root.hasLyrics && Media.playing && !root.dragging
         onTriggered: root.follow()
     }
 
@@ -460,7 +461,7 @@ DeskWidget {
                     Repeater {
                         id: lyricRows
 
-                        model: lyricBand.visible && root.hasLyrics ? Lyrics.lines : []
+                        model: root.lyricsRoom && root.hasLyrics ? Lyrics.lines : []
 
                         delegate: LyricLine {
                             id: lyricRow

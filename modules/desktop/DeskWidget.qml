@@ -50,18 +50,22 @@ Item {
     readonly property point dragTo: Qt.point(root.pointer.x - root.grabFraction.x * root.width, root.pointer.y - root.grabFraction.y * root.height)
     property real restHeight: 0
     property real restWidth: 0
-    property var resizableForms: []
+    property bool sizesItself: false
+    property var resizableForms: ["small", "strip", "medium", "large"]
+    readonly property var natural: Placement.boxOf(root.restWidth, root.restHeight, root.grid)
     property var minSpan: ({
-            cols: 1,
-            rows: 1
+            cols: Math.max(1, Math.round((root.natural.width + root.grid.gap) / root.grid.px)),
+            rows: Math.max(1, Math.round((root.natural.height + root.grid.gap) / root.grid.py))
         })
-    readonly property bool resizable: root.resizableForms.indexOf(root.rest) >= 0
+    readonly property bool resizable: !root.hiddenNow && root.resizableForms.indexOf(root.rest) >= 0
     property bool resizing: false
     property var pull: null
     property bool fills: false
     property real fillFloor: 0
     property rect stretched: Qt.rect(0, 0, 0, 0)
-    readonly property var span: DesktopLayout.spanOf(root.key)
+    readonly property string spanKey: `${root.key}:${root.rest}`
+    readonly property var span: DesktopLayout.spanOf(root.spanKey)
+    readonly property bool grown: !root.sizesItself && !!root.reach && root.form === root.rest
     readonly property var reach: root.pull ?? root.span
 
     readonly property string restChoice: Placement.restOf(DesktopLayout.sizes, root.key, root.situations, root.situation, root.fallbackSize, root.forms)
@@ -80,8 +84,8 @@ Item {
     readonly property Item shown: root.viewOf(root.form).item
     readonly property real shownHeight: root.shown ? root.shown.implicitHeight : 0
     readonly property real shownWidth: root.shown ? root.shown.implicitWidth : 0
-    readonly property var box: Placement.boxOf(root.shownWidth, root.shownHeight, root.grid)
-    readonly property var restBox: Placement.boxOf(root.restWidth, root.restHeight, root.grid)
+    readonly property var box: root.grownBox(Placement.boxOf(root.shownWidth, root.shownHeight, root.grid), root.form === root.rest)
+    readonly property var restBox: root.grownBox(root.natural, true)
     readonly property var restSpot: Placement.topLeft(root.place, root.restBox.width, root.restBox.height, root.area)
     readonly property rect restRect: Qt.rect(root.restSpot.x, root.restSpot.y, root.restBox.width, root.restBox.height)
     readonly property var homeSpot: Placement.topLeft(root.home, root.restBox.width, root.restBox.height, root.area)
@@ -154,8 +158,17 @@ Item {
         root.resizing = root.resizable;
     }
 
+    function grownBox(b: var, atRest: bool): var {
+        if (root.sizesItself || !atRest || !root.reach)
+            return b;
+        return {
+            width: Math.max(b.width, root.cellsWide(root.reach.cols)),
+            height: Math.max(b.height, root.cellsTall(root.reach.rows))
+        };
+    }
+
     function fitSpace(): void {
-        DesktopLayout.clearSpan(root.key);
+        DesktopLayout.clearSpan(root.spanKey);
         root.moved();
     }
 
@@ -192,7 +205,7 @@ Item {
         if (!to)
             return;
         const from = root.stretched;
-        DesktopLayout.setSpan(root.key, to.cols, to.rows);
+        DesktopLayout.setSpan(root.spanKey, to.cols, to.rows);
         DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area));
         root.pull = null;
         wide.value = from.width;
@@ -412,6 +425,7 @@ Item {
         id: grip
 
         property point pressAt: Qt.point(0, 0)
+        property point latest: Qt.point(0, 0)
 
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -431,14 +445,18 @@ Item {
             const at = grip.mapToItem(root.parent, m.x, m.y);
             if (!root.dragging && Math.hypot(at.x - grip.pressAt.x, at.y - grip.pressAt.y) < Appearance.padding.small)
                 return;
-            root.pointer = at;
+            grip.latest = at;
+            if (!root.dragging)
+                root.pointer = at;
             root.dragging = true;
             root.dragged = true;
         }
 
         onReleased: m => {
-            if (m.button === Qt.LeftButton && root.dragging)
+            if (m.button === Qt.LeftButton && root.dragging) {
+                root.pointer = grip.latest;
                 root.drop();
+            }
         }
 
         onCanceled: {
@@ -457,6 +475,12 @@ Item {
                 root.toggle();
             }
         }
+    }
+
+    FrameAnimation {
+        running: root.dragging
+        onTriggered: if (root.pointer.x !== grip.latest.x || root.pointer.y !== grip.latest.y)
+            root.pointer = grip.latest
     }
 
     HoverHandler {
@@ -699,8 +723,8 @@ Item {
 
         width: loader.item ? loader.item.implicitWidth : 0
         height: loader.item ? loader.item.implicitHeight : 0
-        x: root.side === "right" ? root.width - view.width - (view.box.width - view.width) / 2 : (view.box.width - view.width) / 2
-        y: root.edge === "bottom" ? root.height - view.height - (view.box.height - view.height) / 2 : (view.box.height - view.height) / 2
+        x: root.grown && view.current ? Math.round((root.width - view.width) / 2) : root.side === "right" ? root.width - view.width - (view.box.width - view.width) / 2 : (view.box.width - view.width) / 2
+        y: root.grown && view.current ? Math.round((root.height - view.height) / 2) : root.edge === "bottom" ? root.height - view.height - (view.box.height - view.height) / 2 : (view.box.height - view.height) / 2
         opacity: fade.value
         visible: fade.value > 0.002
 

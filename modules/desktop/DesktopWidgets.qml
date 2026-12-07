@@ -112,7 +112,7 @@ PanelWindow {
         ].concat(w.span ? [
             {
                 icon: "fit_screen",
-                label: "Fit to free space",
+                label: "Reset size",
                 run: () => w.fitSpace()
             }
         ] : []);
