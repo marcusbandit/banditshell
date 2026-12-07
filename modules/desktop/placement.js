@@ -37,6 +37,22 @@ function placeAt(x, y, width, height, area, anchor) {
     };
 }
 
+function roomOf(place, rect, area, others, gap) {
+    const across = o => o.x < rect.x + rect.width && o.x + o.width > rect.x;
+    if (place.edge === "bottom") {
+        let ceiling = area.y;
+        for (const o of others)
+            if (across(o) && o.y + o.height <= rect.y + 1)
+                ceiling = Math.max(ceiling, o.y + o.height + gap);
+        return Math.max(0, rect.y + rect.height - ceiling);
+    }
+    let floor = area.y + area.height;
+    for (const o of others)
+        if (across(o) && o.y >= rect.y + rect.height - 1)
+            floor = Math.min(floor, o.y - gap);
+    return Math.max(0, floor - rect.y);
+}
+
 function columnOf(key) {
     return COLUMNS.left.includes(key) ? "left" : "right";
 }

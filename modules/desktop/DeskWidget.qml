@@ -73,6 +73,7 @@ Item {
     readonly property var homeSpot: Placement.topLeft(root.home, root.restBox.width, root.restBox.height, root.area)
     readonly property rect homeRect: Qt.rect(root.homeSpot.x, root.homeSpot.y, root.restBox.width, root.restBox.height)
     readonly property var opening: root.expanded && root.restHeight > 0 && root.shownHeight > 0 && root.shown === root.viewOf(root.opens).item ? Placement.opening(root.restRect, root.place, root.box.width, root.box.height, root.neighbours, root.area) : null
+    readonly property real room: root.restHeight > 0 ? Placement.roomOf(root.place, root.restRect, root.area, root.neighbours, root.grid.gap) : 0
     readonly property bool resting: !root.expanded && wide.settled && tall.settled
     property bool turned: false
     readonly property bool overlaid: root.expanded || root.turned

@@ -21,6 +21,7 @@ Item {
     readonly property bool opposite: root.modelData.side === "right"
     readonly property real at: root.time + Lyrics.lead
 
+    readonly property bool moving: !root.gap && root.time >= 0 && root.at >= root.modelData.start - 0.5 && root.at < root.modelData.end + 2
     readonly property bool singing: root.gap ? root.at >= root.modelData.start && root.at < root.modelData.end : root.at >= root.modelData.start - 0.05 && root.at < root.modelData.end + 0.35
     readonly property bool focused: root.index === root.current
     readonly property bool upcoming: root.current < 0 || root.index > root.current
@@ -73,7 +74,11 @@ Item {
             words: root.modelData.lead
             opposite: root.opposite
             lit: root.singing
-            position: root.singing ? Lyrics.progressOf(root.modelData.lead, root.time) : 0
+            moving: root.moving
+            time: root.at
+            lineEnd: root.modelData.end
+            rest: root.upcoming && !root.focused ? 0.95 : 1
+            timed: root.modelData.timed !== false && root.modelData.exact !== false
         }
 
         LyricBlock {
@@ -83,7 +88,11 @@ Item {
             pixelSize: Appearance.font.size.small
             opposite: root.opposite
             lit: root.singing
-            position: root.singing ? Lyrics.progressOf(root.modelData.back, root.time) : 0
+            moving: root.moving
+            time: root.at
+            lineEnd: root.modelData.end
+            rest: root.upcoming && !root.focused ? 0.95 : 1
+            timed: root.modelData.timed !== false && root.modelData.exact !== false
             dim: Appearance.colour.textFaint
         }
     }
