@@ -51,7 +51,7 @@ ShellRoot {
             }
         }
 
-        function at(phi: real, r: real): point {
+        function place(phi: real, r: real): point {
             const d = Geo.along(phi, -1);
             return Qt.point(arc.width + d.x * r, arc.originY + d.y * r);
         }
@@ -59,7 +59,7 @@ ShellRoot {
         function go(level: int, key: string, radius: real): void {
             const list = arc.itemsOf(level);
             const i = Math.max(0, list.findIndex(item => item.key === key));
-            const p = win.at(arc.slicesOf(level)[i].mid, radius);
+            const p = win.place(arc.slicesOf(level)[i].mid, radius);
             arc.track(p.x, p.y);
         }
 
@@ -80,7 +80,7 @@ ShellRoot {
             }, () => {
                 arc.track(arc.width - 10, arc.originY);
                 const band = arc.bandArcs[arc.levels.findIndex(level => level.key === "warmth")];
-                const p = win.at(Geo.valueAngle(0.35, band), arc.bandInner + arc.bandWidth / 2);
+                const p = win.place(Geo.valueAngle(0.35, band), arc.bandInner + arc.bandWidth / 2);
                 arc.press(p.x, p.y, false);
             }]
 

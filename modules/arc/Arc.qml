@@ -742,6 +742,7 @@ Item {
         property bool dimmed: false
 
         readonly property bool on: wedge.item?.on ?? false
+        readonly property real faded: fade.value
         readonly property real middle: wedge.cell ? (wedge.cell.inner + wedge.cell.outer) / 2 : 0
         readonly property var spot: wedge.cell ? Geo.along(wedge.cell.mid, -1) : ({
                 x: 0,
@@ -749,12 +750,24 @@ Item {
             })
 
         anchors.fill: parent
-        opacity: wedge.dimmed ? 0.38 : 1
+        opacity: fade.value
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.still ? 0 : 120
-            }
+        Follow {
+            id: fade
+
+            target: wedge.dimmed ? 0.38 : 1
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.005
+            startsAtTarget: true
+        }
+
+        Follow {
+            id: lift
+
+            target: wedge.hovered ? 1.12 : 1
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.002
+            startsAtTarget: true
         }
 
         FollowColour {
@@ -786,14 +799,7 @@ Item {
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
             color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
-            scale: wedge.hovered ? 1.12 : 1
-
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Appearance.still ? 0 : 160
-                    easing.type: Easing.OutBack
-                }
-            }
+            scale: lift.value
         }
 
         Icon {
@@ -909,7 +915,7 @@ Item {
                 hovered: !!cellWedge.spec && root.hoverLevel === cellWedge.spec.level && root.hover === cellWedge.spec.index
                 opened: !!cellWedge.spec && root.path.length > cellWedge.spec.level && root.path[cellWedge.spec.level].opener === cellWedge.spec.index
                 dimmed: !!cellWedge.spec && root.path.length > cellWedge.spec.level && !cellWedge.opened
-                opacity: (cellWedge.dimmed ? 0.38 : 1) * (cellWedge.spec?.level === root.path.length ? ringIn.value : 1)
+                opacity: cellWedge.faded * (cellWedge.spec?.level === root.path.length ? ringIn.value : 1)
             }
         }
 
