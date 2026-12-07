@@ -29,7 +29,8 @@ PanelWindow {
         })
     readonly property rect area: Qt.rect(win.reserve.left + win.margin, win.reserve.top + win.margin, Math.max(0, win.width - win.reserve.left - win.reserve.right - win.margin * 2), Math.max(0, win.height - win.reserve.top - win.reserve.bottom - win.margin * 2))
 
-    readonly property var widgets: [clock, weather, media, system, limits, builds, actions, reminders]
+    property var blankItems: []
+    readonly property var widgets: [clock, weather, media, system, limits, builds, actions, reminders].concat(win.blankItems)
     readonly property var grid: Placement.grid(win.area, Appearance.padding.huge, Appearance.padding.large)
     readonly property Item carried: win.widgets.find(w => w.visible && (w.dragging || w.pull)) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
@@ -37,7 +38,7 @@ PanelWindow {
     readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
     property var claims: []
     property var cells: ({})
-    readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && (w.expanded || w.resizing))
+    readonly property bool opened: sheet.open || win.editing || win.answering || win.widgets.some(w => w.visible && (w.expanded || w.resizing))
     readonly property bool grabbing: win.widgets.some(w => w.held)
     readonly property var heights: ({
             clock: clock.visible ? clock.restBox.height : 0,
@@ -79,9 +80,24 @@ PanelWindow {
     }
 
     function closeAll(except: Item): void {
+        if (!except) {
+            win.editingWidget = null;
+            win.creatingWidget = false;
+            win.questionWidget = null;
+        }
         for (const w of win.widgets)
             if (w !== except)
                 w.close();
+    }
+
+    function syncBlanks(): void {
+        const list = [];
+        for (let i = 0; i < blankRepeater.count; i++) {
+            const item = blankRepeater.itemAt(i);
+            if (item)
+                list.push(item);
+        }
+        win.blankItems = list;
     }
 
     function settle(): void {
@@ -91,7 +107,17 @@ PanelWindow {
     }
 
     property Item asked: null
-    readonly property bool typing: win.widgets.some(w => w.visible && w.wantsKeys)
+    property Item editingWidget: null
+    property bool creatingWidget: false
+    property var createContext: null
+    property string editMode: "widget"
+    property var editPreGrab: null
+    property point editAt: Qt.point(0, 0)
+    property Item questionWidget: null
+    property point questionAt: Qt.point(0, 0)
+    readonly property bool editing: win.editingWidget !== null || win.creatingWidget
+    readonly property bool answering: win.questionWidget !== null
+    readonly property bool typing: win.editing || win.answering || win.widgets.some(w => w.visible && w.wantsKeys)
     property bool claiming: false
 
     onTypingChanged: {
@@ -102,6 +128,9 @@ PanelWindow {
 
     function menu(w: Item, x: real, y: real): void {
         win.closeAll(w);
+        win.editingWidget = null;
+        win.creatingWidget = false;
+        win.questionWidget = null;
         win.asked = w;
         const reshape = !w.resizable ? [] : [
             {
@@ -116,11 +145,11 @@ PanelWindow {
                 run: () => w.fitSpace()
             }
         ] : []);
-        sheet.popup(x, y, [
+        const items = [
             {
                 icon: "aspect_ratio",
                 label: "Size",
-                pane: sizePane
+                pane: w.isBlank ? blankSizePane : sizePane
             },
             ...reshape,
             {
@@ -134,7 +163,86 @@ PanelWindow {
                 apart: true,
                 run: () => DesktopLayout.forget(win.output, w.key)
             }
+        ];
+        if (w.isBlank) {
+            items.push({
+                icon: "delete",
+                label: "Remove widget",
+                run: () => {
+                    WidgetEditor.dismissJob(w.key);
+                    DesktopLayout.removeBlank(w.key);
+                }
+            });
+        }
+        sheet.popup(x, y, items, -1);
+    }
+
+    function desktopMenu(x: real, y: real): void {
+        win.closeAll(null);
+        win.asked = null;
+        const addItems = [];
+        if (WidgetEditor.available) {
+            addItems.push({
+                icon: "auto_awesome",
+                label: "Create with AI",
+                run: () => win.openCreate(x, y)
+            });
+        }
+        addItems.push({
+            icon: "crop_square",
+            label: "Create blank",
+            run: () => win.createBlankAt(x, y)
+        });
+        sheet.popup(x, y, [
+            {
+                icon: "add_box",
+                label: "Add widget",
+                children: addItems
+            },
+            {
+                icon: "tune",
+                label: "Widget settings",
+                apart: true,
+                run: () => Panels.open("settings", {
+                    screen: win.output,
+                    page: "widgets"
+                })
+            }
         ], -1);
+    }
+
+    function openCreate(x: real, y: real): void {
+        sheet.close();
+        win.editingWidget = null;
+        win.editPreGrab = null;
+        win.editMode = "create";
+        win.editAt = Qt.point(x, y);
+        win.createContext = {
+            output: win.output,
+            at: {
+                x: Math.round(x),
+                y: Math.round(y)
+            },
+            grid: {
+                px: Math.round(win.grid.px * 100) / 100,
+                py: Math.round(win.grid.py * 100) / 100,
+                gap: Math.round(win.grid.gap * 100) / 100,
+                areaWidth: Math.round(win.area.width),
+                areaHeight: Math.round(win.area.height)
+            }
+        };
+        win.creatingWidget = true;
+    }
+
+    function createBlankAt(x: real, y: real): void {
+        const bw = Placement.cellSpan(15, win.grid.px, win.grid.gap);
+        const bh = Placement.cellSpan(3, win.grid.py, win.grid.gap);
+        const occupied = win.widgets.filter(w => w.visible && w.restHeight > 0).map(w => w.restRect);
+        const spot = Placement.freeSpot(x - bw / 2, y - bh / 2, bw, bh, occupied, win.grid);
+        const where = Placement.placeAt(spot.x, spot.y, bw, bh, win.area);
+        const key = DesktopLayout.createBlank(win.output, where, 15, 3);
+        win.touch(key);
+        win.settle();
     }
 
     anchors {
@@ -160,87 +268,7 @@ PanelWindow {
         gridLines.card = win.carried
 
     mask: Region {
-        item: win.opened || win.grabbing ? catcher : null
-
-        Region {
-            intersection: Intersection.Combine
-            item: clock.visible ? clock : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: weather.visible ? weather : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: media.visible ? media : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: system.visible ? system : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: limits.visible ? limits : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: builds.visible ? builds : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: actions.visible ? actions : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: reminders.visible ? reminders : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: clock.visible ? clock.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: weather.visible ? weather.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: media.visible ? media.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: system.visible ? system.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: limits.visible ? limits.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: builds.visible ? builds.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: actions.visible ? actions.badge : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: reminders.visible ? reminders.badge : null
-        }
+        item: catcher
     }
 
     Timer {
@@ -300,7 +328,7 @@ PanelWindow {
 
         ShaderEffectSource {
             anchors.fill: parent
-            sourceItem: win.raising || sheet.open ? desk : null
+            sourceItem: win.raising || sheet.open || win.editing || win.answering ? desk : null
             live: true
         }
     }
@@ -309,9 +337,13 @@ PanelWindow {
         id: catcher
 
         anchors.fill: parent
-        enabled: win.opened
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: win.closeAll(null)
+        onClicked: m => {
+            if (m.button === Qt.RightButton)
+                win.desktopMenu(m.x, m.y);
+            else if (win.opened)
+                win.closeAll(null);
+        }
     }
 
     GridLines {
@@ -427,7 +459,7 @@ PanelWindow {
         ClockWidget {
             id: clock
 
-            asked: win.asked === clock
+            asked: win.asked === clock || win.editingWidget === clock || win.questionWidget === clock
             parent: clock.overlaid ? above : desk
             output: win.output
             backdrop: clock.overlaid ? under : glass
@@ -445,12 +477,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(clock, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(clock, x, y)
         }
 
         WeatherWidget {
             id: weather
 
-            asked: win.asked === weather
+            asked: win.asked === weather || win.editingWidget === weather || win.questionWidget === weather
             parent: weather.overlaid ? above : desk
             output: win.output
             backdrop: weather.overlaid ? under : glass
@@ -465,12 +498,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(weather, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(weather, x, y)
         }
 
         MediaWidget {
             id: media
 
-            asked: win.asked === media
+            asked: win.asked === media || win.editingWidget === media || win.questionWidget === media
             parent: media.overlaid ? above : desk
             output: win.output
             backdrop: media.overlaid ? under : glass
@@ -486,12 +520,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(media, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(media, x, y)
         }
 
         SystemWidget {
             id: system
 
-            asked: win.asked === system
+            asked: win.asked === system || win.editingWidget === system || win.questionWidget === system
             parent: system.overlaid ? above : desk
             output: win.output
             backdrop: system.overlaid ? under : glass
@@ -508,12 +543,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(system, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(system, x, y)
         }
 
         AgentLimitsWidget {
             id: limits
 
-            asked: win.asked === limits
+            asked: win.asked === limits || win.editingWidget === limits || win.questionWidget === limits
             parent: limits.overlaid ? above : desk
             output: win.output
             backdrop: limits.overlaid ? under : glass
@@ -529,12 +565,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(limits, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(limits, x, y)
         }
 
         BuildQueueWidget {
             id: builds
 
-            asked: win.asked === builds
+            asked: win.asked === builds || win.editingWidget === builds || win.questionWidget === builds
             parent: builds.overlaid ? above : desk
             output: win.output
             backdrop: builds.overlaid ? under : glass
@@ -549,12 +586,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(builds, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(builds, x, y)
         }
 
         ActionRunsWidget {
             id: actions
 
-            asked: win.asked === actions
+            asked: win.asked === actions || win.editingWidget === actions || win.questionWidget === actions
             parent: actions.overlaid ? above : desk
             output: win.output
             backdrop: actions.overlaid ? under : glass
@@ -570,12 +608,13 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(actions, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(actions, x, y)
         }
 
         RemindersWidget {
             id: reminders
 
-            asked: win.asked === reminders
+            asked: win.asked === reminders || win.editingWidget === reminders || win.questionWidget === reminders
             parent: reminders.overlaid ? above : desk
             output: win.output
             backdrop: reminders.overlaid ? under : glass
@@ -591,6 +630,43 @@ PanelWindow {
                 win.settle();
             }
             onMenuAsked: (x, y) => win.menu(reminders, x, y)
+            onEditBadgeAsked: (x, y) => win.openQuestions(reminders, x, y)
+        }
+
+        Repeater {
+            id: blankRepeater
+
+            model: DesktopLayout.blanks
+
+            onItemAdded: win.syncBlanks()
+            onItemRemoved: (index, item) => {
+                win.blankItems = win.blankItems.filter(w => w !== item);
+                Qt.callLater(win.syncBlanks);
+            }
+
+            delegate: BlankWidget {
+                id: blankCard
+
+                required property string modelData
+
+                key: blankCard.modelData
+                asked: win.asked === blankCard || win.editingWidget === blankCard || win.questionWidget === blankCard
+                parent: blankCard.overlaid ? above : desk
+                output: win.output
+                backdrop: blankCard.overlaid ? under : glass
+                area: win.area
+                grid: win.grid
+                neighbours: win.othersOf(blankCard)
+                heights: win.heights
+                visible: true
+                onOpened: win.closeAll(blankCard)
+                onMoved: {
+                    win.touch(blankCard.key);
+                    win.settle();
+                }
+                onMenuAsked: (x, y) => win.menu(blankCard, x, y)
+                onEditBadgeAsked: (x, y) => win.openQuestions(blankCard, x, y)
+            }
         }
     }
 
@@ -601,12 +677,28 @@ PanelWindow {
         opacity: shown.value
     }
 
+    function openQuestions(w: Item, x: real, y: real): void {
+        sheet.close();
+        win.editingWidget = null;
+        win.questionAt = Qt.point(x, y);
+        win.questionWidget = w;
+    }
+
     Connections {
         target: win.asked
 
         function onVisibleChanged(): void {
             if (win.asked && !win.asked.visible)
                 sheet.close();
+        }
+    }
+
+    Connections {
+        target: win.editingWidget
+
+        function onVisibleChanged(): void {
+            if (win.editingWidget && !win.editingWidget.visible)
+                win.editingWidget = null;
         }
     }
 
@@ -625,6 +717,39 @@ PanelWindow {
         onClosed: win.asked = null
     }
 
+    WidgetEditPrompt {
+        id: editor
+
+        anchors.fill: parent
+        z: 110
+        widget: win.editingWidget
+        mode: win.editMode
+        createOpen: win.creatingWidget
+        createContext: win.createContext
+        preGrab: win.editPreGrab
+        backdrop: under
+        area: win.area
+        anchor: win.editAt
+        onClosed: {
+            win.editingWidget = null;
+            win.creatingWidget = false;
+            win.createContext = null;
+            win.editPreGrab = null;
+        }
+    }
+
+    WidgetQuestionPrompt {
+        id: questionPrompt
+
+        anchors.fill: parent
+        z: 115
+        widget: win.questionWidget
+        backdrop: under
+        area: win.area
+        anchor: win.questionAt
+        onClosed: win.questionWidget = null
+    }
+
     Component {
         id: sizePane
 
@@ -641,6 +766,14 @@ PanelWindow {
     }
 
     Component {
+        id: blankSizePane
+
+        BlankSizePicker {
+            widget: win.asked
+        }
+    }
+
+    Component {
         id: optionsPane
 
         WidgetOptions {
@@ -649,6 +782,15 @@ PanelWindow {
             onRestPicked: (situation, size) => {
                 win.touch(win.asked.key);
                 win.asked.setRestIn(situation, size);
+            }
+            onEditAsked: (mode, grab) => {
+                const target = win.asked;
+                const at = Qt.point(sheet.atX, sheet.atY);
+                sheet.close();
+                win.editMode = mode || "widget";
+                win.editPreGrab = grab ?? null;
+                win.editAt = at;
+                win.editingWidget = target;
             }
         }
     }

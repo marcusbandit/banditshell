@@ -703,7 +703,15 @@ Singleton {
                 buildQueueUrl: "",
                 actionRuns: true,
                 reminders: true,
-                actionRepos: []
+                actionRepos: [],
+                edit: {
+                    claudeProvider: "claudeAgent",
+                    claudeModel: "claude-opus-5-5",
+                    claudeEffort: "medium",
+                    geminiProvider: "antigravity",
+                    geminiModel: "gemini-4-neon",
+                    geminiEffort: "medium"
+                }
             },
 
             packages: {

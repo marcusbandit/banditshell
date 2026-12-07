@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "id": "2026-12-07-widget-edit-ai",
+      "date": "2026-12-07",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click a desktop widget to have Claude or Gemini edit it",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Create a new widget with AI, or start from a blank one",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Reminders show their whole text"
+        }
+      ]
+    },
+    {
       "id": "2026-12-07-oled-black",
       "date": "2026-12-07",
       "changes": [

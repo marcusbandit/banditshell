@@ -13,6 +13,25 @@ DeskWidget {
     readonly property real pad: Appearance.padding.card
 
     key: "reminders"
+
+    function inspectData(): var {
+        const list = [];
+        for (let i = 0; i < Reminders.rows.count; i++) {
+            const r = Reminders.rows.get(i);
+            list.push({
+                text: r.text,
+                kind: r.kind,
+                due: r.due,
+                remaining: Reminders.countdown(r.due, Reminders.now)
+            });
+        }
+        return {
+            ready: Reminders.ready,
+            state: Reminders.state,
+            now: Reminders.now,
+            rows: list
+        };
+    }
     fallbackSize: "medium"
     samples: ({
             "": {
@@ -55,16 +74,19 @@ DeskWidget {
     small: Face {
         columns: 18
         shownRows: 1
+        textLines: 4
     }
 
     medium: Face {
         columns: 22
         shownRows: 3
+        textLines: 4
     }
 
     large: Face {
         columns: 26
         shownRows: 6
+        textLines: 8
     }
 
     component Face: Item {
@@ -72,6 +94,7 @@ DeskWidget {
 
         property int columns: 22
         property int shownRows: 3
+        property int textLines: 4
         property var sample: null
 
         readonly property var feed: face.sample ?? Reminders
@@ -92,6 +115,7 @@ DeskWidget {
 
                 delegate: Reminder {
                     feed: face.feed
+                    textLines: face.textLines
                     width: list.width
                     visible: index < face.shownRows
                 }
@@ -108,64 +132,53 @@ DeskWidget {
         required property real due
 
         property var feed: Reminders
+        property int textLines: 4
 
         readonly property string remaining: reminder.feed.countdown(reminder.due, reminder.feed.now)
         readonly property bool ringing: reminder.remaining === "Due"
 
-        implicitHeight: words.implicitHeight
+        implicitHeight: words.y + words.implicitHeight
 
         Icon {
             id: bell
 
-            y: Math.round((title.implicitHeight - height) / 2)
+            y: Math.round((clock.implicitHeight - height) / 2)
             name: reminder.kind === "task" ? "task_alt" : "alarm"
             size: Appearance.icon.normal
             color: reminder.ringing ? Appearance.colour.accent : Appearance.colour.textDim
         }
 
-        Column {
-            id: words
+        StyledText {
+            id: clock
 
             x: bell.width + Appearance.padding.normal
-            width: parent.width - x
-            spacing: Appearance.padding.hair
+            text: reminder.remaining
+            color: reminder.ringing ? Appearance.colour.accent : Appearance.colour.text
+            font.weight: Font.DemiBold
+            font.pixelSize: Appearance.font.size.large
+            font.features: ({
+                    tnum: 1
+                })
+        }
 
-            Item {
-                width: parent.width
-                height: title.implicitHeight
+        StyledText {
+            anchors.right: parent.right
+            anchors.baseline: clock.baseline
+            text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
+            color: Appearance.colour.textDim
+            font.pixelSize: Appearance.font.size.small
+        }
 
-                StyledText {
-                    id: title
+        StyledText {
+            id: words
 
-                    width: clock.x - Appearance.padding.normal
-                    text: reminder.text
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Appearance.font.size.normal
-                    elide: Text.ElideRight
-                }
-
-                StyledText {
-                    id: clock
-
-                    anchors.right: parent.right
-                    anchors.baseline: title.baseline
-                    text: reminder.remaining
-                    color: reminder.ringing ? Appearance.colour.accent : Appearance.colour.text
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Appearance.font.size.large
-                    font.features: ({
-                            tnum: 1
-                        })
-                }
-            }
-
-            StyledText {
-                width: parent.width
-                text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
-                color: Appearance.colour.textFaint
-                font.pixelSize: Appearance.font.size.small
-                elide: Text.ElideRight
-            }
+            y: clock.implicitHeight + Appearance.padding.hair
+            width: parent.width
+            text: reminder.text
+            font.pixelSize: Appearance.font.size.small
+            wrapMode: Text.Wrap
+            maximumLineCount: reminder.textLines
+            elide: Text.ElideRight
         }
     }
 }

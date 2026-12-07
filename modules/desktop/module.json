@@ -4,12 +4,13 @@
   "layer": 3,
   "owns": {
     "qml": ["modules/desktop", "previews/ActionRunsPreview.qml"],
-    "services": ["DesktopLayout"],
-    "js": ["services/widget-options.js"],
-    "tests": ["tests/desktop-load.test.js", "tests/desktop-media-face.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js"]
+    "services": ["DesktopLayout", "WidgetEditor"],
+    "js": ["services/widget-options.js", "services/widget-edit.js"],
+    "scripts": ["scripts/widget-edit-status.py"],
+    "tests": ["tests/desktop-load.test.js", "tests/desktop-media-face.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js", "tests/widget-edit.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs", "reminders"],
+    "packages": ["core", "compositor", "clipboard", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs", "reminders"],
     "optional": []
   },
   "provides": {

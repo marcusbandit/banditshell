@@ -17,6 +17,7 @@ const QMLDIR_FIXED = ["config", "services", "components", "components/blob", "co
 const LOOPING_CLOCKS = [
     { file: "components/BatteryMeter.qml", scope: "infinite", reason: "the battery charge sweep and the low-charge throb" },
     { file: "components/ScrollingText.qml", scope: "infinite", reason: "the scrolling-text marquee" },
+    { file: "modules/desktop/DeskWidget.qml", scope: "infinite", reason: "the widget edit badge's working pulse" },
     { file: "modules/island/ActivityBubble.qml", scope: "infinite", reason: "the activity bubble spinner" },
     { file: "modules/island/ActivityRow.qml", scope: "infinite", reason: "the activity row spinner" },
     { file: "modules/launcher/sources/WifiSteps.qml", scope: "infinite", reason: "the Wi-Fi join step spinner" },

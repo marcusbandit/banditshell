@@ -34,7 +34,7 @@ Item {
     readonly property real indent: root.hasStates ? root.dot + Appearance.padding.normal : 0
     readonly property real lineHeight: Math.max(Appearance.font.line.small, Appearance.sizes.toggleHeight) + Appearance.padding.small * 2
     readonly property real span: {
-        let w = background.natural;
+        let w = Math.max(background.natural, WidgetEditor.available ? editRow.natural : 0);
         for (let i = 0; i < rows.count; i++) {
             const row = rows.itemAt(i);
             if (row)
@@ -49,6 +49,7 @@ Item {
     }
 
     signal restPicked(string situation, string size)
+    signal editAsked(string mode, var grab)
 
     function cells(length: real, pitch: real): int {
         return Math.max(1, Math.round((length + root.grid.gap) / pitch));
@@ -137,6 +138,115 @@ Item {
                 checked: root.widget?.clearAtRest ?? false
                 onToggled: if (root.widget)
                     DesktopLayout.setClear(root.widget.key, !root.widget.clearAtRest)
+            }
+        }
+
+        Separator {
+            visible: WidgetEditor.available
+            width: root.span
+        }
+
+        Item {
+            id: editRow
+
+            readonly property real natural: editButton.implicitWidth + Appearance.button.seam + optionsEditButton.width
+
+            visible: WidgetEditor.available
+            width: root.span
+            height: visible ? editButton.height : 0
+
+            Button {
+                id: editButton
+
+                width: parent.width - optionsEditButton.width - Appearance.button.seam
+                icon: "auto_awesome"
+                text: "Edit widget"
+                style: "plate"
+                size: 0
+                radiusRight: Appearance.button.seamRadius
+                onClicked: root.editAsked("widget", null)
+            }
+
+            Item {
+                id: optionsEditButton
+
+                readonly property real iconSize: Math.round(Appearance.button.iconSize(0) * 0.85)
+                readonly property color bg: {
+                    const base = Appearance.colour.fillStrong;
+                    const layer = optionsEditArea.pressed ? Appearance.colour.fillStrong : optionsEditArea.containsMouse ? Appearance.colour.fill : null;
+                    return layer ? Appearance.blend(base, Appearance.colour.text, layer.a) : base;
+                }
+
+                anchors.right: parent.right
+                width: Math.max(editButton.height, optionsIcons.implicitWidth + Appearance.padding.normal * 2)
+                height: editButton.height
+
+                SquircleRect {
+                    anchors.fill: parent
+                    pill: "object"
+                    topLeftRadius: Appearance.button.seamRadius
+                    bottomLeftRadius: Appearance.button.seamRadius
+                    topRightRadius: parent.height / 2
+                    bottomRightRadius: parent.height / 2
+                    color: optTone.value
+                }
+
+                scale: optPress.value
+
+                Follow {
+                    id: optPress
+
+                    target: optionsEditArea.pressed ? Appearance.press.plate : 1
+                    speed: Appearance.animation.revealSpeed
+                    epsilon: Appearance.animation.fadeEpsilon
+                    startsAtTarget: true
+                }
+
+                FollowColour {
+                    id: optTone
+
+                    target: optionsEditButton.bg
+                    speed: Appearance.animation.revealSpeed
+                }
+
+                Row {
+                    id: optionsIcons
+
+                    anchors.centerIn: parent
+                    spacing: 2
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "auto_awesome"
+                        size: optionsEditButton.iconSize
+                        color: Appearance.colour.text
+                    }
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "build"
+                        size: Math.round(optionsEditButton.iconSize * 0.9)
+                        color: Appearance.colour.text
+                    }
+                }
+
+                MouseArea {
+                    id: optionsEditArea
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        const ok = root.grabToImage(result => root.editAsked("options", result));
+                        if (!ok)
+                            root.editAsked("options", null);
+                    }
+                }
+
+                FloatingTooltip {
+                    text: "Edit widget settings"
+                    shown: optionsEditArea.containsMouse
+                }
             }
         }
     }

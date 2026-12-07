@@ -23,6 +23,33 @@ DeskWidget {
     }
 
     key: "actions"
+
+    function inspectData(): var {
+        const list = [];
+        for (let i = 0; i < ActionRuns.rows.count; i++) {
+            const r = ActionRuns.rows.get(i);
+            list.push({
+                repo: r.repo,
+                workflow: r.workflow,
+                where: r.where,
+                state: r.state,
+                progress: r.progress,
+                remaining: r.remaining,
+                job: r.job,
+                title: r.title,
+                change: r.change,
+                lanes: ActionRuns.lanes(r.lanes),
+                lines: ActionRuns.lanes(r.lines)
+            });
+        }
+        return {
+            ready: ActionRuns.ready,
+            state: ActionRuns.state,
+            active: ActionRuns.active,
+            repos: ActionRuns.repos,
+            rows: list
+        };
+    }
     fallbackSize: "medium"
     situations: [
         {

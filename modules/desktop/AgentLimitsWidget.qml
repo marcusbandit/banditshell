@@ -52,6 +52,18 @@ DeskWidget {
     }
 
     key: "limits"
+
+    function inspectData(): var {
+        return {
+            providerIds: root.providerIds,
+            installed: AgentLimits.installed,
+            enabledIds: AgentLimits.enabledIds,
+            names: root.names,
+            fetchedAt: root.updatedAt(null),
+            shownProviders: root.shownIn(null, root.form),
+            readings: AgentLimits.readings
+        };
+    }
     fallbackSize: "medium"
     options: {
         const fallback = AgentLimits.installed ?? AgentLimits.enabledIds;

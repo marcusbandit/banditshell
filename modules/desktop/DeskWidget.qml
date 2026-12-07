@@ -28,8 +28,15 @@ Item {
     property string situation: ""
     property var samples: ({})
     property var options: []
+    property bool isBlank: false
+    property string editLabel: ""
+    property var editFiles: []
     readonly property var stored: DesktopLayout.optionsOf(root.key)
     readonly property var chosen: Options.resolve(root.options, root.stored)
+
+    function inspectData(): var {
+        return null;
+    }
 
     property Component small
     property Component strip
@@ -115,12 +122,15 @@ Item {
         return root.fills && !root.expanded ? Placement.filled(at, root.neighbours, root.grid, Math.max(root.restBox.height, root.fillFloor)) : at;
     }
     readonly property rect target: root.pull ? Qt.rect(root.pull.x, root.pull.y, root.pull.width, root.pull.height) : root.dragging ? Qt.rect(root.settled.x, root.settled.y, root.settled.width, root.settled.height) : Qt.rect(0, 0, 0, 0)
+    readonly property Item editBadge: editBadgeButton.visible ? editBadgeButton : null
+    readonly property var editJob: WidgetEditor.activeJobs[root.key] ?? null
 
     signal opened
     signal closing
     signal tapped(real x, real y)
     signal moved
     signal menuAsked(real x, real y)
+    signal editBadgeAsked(real x, real y)
 
     function cellsWide(count: real): real {
         return Placement.cellSpan(count, root.grid.px, root.grid.gap);
@@ -708,6 +718,153 @@ Item {
         FloatingTooltip {
             text: "Keep this size"
             shown: badgeHover.hovered
+        }
+    }
+
+    Item {
+        id: editBadgeButton
+
+        readonly property string status: root.editJob?.status ?? ""
+        readonly property bool shown: editBadgeButton.status !== "" && !root.dragging
+        readonly property bool leftSide: Placement.badgeSide({
+            side: root.side
+        }) === "left"
+        readonly property real baseSize: Math.round(Appearance.font.iconSize * 1.6)
+        readonly property real shift: badgeButton.visible ? badgeButton.width + Appearance.padding.small : 0
+        readonly property color dotTone: root.editJob?.targetId === "claude" ? Appearance.colour.providerClaude : root.editJob?.targetId === "gemini" ? Appearance.colour.providerAntigravity : Appearance.colour.text
+
+        property real pulse: 0
+
+        width: editBadgeButton.status === "working" ? Math.round(editBadgeButton.baseSize * 1.45) : editBadgeButton.baseSize
+        height: editBadgeButton.baseSize
+        x: editBadgeButton.leftSide ? -Math.round(editBadgeButton.baseSize / 3) + editBadgeButton.shift : root.width - editBadgeButton.width + Math.round(editBadgeButton.baseSize / 3) - editBadgeButton.shift
+        y: -Math.round(editBadgeButton.height / 3)
+        visible: editFade.value > 0.002
+        opacity: editFade.value
+
+        Follow {
+            id: editFade
+
+            target: editBadgeButton.shown ? 1 : 0
+            speed: Appearance.animation.revealSpeed
+            epsilon: Appearance.animation.fadeEpsilon
+            startsAtTarget: true
+        }
+
+        NumberAnimation on pulse {
+            from: 0
+            to: Math.PI * 2
+            duration: 1200
+            loops: Animation.Infinite
+            running: editBadgeButton.visible && (editBadgeButton.status === "working" || editBadgeButton.status === "question")
+        }
+
+        Glass {
+            anchors.fill: parent
+            backdrop: root.backdrop
+            origin: Qt.point(root.x + editBadgeButton.x, root.y + editBadgeButton.y)
+            radius: editBadgeButton.height / 2
+            power: 2
+            frosting: 1
+            sheen: editHover.hovered ? 0.35 : 0.22
+            lift: editHover.hovered ? 0.12 : 0.07
+            ceiling: 0.3
+        }
+
+        SquircleRect {
+            visible: editBadgeButton.status === "question"
+            anchors.fill: parent
+            anchors.margins: 2
+            pill: "object"
+            color: Appearance.colour.chosen
+            opacity: 0.85 + 0.15 * Math.sin(editBadgeButton.pulse)
+        }
+
+        Row {
+            visible: editBadgeButton.status === "working"
+            anchors.centerIn: parent
+            spacing: Math.max(3, Math.round(editBadgeButton.height * 0.14))
+
+            Repeater {
+                model: 3
+
+                SquircleRect {
+                    id: dot
+
+                    required property int index
+
+                    readonly property real wave: 0.5 + 0.5 * Math.sin(editBadgeButton.pulse - dot.index * 1.05)
+
+                    width: Math.max(4, Math.round(editBadgeButton.height * 0.17))
+                    height: dot.width
+                    pill: "object"
+                    color: editBadgeButton.dotTone
+                    opacity: 0.35 + 0.65 * dot.wave
+                    transform: Translate {
+                        y: -2.2 * dot.wave
+                    }
+                }
+            }
+        }
+
+        Icon {
+            visible: editBadgeButton.status === "question"
+            anchors.centerIn: parent
+            name: "question_mark"
+            size: Appearance.icon.small
+            color: Appearance.colour.onChosen
+        }
+
+        Icon {
+            visible: editBadgeButton.status === "done"
+            anchors.centerIn: parent
+            name: "check"
+            size: Appearance.icon.small
+            color: Appearance.colour.text
+        }
+
+        Icon {
+            visible: editBadgeButton.status === "failed"
+            anchors.centerIn: parent
+            name: "error_outline"
+            size: Appearance.icon.small
+            color: Appearance.colour.alarm
+        }
+
+        HoverHandler {
+            id: editHover
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (editBadgeButton.status === "question") {
+                    const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
+                    root.editBadgeAsked(at.x, at.y);
+                } else if (editBadgeButton.status === "working" && root.editJob?.link) {
+                    WidgetEditor.openThread(root.key);
+                } else {
+                    WidgetEditor.dismissJob(root.key);
+                }
+            }
+        }
+
+        FloatingTooltip {
+            text: {
+                if (editBadgeButton.status === "working")
+                    return `${root.editJob?.targetName || "Agent"} is editing...`;
+                if (editBadgeButton.status === "question") {
+                    const count = root.editJob?.questions?.length ?? 0;
+                    return count > 1 ? `${count} questions - click to answer` : "Question - click to answer";
+                }
+                if (editBadgeButton.status === "done")
+                    return "Edit finished";
+                if (editBadgeButton.status === "failed")
+                    return "Edit failed - click to dismiss";
+                return "";
+            }
+            shown: editHover.hovered
         }
     }
 

@@ -76,6 +76,26 @@ DeskWidget {
     readonly property var meters: root.hasGpu ? ["cpu", "gpu", "memory"] : ["cpu", "memory"]
 
     key: "system"
+
+    function inspectData(): var {
+        return {
+            showing: root.showing,
+            meters: root.meters,
+            hasGpu: root.hasGpu,
+            gpuMode: root.gpuMode,
+            gpuResting: root.gpuResting,
+            cpu: root.cpu,
+            cpuTemp: root.cpuTemp,
+            cores: root.cores,
+            gpu: root.gpu,
+            gpuInfo: root.gpuInfo,
+            memory: root.memory,
+            swaps: root.swaps,
+            cpuHistory: root.cpuHistory,
+            gpuHistory: root.gpuHistory,
+            memoryHistory: root.memoryHistory
+        };
+    }
     fallbackSize: "medium"
 
     onTapped: (x, y) => {

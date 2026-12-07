@@ -1,4 +1,6 @@
 module qs.components.marks
+Antigravity 1.0 Antigravity.qml
+Claude 1.0 Claude.qml
 Kitty 1.0 Kitty.qml
 Signal 1.0 Signal.qml
 WhatsApp 1.0 WhatsApp.qml
