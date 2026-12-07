@@ -340,6 +340,36 @@ PanelWindow {
     }
 
     Item {
+        id: landingMark
+
+        readonly property rect at: win.carried ? win.carried.target : Qt.rect(0, 0, 0, 0)
+        readonly property real corner: Math.min(Appearance.rounding.large, landingMark.height / 2)
+
+        x: landingMark.at.x
+        y: landingMark.at.y
+        width: landingMark.at.width
+        height: landingMark.at.height
+        opacity: gridShown.value
+        visible: gridShown.value > 0.002 && landingMark.width > 0
+
+        SquircleRect {
+            anchors.fill: parent
+            anchors.margins: -1
+            radius: landingMark.corner + 1
+            strokeWidth: 3
+            stroke: Appearance.withAlpha(Appearance.colour.ink, 0.35)
+        }
+
+        SquircleRect {
+            anchors.fill: parent
+            radius: landingMark.corner
+            color: Appearance.withAlpha(Appearance.colour.paper, 0.07)
+            strokeWidth: 1.5
+            stroke: Appearance.withAlpha(Appearance.colour.paper, 0.6)
+        }
+    }
+
+    Item {
         id: desk
 
         anchors.fill: parent

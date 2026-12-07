@@ -11,6 +11,17 @@
           "go": "panel settings open widgets"
         },
         {
+          "type": "features",
+          "severity": "minor",
+          "text": "Media widget options: sung lines kept above, lyrics, progress bar",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "A carried widget keeps its grip point and shows where it will land"
+        },
+        {
           "type": "ui",
           "severity": "minor",
           "text": "The media widget hides its lyrics while you carry it"

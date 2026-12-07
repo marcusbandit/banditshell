@@ -29,7 +29,8 @@ DeskWidget {
         })
     readonly property string kind: Face.kindOf(root.player)
 
-    readonly property bool wantsLyrics: root.visible && root.running && !root.idle && root.kind === "music" && root.form === "medium"
+    readonly property int linesBefore: Number(root.chosen.before) || 0
+    readonly property bool wantsLyrics: root.visible && root.running && !root.idle && root.kind === "music" && root.form === "medium" && root.chosen.lyrics !== false
     property bool holdingLyrics: false
     property bool hadLyrics: false
     readonly property var band: Face.band(Lyrics.lines)
@@ -69,6 +70,44 @@ DeskWidget {
     key: "media"
     fallbackSize: "small"
     resizableForms: ["medium"]
+    options: [
+        {
+            kind: "toggle",
+            key: "lyrics",
+            label: "Synced lyrics",
+            value: true
+        },
+        {
+            kind: "choice",
+            key: "before",
+            label: "Sung lines kept above",
+            value: "0",
+            choices: [
+                {
+                    value: "0",
+                    label: "None"
+                },
+                {
+                    value: "1",
+                    label: "1"
+                },
+                {
+                    value: "2",
+                    label: "2"
+                },
+                {
+                    value: "3",
+                    label: "3"
+                }
+            ]
+        },
+        {
+            kind: "toggle",
+            key: "progress",
+            label: "Progress bar",
+            value: true
+        }
+    ]
     minSpan: ({
             cols: 10,
             rows: Math.ceil((root.mediumHead + root.grid.gap) / root.grid.py - 1e-6)
@@ -229,7 +268,7 @@ DeskWidget {
         readonly property bool video: !mediumFace.idle && (mediumFace.sample ? mediumFace.sample.kind === "video" : root.kind === "video")
         readonly property bool carried: !mediumFace.sample && root.dragging
         readonly property var reach: mediumFace.sample ? null : root.reach
-        readonly property bool sung: !mediumFace.sample && !mediumFace.video && !mediumFace.carried && root.lyricsRoom && mediumFace.stretch >= lyricBand.reserve / 4
+        readonly property bool sung: !mediumFace.sample && !mediumFace.video && !mediumFace.carried && root.lyricsRoom && (!mediumFace.reach || mediumFace.stretch >= lyricBand.reserve / 4)
         readonly property real progress: mediumFace.sample ? mediumFace.sample.at : root.progress
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
         readonly property real head: root.mediumHead
@@ -317,7 +356,7 @@ DeskWidget {
             width: parent.width - x - root.pad
             height: 3
             anchors.verticalCenter: mediumControls.verticalCenter
-            visible: !mediumFace.idle && mediumFace.feed.length > 0 && width > height * 4
+            visible: !mediumFace.idle && mediumFace.feed.length > 0 && width > height * 4 && root.chosen.progress !== false
 
             SquircleRect {
                 anchors.fill: parent
@@ -337,7 +376,17 @@ DeskWidget {
             id: lyricBand
 
             readonly property int focal: Math.max(0, root.lyricIndex)
-            readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
+            readonly property int topIndex: {
+                let at = lyricBand.focal;
+                let left = root.linesBefore;
+                while (left > 0 && at > 0) {
+                    at -= 1;
+                    if (!Lyrics.lines[at]?.gap)
+                        left -= 1;
+                }
+                return at;
+            }
+            readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.topIndex, lyricRows.count - 1)) : null
             readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
             readonly property real fade: Appearance.padding.large
             readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
@@ -404,7 +453,7 @@ DeskWidget {
                             id: lyricRow
 
                             readonly property bool gap: !!lyricRow.modelData.gap
-                            readonly property bool near: lyricRow.index >= lyricBand.focal - 1 && lyricRow.index <= lyricBand.focal + 3
+                            readonly property bool near: lyricRow.index >= lyricBand.topIndex - 1 && lyricRow.index <= lyricBand.focal + 3
 
                             current: root.lyricIndex
                             time: lyricRow.near ? root.lyricTime : -1

@@ -45,8 +45,9 @@ Item {
     property bool expanded: false
     property bool dragging: false
     property bool dragged: false
-    property point grabAt: Qt.point(0, 0)
-    property point dragTo: Qt.point(0, 0)
+    property point grabFraction: Qt.point(0, 0)
+    property point pointer: Qt.point(0, 0)
+    readonly property point dragTo: Qt.point(root.pointer.x - root.grabFraction.x * root.width, root.pointer.y - root.grabFraction.y * root.height)
     property real restHeight: 0
     property real restWidth: 0
     property var resizableForms: []
@@ -57,6 +58,7 @@ Item {
     readonly property bool resizable: root.resizableForms.indexOf(root.rest) >= 0
     property bool resizing: false
     property var pull: null
+    property rect stretched: Qt.rect(0, 0, 0, 0)
     readonly property var span: DesktopLayout.spanOf(root.key)
     readonly property var reach: root.pull ?? root.span
 
@@ -97,6 +99,7 @@ Item {
         })
     readonly property var landing: root.dragging ? Placement.freeSpot(root.dragTo.x, root.dragTo.y, root.restBox.width, root.restBox.height, root.neighbours, root.grid) : root.restSpot
     readonly property Item badge: badgeButton.visible ? badgeButton : null
+    readonly property rect target: root.pull ? Qt.rect(root.pull.x, root.pull.y, root.pull.width, root.pull.height) : root.dragging ? Qt.rect(root.landing.x, root.landing.y, root.restBox.width, root.restBox.height) : Qt.rect(0, 0, 0, 0)
 
     signal opened
     signal closing
@@ -177,13 +180,14 @@ Item {
         const to = root.pull;
         if (!to)
             return;
+        const from = root.stretched;
         DesktopLayout.setSpan(root.key, to.cols, to.rows);
         DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area));
-        slideX.value = 0;
-        slideY.value = 0;
         root.pull = null;
-        wide.snap();
-        tall.snap();
+        wide.value = from.width;
+        tall.value = from.height;
+        slideX.value = from.x - root.spot.x;
+        slideY.value = from.y - root.spot.y;
         root.moved();
     }
 
@@ -268,10 +272,10 @@ Item {
     onFormChanged: root.noteRest()
     onRestChanged: root.noteRest()
 
-    x: root.pull ? root.pull.x : root.dragging ? root.dragTo.x : root.spot.x + slideX.value
-    y: root.pull ? root.pull.y : root.dragging ? root.dragTo.y : root.spot.y + slideY.value
-    width: root.pull ? root.pull.width : wide.value
-    height: root.pull ? root.pull.height : tall.value
+    x: root.pull ? root.stretched.x : root.dragging ? root.dragTo.x : root.spot.x + slideX.value
+    y: root.pull ? root.stretched.y : root.dragging ? root.dragTo.y : root.spot.y + slideY.value
+    width: root.pull ? root.stretched.width : wide.value
+    height: root.pull ? root.stretched.height : tall.value
     z: root.dragging || root.pull ? 30 : root.resizing ? 25 : root.overlaid ? 20 : root.lifted ? 10 : 0
 
     Follow {
@@ -354,7 +358,7 @@ Item {
                 return;
             root.dragged = false;
             grip.pressAt = grip.mapToItem(root.parent, m.x, m.y);
-            root.grabAt = Qt.point(grip.pressAt.x - root.x, grip.pressAt.y - root.y);
+            root.grabFraction = Qt.point(root.width > 0 ? (grip.pressAt.x - root.x) / root.width : 0, root.height > 0 ? (grip.pressAt.y - root.y) / root.height : 0);
         }
 
         onPositionChanged: m => {
@@ -363,9 +367,9 @@ Item {
             const at = grip.mapToItem(root.parent, m.x, m.y);
             if (!root.dragging && Math.hypot(at.x - grip.pressAt.x, at.y - grip.pressAt.y) < Appearance.padding.small)
                 return;
+            root.pointer = at;
             root.dragging = true;
             root.dragged = true;
-            root.dragTo = Qt.point(at.x - root.grabAt.x, at.y - root.grabAt.y);
         }
 
         onReleased: m => {
@@ -434,20 +438,14 @@ Item {
         readonly property real ring: 2
         readonly property real dot: Math.round(Appearance.font.iconSize * 0.7)
         readonly property real band: Math.round(Appearance.font.iconSize * 1.1)
-        property rect raw: Qt.rect(0, 0, 0, 0)
-        readonly property bool live: root.pull !== null
-
-        x: frame.live ? frame.raw.x - root.x : 0
-        y: frame.live ? frame.raw.y - root.y : 0
-        width: frame.live ? frame.raw.width : root.width
-        height: frame.live ? frame.raw.height : root.height
+        anchors.fill: parent
         visible: frameFade.value > 0.002
         opacity: frameFade.value
 
         Follow {
             id: frameFade
 
-            target: root.resizing ? 1 : 0
+            target: root.resizing || root.dragging ? 1 : 0
             speed: Appearance.animation.revealSpeed
             epsilon: Appearance.animation.fadeEpsilon
             startsAtTarget: true
@@ -455,10 +453,17 @@ Item {
 
         SquircleRect {
             anchors.fill: parent
+            anchors.margins: -frame.ring
+            radius: root.corner + frame.ring
+            strokeWidth: frame.ring * 2
+            stroke: Appearance.colour.ink
+        }
+
+        SquircleRect {
+            anchors.fill: parent
             radius: root.corner
-            color: "transparent"
             strokeWidth: frame.ring
-            stroke: Appearance.colour.text
+            stroke: Appearance.colour.paper
         }
 
         Handle {
@@ -511,13 +516,14 @@ Item {
         property point pressAt: Qt.point(0, 0)
 
         enabled: root.resizing
+        visible: root.resizing
         cursorShape: handle.across ? Qt.SizeHorCursor : Qt.SizeVerCursor
         preventStealing: true
 
         onPressed: m => {
             handle.pressAt = handle.mapToItem(root.parent, m.x, m.y);
             handle.start = Qt.rect(root.x, root.y, root.width, root.height);
-            frame.raw = handle.start;
+            root.stretched = handle.start;
             root.pull = root.pulled(handle.start, 0, 0, handle.edges);
         }
 
@@ -540,7 +546,7 @@ Item {
                 top = Placement.clamp(s.y + dy, root.area.y, bottom - minH);
             if (handle.edges.bottom)
                 bottom = Placement.clamp(bottom + dy, top + minH, root.area.y + root.area.height);
-            frame.raw = Qt.rect(left, top, right - left, bottom - top);
+            root.stretched = Qt.rect(left, top, right - left, bottom - top);
             root.pull = next;
         }
 
@@ -552,7 +558,9 @@ Item {
             width: handle.across ? frame.dot * 0.55 : frame.dot * 1.8
             height: handle.across ? frame.dot * 1.8 : frame.dot * 0.55
             pill: "object"
-            color: Appearance.colour.text
+            color: Appearance.colour.paper
+            strokeWidth: frame.ring
+            stroke: Appearance.colour.ink
         }
     }
 
