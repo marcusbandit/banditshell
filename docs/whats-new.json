@@ -8,7 +8,7 @@
           "type": "features",
           "severity": "minor",
           "text": "OLED black turns every panel pure black in dark mode",
-          "go": "panel colour open"
+          "go": "panel settings open oled"
         }
       ]
     },
