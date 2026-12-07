@@ -398,10 +398,20 @@ DeskWidget {
             property real browseTarget: 0
 
             x: root.pad - Appearance.padding.normal
-            y: mediumFace.belowY
+            y: mediumFace.head + Math.max(0, Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.stretch) / 2))
             width: parent.width - x * 2
             height: mediumFace.stretch
-            visible: mediumFace.sung
+            opacity: lyricFade.value
+            visible: lyricFade.value > 0.002
+
+            Follow {
+                id: lyricFade
+
+                target: mediumFace.sung ? 1 : 0
+                speed: mediumFace.sung ? Appearance.animation.settleSpeed * 0.7 : Appearance.animation.revealSpeed
+                epsilon: Appearance.animation.fadeEpsilon
+                startsAtTarget: true
+            }
 
             Follow {
                 id: lyricScroll

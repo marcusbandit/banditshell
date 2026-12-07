@@ -88,7 +88,7 @@ Item {
     readonly property rect homeRect: Qt.rect(root.homeSpot.x, root.homeSpot.y, root.restBox.width, root.restBox.height)
     readonly property var opening: root.expanded && root.restHeight > 0 && root.shownHeight > 0 && root.shown === root.viewOf(root.opens).item ? Placement.opening(root.restRect, root.place, root.box.width, root.box.height, root.neighbours, root.area) : null
     readonly property real room: root.restHeight > 0 ? Placement.roomOf(root.place, root.restRect, root.area, root.neighbours, root.grid.gap) : 0
-    readonly property bool resting: !root.expanded && wide.settled && tall.settled
+    readonly property bool resting: !root.expanded && wide.settled && tall.settled && wideLag.settled && tallLag.settled
     property bool turned: false
     readonly property bool overlaid: root.expanded || root.turned
     property string turnedSide: "left"
@@ -196,9 +196,13 @@ Item {
         DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area));
         root.pull = null;
         wide.value = from.width;
+        wideLag.value = from.width;
         tall.value = from.height;
+        tallLag.value = from.height;
         slideX.value = from.x - root.spot.x;
+        slideXLag.value = slideX.value;
         slideY.value = from.y - root.spot.y;
+        slideYLag.value = slideY.value;
         root.moved();
     }
 
@@ -247,7 +251,9 @@ Item {
         const from = Placement.topLeft(before, root.restBox.width, root.restBox.height, root.area);
         const to = Placement.topLeft(root.place, root.restBox.width, root.restBox.height, root.area);
         slideX.value += from.x - to.x;
+        slideXLag.value += from.x - to.x;
         slideY.value += from.y - to.y;
+        slideYLag.value += from.y - to.y;
     }
 
     function moveTo(x: real, y: real): void {
@@ -264,6 +270,8 @@ Item {
         }
         slideX.value = root.dragTo.x - (root.expanded ? Placement.clamp(to.x, root.area.x, Math.max(root.area.x, root.area.x + root.area.width - root.width)) : to.x);
         slideY.value = root.dragTo.y - (root.expanded ? Placement.clamp(to.y, root.area.y, Math.max(root.area.y, root.area.y + root.area.height - root.height)) : to.y);
+        slideXLag.value = slideX.value;
+        slideYLag.value = slideY.value;
         if (filling) {
             const free = Placement.placeAt(to.x, to.y, to.width, to.height, root.area);
             DesktopLayout.place(root.output, root.key, Placement.placeAt(to.x, to.y, to.width, to.height, root.area, {
@@ -292,10 +300,10 @@ Item {
     onFormChanged: root.noteRest()
     onRestChanged: root.noteRest()
 
-    x: root.pull ? root.stretched.x : root.dragging ? root.dragTo.x : root.spot.x + slideX.value
-    y: root.pull ? root.stretched.y : root.dragging ? root.dragTo.y : root.spot.y + slideY.value
-    width: root.pull ? root.stretched.width : wide.value
-    height: root.pull ? root.stretched.height : tall.value
+    x: root.pull ? root.stretched.x : root.dragging ? root.dragTo.x : root.spot.x + slideXLag.value
+    y: root.pull ? root.stretched.y : root.dragging ? root.dragTo.y : root.spot.y + slideYLag.value
+    width: root.pull ? root.stretched.width : wideLag.value
+    height: root.pull ? root.stretched.height : tallLag.value
     z: root.dragging || root.pull ? 30 : root.resizing ? 25 : root.overlaid ? 20 : root.lifted ? 10 : 0
 
     Follow {
@@ -313,23 +321,59 @@ Item {
     }
 
     Follow {
+        id: slideXLag
+
+        target: slideX.value
+        speed: Appearance.animation.settleSpeed
+        epsilon: 0.5
+    }
+
+    Follow {
+        id: slideYLag
+
+        target: slideY.value
+        speed: Appearance.animation.settleSpeed
+        epsilon: 0.5
+    }
+
+    Follow {
+        id: wideLag
+
+        target: wide.value
+        speed: Appearance.animation.revealSpeed * 0.6
+        epsilon: 0.5
+    }
+
+    Follow {
+        id: tallLag
+
+        target: tall.value
+        speed: Appearance.animation.revealSpeed * 0.6
+        epsilon: 0.5
+    }
+
+    Follow {
         id: wide
 
         target: root.box.width
-        speed: Appearance.animation.revealSpeed
+        speed: Appearance.animation.revealSpeed * 0.6
         epsilon: 0.5
-        onTargetChanged: if (wide.value <= 0)
-            wide.snap()
+        onTargetChanged: if (wide.value <= 0) {
+            wide.snap();
+            wideLag.snap();
+        }
     }
 
     Follow {
         id: tall
 
         target: root.box.height
-        speed: Appearance.animation.revealSpeed
+        speed: Appearance.animation.revealSpeed * 0.6
         epsilon: 0.5
-        onTargetChanged: if (tall.value <= 0)
-            tall.snap()
+        onTargetChanged: if (tall.value <= 0) {
+            tall.snap();
+            tallLag.snap();
+        }
     }
 
     Follow {

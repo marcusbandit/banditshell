@@ -342,13 +342,60 @@ PanelWindow {
     Item {
         id: landingMark
 
-        readonly property rect at: win.carried ? win.carried.target : Qt.rect(0, 0, 0, 0)
-        readonly property real corner: win.carried ? Math.min(win.carried.corner, landingMark.width / 2, landingMark.height / 2) : 0
+        property rect at: Qt.rect(0, 0, 0, 0)
+        readonly property rect wanted: win.carried ? win.carried.target : Qt.rect(0, 0, 0, 0)
 
-        x: landingMark.at.x
-        y: landingMark.at.y
-        width: landingMark.at.width
-        height: landingMark.at.height
+        onWantedChanged: if (win.carried && landingMark.wanted.width > 0) {
+            landingMark.at = landingMark.wanted;
+            landingMark.held = win.carried.corner;
+        }
+        property real held: Appearance.rounding.large
+        readonly property real corner: Math.min(landingMark.held, landingMark.width / 2, landingMark.height / 2)
+
+        x: markX.value
+        y: markY.value
+        width: markW.value
+        height: markH.value
+
+        Follow {
+            id: markX
+
+            target: landingMark.at.x
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markX.snap()
+        }
+
+        Follow {
+            id: markY
+
+            target: landingMark.at.y
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markY.snap()
+        }
+
+        Follow {
+            id: markW
+
+            target: landingMark.at.width
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markW.snap()
+        }
+
+        Follow {
+            id: markH
+
+            target: landingMark.at.height
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markH.snap()
+        }
         opacity: gridShown.value
         visible: gridShown.value > 0.002 && landingMark.width > 0
 
