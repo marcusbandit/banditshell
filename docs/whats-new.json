@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-07-lyrics-stay-in-time",
+      "date": "2026-12-07",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Synced lyrics stay in time with the song after pauses and skips"
+        }
+      ]
+    },
+    {
       "id": "2026-12-04-wallpaper-crop-area",
       "date": "2026-12-04",
       "changes": [

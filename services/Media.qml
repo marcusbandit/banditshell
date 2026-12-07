@@ -248,6 +248,7 @@ Singleton {
     function place(seconds: real): void {
         root.anchor = Math.max(0, seconds);
         root.anchorAt = Date.now();
+        root.lastDrift = 0;
         root.runs = !!root.active?.isPlaying;
         root.anchorRate = root.active?.rate > 0 ? root.active.rate : 1;
         root.position = root.now();
@@ -438,12 +439,37 @@ Singleton {
     }
 
     function sync(): void {
-        if (!root.active || probe.running)
+        root.ask(false);
+    }
+
+    function syncClosely(): void {
+        root.ask(true);
+    }
+
+    property bool askAgain: false
+    property real lastDrift: 0
+
+    function ask(close: bool): void {
+        if (!root.active)
             return;
+        if (probe.running) {
+            if (!close)
+                root.askAgain = true;
+            return;
+        }
+        probe.close = close;
         probe.key = root.trackKey;
         probe.playing = root.playing;
         probe.askedAt = Date.now();
         probe.running = true;
+    }
+
+    function closeCorrection(drift: real): real {
+        const previous = root.lastDrift;
+        root.lastDrift = drift;
+        if (Math.abs(drift) < 0.06 || Math.abs(drift) > 1 || Math.abs(previous) < 0.06 || Math.sign(previous) !== Math.sign(drift))
+            return 0;
+        return Math.sign(drift) * Math.min(Math.abs(drift), Math.abs(previous));
     }
 
     Process {
@@ -452,6 +478,14 @@ Singleton {
         property string key: ""
         property bool playing: false
         property real askedAt: 0
+        property bool close: false
+
+        onRunningChanged: {
+            if (!running && root.askAgain) {
+                root.askAgain = false;
+                Qt.callLater(root.sync);
+            }
+        }
 
         command: ["busctl", "--user", "get-property", root.active?.dbusName ?? "", "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "Position"]
 
@@ -464,7 +498,12 @@ Singleton {
                     return;
                 const lag = root.playing ? (Date.now() - probe.askedAt) / 2000 : 0;
                 const heard = parseInt(m[1], 10) / 1e6 + lag;
-                if (Math.abs(heard - root.now()) > 0.35)
+                const drift = heard - root.now();
+                if (probe.close) {
+                    const correction = root.closeCorrection(drift);
+                    if (correction !== 0)
+                        root.place(root.now() + correction);
+                } else if (Math.abs(drift) > 0.35)
                     root.place(heard);
             }
         }
