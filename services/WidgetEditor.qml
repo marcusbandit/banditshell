@@ -12,7 +12,7 @@ Singleton {
 
     readonly property var cfg: Config.values.widgets?.edit ?? ({})
     readonly property var targets: Logic.targets(root.cfg)
-    readonly property bool available: root.targets.length > 0
+    readonly property bool available: root.hasT3 && root.targets.length > 0
     readonly property string cacheDir: `${Config.cacheDir}/widget-edit`
     readonly property string statePath: `${Config.stateDir}/widget-edits.json`
     readonly property string statusScript: `${Quickshell.shellDir}/scripts/widget-edit-status.py`
@@ -23,6 +23,8 @@ Singleton {
     property var queued: []
     property var activeJobs: ({})
     property bool stateLoaded: false
+    property bool hasT3: false
+    property int tokenCount: 0
 
     readonly property var trackedThreadIds: {
         const ids = [];
@@ -39,6 +41,12 @@ Singleton {
     Component.onCompleted: {
         rootResolver.running = true;
         dirMaker.running = true;
+        t3Finder.running = true;
+    }
+
+    function nextToken(): string {
+        root.tokenCount += 1;
+        return `${Date.now()}-${root.tokenCount}`;
     }
 
     function jobFor(key: string): var {
@@ -226,9 +234,11 @@ Singleton {
         root.lastTarget = target.id;
         const context = attachments?.snapshot ?? root.snapshot(widget);
         const key = context.key;
+        const token = root.nextToken();
         root.setJob(key, {
             widgetKey: key,
             widgetLabel: context.label,
+            token: token,
             threadId: "",
             link: "",
             targetId: target.id,
@@ -246,6 +256,7 @@ Singleton {
         });
         const job = {
             context: context,
+            token: token,
             target: target,
             feedback: text,
             title: Logic.threadTitle(context, text, attachments?.mode),
@@ -273,10 +284,14 @@ Singleton {
         root.lastTarget = target.id;
         const ctx = createContext ?? ({});
         const key = `__create__${Date.now()}`;
+        const token = root.nextToken();
+        const title = Logic.threadTitle(ctx, text, "create");
         root.setJob(key, {
             widgetKey: key,
             widgetLabel: "New widget",
             create: true,
+            title: title,
+            token: token,
             threadId: "",
             link: "",
             targetId: target.id,
@@ -297,9 +312,11 @@ Singleton {
                 key: key,
                 label: "New widget"
             },
+            token: token,
+            create: true,
             target: target,
             feedback: text,
-            title: Logic.threadTitle(ctx, text, "create"),
+            title: title,
             prompt: Logic.buildPrompt(ctx, text, {
                 mode: "create",
                 screenshotPath: "",
@@ -324,7 +341,7 @@ Singleton {
 
     function answerQuestions(key: string, answers: var): bool {
         const job = root.activeJobs[key];
-        if (!job || !job.threadId)
+        if (!job || !job.threadId || job.blockingRequest)
             return false;
         const body = Logic.formatAnswers(job.questions, answers).trim();
         if (!body)
@@ -343,7 +360,8 @@ Singleton {
             },
             input: body + "\n",
             widgetKey: key,
-            widgetLabel: job.widgetLabel
+            widgetLabel: job.widgetLabel,
+            token: job.token ?? ""
         });
         proc.running = true;
         return true;
@@ -359,6 +377,8 @@ Singleton {
             input: job.prompt,
             widgetKey: job.context.key,
             widgetLabel: job.context.label,
+            token: job.token,
+            create: !!job.create,
             targetName: job.target.name,
             targetDetail: job.target.detail,
             shortText: Logic.shorten(job.feedback, 72)
@@ -394,16 +414,20 @@ Singleton {
         if (!byId || typeof byId !== "object")
             return;
         const next = Object.assign({}, root.activeJobs);
+        const now = Date.now();
         let changed = false;
         for (const key of Object.keys(next)) {
             const cur = next[key];
             if (!cur || !cur.threadId || !byId[cur.threadId])
                 continue;
-            const updated = Logic.resolveThreadState(cur, byId[cur.threadId]);
+            const updated = Logic.resolveThreadState(cur, byId[cur.threadId], now);
             if (JSON.stringify(updated) !== JSON.stringify(cur)) {
                 next[key] = updated;
                 changed = true;
-                if (cur.status !== "question" && updated.status === "question") {
+                if (Logic.leavesTracking(updated)) {
+                    delete next[key];
+                    root.notifyCreateStopped(updated);
+                } else if (cur.status !== "question" && updated.status === "question") {
                     const count = updated.questions.length;
                     Notify.post({
                         summary: `${updated.widgetLabel} has ${count > 1 ? `${count} questions` : "a question"}`,
@@ -430,6 +454,16 @@ Singleton {
             root.activeJobs = next;
             root.saveState();
         }
+    }
+
+    function notifyCreateStopped(job: var): void {
+        const asked = job.status === "question";
+        Notify.post({
+            summary: asked ? "New widget has a question" : "Could not create the widget",
+            body: asked ? `Answer it in T3 Code: ${job.title || "New widget"}` : `See why in T3 Code: ${job.title || "New widget"}`,
+            urgency: asked ? "normal" : "critical",
+            kind: "widgets"
+        });
     }
 
     function sweepDone(): void {
@@ -476,6 +510,16 @@ Singleton {
         printErrors: false
         onLoaded: root.adoptState(text())
         onLoadFailed: root.stateLoaded = true
+    }
+
+    Process {
+        id: t3Finder
+
+        command: ["sh", "-c", "command -v t3"]
+        environment: ({
+                PATH: root.toolPath
+            })
+        onExited: code => root.hasT3 = code === 0
     }
 
     Process {
@@ -531,6 +575,8 @@ Singleton {
             property string input: ""
             property string widgetKey: ""
             property string widgetLabel: ""
+            property string token: ""
+            property bool create: false
             property string targetName: ""
             property string targetDetail: ""
             property string shortText: ""
@@ -553,25 +599,14 @@ Singleton {
             onExited: code => {
                 const res = Logic.parseLaunchResult(out.text, err.text, code);
                 const cur = root.activeJobs[run.widgetKey];
+                const updated = Logic.applyLaunchResult(cur, run.token, res, Date.now());
+                if (updated !== cur)
+                    root.setJob(run.widgetKey, Logic.leavesTracking(updated) ? null : updated);
                 if (res.ok) {
-                    if (cur) {
-                        root.setJob(run.widgetKey, Object.assign({}, cur, {
-                            threadId: res.threadId,
-                            link: res.link
-                        }));
-                    }
-                    if (res.threadId)
-                        Qt.callLater(root.poll);
+                    Qt.callLater(root.poll);
                 } else {
-                    if (cur) {
-                        root.setJob(run.widgetKey, Object.assign({}, cur, {
-                            status: "failed",
-                            error: res.error,
-                            finishedAt: Date.now()
-                        }));
-                    }
                     Notify.post({
-                        summary: `Could not edit ${run.widgetLabel}`,
+                        summary: run.create ? "Could not create the widget" : `Could not edit ${run.widgetLabel}`,
                         body: res.error,
                         urgency: "critical",
                         kind: "widgets"
@@ -591,6 +626,7 @@ Singleton {
             property string input: ""
             property string widgetKey: ""
             property string widgetLabel: ""
+            property string token: ""
 
             stdinEnabled: true
 
@@ -613,13 +649,9 @@ Singleton {
                 } else {
                     const res = Logic.parseLaunchResult(sendOut.text, sendErr.text, code);
                     const cur = root.activeJobs[sendRun.widgetKey];
-                    if (cur) {
-                        root.setJob(sendRun.widgetKey, Object.assign({}, cur, {
-                            status: "failed",
-                            error: res.error,
-                            finishedAt: Date.now()
-                        }));
-                    }
+                    const updated = Logic.applyLaunchResult(cur, sendRun.token, res, Date.now());
+                    if (updated !== cur)
+                        root.setJob(sendRun.widgetKey, updated);
                     Notify.post({
                         summary: `Could not send reply for ${sendRun.widgetLabel}`,
                         body: res.error,

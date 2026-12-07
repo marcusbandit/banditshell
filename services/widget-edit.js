@@ -501,15 +501,30 @@ function formatAnswers(questions, answers) {
     return lines.join("\n") + "\n";
 }
 
-function resolveThreadState(job, polled) {
+var WORKING_RUN_STATUSES = ["running", "queued", "starting"];
+var GONE_THREAD_GRACE_MS = 120000;
+
+function resolveThreadState(job, polled, now) {
     if (!job)
         return null;
-    if (!polled || !polled.found)
+    if (!polled)
         return job;
-    const runStatus = String(polled.runStatus || "");
-    const threadStatus = String(polled.threadStatus || "");
+    if (!polled.found) {
+        const tracked = job.status === "working" || job.status === "question";
+        if (tracked && job.threadId && now > 0 && job.startedAt > 0 && now - job.startedAt > GONE_THREAD_GRACE_MS) {
+            return Object.assign({}, job, {
+                status: "failed",
+                blockingRequest: false,
+                questions: [],
+                error: "The edit thread is gone from T3 Code",
+                finishedAt: job.finishedAt || now
+            });
+        }
+        return job;
+    }
+    const runStatus = String(polled.runStatus || polled.threadStatus || "");
     const runId = String(polled.runId || "");
-    const waitingForNext = !!job.awaitingRunAfter && runId === job.awaitingRunAfter && runStatus !== "running" && threadStatus !== "running";
+    const waitingForNext = !!job.awaitingRunAfter && runId === job.awaitingRunAfter && runStatus !== "running";
     if (waitingForNext)
         return job;
     const nextBase = Object.assign({}, job, {
@@ -529,7 +544,9 @@ function resolveThreadState(job, polled) {
             lastMessage: polled.lastMessage || ""
         });
     }
-    if (runStatus === "running" || threadStatus === "running" || runStatus === "queued" || runStatus === "starting") {
+    const runAt = Number(polled.runRequestedAt || 0);
+    const freshRun = runId !== "" && runStatus !== "" && !(runAt > 0 && job.startedAt > 0 && runAt < job.startedAt - 2000);
+    if (!freshRun || WORKING_RUN_STATUSES.includes(runStatus)) {
         return Object.assign({}, nextBase, {
             status: "working",
             blockingRequest: false,
@@ -537,16 +554,7 @@ function resolveThreadState(job, polled) {
             error: ""
         });
     }
-    if (runStatus === "failed" || runStatus === "error" || threadStatus === "failed" || threadStatus === "error") {
-        return Object.assign({}, nextBase, {
-            status: "failed",
-            blockingRequest: false,
-            questions: [],
-            error: polled.lastMessage || "The edit run failed",
-            finishedAt: job.finishedAt || Date.now()
-        });
-    }
-    if (runStatus === "completed" || threadStatus === "completed" || threadStatus === "idle") {
+    if (runStatus === "completed") {
         const msg = String(polled.lastMessage || "");
         const qs = job.create ? [] : parseQuestions(msg);
         if (qs.length > 0) {
@@ -565,7 +573,36 @@ function resolveThreadState(job, polled) {
             finishedAt: job.finishedAt || Date.now()
         });
     }
-    return nextBase;
+    const crashed = runStatus === "failed" || runStatus === "error";
+    return Object.assign({}, nextBase, {
+        status: "failed",
+        blockingRequest: false,
+        questions: [],
+        error: crashed ? polled.lastMessage || "The edit run failed" : `The edit run was ${runStatus}`,
+        finishedAt: job.finishedAt || Date.now()
+    });
+}
+
+function applyLaunchResult(job, token, result, now) {
+    if (!job || (job.token || "") !== (token || ""))
+        return job;
+    if (result?.ok && result.threadId) {
+        return Object.assign({}, job, {
+            threadId: result.threadId,
+            link: result.link || ""
+        });
+    }
+    return Object.assign({}, job, {
+        status: "failed",
+        blockingRequest: false,
+        questions: [],
+        error: result?.error || "T3 Code did not return a thread",
+        finishedAt: now || Date.now()
+    });
+}
+
+function leavesTracking(job) {
+    return !!job?.create && (job.status === "question" || job.status === "failed");
 }
 
 function buildCommand(projectPath, target, title) {
@@ -590,19 +627,19 @@ function parseLaunchResult(stdout, stderr, exitCode) {
     const err = String(stderr || "").trim();
     if (exitCode !== 0)
         return { ok: false, threadId: "", link: "", error: err || out || `t3 exited with status ${exitCode}` };
+    const missing = { ok: false, threadId: "", link: "", error: "T3 Code did not return a thread" };
     if (!out)
-        return { ok: true, threadId: "", link: "", error: "" };
+        return missing;
+    let data = null;
     try {
-        const data = JSON.parse(out);
-        return {
-            ok: true,
-            threadId: String(data?.threadId || data?.id || ""),
-            link: String(data?.link || ""),
-            error: ""
-        };
+        data = JSON.parse(out);
     } catch (e) {
-        return { ok: true, threadId: out.split(/\s+/)[0] || "", link: "", error: "" };
+        return Object.assign({}, missing, { error: `T3 Code answered: ${shorten(out, 120)}` });
     }
+    const threadId = String(data?.threadId || data?.id || "");
+    if (!threadId)
+        return missing;
+    return { ok: true, threadId: threadId, link: String(data?.link || ""), error: "" };
 }
 
 function resolveRepoRoot(gitCommonDir, fallbackDir) {

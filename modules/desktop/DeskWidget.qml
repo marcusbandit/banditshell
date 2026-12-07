@@ -842,7 +842,7 @@ Item {
                 if (editBadgeButton.status === "question") {
                     const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
                     root.editBadgeAsked(at.x, at.y);
-                } else if (editBadgeButton.status === "working") {
+                } else if (editBadgeButton.status === "working" && root.editJob?.link) {
                     WidgetEditor.openThread(root.key);
                 } else {
                     WidgetEditor.dismissJob(root.key);

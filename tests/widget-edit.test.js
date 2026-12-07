@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, parseLaunchResult, resolveRepoRoot };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot };`)();
 }
 
 const Edit = load();
@@ -181,6 +181,36 @@ test("parseLaunchResult handles JSON output, plain output and failures", () => {
     );
 });
 
+test("a launch without a usable thread id fails instead of tracking nothing", () => {
+    assert.strictEqual(Edit.parseLaunchResult("", "", 0).ok, false);
+    assert.strictEqual(Edit.parseLaunchResult("Thread started somewhere\n", "", 0).ok, false);
+    assert.strictEqual(Edit.parseLaunchResult('{"link":"https://app.t3.codes/threads/x"}', "", 0).ok, false);
+    assert.strictEqual(Edit.parseLaunchResult('{"id":"abc"}', "", 0).threadId, "abc");
+});
+
+test("a launch only updates the job it started, and a failed launch marks it failed", () => {
+    const jobB = { widgetKey: "weather", token: "b", status: "working", threadId: "" };
+    const fromA = Edit.applyLaunchResult(jobB, "a", { ok: true, threadId: "thread-a", link: "" }, 5);
+    assert.strictEqual(fromA, jobB);
+    const fromB = Edit.applyLaunchResult(jobB, "b", { ok: true, threadId: "thread-b", link: "https://app.t3.codes/threads/x/thread-b" }, 5);
+    assert.strictEqual(fromB.threadId, "thread-b");
+    assert.strictEqual(fromB.status, "working");
+    const failed = Edit.applyLaunchResult(jobB, "b", { ok: false, threadId: "", link: "", error: "server not running" }, 5);
+    assert.strictEqual(failed.status, "failed");
+    assert.strictEqual(failed.error, "server not running");
+    assert.strictEqual(failed.finishedAt, 5);
+    assert.strictEqual(Edit.applyLaunchResult(null, "b", { ok: true, threadId: "t" }, 5), null);
+});
+
+test("a create job leaves tracking once it asks or fails, an edit job stays", () => {
+    assert.strictEqual(Edit.leavesTracking({ create: true, status: "question" }), true);
+    assert.strictEqual(Edit.leavesTracking({ create: true, status: "failed" }), true);
+    assert.strictEqual(Edit.leavesTracking({ create: true, status: "working" }), false);
+    assert.strictEqual(Edit.leavesTracking({ create: true, status: "done" }), false);
+    assert.strictEqual(Edit.leavesTracking({ status: "question" }), false);
+    assert.strictEqual(Edit.leavesTracking({ status: "failed" }), false);
+});
+
 test("resolveRepoRoot strips /.git from git common dir and falls back cleanly", () => {
     assert.strictEqual(Edit.resolveRepoRoot("/home/you/src/shell/.git\n", "/fallback"), "/home/you/src/shell");
     assert.strictEqual(Edit.resolveRepoRoot("", "/home/you/src/shell/"), "/home/you/src/shell");
@@ -344,4 +374,34 @@ test("a finished run reports whether its thread settled, and a new widget never 
     assert.strictEqual(Edit.resolveThreadState(job, polled).status, "done");
     assert.strictEqual(Edit.resolveThreadState(job, polled).settled, false);
     assert.strictEqual(Edit.resolveThreadState(job, Object.assign({ settled: true }, polled)).settled, true);
+});
+
+test("a fresh thread with no run yet stays working", () => {
+    const job = { threadId: "t1", status: "working", startedAt: 10000 };
+    const empty = Edit.resolveThreadState(job, { found: true, runId: "", runStatus: "", threadStatus: "", lastMessage: "" });
+    assert.strictEqual(empty.status, "working");
+    const legacyIdle = Edit.resolveThreadState(job, { found: true, runId: "", runStatus: "", threadStatus: "idle", lastMessage: "" });
+    assert.strictEqual(legacyIdle.status, "working");
+    const stale = Edit.resolveThreadState(job, { found: true, runId: "run:0", runStatus: "completed", runRequestedAt: 1000, lastMessage: "Old reply" });
+    assert.strictEqual(stale.status, "working");
+    const fresh = Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: "completed", runRequestedAt: 10500, lastMessage: "Updated the clock." });
+    assert.strictEqual(fresh.status, "done");
+});
+
+test("every other end state of a run fails the job", () => {
+    const job = { threadId: "t1", status: "working", startedAt: 10000 };
+    for (const runStatus of ["interrupted", "cancelled", "something-new"]) {
+        const ended = Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: runStatus, runRequestedAt: 10500, lastMessage: "" });
+        assert.strictEqual(ended.status, "failed", runStatus);
+        assert.ok(ended.error.includes(runStatus), runStatus);
+    }
+    for (const runStatus of ["running", "queued", "starting"])
+        assert.strictEqual(Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: runStatus }).status, "working", runStatus);
+});
+
+test("a thread that disappears fails the job after a grace period", () => {
+    const job = { threadId: "t1", status: "working", startedAt: 10000 };
+    assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 20000), job);
+    assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 10000 + 130000).status, "failed");
+    assert.strictEqual(Edit.resolveThreadState(job, { found: false }), job);
 });

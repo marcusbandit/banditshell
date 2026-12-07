@@ -16,6 +16,7 @@ Item {
 
     readonly property var job: root.widget ? WidgetEditor.activeJobs[root.widget.key] ?? null : null
     readonly property bool open: root.widget !== null && root.job !== null && root.job.status === "question"
+    readonly property bool blocking: !!(root.job?.blockingRequest)
     readonly property var questions: root.job?.questions ?? []
     readonly property int questionCount: root.questions.length > 0 ? root.questions.length : 1
     readonly property real pad: Appearance.padding.normal
@@ -46,7 +47,7 @@ Item {
         }
         return out;
     }
-    readonly property bool canSend: root.combinedAnswers.some(a => a !== "")
+    readonly property bool canSend: !root.blocking && root.combinedAnswers.some(a => a !== "")
 
     signal closed
 
@@ -310,6 +311,7 @@ Item {
                                         style: "plate"
                                         size: 0
                                         checkable: true
+                                        interactive: !root.blocking
                                         checked: qItem.chosenList.indexOf(optBtn.modelData.label) >= 0
                                         onToggled: root.toggleOption(qItem.index, optBtn.modelData.label, !!qItem.modelData.multiSelect)
 
@@ -328,6 +330,7 @@ Item {
                             Item {
                                 id: answerBox
 
+                                visible: !root.blocking
                                 width: parent.width
                                 height: Math.max(Appearance.sizes.minTarget, Math.round(Appearance.font.line.small + Appearance.padding.small * 2))
 
@@ -393,18 +396,6 @@ Item {
                 width: parent.width
                 height: sendRow.implicitHeight
 
-                StyledText {
-                    visible: !!(root.job?.blockingRequest)
-                    anchors.left: parent.left
-                    anchors.right: sendRow.left
-                    anchors.rightMargin: Appearance.padding.small
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Needs reply in T3 Code"
-                    color: Appearance.colour.textFaint
-                    font.pixelSize: Appearance.font.size.small
-                    elide: Text.ElideRight
-                }
-
                 Row {
                     id: sendRow
 
@@ -412,7 +403,7 @@ Item {
                     spacing: Appearance.padding.small
 
                     Button {
-                        visible: !!(root.job?.blockingRequest && root.job?.link)
+                        visible: root.blocking && !!(root.job?.link)
                         icon: "open_in_new"
                         text: "Open in T3"
                         style: "plate"
@@ -425,6 +416,7 @@ Item {
                     }
 
                     Button {
+                        visible: !root.blocking
                         icon: "arrow_upward"
                         text: root.questions.length > 1 ? "Send answers" : "Send answer"
                         style: "accent"
