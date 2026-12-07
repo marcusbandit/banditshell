@@ -122,3 +122,12 @@ test.describe("light mode", () => {
         assert.deepStrictEqual(Themes.lightTheme(theme).hues, {});
     });
 });
+
+test("OLED black turns the ramp up to the panel shade pure black and leaves the rest", () => {
+    const Themes = lib(path.join(ROOT, "config/scheme.js"), ["oledTheme"]);
+    const theme = { name: "t", ramp: ["#08090b", "#0f1114", "#181b1f", "#1d2126", "#262b31", "#eef2f5"], mid: "#7fb3d4" };
+    const oled = Themes.oledTheme(theme, 3);
+    assert.deepStrictEqual(oled.ramp, ["#000000", "#000000", "#000000", "#000000", "#262b31", "#eef2f5"]);
+    assert.strictEqual(oled.mid, "#7fb3d4");
+    assert.strictEqual(theme.ramp[0], "#08090b");
+});
