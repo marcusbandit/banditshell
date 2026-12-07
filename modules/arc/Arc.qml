@@ -602,7 +602,7 @@ Item {
             root.band = -1;
             return;
         }
-        while (root.path.length > 0 && p.r < root.midOf(root.path.length - 1) - root.reachOut)
+        while (root.pressing && root.path.length > 0 && p.r < root.midOf(root.path.length - 1) - root.reachOut)
             root.closeTo(root.path.length - 1);
         const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
                 inner: r.inner,
@@ -612,8 +612,10 @@ Item {
         const index = Geo.sliceAt(p.phi, root.slicesOf(level));
         if (level < root.path.length && root.path[level].opener !== index)
             root.closeTo(level);
-        if (level !== root.hoverLevel || index !== root.hover)
+        if (level !== root.hoverLevel || index !== root.hover) {
             root.cue("hover");
+            linger.restart();
+        }
         root.hoverLevel = level;
         root.hover = index;
         if (root.bandsShown && p.r >= root.engageAt && root.levels.length > 0) {
@@ -738,6 +740,19 @@ Item {
         target: root.bandsShown ? 1 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: 0.01
+    }
+
+    Timer {
+        id: linger
+
+        interval: 380
+        onTriggered: {
+            const item = root.itemsOf(root.hoverLevel)[root.hover];
+            if (!root.open || root.pressing || root.locked || !item?.ring || root.path.length > root.hoverLevel && root.path[root.hoverLevel].opener === root.hover)
+                return;
+            root.closeTo(root.hoverLevel);
+            root.openRing(item.key, root.hover);
+        }
     }
 
     Timer {
