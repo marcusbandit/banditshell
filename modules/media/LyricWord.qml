@@ -15,7 +15,7 @@ Item {
     property color bright
 
     readonly property real feather: root.pixelSize * 0.45
-    readonly property real boost: root.pixelSize > 0 ? Math.max(1, Math.min(2.5, 44 / root.pixelSize)) : 1
+    readonly property real boost: root.pixelSize > 0 ? Math.max(1, Math.min(1.6, 36 / root.pixelSize)) : 1
 
     readonly property var packed: {
         const list = root.piece.syllables;
@@ -126,7 +126,7 @@ Item {
                     readonly property var move: syllable.letters?.[letter.index] ?? null
                     readonly property var at: syllable.modelData.letterX
 
-                    x: (letter.at[letter.index] ?? 0) + (letter.move ? letter.move.shift * root.boost : 0)
+                    x: (letter.at[letter.index] ?? 0) + (letter.move ? letter.move.shift : 0)
                     width: (letter.at[letter.index + 1] ?? syllable.width) - (letter.at[letter.index] ?? 0)
                     height: syllable.height
 
@@ -134,8 +134,8 @@ Item {
                         Scale {
                             origin.x: letter.width / 2
                             origin.y: letter.height / 2
-                            xScale: root.grown(letter.move ? letter.move.scale : 1)
-                            yScale: root.grown(letter.move ? letter.move.scale : 1)
+                            xScale: letter.move ? letter.move.scale : 1
+                            yScale: letter.move ? letter.move.scale : 1
                         },
                         Translate {
                             y: letter.move ? letter.move.lift * root.pixelSize * root.boost : 0

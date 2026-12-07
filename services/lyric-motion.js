@@ -1,7 +1,7 @@
 .pragma library
 
-const rise = { em: 0.08, omega: 5, damping: 0.93 };
-const hop = { em: 0.12, shortest: 0.28, longest: 0.5 };
+const rise = { em: 0.065, omega: 5, damping: 0.93 };
+const hop = { em: 0.035, shortest: 0.28, longest: 0.5 };
 const swell = [[0, 0.95], [0.7, 1.0505], [1, 1]];
 const scaleSpring = { frequency: 0.88, damping: 0.64 };
 const wave = { scale: 0.14, from: 1, to: 2, stagger: 0.4, maxStagger: 0.4, maxPhase: 3 };
