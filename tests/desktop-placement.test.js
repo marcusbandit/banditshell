@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf", "cellsOf", "reclaim", "ranked", "pushed"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf", "cellsOf", "reclaim", "ranked", "pushed", "gapAround", "filled"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -282,4 +282,18 @@ test("a widget's size in cells ignores the grid stretching", () => {
 
 test("a pushed place keeps the anchor of the widget's home", () => {
     assert.deepStrictEqual(Place.placeAt(100, 100, 200, 100, area, { side: "right", edge: "bottom" }), { side: "right", edge: "bottom", x: 740, y: 430 });
+});
+
+test("a filling widget grows up and down into the free gap, never over a neighbour", () => {
+    const g = Place.grid({ x: 0, y: 0, width: 1000, height: 1000 }, 100, 0);
+    const above = { x: 0, y: 0, width: 300, height: 200 };
+    const below = { x: 0, y: 700, width: 300, height: 100 };
+    const filled = Place.filled({ x: 0, y: 400, width: 300, height: 100 }, [above, below], g, 100);
+    assert.deepStrictEqual(filled, { x: 0, y: 200, width: 300, height: 500 });
+});
+
+test("a filling widget ignores neighbours in other columns", () => {
+    const g = Place.grid({ x: 0, y: 0, width: 1000, height: 1000 }, 100, 0);
+    const aside = { x: 500, y: 0, width: 300, height: 900 };
+    assert.deepStrictEqual(Place.gapAround({ x: 0, y: 400, width: 300, height: 100 }, [aside], g), { y: 0, height: 1000 });
 });

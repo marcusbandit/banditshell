@@ -34,7 +34,7 @@ Singleton {
     }
 
     function status(): string {
-        return [`hitboxes ${root.hitboxes ? "on" : "off"}`, `redraws  ${root.redraws ? "on" : "off"}`, `changes  ${root.changes ? "on" : "off"}`].concat(root.redraws ? root.rows.map(r => `  ${r.key} ${r.rate}/s`) : []).join("\n");
+        return [`hitboxes ${root.hitboxes ? "on" : "off"}`, `redraws  ${root.redraws ? "on" : "off"}`, `changes  ${root.changes ? "on" : "off"}`].concat(root.redraws ? root.rows.map(r => `  ${r.key} ${r.rate}/s worst ${r.worst} ms slow ${r.slow}`) : []).join("\n");
     }
 
     onRedrawsChanged: {

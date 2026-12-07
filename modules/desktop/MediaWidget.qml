@@ -29,12 +29,15 @@ DeskWidget {
         })
     readonly property string kind: Face.kindOf(root.player)
 
-    readonly property bool wantsLyrics: root.visible && root.running && !root.idle && root.kind === "music" && root.form === "medium"
+    readonly property int linesBefore: Number(root.chosen.before) || 0
+    readonly property bool wantsLyrics: root.visible && root.running && !root.idle && root.kind === "music" && root.form === "medium" && root.chosen.lyrics !== false
     property bool holdingLyrics: false
     property bool hadLyrics: false
     readonly property var band: Face.band(Lyrics.lines)
     readonly property bool hasLyrics: Lyrics.synced && root.band.texts.length > 0
     readonly property bool lyricsRoom: root.wantsLyrics && (root.hasLyrics || Lyrics.loading && root.hadLyrics)
+    readonly property real mediumHead: Math.max(root.cellsTall(5), root.pad * 2 + Appearance.font.line.normal + Appearance.font.line.small + 2 + Math.round(Appearance.font.iconSize * 1.8))
+    readonly property real lyricReserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
     property int lyricIndex: -1
     property real lyricTime: 0
 
@@ -67,6 +70,52 @@ DeskWidget {
 
     key: "media"
     fallbackSize: "small"
+    sizesItself: true
+    resizableForms: ["medium"]
+    fills: root.form === "medium" && !root.reach && root.lyricsRoom
+    fillFloor: root.cellsTall(Math.ceil((root.mediumHead + root.lyricReserve + root.pad + root.grid.gap) / root.grid.py))
+    options: [
+        {
+            kind: "toggle",
+            key: "lyrics",
+            label: "Synced lyrics",
+            value: true
+        },
+        {
+            kind: "choice",
+            key: "before",
+            label: "Sung lines kept above",
+            value: "0",
+            choices: [
+                {
+                    value: "0",
+                    label: "None"
+                },
+                {
+                    value: "1",
+                    label: "1"
+                },
+                {
+                    value: "2",
+                    label: "2"
+                },
+                {
+                    value: "3",
+                    label: "3"
+                }
+            ]
+        },
+        {
+            kind: "toggle",
+            key: "progress",
+            label: "Progress bar",
+            value: true
+        }
+    ]
+    minSpan: ({
+            cols: 10,
+            rows: Math.ceil((root.mediumHead + root.grid.gap) / root.grid.py - 1e-6)
+        })
     situations: [
         {
             key: "playing",
@@ -115,7 +164,7 @@ DeskWidget {
     }
 
     FrameAnimation {
-        running: root.wantsLyrics && root.hasLyrics && Media.playing
+        running: root.wantsLyrics && root.hasLyrics && Media.playing && !root.dragging
         onTriggered: root.follow()
     }
 
@@ -221,18 +270,20 @@ DeskWidget {
         readonly property var feed: mediumFace.sample ?? Media
         readonly property bool idle: !mediumFace.feed.hasTrack
         readonly property bool video: !mediumFace.idle && (mediumFace.sample ? mediumFace.sample.kind === "video" : root.kind === "video")
-        readonly property bool sung: !mediumFace.sample && !mediumFace.video && root.lyricsRoom
+        readonly property bool carried: !mediumFace.sample && root.dragging
+        readonly property var reach: mediumFace.sample ? null : root.reach
+        readonly property bool sung: !mediumFace.sample && !mediumFace.video && !mediumFace.carried && root.lyricsRoom && (!mediumFace.reach || mediumFace.stretch >= lyricBand.reserve / 4)
         readonly property real progress: mediumFace.sample ? mediumFace.sample.at : root.progress
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
-        readonly property real head: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
+        readonly property real head: root.mediumHead
         readonly property real artHeight: mediumFace.head - root.pad * 2
         readonly property int fillCells: Math.floor((root.room + root.grid.gap) / root.grid.py + 1e-6)
-        readonly property real stretch: Math.max(lyricBand.reserve, root.cellsTall(mediumFace.fillCells) - mediumFace.head - root.pad - root.grid.gap)
+        readonly property real stretch: mediumFace.reach ? Math.max(0, root.cellsTall(mediumFace.reach.rows) - mediumFace.head - root.pad - root.grid.gap) : Math.max(lyricBand.reserve, root.cellsTall(mediumFace.fillCells) - mediumFace.head - root.pad - root.grid.gap)
         readonly property real below: mediumFace.sung ? mediumFace.stretch : mediumFace.video ? videoTitle.implicitHeight : 0
         readonly property real belowY: mediumFace.head + Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.below) / 2)
 
-        implicitWidth: root.cellsWide(root.defaultCells)
-        implicitHeight: mediumFace.below > 0 ? root.cellsTall(Math.ceil((mediumFace.head + mediumFace.below + root.pad + root.grid.gap) / root.grid.py)) : mediumFace.head
+        implicitWidth: root.cellsWide(mediumFace.reach ? Math.max(root.minSpan.cols, mediumFace.reach.cols) : root.defaultCells)
+        implicitHeight: mediumFace.carried ? mediumFace.head : mediumFace.reach ? Math.max(mediumFace.head, root.cellsTall(mediumFace.reach.rows)) : mediumFace.below > 0 ? root.cellsTall(Math.ceil((mediumFace.head + mediumFace.below + root.pad + root.grid.gap) / root.grid.py)) : mediumFace.head
 
         Art {
             id: mediumArt
@@ -309,7 +360,7 @@ DeskWidget {
             width: parent.width - x - root.pad
             height: 3
             anchors.verticalCenter: mediumControls.verticalCenter
-            visible: !mediumFace.idle && mediumFace.feed.length > 0 && width > height * 4
+            visible: !mediumFace.idle && mediumFace.feed.length > 0 && width > height * 4 && root.chosen.progress !== false
 
             SquircleRect {
                 anchors.fill: parent
@@ -329,8 +380,18 @@ DeskWidget {
             id: lyricBand
 
             readonly property int focal: Math.max(0, root.lyricIndex)
-            readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
-            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
+            readonly property int topIndex: {
+                let at = lyricBand.focal;
+                let left = root.linesBefore;
+                while (left > 0 && at > 0) {
+                    at -= 1;
+                    if (!Lyrics.lines[at]?.gap)
+                        left -= 1;
+                }
+                return at;
+            }
+            readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.topIndex, lyricRows.count - 1)) : null
+            readonly property real reserve: root.lyricReserve
             readonly property real fade: Appearance.padding.large
             readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
             readonly property real maxScroll: Math.max(0, lyricColumn.height - lyricBand.height + lyricBand.fade)
@@ -338,10 +399,20 @@ DeskWidget {
             property real browseTarget: 0
 
             x: root.pad - Appearance.padding.normal
-            y: mediumFace.belowY
+            y: mediumFace.head + Math.max(0, Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.stretch) / 2))
             width: parent.width - x * 2
             height: mediumFace.stretch
-            visible: mediumFace.sung
+            opacity: lyricFade.value
+            visible: lyricFade.value > 0.002
+
+            Follow {
+                id: lyricFade
+
+                target: mediumFace.sung ? 1 : 0
+                speed: mediumFace.sung ? Appearance.animation.settleSpeed * 0.7 : Appearance.animation.revealSpeed
+                epsilon: Appearance.animation.fadeEpsilon
+                startsAtTarget: true
+            }
 
             Follow {
                 id: lyricScroll
@@ -390,13 +461,13 @@ DeskWidget {
                     Repeater {
                         id: lyricRows
 
-                        model: lyricBand.visible && root.hasLyrics ? Lyrics.lines : []
+                        model: root.lyricsRoom && root.hasLyrics ? Lyrics.lines : []
 
                         delegate: LyricLine {
                             id: lyricRow
 
                             readonly property bool gap: !!lyricRow.modelData.gap
-                            readonly property bool near: lyricRow.index >= lyricBand.focal - 1 && lyricRow.index <= lyricBand.focal + 3
+                            readonly property bool near: lyricRow.index >= lyricBand.topIndex - 1 && lyricRow.index <= lyricBand.focal + 3
 
                             current: root.lyricIndex
                             time: lyricRow.near ? root.lyricTime : -1
