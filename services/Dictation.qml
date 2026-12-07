@@ -40,8 +40,23 @@ Singleton {
         stop.running = true;
     }
 
+    function toggleStream(): void {
+        if (voiceToggle.running)
+            return;
+        voiceToggle.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "stream"];
+        voiceToggle.running = true;
+    }
+
     Process {
         id: stop
+
+        stderr: SplitParser {
+            onRead: line => console.warn("Dictation:", line)
+        }
+    }
+
+    Process {
+        id: voiceToggle
 
         stderr: SplitParser {
             onRead: line => console.warn("Dictation:", line)

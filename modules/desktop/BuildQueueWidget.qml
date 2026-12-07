@@ -11,6 +11,34 @@ DeskWidget {
     readonly property real pad: Appearance.padding.card
 
     key: "builds"
+
+    function inspectData(): var {
+        const list = [];
+        for (let i = 0; i < BuildQueue.rows.count; i++) {
+            const r = BuildQueue.rows.get(i);
+            list.push({
+                building: r.building,
+                title: r.title,
+                thread: r.thread,
+                project: r.project,
+                repo: r.repo,
+                slug: r.slug,
+                progress: r.progress,
+                elapsed: r.elapsed,
+                remaining: r.remaining,
+                guessed: r.guessed
+            });
+        }
+        return {
+            ready: BuildQueue.ready,
+            url: BuildQueue.url,
+            host: BuildQueue.host,
+            building: BuildQueue.building,
+            waiting: BuildQueue.waiting,
+            emptyIn: BuildQueue.emptyIn,
+            rows: list
+        };
+    }
     fallbackSize: "medium"
     situations: [
         {

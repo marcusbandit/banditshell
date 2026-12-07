@@ -102,6 +102,24 @@ DeskWidget {
     }
 
     key: "weather"
+
+    function inspectData(): var {
+        return {
+            ready: Weather.ready,
+            place: root.placeLabel,
+            location: Weather.location,
+            fetchedFor: Weather.fetchedFor,
+            imperial: Weather.imperial,
+            current: Weather.current,
+            today: root.today,
+            range: root.range,
+            facts: root.facts,
+            sun: root.sun,
+            shownDay: root.shownDay,
+            days: root.days,
+            slots: root.slots
+        };
+    }
     fallbackSize: "medium"
     clearByDefault: true
     options: [

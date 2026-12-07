@@ -2,6 +2,8 @@ module qs.modules.desktop
 ActionRunsWidget 1.0 ActionRunsWidget.qml
 AgentLimitsWidget 1.0 AgentLimitsWidget.qml
 Backdrop 1.0 Backdrop.qml
+BlankSizePicker 1.0 BlankSizePicker.qml
+BlankWidget 1.0 BlankWidget.qml
 BuildQueueWidget 1.0 BuildQueueWidget.qml
 ClockWidget 1.0 ClockWidget.qml
 DeskWidget 1.0 DeskWidget.qml
@@ -13,4 +15,6 @@ SizePicker 1.0 SizePicker.qml
 SystemWidget 1.0 SystemWidget.qml
 WeatherIcon 1.0 WeatherIcon.qml
 WeatherWidget 1.0 WeatherWidget.qml
+WidgetEditPrompt 1.0 WidgetEditPrompt.qml
 WidgetOptions 1.0 WidgetOptions.qml
+WidgetQuestionPrompt 1.0 WidgetQuestionPrompt.qml

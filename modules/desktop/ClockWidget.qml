@@ -42,6 +42,19 @@ DeskWidget {
     fallbackSize: "medium"
     clearByDefault: true
 
+    function inspectData(): var {
+        return {
+            date: clock.date.toISOString(),
+            hours: clock.date.getHours(),
+            minutes: clock.date.getMinutes(),
+            trailing: root.trailing,
+            backed: root.backed,
+            nextAlarm: root.nextAlarm,
+            alarmText: root.alarmText,
+            alarmsCount: Clock.alarms.length
+        };
+    }
+
     TextMetrics {
         id: heroMetrics
 

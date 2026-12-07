@@ -508,6 +508,12 @@ const PAGES_SOURCE = {
                 { n: [], icon: "construction", label: "Build queue", k: "widgetBuildQueue", kind: "toggle", cfg: "widgets.buildQueue", dis: s => !s.v("widgetsOn"), kw: "desktop widget build queue buildq buildwatch cargo gradle jobs progress" },
                 { n: [], icon: "play_circle", label: "GitHub Actions", k: "widgetActionRuns", kind: "toggle", cfg: "widgets.actionRuns", dis: s => !s.v("widgetsOn"), kw: "desktop widget github actions workflow runs ci progress eta" },
                 { n: [], icon: "alarm", label: "Reminders", k: "widgetReminders", kind: "toggle", cfg: "widgets.reminders", dis: s => !s.v("widgetsOn"), kw: "desktop widget reminders diablo countdown timer alarm due" }
+            ] },
+            { t: "Edit widget", rows: [
+                { n: [], icon: "auto_awesome", label: "Claude model", k: "widgetEditClaudeModel", kind: "text", mono: true, placeholder: "off", cfg: "widgets.edit.claudeModel", dis: s => !s.v("widgetsOn"), kw: "edit widget ai claude opus sonnet model feedback" },
+                { n: [], icon: "tune", label: "Claude effort", k: "widgetEditClaudeEffort", kind: "choice", o: ["low", "medium", "high", "xhigh", "max"], cfg: "widgets.edit.claudeEffort", dis: s => !s.v("widgetsOn") || !String(s.v("widgetEditClaudeModel") || "").trim(), kw: "edit widget ai claude effort thinking level" },
+                { n: [], icon: "auto_awesome", label: "Gemini model", k: "widgetEditGeminiModel", kind: "text", mono: true, placeholder: "off", cfg: "widgets.edit.geminiModel", dis: s => !s.v("widgetsOn"), kw: "edit widget ai gemini neon antigravity model feedback" },
+                { n: [], icon: "tune", label: "Gemini thinking", k: "widgetEditGeminiEffort", kind: "choice", o: ["low", "medium", "high", "xhigh"], cfg: "widgets.edit.geminiEffort", dis: s => !s.v("widgetsOn") || !String(s.v("widgetEditGeminiModel") || "").trim(), kw: "edit widget ai gemini thought effort level" }
             ] }
         ]
     },

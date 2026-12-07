@@ -69,6 +69,30 @@ DeskWidget {
     Component.onDestruction: root.holdLyrics(false)
 
     key: "media"
+
+    function inspectData(): var {
+        return {
+            available: Media.available,
+            playing: Media.playing,
+            hasTrack: Media.hasTrack,
+            idle: root.idle,
+            kind: root.kind,
+            title: Media.title,
+            artist: Media.artist,
+            album: Media.album,
+            app: Media.app,
+            source: Media.source,
+            length: Media.length,
+            position: Media.now(),
+            progress: root.progress,
+            artAspect: root.artAspect,
+            wantsLyrics: root.wantsLyrics,
+            hasLyrics: root.hasLyrics,
+            lyricIndex: root.lyricIndex,
+            lyricsCount: root.band.texts.length,
+            currentLyric: root.lyricIndex >= 0 && root.lyricIndex < root.band.texts.length ? root.band.texts[root.lyricIndex] : ""
+        };
+    }
     fallbackSize: "small"
     sizesItself: true
     resizableForms: ["medium"]

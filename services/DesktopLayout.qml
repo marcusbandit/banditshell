@@ -19,6 +19,8 @@ Singleton {
     property var opens: ({})
     property var options: ({})
     property var spans: ({})
+    property var blanks: []
+    property var blankSizes: ({})
 
     property var shifts: ({})
 
@@ -159,6 +161,91 @@ Singleton {
         root.save();
     }
 
+    function blankSizeOf(key: string): var {
+        const s = root.blankSizes[key];
+        return {
+            cols: Math.max(2, Math.min(48, Math.round(Number(s?.cols) || 15))),
+            rows: Math.max(1, Math.min(32, Math.round(Number(s?.rows) || 3)))
+        };
+    }
+
+    function nextBlankKey(): string {
+        let n = 1;
+        while (root.blanks.indexOf(`blank-${n}`) >= 0)
+            n += 1;
+        return `blank-${n}`;
+    }
+
+    function createBlank(output: string, where: var, cols: int, rows: int): string {
+        const key = root.nextBlankKey();
+        const c = Math.max(2, Math.min(48, Math.round(cols || 15)));
+        const r = Math.max(1, Math.min(32, Math.round(rows || 3)));
+        root.blankSizes = Object.assign({}, root.blankSizes, {
+            [key]: {
+                cols: c,
+                rows: r
+            }
+        });
+        root.blanks = root.blanks.concat([key]);
+        if (output && where)
+            root.place(output, key, where);
+        else
+            root.save();
+        return key;
+    }
+
+    function resizeBlank(key: string, cols: int, rows: int): void {
+        const c = Math.max(2, Math.min(48, Math.round(cols)));
+        const r = Math.max(1, Math.min(32, Math.round(rows)));
+        const cur = root.blankSizes[key];
+        if (cur && cur.cols === c && cur.rows === r)
+            return;
+        root.blankSizes = Object.assign({}, root.blankSizes, {
+            [key]: {
+                cols: c,
+                rows: r
+            }
+        });
+        root.save();
+    }
+
+    function removeBlank(key: string): void {
+        if (root.blanks.indexOf(key) < 0)
+            return;
+        root.blanks = root.blanks.filter(k => k !== key);
+        const bs = Object.assign({}, root.blankSizes);
+        delete bs[key];
+        root.blankSizes = bs;
+        const places = Object.assign({}, root.places);
+        for (const out of Object.keys(places)) {
+            if (places[out]?.[key]) {
+                const screen = Object.assign({}, places[out]);
+                delete screen[key];
+                places[out] = screen;
+            }
+        }
+        root.places = places;
+        const shifts = Object.assign({}, root.shifts);
+        for (const out of Object.keys(shifts)) {
+            if (shifts[out]?.[key]) {
+                const screen = Object.assign({}, shifts[out]);
+                delete screen[key];
+                shifts[out] = screen;
+            }
+        }
+        root.shifts = shifts;
+        const clears = Object.assign({}, root.clears);
+        delete clears[key];
+        root.clears = clears;
+        const opens = Object.assign({}, root.opens);
+        delete opens[key];
+        root.opens = opens;
+        const opts = Object.assign({}, root.options);
+        delete opts[key];
+        root.options = opts;
+        root.save();
+    }
+
     function save(): void {
         if (!root.loaded || !root.keep)
             return;
@@ -167,7 +254,15 @@ Singleton {
             sizes: root.sizes,
             clears: root.clears,
             opens: root.opens,
-            options: root.options
+            options: root.options,
+            blanks: root.blanks.map(key => {
+                const s = root.blankSizeOf(key);
+                return {
+                    key: key,
+                    cols: s.cols,
+                    rows: s.rows
+                };
+            })
         }, null, 4) + "\n");
     }
 
@@ -188,6 +283,22 @@ Singleton {
                     rows: Math.round(Number(s.rows))
                 };
         root.spans = spans;
+        const keys = [];
+        const sizes = {};
+        if (Array.isArray(disk?.blanks)) {
+            for (const b of disk.blanks) {
+                const key = typeof b === "string" ? b : b?.key;
+                if (typeof key !== "string" || !key || keys.indexOf(key) >= 0)
+                    continue;
+                keys.push(key);
+                sizes[key] = {
+                    cols: Math.max(2, Math.min(48, Math.round(Number(b?.cols) || 15))),
+                    rows: Math.max(1, Math.min(32, Math.round(Number(b?.rows) || 3)))
+                };
+            }
+        }
+        root.blankSizes = sizes;
+        root.blanks = keys;
         root.loaded = true;
     }
 

@@ -147,6 +147,7 @@ singleton VideoDownloads 1.0 VideoDownloads.qml
 singleton Wallpaper 1.0 Wallpaper.qml
 singleton Weather 1.0 Weather.qml
 singleton WhatsNew 1.0 WhatsNew.qml
+singleton WidgetEditor 1.0 WidgetEditor.qml
 singleton WifiJoin 1.0 WifiJoin.qml
 singleton WindowLayouts 1.0 WindowLayouts.qml
 singleton WorkshopLayouts 1.0 WorkshopLayouts.qml
