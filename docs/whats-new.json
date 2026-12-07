@@ -5,7 +5,7 @@
       "date": "2026-12-07",
       "changes": [
         {
-          "type": "fixes",
+          "type": "bugs",
           "severity": "minor",
           "text": "Synced lyrics stay in time with the song after pauses and skips"
         }

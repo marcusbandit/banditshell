@@ -87,7 +87,7 @@ Singleton {
         triggeredOnStart: true
         running: root.demand > 0 && root.synced && Media.playing
 
-        onTriggered: Media.sync(0.06)
+        onTriggered: Media.syncClosely()
     }
 
     property var cache: ({})
