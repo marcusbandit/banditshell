@@ -17,7 +17,11 @@ Singleton {
 
     readonly property bool light: Scheme.isLight(root.mode, root.daylight)
 
-    readonly property var theme: root.light ? Scheme.lightTheme(root.chosenTheme) : root.chosenTheme
+    readonly property bool oled: root.config.colour.oled === true && !root.light
+
+    readonly property var theme: root.light ? Scheme.lightTheme(root.chosenTheme) : root.oled ? Scheme.oledTheme(root.chosenTheme, Math.ceil(root.config.colour.surface)) : root.chosenTheme
+
+    readonly property real surfaceAlpha: root.oled ? 1 : root.config.material.surfaceAlpha
 
     readonly property bool follows: root.config.compositor.follow && Compositor.available && !root.config.edge.bare
 
@@ -119,7 +123,7 @@ Singleton {
         return root.light ? Scheme.lightAccent(String(c)) : c;
     }
 
-    readonly property real readableAlpha: Scheme.readableAlpha([root.colour.surfaceSolid.r, root.colour.surfaceSolid.g, root.colour.surfaceSolid.b], [root.tint.r, root.tint.g, root.tint.b], root.labelAlphas.slice(0, 3), [0, root.config.material.fill[0], root.config.material.fill[1]], root.config.material.surfaceAlpha)
+    readonly property real readableAlpha: Scheme.readableAlpha([root.colour.surfaceSolid.r, root.colour.surfaceSolid.g, root.colour.surfaceSolid.b], [root.tint.r, root.tint.g, root.tint.b], root.labelAlphas.slice(0, 3), [0, root.config.material.fill[0], root.config.material.fill[1]], root.surfaceAlpha)
 
     function veil(alpha: real): color {
         return root.mix(root.tint, root.tint, 0, alpha);
@@ -134,13 +138,13 @@ Singleton {
 
     readonly property QtObject colour: QtObject {
 
-        readonly property color surface: root.glassAt(root.config.colour.surface, root.config.material.surfaceAlpha)
+        readonly property color surface: root.glassAt(root.config.colour.surface, root.surfaceAlpha)
 
         readonly property color surfaceSolid: root.glassAt(root.config.colour.surface, 1)
 
         readonly property color readableSurface: root.glassAt(root.config.colour.surface, root.readableAlpha)
 
-        readonly property color rim: root.light ? root.veil(root.config.material.rim * 0.6) : Qt.rgba(1, 1, 1, root.config.material.rim)
+        readonly property color rim: root.oled ? Qt.rgba(0, 0, 0, 0) : root.light ? root.veil(root.config.material.rim * 0.6) : Qt.rgba(1, 1, 1, root.config.material.rim)
 
         readonly property color chosen: root.colour.text
 

@@ -103,6 +103,12 @@ function lightTheme(theme) {
     };
 }
 
+function oledTheme(theme, through) {
+    return Object.assign({}, theme, {
+        ramp: theme.ramp.map((stop, i) => i <= through ? "#000000" : String(stop))
+    });
+}
+
 const MODES = ["light", "dark", "auto"];
 
 function modeOf(value) {

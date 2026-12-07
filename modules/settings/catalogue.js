@@ -246,6 +246,7 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { n: [], icon: "dark_mode", label: "Light or dark", k: "scheme", kind: "seg", o: ["light", "dark", "auto"], cfg: "colour.mode", state: s => s.schemeDetail, extra: { icon: "schedule", tip: "set night light’s schedule", act: "nightSchedule" }, kw: "dark mode dark apps light mode night theme colour scheme apps appearance auto" },
+                { n: [], icon: "contrast", label: "OLED black", k: "oled", kind: "toggle", cfg: "colour.oled", dis: s => s.lightShell, kw: "oled amoled pure black true black dark panels screen pixels off" },
                 { n: 42, kind: "w", w: "themes", kw: "theme palette" },
                 { n: [], kind: "w", w: "themeEditor", kw: "theme editor studio custom colours create own theme save" },
                 { n: [], icon: "light_mode", label: "Theme in light mode", k: "lightTheme", kind: "choice", o: s => s.themeChoices, cfg: "colour.lightTheme", kw: "theme light mode day set as light theme" },
@@ -253,8 +254,8 @@ const PAGES_SOURCE = {
                 { n: 43, icon: "colorize", label: "Take it from the wallpaper", k: "fromWall", kind: "toggle", cfg: "themeFromWallpaper", state: s => s.v("fromWall") ? s.wallName : "", kw: "theme from wallpaper" },
                 { n: 44, icon: "format_color_fill", label: "Highlight colour", k: "accent", kind: "seg", o: [["dim", "soft"], ["mid", "normal"], ["bright", "strong"]], swatches: true, cfg: "colour.accent", kw: "accent strength dim mid bright" },
                 { n: [], icon: "colors", label: "Colour coding", k: "hues", kind: "seg", o: [["off", "off"], ["panels", "panels"], ["everywhere", "everywhere"]], cfg: "colour.hues", kw: "colour coding hues colourful icons system colours network bluetooth sound brightness memory processor flat grey" },
-                { n: 45, icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
-                { n: 46, icon: "opacity", label: "See-through", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, cfg: "material.surfaceAlpha", kw: "transparency" }
+                { n: 45, icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
+                { n: 46, icon: "opacity", label: "See-through", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, dis: s => s.v("oled") && !s.lightShell, cfg: "material.surfaceAlpha", kw: "transparency" }
             ] }
         ]
     },

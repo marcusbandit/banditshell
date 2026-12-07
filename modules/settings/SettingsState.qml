@@ -142,6 +142,7 @@ Singleton {
             contrast: "access.moreContrast",
             fromWall: "themeFromWallpaper",
             scheme: "colour.mode",
+            oled: "colour.oled",
             accent: "colour.accent",
             hues: "colour.hues",
             lightTheme: "colour.lightTheme",

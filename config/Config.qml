@@ -117,6 +117,8 @@ Singleton {
 
                 mode: "dark",
 
+                oled: false,
+
                 surface: 3,
 
                 accent: "mid",
