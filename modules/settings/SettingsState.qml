@@ -343,6 +343,7 @@ Singleton {
             termColours: "files.terminal.palette",
             sheetBoard: "cheatsheet.board",
             touchEdges: "control.touchEdges",
+            arcEdge: "arc.enabled",
             gestureFeel: "control.pullCommit",
             autoKeyboard: "tablet.autoKeyboard",
             docked: "tablet.docked",

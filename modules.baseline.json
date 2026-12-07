@@ -1,5 +1,6 @@
 {
   "violations": [
+    "R11 modules/ShellWindow.qml imports modules/arc",
     "R11 modules/ShellWindow.qml imports modules/calculator",
     "R11 modules/ShellWindow.qml imports modules/cheatsheet",
     "R11 modules/ShellWindow.qml imports modules/clipboard",
@@ -39,6 +40,7 @@
     "R2 modules/Ipc.qml imports settings without requiring it",
     "R2 modules/Ipc.qml imports stream without requiring it",
     "R2 modules/Ipc.qml imports wallpaper without requiring it",
+    "R2 modules/ShellWindow.qml imports arc without requiring it",
     "R2 modules/ShellWindow.qml imports bar without requiring it",
     "R2 modules/ShellWindow.qml imports calculator without requiring it",
     "R2 modules/ShellWindow.qml imports cheatsheet without requiring it",
@@ -319,6 +321,7 @@
     "R5 config/Appearance.qml reads updates of updates",
     "R5 config/Appearance.qml reads wallpaper of wallpaper",
     "R5 config/Appearance.qml reads windows of windows",
+    "R5 modules/ShellWindow.qml reads arc of arc",
     "R5 modules/ShellWindow.qml reads cheatsheet of cheatsheet",
     "R5 modules/ShellWindow.qml reads tablet.autoKeyboard of keyboard",
     "R5 modules/island/Island.qml reads notifications of notifications",
@@ -336,6 +339,7 @@
     "R5 modules/settings/SettingsState.qml reads tablet.repeatDelay of keyboard",
     "R5 modules/settings/SettingsState.qml reads tablet.repeatInterval of keyboard",
     "R5 modules/settings/SettingsState.qml reads updates of updates",
+    "R5 modules/settings/catalogue.js reads arc of arc",
     "R5 modules/settings/catalogue.js reads audio of audio",
     "R5 modules/settings/catalogue.js reads battery of power",
     "R5 modules/settings/catalogue.js reads calendar of bar",
