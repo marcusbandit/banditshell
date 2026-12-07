@@ -18,6 +18,7 @@ Singleton {
     property var clears: ({})
     property var opens: ({})
     property var options: ({})
+    property var spans: ({})
 
     property var shifts: ({})
 
@@ -94,6 +95,33 @@ Singleton {
         root.save();
     }
 
+    function spanOf(key: string): var {
+        const s = root.spans[key];
+        return s && s.cols > 0 && s.rows > 0 ? s : null;
+    }
+
+    function setSpan(key: string, cols: int, rows: int): void {
+        const cur = root.spans[key];
+        if (cur && cur.cols === cols && cur.rows === rows)
+            return;
+        root.spans = Object.assign({}, root.spans, {
+            [key]: {
+                cols: Math.max(1, Math.round(cols)),
+                rows: Math.max(1, Math.round(rows))
+            }
+        });
+        root.save();
+    }
+
+    function clearSpan(key: string): void {
+        if (!root.spans[key])
+            return;
+        const next = Object.assign({}, root.spans);
+        delete next[key];
+        root.spans = next;
+        root.save();
+    }
+
     function opensOf(key: string): string {
         return root.opens[key] ?? "large";
     }
@@ -152,6 +180,14 @@ Singleton {
         root.clears = clean(disk?.clears);
         root.opens = clean(disk?.opens);
         root.options = Options.cleanStore(disk?.options);
+        const spans = {};
+        for (const [key, s] of Object.entries(clean(disk?.spans)))
+            if (Number(s?.cols) >= 1 && Number(s?.rows) >= 1)
+                spans[key] = {
+                    cols: Math.round(Number(s.cols)),
+                    rows: Math.round(Number(s.rows))
+                };
+        root.spans = spans;
         root.loaded = true;
     }
 

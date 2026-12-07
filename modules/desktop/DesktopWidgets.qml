@@ -31,13 +31,13 @@ PanelWindow {
 
     readonly property var widgets: [clock, weather, media, system, limits, builds, actions, reminders]
     readonly property var grid: Placement.grid(win.area, Appearance.padding.huge, Appearance.padding.large)
-    readonly property Item carried: win.widgets.find(w => w.visible && w.dragging) ?? null
+    readonly property Item carried: win.widgets.find(w => w.visible && (w.dragging || w.pull)) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
     readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
     property var claims: []
     property var cells: ({})
-    readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && w.expanded)
+    readonly property bool opened: sheet.open || win.widgets.some(w => w.visible && (w.expanded || w.resizing))
     readonly property bool grabbing: win.widgets.some(w => w.held)
     readonly property var heights: ({
             clock: clock.visible ? clock.restBox.height : 0,
@@ -103,12 +103,26 @@ PanelWindow {
     function menu(w: Item, x: real, y: real): void {
         win.closeAll(w);
         win.asked = w;
+        const reshape = !w.resizable ? [] : [
+            {
+                icon: "open_in_full",
+                label: "Resize",
+                run: () => w.startResize()
+            }
+        ].concat(w.span ? [
+            {
+                icon: "fit_screen",
+                label: "Reset size",
+                run: () => w.fitSpace()
+            }
+        ] : []);
         sheet.popup(x, y, [
             {
                 icon: "aspect_ratio",
                 label: "Size",
                 pane: sizePane
             },
+            ...reshape,
             {
                 icon: "tune",
                 label: "Widget options",
@@ -322,6 +336,83 @@ PanelWindow {
             target: win.carried ? 1 : 0
             speed: Appearance.animation.revealSpeed
             epsilon: Appearance.animation.fadeEpsilon
+        }
+    }
+
+    Item {
+        id: landingMark
+
+        property rect at: Qt.rect(0, 0, 0, 0)
+        readonly property rect wanted: win.carried ? win.carried.target : Qt.rect(0, 0, 0, 0)
+
+        onWantedChanged: if (win.carried && landingMark.wanted.width > 0) {
+            landingMark.at = landingMark.wanted;
+            landingMark.held = win.carried.corner;
+        }
+        property real held: Appearance.rounding.large
+        readonly property real corner: Math.min(landingMark.held, landingMark.width / 2, landingMark.height / 2)
+
+        x: markX.value
+        y: markY.value
+        width: markW.value
+        height: markH.value
+
+        Follow {
+            id: markX
+
+            target: landingMark.at.x
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markX.snap()
+        }
+
+        Follow {
+            id: markY
+
+            target: landingMark.at.y
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markY.snap()
+        }
+
+        Follow {
+            id: markW
+
+            target: landingMark.at.width
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markW.snap()
+        }
+
+        Follow {
+            id: markH
+
+            target: landingMark.at.height
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.5
+            onTargetChanged: if (gridShown.value < 0.01)
+                markH.snap()
+        }
+        opacity: gridShown.value
+        visible: gridShown.value > 0.002 && landingMark.width > 0
+
+        SquircleRect {
+            anchors.fill: parent
+            anchors.margins: -1
+            radius: landingMark.corner + 1
+            strokeWidth: 3
+            stroke: Appearance.withAlpha(Appearance.colour.ink, 0.35)
+        }
+
+        SquircleRect {
+            anchors.fill: parent
+            radius: landingMark.corner
+            color: Appearance.withAlpha(Appearance.colour.paper, 0.07)
+            strokeWidth: 1.5
+            stroke: Appearance.withAlpha(Appearance.colour.paper, 0.6)
         }
     }
 

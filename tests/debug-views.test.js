@@ -89,12 +89,18 @@ test("a mouse area is a press, hover or drag area by its settings", () => {
 
 test("redraw rates leave out the overlay's own repaints and keep a short history", () => {
     let rows = Redraws.tally([], [{ key: "shell", frames: 3, own: 1, shown: true }, { key: "picker", frames: 0, own: 0, shown: false }], 3);
-    assert.deepStrictEqual(rows, [{ key: "shell", rate: 2, history: [2], level: "some" }]);
+    assert.deepStrictEqual(rows, [{ key: "shell", rate: 2, history: [2], level: "some", worst: 0, slow: 0 }]);
     for (const frames of [60, 1, 0])
         rows = Redraws.tally(rows, [{ key: "shell", frames, own: 1, shown: true }], 3);
     assert.deepStrictEqual(rows[0].history, [59, 0, 0]);
     assert.strictEqual(Redraws.level(59), "constant");
     assert.strictEqual(rows[0].level, "idle");
+});
+
+test("redraw rows carry the worst frame gap and the count of slow frames", () => {
+    const rows = Redraws.tally([], [{ key: "desktop", frames: 120, own: 0, shown: true, worst: 41.6, slow: 3 }], 3);
+    assert.strictEqual(rows[0].worst, 42);
+    assert.strictEqual(rows[0].slow, 3);
 });
 
 test("debug changes restarts with Qt's change view only when it is not already in that state", () => {

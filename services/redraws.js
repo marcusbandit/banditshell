@@ -12,6 +12,6 @@ function tally(rows, samples, keep) {
     return samples.filter(s => s.shown).map(s => {
         const rate = Math.max(0, s.frames - s.own);
         const history = ((before[s.key] || {}).history || []).concat([rate]).slice(-span);
-        return { key: s.key, rate, history, level: level(rate) };
+        return { key: s.key, rate, history, level: level(rate), worst: Math.round(s.worst || 0), slow: s.slow || 0 };
     });
 }

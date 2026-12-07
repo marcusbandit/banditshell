@@ -53,6 +53,30 @@ function roomOf(place, rect, area, others, gap) {
     return Math.max(0, floor - rect.y);
 }
 
+function gapAround(rect, others, g) {
+    const across = o => o.x < rect.x + rect.width && o.x + o.width > rect.x;
+    let ceiling = g.y;
+    let floor = g.y + g.height;
+    for (const o of others) {
+        if (!across(o))
+            continue;
+        if (o.y + o.height <= rect.y + 1)
+            ceiling = Math.max(ceiling, o.y + o.height + g.gap);
+        else if (o.y >= rect.y + rect.height - 1)
+            floor = Math.min(floor, o.y - g.gap);
+    }
+    const top = Math.ceil((ceiling - g.y) / g.py - 1e-6);
+    const bottom = Math.floor((floor - g.y + g.gap) / g.py + 1e-6);
+    return { y: g.y + top * g.py, height: Math.max(0, (bottom - top) * g.py - g.gap) };
+}
+
+function filled(rect, others, g, least) {
+    const gap = gapAround(rect, others, g);
+    if (gap.height >= least)
+        return { x: rect.x, y: gap.y, width: rect.width, height: gap.height };
+    return { x: rect.x, y: gap.y, width: rect.width, height: span(least, g.py, g.gap) };
+}
+
 function columnOf(key) {
     return COLUMNS.left.includes(key) ? "left" : "right";
 }
