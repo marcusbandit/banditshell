@@ -322,14 +322,14 @@ Item {
     Follow {
         id: slideX
 
-        speed: Appearance.animation.settleSpeed
+        speed: Appearance.animation.revealSpeed * 0.75
         epsilon: 0.5
     }
 
     Follow {
         id: slideY
 
-        speed: Appearance.animation.settleSpeed
+        speed: Appearance.animation.revealSpeed * 0.75
         epsilon: 0.5
     }
 
@@ -337,7 +337,7 @@ Item {
         id: slideXLag
 
         target: slideX.value
-        speed: Appearance.animation.settleSpeed
+        speed: Appearance.animation.revealSpeed * 0.75
         epsilon: 0.5
     }
 
@@ -345,7 +345,7 @@ Item {
         id: slideYLag
 
         target: slideY.value
-        speed: Appearance.animation.settleSpeed
+        speed: Appearance.animation.revealSpeed * 0.75
         epsilon: 0.5
     }
 
@@ -353,7 +353,7 @@ Item {
         id: wideLag
 
         target: wide.value
-        speed: Appearance.animation.revealSpeed * 0.6
+        speed: Appearance.animation.revealSpeed * 0.85
         epsilon: 0.5
     }
 
@@ -361,7 +361,7 @@ Item {
         id: tallLag
 
         target: tall.value
-        speed: Appearance.animation.revealSpeed * 0.6
+        speed: Appearance.animation.revealSpeed * 0.85
         epsilon: 0.5
     }
 
@@ -369,7 +369,7 @@ Item {
         id: wide
 
         target: root.box.width
-        speed: Appearance.animation.revealSpeed * 0.6
+        speed: Appearance.animation.revealSpeed * 0.85
         epsilon: 0.5
         onTargetChanged: if (wide.value <= 0) {
             wide.snap();
@@ -381,7 +381,7 @@ Item {
         id: tall
 
         target: root.box.height
-        speed: Appearance.animation.revealSpeed * 0.6
+        speed: Appearance.animation.revealSpeed * 0.85
         epsilon: 0.5
         onTargetChanged: if (tall.value <= 0) {
             tall.snap();
