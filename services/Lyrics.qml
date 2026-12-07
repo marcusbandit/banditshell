@@ -58,6 +58,7 @@ Singleton {
     property var lines: []
     property var plainLines: []
     property var writers: []
+    readonly property string credit: (root.writers.length > 0 ? `written by ${root.writers.join(", ")}\n` : "") + (root.plain ? `lyrics from ${root.source}, not synced` : `lyrics from ${root.source}`)
 
     property bool spicyAbsent: false
 

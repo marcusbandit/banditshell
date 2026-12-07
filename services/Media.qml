@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.components
 import "player-choice.js" as PlayerChoice
+import "track-artists.js" as TrackArtists
 
 Singleton {
     id: root
@@ -164,6 +165,44 @@ Singleton {
     readonly property string album: active?.trackAlbum || ""
     readonly property string app: active?.identity || ""
     readonly property string artUrl: (active?.trackArtUrl || "").replace("https://open.spotify.com/image/", "https://i.scdn.co/image/")
+    readonly property string artists: TrackArtists.shown(root.artistsFound[root.spotifyId], root.artist)
+    readonly property string spotifyId: TrackArtists.spotifyIdOf(root.trackId)
+    property var artistsFound: ({})
+
+    onSpotifyIdChanged: root.lookUpArtists()
+
+    function lookUpArtists(): void {
+        const id = root.spotifyId;
+        if (!id || id in root.artistsFound || id === artistLookup.failed || artistLookup.running)
+            return;
+        artistLookup.id = id;
+        artistLookup.command = ["curl", "-fsSL", "--max-time", "10", `https://open.spotify.com/embed/track/${id}`];
+        artistLookup.running = true;
+    }
+
+    Process {
+        id: artistLookup
+
+        property string id: ""
+        property string failed: ""
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "") {
+                    artistLookup.failed = artistLookup.id;
+                    return;
+                }
+                const found = Object.assign({}, root.artistsFound);
+                const keys = Object.keys(found);
+                if (keys.length >= 64)
+                    delete found[keys[0]];
+                found[artistLookup.id] = TrackArtists.fromEmbed(text);
+                root.artistsFound = found;
+            }
+        }
+
+        onExited: Qt.callLater(root.lookUpArtists)
+    }
 
     readonly property string trackId: root.pathOf(active?.metadata?.["mpris:trackid"])
 
@@ -301,6 +340,7 @@ Singleton {
         root.adoptLength();
         root.place(root.active?.position ?? 0);
         owning.ask();
+        root.lookUpArtists();
     }
 
     property real heldLength: 0

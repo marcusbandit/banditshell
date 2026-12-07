@@ -563,7 +563,7 @@ Item {
                                         id: artist
 
                                         width: artistLine.width
-                                        text: Media.artist
+                                        text: Media.artists
                                         color: Appearance.colour.textDim
                                     }
                                 }
