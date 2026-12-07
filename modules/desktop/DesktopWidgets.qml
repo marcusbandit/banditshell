@@ -639,7 +639,10 @@ PanelWindow {
             model: DesktopLayout.blanks
 
             onItemAdded: win.syncBlanks()
-            onItemRemoved: win.syncBlanks()
+            onItemRemoved: (index, item) => {
+                win.blankItems = win.blankItems.filter(w => w !== item);
+                Qt.callLater(win.syncBlanks);
+            }
 
             delegate: BlankWidget {
                 id: blankCard

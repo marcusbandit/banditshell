@@ -255,6 +255,7 @@ Singleton {
             clears: root.clears,
             opens: root.opens,
             options: root.options,
+            spans: root.spans,
             blanks: root.blanks.map(key => {
                 const s = root.blankSizeOf(key);
                 return {

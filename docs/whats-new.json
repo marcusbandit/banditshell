@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "features",
-          "severity": "major",
+          "severity": "minor",
           "text": "Right-click a desktop widget to have Claude or Gemini edit it",
           "go": "panel settings open widgets"
         },
