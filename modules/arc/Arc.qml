@@ -24,24 +24,27 @@ Item {
     readonly property real gap: Math.max(3, Math.round(4 * root.unit))
     readonly property real corner: Math.round(14 * root.unit)
     readonly property real push: Math.round(8 * root.unit)
+    readonly property real ringGap: Math.round(6 * root.unit)
+    readonly property real thick: Math.round(64 * root.unit)
+    readonly property real slotLength: Math.round(72 * root.unit)
     readonly property real bandWidth: Math.round(30 * root.unit)
     readonly property real growth: Math.round(6 * root.unit)
     readonly property real bandInner: root.ring + Math.round(14 * root.unit)
-    readonly property real reach: root.bandInner + root.bandWidth + root.growth
+    readonly property real bandReach: root.bandInner + root.bandWidth + root.growth
     readonly property real deadZone: Math.max(root.hole / 2, 32 * root.unit)
     readonly property real engageAt: root.ring + Math.round(6 * root.unit)
     readonly property real lockTravel: 14 * root.unit
+    readonly property real reachOut: 8 * root.unit
     readonly property real pillHeight: Math.round(36 * root.unit)
     readonly property real pillGap: Math.round(16 * root.unit)
     readonly property real margin: Math.round(12 * root.unit)
     readonly property real pad: Appearance.padding.large * 2
-    readonly property int holdDelay: 500
-    readonly property int holdQuiet: 120
 
     readonly property real grab: Config.values.control.touchEdges ? Math.max(root.border, Appearance.sizes.minTarget) : root.border
     readonly property real step: Config.values.volume.step
 
     readonly property bool hasNetwork: Network.available || Network.wiredAvailable
+    readonly property bool hasPower: PowerProfile.available && PowerProfile.choices.length > 1
 
     readonly property var items: [root.hasNetwork ? {
             key: "network",
@@ -49,65 +52,256 @@ Item {
             label: Network.available ? "Wi-Fi" : "Ethernet",
             detail: Network.available && Network.enabled && Network.activeName ? Network.activeName : Network.wiredConnected ? "Ethernet" : Network.available && !Network.enabled ? "Off" : "Not connected",
             on: Network.available ? Network.enabled : Network.wiredConnected,
-            page: "network",
-            pageTitle: "Network"
+            ring: true,
+            act: Network.available
         } : null, Bluetooth.available ? {
             key: "bluetooth",
             icon: Bluetooth.enabled ? "bluetooth" : "bluetooth_disabled",
             label: "Bluetooth",
             detail: !Bluetooth.enabled ? "Off" : Bluetooth.anyConnected ? Bluetooth.connectedDevices[0].name || "Connected" : "On",
             on: Bluetooth.enabled,
-            page: "bluetooth",
-            pageTitle: "Bluetooth"
+            ring: true,
+            act: true
+        } : null, Audio.sink ? {
+            key: "sound",
+            icon: Audio.icon(Audio.volume, Audio.muted),
+            label: "Sound",
+            detail: Audio.muted ? "Muted" : Audio.deviceLabel(Audio.sink),
+            on: !Audio.muted,
+            ring: true,
+            act: true
+        } : null, root.hasPower ? {
+            key: "power",
+            icon: PowerProfile.icon(PowerProfile.profile),
+            label: "Power mode",
+            detail: PowerProfile.label(PowerProfile.profile),
+            on: !!PowerProfile.profile && PowerProfile.profile !== "balanced",
+            ring: true,
+            act: true
         } : null, {
             key: "quiet",
             icon: Notifications.quiet ? "do_not_disturb_on" : "do_not_disturb_off",
             label: "Do not disturb",
             detail: Notifications.quiet ? "On" : "Off",
             on: Notifications.quiet,
-            page: "",
-            pageTitle: ""
-        }, Audio.source ? {
-            key: "microphone",
-            icon: Audio.sourceMuted ? "mic_off" : "mic",
-            label: "Microphone",
-            detail: Audio.sourceMuted ? "Muted" : "On",
-            on: !Audio.sourceMuted,
-            page: "sound",
-            pageTitle: "Sound"
-        } : null, {
+            act: true
+        }, {
             key: "dark",
             icon: Appearance.light ? "light_mode" : "dark_mode",
             label: "Dark mode",
             detail: Appearance.light ? "Off" : "On",
             on: !Appearance.light,
-            page: "",
-            pageTitle: ""
+            act: true
         }, {
-            key: "awake",
-            icon: "coffee",
-            label: "Keep awake",
-            detail: Idle.awake ? "On" : "Off",
-            on: Idle.awake,
-            page: "",
-            pageTitle: ""
-        }, ScreenRecorder.enabled && ScreenRecorder.ready ? {
-            key: "record",
-            icon: ScreenRecorder.recording ? "stop_circle" : "screen_record",
-            label: ScreenRecorder.recording ? ScreenRecorder.clock : "Record",
-            detail: ScreenRecorder.recording ? "Recording" : "",
-            on: ScreenRecorder.busy,
-            page: "",
-            pageTitle: ""
-        } : null, Tunnels.list.length > 0 ? {
-            key: "vpn",
-            icon: "vpn_lock",
-            label: "VPN",
-            detail: Tunnels.anyOn ? Tunnels.activeName || "On" : "Off",
-            on: Tunnels.anyOn,
-            page: "network",
-            pageTitle: "Network"
-        } : null].filter(item => item !== null)
+            key: "more",
+            icon: "more_horiz",
+            label: "More",
+            detail: "",
+            on: false,
+            ring: true,
+            act: false
+        }].filter(item => item !== null)
+
+    function signalIcon(strength: real): string {
+        const s = strength || 0;
+        return s > 0.75 ? "signal_wifi_4_bar" : s > 0.5 ? "network_wifi_3_bar" : s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
+    }
+
+    function childrenOf(key: string): var {
+        if (key === "network") {
+            const known = Network.available && Network.enabled ? Network.knownNetworks.slice().sort((a, b) => (b.connected ? 1 : 0) - (a.connected ? 1 : 0)) : [];
+            return known.map(n => ({
+                        key: `wifi:${n.name}`,
+                        icon: root.signalIcon(n.signalStrength),
+                        label: n.name,
+                        detail: n.connected ? "Connected" : "",
+                        on: n.connected,
+                        act: true,
+                        ref: n
+                    })).concat([
+                {
+                    key: "network.page",
+                    icon: "open_in_new",
+                    label: "All networks",
+                    detail: "",
+                    on: false,
+                    page: "network"
+                }
+            ]);
+        }
+        if (key === "bluetooth") {
+            const known = Bluetooth.enabled ? Bluetooth.known.slice().sort((a, b) => (b.connected ? 1 : 0) - (a.connected ? 1 : 0)) : [];
+            return known.map(d => ({
+                        key: `bt:${d.address}`,
+                        icon: Bluetooth.icon(d),
+                        label: d.name || d.address,
+                        detail: Bluetooth.stateLabel(d),
+                        on: d.connected,
+                        act: true,
+                        ref: d
+                    })).concat([
+                {
+                    key: "bluetooth.page",
+                    icon: "open_in_new",
+                    label: "All devices",
+                    detail: "",
+                    on: false,
+                    page: "bluetooth"
+                }
+            ]);
+        }
+        if (key === "sound") {
+            return [
+                {
+                    key: "sound.outputs",
+                    icon: Audio.deviceIcon(Audio.sink),
+                    label: "Outputs",
+                    detail: Audio.deviceLabel(Audio.sink),
+                    on: false,
+                    ring: true
+                },
+                Audio.source ? {
+                    key: "sound.inputs",
+                    icon: "mic",
+                    label: "Inputs",
+                    detail: Audio.deviceLabel(Audio.source),
+                    on: false,
+                    ring: true
+                } : null,
+                Audio.source ? {
+                    key: "microphone",
+                    icon: Audio.sourceMuted ? "mic_off" : "mic",
+                    label: "Microphone",
+                    detail: Audio.sourceMuted ? "Muted" : "On",
+                    on: !Audio.sourceMuted,
+                    act: true
+                } : null,
+                {
+                    key: "sound.page",
+                    icon: "open_in_new",
+                    label: "Sound settings",
+                    detail: "",
+                    on: false,
+                    page: "sound"
+                }
+            ].filter(item => item !== null);
+        }
+        if (key === "sound.outputs" || key === "sound.inputs") {
+            const outputs = key === "sound.outputs";
+            const current = outputs ? Audio.sink : Audio.source;
+            return (outputs ? Audio.sinks : Audio.sources).map(node => ({
+                        key: `${outputs ? "out" : "in"}:${node.id}`,
+                        icon: Audio.deviceIcon(node),
+                        label: Audio.deviceLabel(node),
+                        detail: node === current ? "In use" : "",
+                        on: node === current,
+                        act: true,
+                        ref: node
+                    }));
+        }
+        if (key === "power") {
+            return PowerProfile.choices.map(choice => ({
+                        key: `profile:${choice}`,
+                        icon: PowerProfile.icon(choice),
+                        label: PowerProfile.label(choice),
+                        detail: choice === PowerProfile.profile ? "In use" : "",
+                        on: choice === PowerProfile.profile,
+                        act: true,
+                        ref: choice
+                    }));
+        }
+        if (key === "more") {
+            return [
+                {
+                    key: "awake",
+                    icon: "coffee",
+                    label: "Keep awake",
+                    detail: Idle.awake ? "On" : "Off",
+                    on: Idle.awake,
+                    act: true
+                },
+                ScreenRecorder.enabled && ScreenRecorder.ready ? {
+                    key: "record",
+                    icon: ScreenRecorder.recording ? "stop_circle" : "screen_record",
+                    label: ScreenRecorder.recording ? ScreenRecorder.clock : "Record",
+                    detail: ScreenRecorder.recording ? "Recording" : "",
+                    on: ScreenRecorder.busy,
+                    act: true
+                } : null,
+                Tunnels.list.length > 0 ? {
+                    key: "vpn",
+                    icon: "vpn_lock",
+                    label: "VPN",
+                    detail: Tunnels.anyOn ? Tunnels.activeName || "On" : "Off",
+                    on: Tunnels.anyOn,
+                    act: true
+                } : null
+            ].filter(item => item !== null);
+        }
+        return [];
+    }
+
+    function fit(list: var, capacity: int): var {
+        if (list.length <= capacity)
+            return list;
+        const tail = list[list.length - 1];
+        return tail.page ? list.slice(0, capacity - 1).concat([tail]) : list.slice(0, capacity);
+    }
+
+    function tap(item: var): void {
+        if (!item)
+            return;
+        if (item.page) {
+            root.pageWanted(item.page);
+            root.hide();
+            return;
+        }
+        if (!item.act)
+            return;
+        const key = item.key;
+        if (key === "network")
+            Network.setEnabled(!Network.enabled);
+        else if (key === "bluetooth")
+            Bluetooth.setEnabled(!Bluetooth.enabled);
+        else if (key === "sound")
+            Audio.toggleMute();
+        else if (key === "microphone")
+            Audio.toggleSourceMute();
+        else if (key === "power")
+            PowerProfile.set(PowerProfile.choices[(PowerProfile.choices.indexOf(PowerProfile.profile) + 1) % PowerProfile.choices.length]);
+        else if (key === "quiet")
+            Notifications.setQuiet(!Notifications.quiet, "");
+        else if (key === "dark")
+            DarkMode.choose(Appearance.light ? "dark" : "light");
+        else if (key === "awake")
+            Idle.awake = !Idle.awake;
+        else if (key === "vpn")
+            Tunnels.setFirst(!Tunnels.anyOn);
+        else if (key === "record")
+            root.record();
+        else if (key.startsWith("wifi:") && !item.ref.connected)
+            Network.join(item.ref, "");
+        else if (key.startsWith("bt:"))
+            Bluetooth.toggleDevice(item.ref);
+        else if (key.startsWith("out:"))
+            Audio.setSink(item.ref);
+        else if (key.startsWith("in:"))
+            Audio.setSource(item.ref);
+        else if (key.startsWith("profile:"))
+            PowerProfile.set(item.ref);
+    }
+
+    function record(): void {
+        if (ScreenRecorder.recording) {
+            ScreenRecorder.stop();
+            return;
+        }
+        if (ScreenRecorder.busy)
+            return;
+        const screen = root.QsWindow.window?.screen?.name ?? "";
+        root.hide();
+        ScreenRecorder.start("screen", false, screen, "");
+    }
 
     readonly property real warmthLevel: Display.kelvin > 0 ? Geo.fromLevel(Display.kelvin, Display.neutral, Display.warmest) : 0
 
@@ -144,37 +338,10 @@ Item {
             Display.setWarmth(v < 0.02 ? 0 : Math.round(Geo.toLevel(v, Display.neutral, Display.warmest)));
     }
 
-    function run(key: string): void {
-        if (key === "network") {
-            if (Network.available)
-                Network.setEnabled(!Network.enabled);
-            else
-                root.pageWanted("network");
-        } else if (key === "bluetooth") {
-            Bluetooth.setEnabled(!Bluetooth.enabled);
-        } else if (key === "quiet") {
-            Notifications.setQuiet(!Notifications.quiet, "");
-        } else if (key === "microphone") {
-            Audio.toggleSourceMute();
-        } else if (key === "dark") {
-            DarkMode.choose(Appearance.light ? "dark" : "light");
-        } else if (key === "awake") {
-            Idle.awake = !Idle.awake;
-        } else if (key === "vpn") {
-            Tunnels.setFirst(!Tunnels.anyOn);
-        } else if (key === "record") {
-            if (ScreenRecorder.recording) {
-                ScreenRecorder.stop();
-            } else if (!ScreenRecorder.busy) {
-                const screen = root.QsWindow.window?.screen?.name ?? "";
-                root.hide();
-                ScreenRecorder.start("screen", false, screen, "");
-            }
-        }
-    }
-
     property bool open: false
     property real originY: root.height / 2
+    property var path: []
+    property int hoverLevel: 0
     property int hover: -1
     property int band: -1
     property bool locked: false
@@ -182,10 +349,8 @@ Item {
     property bool pressing: false
     property bool wandered: false
     property string gesture: ""
-    property int pressedSlice: -1
-    property double holdAt: 0
-    property real holdProgress: 0
-    readonly property bool armed: root.holdProgress >= 1
+    property int pressedLevel: -1
+    property int pressedIndex: -1
     property var weights: []
     property var pushes: []
     property var growths: []
@@ -202,8 +367,49 @@ Item {
     readonly property var slices: Geo.layout(root.weights.length === root.items.length ? root.weights : root.items.map(() => 1), root.span)
     readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2)
 
+    function boundsOf(level: int): var {
+        return level === 0 ? {
+            inner: root.hole,
+            outer: root.ring
+        } : Geo.ringBounds(level, root.ring, root.ringGap, root.thick);
+    }
+
+    readonly property var rings: {
+        const out = [];
+        let parentSlices = root.slices;
+        for (let k = 0; k < root.path.length; k++) {
+            const level = k + 1;
+            const bounds = root.boundsOf(level);
+            const mid = (bounds.inner + bounds.outer) / 2;
+            const slot = root.slotLength / mid;
+            const room = Geo.roomAt(root.originY, 0, root.height, bounds.outer, root.margin);
+            const list = root.fit(root.childrenOf(root.path[k].key), Geo.ringCapacity(room.up, room.down, slot));
+            const opener = parentSlices[root.path[k].opener];
+            const slices = Geo.ringLayout(list.length, opener ? opener.mid : 0, slot, room.up, room.down);
+            out.push({
+                level: level,
+                inner: bounds.inner,
+                outer: bounds.outer,
+                items: list,
+                slices: slices
+            });
+            parentSlices = slices;
+        }
+        return out;
+    }
+
+    function itemsOf(level: int): var {
+        return level === 0 ? root.items : root.rings[level - 1]?.items ?? [];
+    }
+
+    function slicesOf(level: int): var {
+        return level === 0 ? root.slices : root.rings[level - 1]?.slices ?? [];
+    }
+
+    readonly property real reachNow: Math.max(root.bandReach, root.path.length ? root.boundsOf(root.path.length).outer + root.push : 0)
+
     readonly property real centreX: stage.width
-    readonly property real centreY: root.reach + root.pad
+    readonly property real centreY: root.reachNow + root.pad
 
     readonly property var wedges: root.slices.map((slice, i) => {
         const out = root.pushes[i] ?? 0;
@@ -220,6 +426,27 @@ Item {
         };
     })
 
+    readonly property var cells: {
+        const out = [];
+        for (const r of root.rings) {
+            const scale = r.level === root.path.length ? 0.85 + 0.15 * ringIn.value : 1;
+            r.slices.forEach((slice, i) => out.push({
+                        level: r.level,
+                        index: i,
+                        item: r.items[i],
+                        cx: root.centreX,
+                        cy: root.centreY,
+                        from: slice.from,
+                        to: slice.to,
+                        mid: slice.mid,
+                        inner: r.inner * scale,
+                        outer: r.outer * scale,
+                        corner: root.corner * 0.8
+                    }));
+        }
+        return out;
+    }
+
     readonly property var tracks: root.bandArcs.map((arc, i) => ({
                 from: arc.top,
                 to: arc.bottom,
@@ -228,13 +455,20 @@ Item {
                 outer: (root.bandInner + root.bandWidth + (root.growths[i] ?? 0)) * root.spread
             }))
 
-    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.tracks.map(t => Geo.capsulePath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, t.to))).join(" ")
+    readonly property bool bandsShown: root.path.length === 0
 
-    onItemsChanged: if (root.weights.length !== root.items.length) {
+    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map(t => Geo.capsulePath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, t.to)) : []).join(" ")
+
+    function resize(): void {
+        if (root.weights.length === root.items.length)
+            return;
         root.weights = root.items.map(() => 1);
         root.pushes = root.items.map(() => 0);
+        root.closeTo(0);
         root.hover = -1;
     }
+
+    onItemsChanged: Qt.callLater(root.resize)
     onLevelsChanged: if (root.growths.length !== root.levels.length)
         root.growths = root.levels.map(() => 0)
 
@@ -246,11 +480,28 @@ Item {
         root[list] = next;
     }
 
+    function closeTo(depth: int): void {
+        if (root.path.length > depth)
+            root.path = root.path.slice(0, depth);
+    }
+
+    function openRing(key: string, opener: int): void {
+        root.path = root.path.concat([
+            {
+                key: key,
+                opener: opener
+            }
+        ]);
+        root.band = -1;
+        ringIn.value = 0;
+        ringIn.velocity = 0;
+    }
+
     function openAt(y: real): void {
         if (!root.engaged)
             return;
         if (!root.open)
-            root.originY = Geo.originY(y, 0, root.height, root.reach, root.fullSpan, root.pillHeight + root.pillGap, root.margin);
+            root.originY = Geo.originY(y, 0, root.height, root.bandReach, root.fullSpan, root.pillHeight + root.pillGap, root.margin);
         root.open = true;
         grace.stop();
     }
@@ -261,8 +512,9 @@ Item {
         root.locked = false;
         root.gesture = "";
         root.hover = -1;
+        root.hoverLevel = 0;
         root.band = -1;
-        root.holdProgress = 0;
+        root.closeTo(0);
     }
 
     function polarOf(x: real, y: real): var {
@@ -275,54 +527,67 @@ Item {
             root.setLevel(level.key, Geo.bandValue(phi, root.bandArcs[index]));
     }
 
-    function setHover(index: int): void {
-        if (root.hover === index)
-            return;
-        root.hover = index;
-        root.holdAt = Date.now();
-        root.holdProgress = 0;
+    function midOf(level: int): real {
+        const b = root.boundsOf(level);
+        return (b.inner + b.outer) / 2;
     }
 
     function track(x: real, y: real): void {
         if (!root.open)
             return;
         const p = root.polarOf(x, y);
+        if (p.r >= root.deadZone && root.pressing)
+            root.wandered = true;
         if (root.locked) {
-            if (p.r < root.ring * 0.96 && root.gesture === "drag") {
+            if (p.r < root.ring * 0.96) {
                 root.locked = false;
                 root.band = -1;
             } else {
-                root.levelValue(root.band, p.phi);
+                if (root.pressing)
+                    root.levelValue(root.band, p.phi);
                 return;
             }
         }
-        if (p.r >= root.deadZone && root.pressing)
-            root.wandered = true;
         if (p.r < root.deadZone) {
-            root.setHover(-1);
+            root.closeTo(0);
+            root.hoverLevel = 0;
+            root.hover = -1;
             root.band = -1;
             return;
         }
-        if (p.r >= root.engageAt && root.levels.length > 0) {
+        while (root.path.length > 0 && p.r < root.midOf(root.path.length - 1) - root.reachOut)
+            root.closeTo(root.path.length - 1);
+        const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
+                inner: r.inner,
+                outer: r.outer
+            })));
+        const level = Geo.levelAt(p.r, bounds, root.path.length, 3 * root.unit);
+        const index = Geo.sliceAt(p.phi, root.slicesOf(level));
+        if (level < root.path.length && root.path[level].opener !== index)
+            root.closeTo(level);
+        root.hoverLevel = level;
+        root.hover = index;
+        if (root.bandsShown && p.r >= root.engageAt && root.levels.length > 0) {
             const b = Geo.bandAt(p.phi, root.bandArcs);
             if (root.band !== b) {
                 root.band = b;
                 root.lockPhi = p.phi;
             }
-            if (root.gesture === "drag" && root.pressing && Math.abs(p.phi - root.lockPhi) * p.r >= root.lockTravel) {
+            if (Math.abs(p.phi - root.lockPhi) * p.r >= root.lockTravel) {
                 root.locked = true;
-                root.setHover(-1);
-                root.levelValue(b, p.phi);
+                root.hover = -1;
+                if (root.pressing)
+                    root.levelValue(b, p.phi);
                 return;
             }
-            if (root.gesture !== "drag")
-                root.setHover(-1);
-            else
-                root.setHover(Geo.sliceAt(p.phi, root.slices));
-            return;
+        } else {
+            root.band = -1;
         }
-        root.band = -1;
-        root.setHover(Geo.sliceAt(p.phi, root.slices));
+        const item = root.itemsOf(level)[index];
+        const bandRoom = root.levels.length === 0 ? 0 : root.gesture === "drag" ? root.bandInner - root.ring : root.bandReach - root.ring + 4 * root.unit;
+        const beyond = root.boundsOf(level).outer + (level === 0 ? bandRoom : root.reachOut);
+        if (item?.ring && level === root.path.length && p.r > beyond)
+            root.openRing(item.key, index);
     }
 
     function press(x: real, y: real, fromEdge: bool): void {
@@ -331,48 +596,52 @@ Item {
         const p = root.polarOf(x, y);
         root.pressing = true;
         root.wandered = false;
+        if (!fromEdge && root.bandsShown && p.r >= root.bandInner * 0.98 && p.r <= root.bandReach + root.growth && root.levels.length > 0) {
+            root.band = Geo.bandAt(p.phi, root.bandArcs);
+            root.locked = true;
+            root.hover = -1;
+            root.gesture = "band";
+            root.levelValue(root.band, p.phi);
+            return;
+        }
         root.track(x, y);
         if (fromEdge || p.r < root.deadZone) {
             root.gesture = "drag";
-        } else if (root.band >= 0 && p.r >= root.engageAt) {
+        } else if (root.locked) {
             root.gesture = "band";
-            root.locked = true;
-            root.setHover(-1);
             root.levelValue(root.band, p.phi);
         } else {
             root.gesture = "slice";
-            root.pressedSlice = root.hover;
-            root.holdAt = Date.now();
-            root.holdProgress = 0;
+            root.pressedLevel = root.hoverLevel;
+            root.pressedIndex = root.hover;
         }
     }
 
     function release(x: real, y: real): void {
         root.track(x, y);
         const gesture = root.gesture;
-        const picked = root.items[root.hover];
-        const armed = root.armed;
+        const level = root.hoverLevel;
+        const item = root.itemsOf(level)[root.hover];
+        const wasLocked = root.locked;
         root.pressing = false;
-        root.locked = false;
         root.gesture = "";
-        root.holdProgress = 0;
-        if (gesture === "drag" && !root.wandered) {
-            root.setHover(-1);
-        } else if (gesture === "drag") {
-            if (picked && armed && picked.page)
-                root.pageWanted(picked.page);
-            else if (picked)
-                root.run(picked.key);
+        if (gesture === "band") {
+            root.locked = false;
+            root.band = -1;
+        } else if (gesture === "drag" && root.wandered) {
+            if (!wasLocked && item && (item.act || item.page))
+                root.tap(item);
             root.hide();
-        } else if (gesture === "slice" && picked && root.hover === root.pressedSlice) {
-            if (armed && picked.page) {
-                root.pageWanted(picked.page);
-                root.hide();
-            } else {
-                root.run(picked.key);
+        } else if (gesture === "slice" && item && level === root.pressedLevel && root.hover === root.pressedIndex) {
+            if (item.act || item.page) {
+                root.tap(item);
+            } else if (item.ring) {
+                root.closeTo(level);
+                root.openRing(item.key, root.hover);
             }
         }
-        root.pressedSlice = -1;
+        root.pressedLevel = -1;
+        root.pressedIndex = -1;
     }
 
     function nudge(wheel: var): void {
@@ -395,9 +664,22 @@ Item {
         epsilon: 0.001
     }
 
-    FrameAnimation {
-        running: root.pressing && root.gesture !== "band" && root.hover >= 0 && !!root.items[root.hover]?.page && !root.armed
-        onTriggered: root.holdProgress = Geo.holdProgress(Date.now() - root.holdAt, root.holdDelay, root.holdQuiet)
+    Spring {
+        id: ringIn
+
+        target: 1
+        value: 1
+        stiffness: 1400
+        damping: Geo.dampingFor(1400, 0.9)
+        epsilon: 0.001
+    }
+
+    Follow {
+        id: bandFade
+
+        target: root.bandsShown ? 1 : 0
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.01
     }
 
     Timer {
@@ -450,13 +732,90 @@ Item {
         onWheel: wheel => root.nudge(wheel)
     }
 
+    component Wedge: Item {
+        id: wedge
+
+        property var cell: null
+        property var item: null
+        property bool hovered: false
+        property bool opened: false
+        property bool dimmed: false
+
+        readonly property bool on: wedge.item?.on ?? false
+        readonly property real middle: wedge.cell ? (wedge.cell.inner + wedge.cell.outer) / 2 : 0
+        readonly property var spot: wedge.cell ? Geo.along(wedge.cell.mid, -1) : ({
+                x: 0,
+                y: 0
+            })
+
+        anchors.fill: parent
+        opacity: wedge.dimmed ? 0.38 : 1
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Appearance.still ? 0 : 120
+            }
+        }
+
+        FollowColour {
+            id: tone
+
+            target: wedge.on ? (wedge.hovered ? Appearance.blend(Appearance.colour.chosen, Appearance.colour.onChosen, 0.12) : Appearance.colour.chosen) : wedge.hovered || wedge.opened ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+            speed: Appearance.animation.revealSpeed
+        }
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            visible: !!wedge.cell
+
+            ShapePath {
+                fillColor: tone.value
+                strokeColor: wedge.on ? "transparent" : Appearance.colour.rim
+                strokeWidth: 1
+
+                PathSvg {
+                    path: wedge.cell ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
+                }
+            }
+        }
+
+        Icon {
+            x: (wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2
+            y: (wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2
+            name: wedge.item?.icon ?? ""
+            fill: wedge.on ? 1 : 0
+            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
+            scale: wedge.hovered ? 1.12 : 1
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Appearance.still ? 0 : 160
+                    easing.type: Easing.OutBack
+                }
+            }
+        }
+
+        Icon {
+            readonly property real at: wedge.cell ? wedge.cell.outer - 9 * root.unit : 0
+
+            x: (wedge.cell?.cx ?? 0) + wedge.spot.x * at - width / 2
+            y: (wedge.cell?.cy ?? 0) + wedge.spot.y * at - height / 2
+            visible: !!wedge.item?.ring && !wedge.opened
+            size: Math.round(Appearance.font.iconSize * 0.6)
+            name: "chevron_left"
+            rotation: -(wedge.cell?.mid ?? 0) * 180 / Math.PI
+            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.textDim
+        }
+    }
+
     Item {
         id: stage
 
         x: root.width - stage.width
         y: root.originY - root.centreY
-        width: root.reach + root.pad
-        height: (root.reach + root.pad) * 2
+        width: root.reachNow + root.pad
+        height: (root.reachNow + root.pad) * 2
         visible: root.active
         opacity: Math.min(1, Math.max(0, bloom.value) * 1.6)
 
@@ -500,42 +859,23 @@ Item {
         Repeater {
             model: root.items.length
 
-            delegate: Item {
+            delegate: Wedge {
                 id: slice
 
                 required property int index
 
-                readonly property var item: root.items[slice.index] ?? null
-                readonly property var wedge: root.wedges[slice.index] ?? null
-                readonly property bool hovered: root.hover === slice.index && !root.locked
-                readonly property bool on: slice.item?.on ?? false
-                readonly property real middle: slice.wedge ? (slice.wedge.inner + slice.wedge.outer) / 2 : 0
-                readonly property var spot: slice.wedge ? Geo.along(slice.wedge.mid, -1) : ({
-                        x: 0,
-                        y: 0
-                    })
+                readonly property bool here: root.hoverLevel === 0 && root.hover === slice.index && !root.locked
 
-                anchors.fill: parent
-                opacity: root.locked ? 0.38 : 1
-                scale: root.locked ? 0.94 : 1
-                transformOrigin: Item.Right
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.still ? 0 : 100
-                    }
-                }
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: Appearance.still ? 0 : 100
-                    }
-                }
+                cell: root.wedges[slice.index] ?? null
+                item: root.items[slice.index] ?? null
+                hovered: slice.here
+                opened: root.path.length > 0 && root.path[0].opener === slice.index
+                dimmed: root.locked || root.path.length > 0 && !slice.opened
 
                 Spring {
                     id: weight
 
-                    target: slice.hovered ? 1.32 : 1
+                    target: slice.here || slice.opened ? 1.32 : 1
                     stiffness: 1400
                     damping: Geo.dampingFor(1400, 0.9)
                     epsilon: 0.001
@@ -545,61 +885,31 @@ Item {
                 Spring {
                     id: out
 
-                    target: slice.hovered ? root.push + (root.armed ? 4 * root.unit : 0) : 0
+                    target: slice.here && root.path.length === 0 ? root.push : 0
                     stiffness: 800
                     damping: Geo.dampingFor(800, 0.6)
                     epsilon: 0.05
                     onValueChanged: root.setAt("pushes", slice.index, out.value, root.items.length, 0)
                 }
+            }
+        }
 
-                FollowColour {
-                    id: tone
+        Repeater {
+            model: root.cells.length
 
-                    target: slice.on ? (slice.hovered ? Appearance.blend(Appearance.colour.chosen, Appearance.colour.onChosen, 0.12) : Appearance.colour.chosen) : slice.hovered ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-                    speed: Appearance.animation.revealSpeed
-                }
+            delegate: Wedge {
+                id: cellWedge
 
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    visible: !!slice.wedge
+                required property int index
 
-                    ShapePath {
-                        fillColor: tone.value
-                        strokeColor: slice.on ? "transparent" : Appearance.colour.rim
-                        strokeWidth: 1
+                readonly property var spec: root.cells[cellWedge.index] ?? null
 
-                        PathSvg {
-                            path: slice.wedge ? Geo.wedgePath(slice.wedge.cx, slice.wedge.cy, -1, slice.wedge.inner, slice.wedge.outer, slice.wedge.from, slice.wedge.to, root.gap, slice.wedge.corner) : ""
-                        }
-                    }
-
-                    ShapePath {
-                        fillColor: Appearance.withAlpha(slice.on ? Appearance.colour.onChosen : Appearance.colour.accent, 0.35)
-                        strokeWidth: 0
-                        strokeColor: "transparent"
-
-                        PathSvg {
-                            path: slice.hovered && root.holdProgress > 0 && slice.wedge ? Geo.wedgePath(slice.wedge.cx, slice.wedge.cy, -1, slice.wedge.inner, slice.wedge.inner + (slice.wedge.outer - slice.wedge.inner) * root.holdProgress, slice.wedge.from, slice.wedge.to, root.gap, slice.wedge.corner) : ""
-                        }
-                    }
-                }
-
-                Icon {
-                    x: (slice.wedge?.cx ?? 0) + slice.spot.x * slice.middle - width / 2
-                    y: (slice.wedge?.cy ?? 0) + slice.spot.y * slice.middle - height / 2
-                    name: root.armed && slice.hovered ? "open_in_new" : slice.item?.icon ?? ""
-                    fill: slice.on ? 1 : 0
-                    color: slice.on ? Appearance.colour.onChosen : Appearance.colour.text
-                    scale: slice.hovered ? 1.12 : 1
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: Appearance.still ? 0 : 160
-                            easing.type: Easing.OutBack
-                        }
-                    }
-                }
+                cell: cellWedge.spec
+                item: cellWedge.spec?.item ?? null
+                hovered: !!cellWedge.spec && root.hoverLevel === cellWedge.spec.level && root.hover === cellWedge.spec.index
+                opened: !!cellWedge.spec && root.path.length > cellWedge.spec.level && root.path[cellWedge.spec.level].opener === cellWedge.spec.index
+                dimmed: !!cellWedge.spec && root.path.length > cellWedge.spec.level && !cellWedge.opened
+                opacity: (cellWedge.dimmed ? 0.38 : 1) * (cellWedge.spec?.level === root.path.length ? ringIn.value : 1)
             }
         }
 
@@ -613,7 +923,7 @@ Item {
 
                 readonly property var level: root.levels[band.index] ?? null
                 readonly property var arc: root.tracks[band.index] ?? null
-                readonly property bool lit: root.band === band.index && (root.locked || root.gesture !== "drag")
+                readonly property bool lit: root.band === band.index && root.locked
                 readonly property real middle: band.arc ? (band.arc.inner + band.arc.outer) / 2 : 0
                 readonly property real thumb: band.arc ? Geo.valueAngle(shown.value, band.arc.arc) : 0
                 readonly property var thumbDir: Geo.along(band.thumb, -1)
@@ -623,6 +933,8 @@ Item {
                     })
 
                 anchors.fill: parent
+                opacity: bandFade.value
+                visible: bandFade.value > 0.01
 
                 Spring {
                     id: shown
@@ -636,7 +948,7 @@ Item {
                 Spring {
                     id: swell
 
-                    target: root.locked && root.band === band.index ? root.growth : 0
+                    target: band.lit && root.pressing ? root.growth : 0
                     stiffness: 800
                     damping: Geo.dampingFor(800, 0.8)
                     epsilon: 0.05
@@ -719,10 +1031,6 @@ Item {
                 else if (!root.pressing)
                     grace.restart();
             }
-            onExited: if (!root.pressing) {
-                root.setHover(-1);
-                root.band = -1;
-            }
             onWheel: wheel => root.nudge(wheel)
         }
     }
@@ -730,16 +1038,16 @@ Item {
     GlassPanel {
         id: pill
 
-        readonly property var item: root.hover >= 0 ? root.items[root.hover] : null
-        readonly property var level: root.band >= 0 && (root.locked || root.gesture !== "drag") ? root.levels[root.band] : null
-        readonly property string title: pill.level ? pill.level.label : pill.item ? (root.armed && pill.item.page ? `Open ${pill.item.pageTitle}` : pill.item.label) : ""
-        readonly property string note: pill.level ? pill.level.reading : pill.item && !root.armed ? pill.item.detail : ""
+        readonly property var item: root.hover >= 0 && !root.locked ? root.itemsOf(root.hoverLevel)[root.hover] ?? null : null
+        readonly property var level: root.band >= 0 && root.locked ? root.levels[root.band] : null
+        readonly property string title: pill.level ? pill.level.label : pill.item ? pill.item.label : ""
+        readonly property string note: pill.level ? pill.level.reading : pill.item ? pill.item.detail ?? "" : ""
 
         pill: "object"
         width: words.implicitWidth + Appearance.padding.large * 2
         height: root.pillHeight
-        x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.reach * 0.55 - pill.width / 2)
-        y: root.originY - root.reach * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height
+        x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.bandReach * 0.55 - pill.width / 2)
+        y: Math.max(root.margin, root.originY - root.reachNow * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height)
         visible: root.open && pill.title !== ""
         opacity: stage.opacity
 

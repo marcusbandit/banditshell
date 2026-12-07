@@ -68,3 +68,35 @@ test("a wedge path closes and stays inside its outer radius", () => {
     const numbers = d.match(/-?\d+(\.\d+)?/g).map(Number);
     assert.ok(numbers.every(v => Math.abs(v) <= 171));
 });
+
+const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, paged, levelAt, radians };`)();
+
+test("each ring sits one gap outside the one it opened from", () => {
+    assert.deepStrictEqual(Rings.ringBounds(1, 176, 6, 64), { inner: 182, outer: 246 });
+    assert.deepStrictEqual(Rings.ringBounds(2, 176, 6, 64), { inner: 252, outer: 316 });
+});
+
+test("a ring centres on the slice that opened it until it meets the screen edge", () => {
+    const slot = 0.2;
+    const free = Rings.ringLayout(3, 0, slot, 1.5, 1.5);
+    close(free[1].mid, 0);
+    const high = Rings.ringLayout(3, -1.4, slot, 1.5, 1.5);
+    close(high[0].from, -1.5);
+    const low = Rings.ringLayout(3, 1.4, slot, 1.5, 1.5);
+    close(low[2].to, 1.5);
+});
+
+test("a full ring keeps its last slot for More, holding the rest", () => {
+    const pages = Rings.paged([1, 2, 3, 4, 5], 3, rest => ({ more: rest }));
+    assert.deepStrictEqual(pages, [1, 2, { more: [3, 4, 5] }]);
+    assert.deepStrictEqual(Rings.paged([1, 2], 3, () => null), [1, 2]);
+    assert.strictEqual(Rings.ringCapacity(Rings.radians(88), Rings.radians(88), Rings.radians(10)), 17);
+});
+
+test("the pointer's radius picks the deepest open ring it has reached", () => {
+    const bounds = [Rings.ringBounds(0, 176, 6, 64), Rings.ringBounds(1, 176, 6, 64), Rings.ringBounds(2, 176, 6, 64)];
+    assert.strictEqual(Rings.levelAt(120, bounds, 2, 3), 0);
+    assert.strictEqual(Rings.levelAt(200, bounds, 2, 3), 1);
+    assert.strictEqual(Rings.levelAt(400, bounds, 2, 3), 2);
+    assert.strictEqual(Rings.levelAt(400, bounds, 1, 3), 1);
+});

@@ -213,3 +213,55 @@ function holdProgress(elapsed, delay, quiet) {
 function dampingFor(stiffness, ratio) {
     return 2 * ratio * Math.sqrt(stiffness);
 }
+
+function ringBounds(level, ring, gap, thick) {
+    if (level <= 0)
+        return {
+            inner: 0,
+            outer: ring
+        };
+    const inner = ring + gap + (level - 1) * (thick + gap);
+    return {
+        inner,
+        outer: inner + thick
+    };
+}
+
+function roomAt(originY, top, bottom, radius, margin) {
+    const lean = v => Math.min(radians(88), Math.asin(clamp(v / Math.max(1, radius), -1, 1)));
+    return {
+        up: lean(originY - top - margin),
+        down: lean(bottom - margin - originY)
+    };
+}
+
+function ringCapacity(up, down, slot) {
+    return Math.max(2, Math.floor((up + down + 0.00002) / slot));
+}
+
+function ringLayout(count, centre, slot, up, down) {
+    const width = count * slot;
+    const from = clamp(centre - width / 2, -up, Math.max(-up, down - width));
+    const out = [];
+    for (let i = 0; i < count; i++)
+        out.push({
+            from: from + i * slot,
+            to: from + (i + 1) * slot,
+            mid: from + (i + 0.5) * slot
+        });
+    return out;
+}
+
+function paged(list, capacity, more) {
+    if (list.length <= capacity)
+        return list;
+    return list.slice(0, capacity - 1).concat([more(list.slice(capacity - 1))]);
+}
+
+function levelAt(r, bounds, open, slack) {
+    for (let k = open; k > 0; k--) {
+        if (r >= bounds[k].inner - slack)
+            return k;
+    }
+    return 0;
+}
