@@ -36,7 +36,7 @@ ShaderEffect {
         visible: Appearance.oled
         radius: root.radius
         cornerPower: root.power
-        color: "#000000"
-        rim: 0.5
+        color: Appearance.colour.surfaceSolid
+        rim: 0
     }
 }
