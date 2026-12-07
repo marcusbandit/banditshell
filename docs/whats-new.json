@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-07-lyric-credits-artists",
+      "date": "2026-12-07",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Media widget lyrics end with who wrote the song"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Spotify songs show every artist, not just the first"
+        }
+      ]
+    },
+    {
       "id": "2026-12-07-widget-edit-ai",
       "date": "2026-12-07",
       "changes": [

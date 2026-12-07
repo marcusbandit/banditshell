@@ -79,6 +79,7 @@ DeskWidget {
             kind: root.kind,
             title: Media.title,
             artist: Media.artist,
+            artists: Media.artists,
             album: Media.album,
             app: Media.app,
             source: Media.source,
@@ -268,7 +269,7 @@ DeskWidget {
             StyledText {
                 width: parent.width
                 visible: text !== ""
-                text: smallFace.idle ? "" : smallFace.feed.artist
+                text: smallFace.idle ? "" : smallFace.feed.artists ?? smallFace.feed.artist
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight
@@ -495,6 +496,23 @@ DeskWidget {
 
                             current: root.lyricIndex
                             time: lyricRow.near ? root.lyricTime : -1
+                        }
+                    }
+
+                    Item {
+                        width: parent.width
+                        height: lyricCredit.implicitHeight + Appearance.padding.huge
+                        visible: lyricRows.count > 0
+
+                        StyledText {
+                            id: lyricCredit
+
+                            x: Appearance.padding.normal
+                            anchors.bottom: parent.bottom
+                            width: parent.width - Appearance.padding.normal * 2
+                            wrapMode: Text.Wrap
+                            text: Lyrics.credit
+                            color: Appearance.colour.textFaint
                         }
                     }
                 }
@@ -733,7 +751,7 @@ DeskWidget {
         StyledText {
             width: parent.width
             visible: text !== ""
-            text: words.idle ? "" : words.feed.artist
+            text: words.idle ? "" : words.feed.artists ?? words.feed.artist
             color: Appearance.colour.textDim
             elide: Text.ElideRight
         }

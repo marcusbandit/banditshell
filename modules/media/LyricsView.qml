@@ -174,7 +174,7 @@ Item {
                     anchors.bottom: parent.bottom
                     width: parent.width - Appearance.padding.normal * 2
                     wrapMode: Text.Wrap
-                    text: (Lyrics.writers.length > 0 ? `written by ${Lyrics.writers.join(", ")}\n` : "") + (Lyrics.plain ? `lyrics from ${Lyrics.source}, not synced` : `lyrics from ${Lyrics.source}`)
+                    text: Lyrics.credit
                     color: Appearance.colour.textFaint
                 }
             }
