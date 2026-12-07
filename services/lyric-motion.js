@@ -75,8 +75,10 @@ function curve(points, x) {
 }
 
 function spring(state, goal, dt) {
-    if (!state || !(dt > 0) || dt > 0.25)
+    if (!state || Math.abs(dt) > 0.25)
         return { p: goal, v: 0 };
+    if (!(dt > 0))
+        return state;
     const d = scaleSpring.damping;
     const w = scaleSpring.frequency * 2 * Math.PI;
     const decay = Math.exp(-d * w * dt);
@@ -89,36 +91,45 @@ function spring(state, goal, dt) {
     return { p: p, v: v };
 }
 
-function fill(start, end, t, parts) {
+function fill(start, end, t) {
     if (t <= start)
         return 0;
     if (t >= end)
         return 1;
-    if (!parts || parts.length === 0)
-        return (t - start) / Math.max(0.001, end - start);
-    let lit = 0;
-    let size = 0;
-    for (const p of parts) {
-        size += p.size;
-        if (t >= p.end)
-            lit += p.size;
-        else if (t > p.start)
-            lit += p.size * (t - p.start) / Math.max(0.001, p.end - p.start);
+    return (t - start) / Math.max(0.001, end - start);
+}
+
+const unsplittable = new RegExp("[\u0300-\u036f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0fff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\ufb1d-\ufdff\ufe70-\ufeff\ud800-\udfff]");
+
+function held(syllable) {
+    return syllable.end - syllable.start >= heldFor && syllable.text.length >= 2 && !unsplittable.test(syllable.text);
+}
+
+function rightToLeft(text) {
+    return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(text);
+}
+
+function syllables(word) {
+    if (!word.parts || word.parts.length === 0)
+        return [{ text: word.text, from: 0, start: word.start, end: word.end }];
+    const out = [];
+    let at = 0;
+    for (const p of word.parts) {
+        out.push({ text: word.text.slice(at, at + p.size), from: at, start: p.start, end: p.end });
+        at += p.size;
     }
-    return size > 0 ? lit / size : 1;
+    if (at < word.text.length && out.length > 0)
+        out[out.length - 1].text += word.text.slice(at);
+    return out.filter(s => s.text !== "");
 }
 
-function held(word) {
-    return word.end - word.start >= heldFor && Array.from(word.text).length >= 2;
-}
-
-function letterTimes(word) {
-    const letters = Array.from(word.text).length;
-    const end = Math.max(word.start + 0.05, word.end - letterTail);
-    const step = (end - word.start) / Math.max(1, letters);
+function letterTimes(syllable) {
+    const letters = syllable.text.length;
+    const end = Math.max(syllable.start + 0.05, syllable.end - letterTail);
+    const step = (end - syllable.start) / Math.max(1, letters);
     const out = [];
     for (let i = 0; i < letters; i++)
-        out.push({ start: word.start + i * step, end: word.start + (i + 1) * step });
+        out.push({ start: syllable.start + i * step, end: syllable.start + (i + 1) * step });
     return out;
 }
 
@@ -172,39 +183,38 @@ function settle(t, lineEnd) {
     return t > lineEnd ? 1 - riseStep(t - lineEnd) : 1;
 }
 
-function motions(words, t, lineEnd, previous, dt, letterWidths) {
+function motions(words, t, lineEnd, previous, dt, timed, letterWidths) {
     const out = [];
     const after = settle(t, lineEnd);
     let lifted = 1;
     for (let i = 0; i < words.length; i++) {
-        const w = words[i];
-        const progress = fill(w.start, w.end, t, w.parts);
-        const goal = t < w.start ? swell[0][1] : t >= w.end ? 1 : curve(swell, progress);
-        const scale = spring(previous ? previous[i]?.spring : null, goal, dt);
-        lifted = Math.min(lifted, riseStep(t - w.start));
-        const entry = { fill: progress, scale: scale.p, spring: scale, lift: -rise.em * lifted * after, letters: null };
-        if (held(w)) {
-            const times = letterTimes(w);
-            const widths = letterWidths ? letterWidths(i) : times.map(() => 0);
-            const motion = letterWave(widths, t, w.start, w.end - w.start);
-            entry.scale = 1;
-            entry.lift = 0;
-            entry.letters = times.map((lt, k) => ({
-                fill: fill(lt.start, lt.end, t, null),
-                scale: t > lineEnd ? 1 : motion.scale[k],
-                shift: t > lineEnd ? 0 : motion.shift[k],
-                lift: -rise.em * motion.lift[k] * after
-            }));
+        const parts = [];
+        const list = syllables(words[i]);
+        for (let k = 0; k < list.length; k++) {
+            const s = list[k];
+            const progress = fill(s.start, s.end, t);
+            const split = timed && held(s);
+            const goal = t < s.start ? swell[0][1] : split || t >= s.end ? 1 : curve(swell, progress);
+            const scale = spring(previous?.[i]?.parts?.[k]?.spring ?? null, goal, dt);
+            lifted = Math.min(lifted, riseStep(t - s.start));
+            const part = { text: s.text, from: s.from, fill: progress, scale: scale.p, spring: scale, lift: -rise.em * lifted * after, letters: null };
+            if (split && t >= s.start) {
+                const times = letterTimes(s);
+                const widths = letterWidths ? letterWidths(s.text) : times.map(() => 0);
+                const motion = letterWave(widths, t, s.start, s.end - s.start);
+                part.lift = 0;
+                part.letters = times.map((lt, n) => ({
+                    fill: fill(lt.start, lt.end, t),
+                    scale: 1 + (motion.scale[n] - 1) * after,
+                    shift: motion.shift[n] * after,
+                    lift: -rise.em * motion.lift[n] * after
+                }));
+            }
+            parts.push(part);
         }
-        out.push(entry);
+        out.push({ parts: parts });
     }
     return out;
-}
-
-function settled(words, t, lineEnd) {
-    if (words.length === 0)
-        return true;
-    return t > lineEnd + 2 || t < words[0].start - 0.5;
 }
 
 function balance(layout, widths, space, room, joined) {

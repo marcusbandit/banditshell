@@ -104,10 +104,6 @@ Singleton {
         return root.synced ? Parse.lineAt(root.lines, t + root.lead) : -1;
     }
 
-    function progressOf(words: var, t: real): real {
-        return Parse.progress(words, t + root.lead);
-    }
-
     function gapFillAt(entry: var, t: real): real {
         return Parse.gapFill(entry, t + root.lead);
     }
@@ -116,32 +112,20 @@ Singleton {
         return Parse.fit(texts, measure, room);
     }
 
-    function piecePosition(fitted: var, position: real): real {
-        return Parse.piecePosition(fitted, position);
-    }
-
-    function rowText(fitted: var, row: var): string {
-        return Parse.rowText(fitted, row);
-    }
-
-    function layout(widths: var, space: real, room: real, joined: var): var {
-        return Parse.layout(widths, space, room, joined);
-    }
-
-    function litWidth(row: var, widths: var, position: real): real {
-        return Parse.litWidth(row, widths, position);
-    }
-
     function balance(widths: var, space: real, room: real, joined: var): var {
         return Motion.balance(Parse.layout, widths, space, room, joined);
     }
 
-    function motions(words: var, t: real, lineEnd: real, previous: var, dt: real, letterWidths: var): var {
-        return Motion.motions(words, t, lineEnd, previous, dt, letterWidths);
+    function motions(words: var, t: real, lineEnd: real, previous: var, dt: real, timed: bool, letterWidths: var): var {
+        return Motion.motions(words, t, lineEnd, previous, dt, timed, letterWidths);
     }
 
-    function held(word: var): bool {
-        return Motion.held(word);
+    function syllables(word: var): var {
+        return Motion.syllables(word);
+    }
+
+    function rightToLeft(text: string): bool {
+        return Motion.rightToLeft(text);
     }
 
     function remember(key: string, found: var): void {

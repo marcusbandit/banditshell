@@ -78,6 +78,7 @@ Item {
             time: root.at
             lineEnd: root.modelData.end
             rest: root.upcoming && !root.focused ? 0.95 : 1
+            timed: root.modelData.timed !== false && root.modelData.exact !== false
         }
 
         LyricBlock {
@@ -91,6 +92,7 @@ Item {
             time: root.at
             lineEnd: root.modelData.end
             rest: root.upcoming && !root.focused ? 0.95 : 1
+            timed: root.modelData.timed !== false && root.modelData.exact !== false
             dim: Appearance.colour.textFaint
         }
     }

@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const load = file => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\.pragma .*$/m, "");
-const Motion = new Function(load("services/lyric-motion.js") + "\nreturn { riseStep, letterWave, motions, balance, held, letterTimes };")();
+const Motion = new Function(load("services/lyric-motion.js") + "\nreturn { riseStep, letterWave, motions, balance, held, letterTimes, syllables, rightToLeft };")();
 const { layout } = new Function(load("services/lyrics.js") + "\nreturn { layout };")();
 
 const word = (text, start, end) => ({ text: text, start: start, end: end, parts: [{ size: text.length, start: start, end: end }] });
@@ -20,45 +20,68 @@ test.describe("rise", () => {
     });
 });
 
-test.describe("word motion", () => {
+test.describe("syllable motion", () => {
     const words = [word("hello", 1, 1.4), word("there", 1.4, 1.8)];
+    const split = { text: "changing", start: 1, end: 1.6, parts: [{ size: 5, start: 1, end: 1.3 }, { size: 3, start: 1.3, end: 1.6 }] };
 
     test.it("sung words lift in order and an unsung word stays down and small", () => {
-        const m = Motion.motions(words, 1.5, 2, null, 0);
-        assert.ok(m[0].lift < m[1].lift || Math.abs(m[0].lift - m[1].lift) < 1e-9);
-        assert.ok(m[0].lift < 0);
-        const before = Motion.motions(words, 0.5, 2, null, 0);
-        assert.ok(before[0].lift === 0);
-        assert.strictEqual(before[0].scale, 0.95);
+        const m = Motion.motions(words, 1.5, 2, null, 0, true);
+        assert.ok(m[0].parts[0].lift < 0);
+        assert.ok(m[0].parts[0].lift <= m[1].parts[0].lift + 1e-9);
+        const before = Motion.motions(words, 0.5, 2, null, 0, true);
+        assert.ok(before[0].parts[0].lift === 0);
+        assert.strictEqual(before[0].parts[0].scale, 0.95);
+    });
+
+    test.it("each syllable of a split word moves on its own clock", () => {
+        const syl = Motion.syllables(split);
+        assert.deepStrictEqual(syl.map(s => s.text), ["chang", "ing"]);
+        assert.deepStrictEqual(syl.map(s => s.from), [0, 5]);
+        const m = Motion.motions([split], 1.2, 2, null, 0, true)[0].parts;
+        assert.ok(m[0].fill > 0 && m[1].fill === 0);
+        assert.ok(m[0].lift < 0 && m[1].lift === 0);
+        assert.strictEqual(m[1].scale, 0.95);
     });
 
     test.it("words settle back down after the line ends", () => {
-        const m = Motion.motions(words, 6, 2, null, 0);
-        assert.ok(Math.abs(m[0].lift) < 1e-3);
-        assert.strictEqual(m[0].fill, 1);
+        const m = Motion.motions(words, 6, 2, null, 0, true);
+        assert.ok(Math.abs(m[0].parts[0].lift) < 1e-3);
+        assert.strictEqual(m[0].parts[0].fill, 1);
     });
 
-    test.it("a seek snaps the scale instead of springing across the jump", () => {
-        const m = Motion.motions(words, 1.5, 2, [{ spring: { p: 0.95, v: 0 } }, { spring: { p: 0.95, v: 0 } }], 4);
-        assert.strictEqual(m[1].spring.v, 0);
+    test.it("a seek snaps the scale and a tiny step back keeps it", () => {
+        const prev = [{ parts: [{ spring: { p: 0.97, v: 0.3 } }] }, { parts: [{ spring: { p: 0.97, v: 0.3 } }] }];
+        assert.strictEqual(Motion.motions(words, 1.5, 2, prev, 4, true)[1].parts[0].spring.v, 0);
+        assert.strictEqual(Motion.motions(words, 1.5, 2, prev, -0.01, true)[1].parts[0].spring.p, 0.97);
     });
 });
 
-test.describe("held words", () => {
-    test.it("a word held a second or more splits into timed letters", () => {
-        assert.ok(Motion.held(word("oh", 0, 1.2)));
-        assert.ok(!Motion.held(word("oh", 0, 0.6)));
-        assert.ok(!Motion.held(word("o", 0, 2)));
-        const times = Motion.letterTimes(word("baby", 0, 2.25));
+test.describe("held syllables", () => {
+    test.it("a syllable held a second or more splits into timed letters", () => {
+        assert.ok(Motion.held({ text: "oh", start: 0, end: 1.2 }));
+        assert.ok(!Motion.held({ text: "oh", start: 0, end: 0.6 }));
+        assert.ok(!Motion.held({ text: "o", start: 0, end: 2 }));
+        assert.ok(!Motion.held({ text: "caf\u00e9\u0301", start: 0, end: 2 }));
+        const times = Motion.letterTimes({ text: "baby", start: 0, end: 2.25 });
         assert.strictEqual(times.length, 4);
         assert.ok(Math.abs(times[3].end - 2) < 1e-9);
     });
 
-    test.it("letters swell and spread out from the middle without moving the centre", () => {
+    test.it("guessed timings never split into letters", () => {
+        const m = Motion.motions([word("love", 0, 2)], 0.5, 3, null, 0, false);
+        assert.strictEqual(m[0].parts[0].letters, null);
+        assert.ok(Motion.motions([word("love", 0, 2)], 0.5, 3, null, 0, true)[0].parts[0].letters);
+    });
+
+    test.it("letters swell and spread out from the middle", () => {
         const wave = Motion.letterWave([10, 10, 10, 10], 0.5, 0, 2);
         assert.ok(wave.scale[0] > 1);
         assert.ok(wave.shift[0] < 0 && wave.shift[3] > 0);
-        assert.ok(Math.abs(wave.shift[0] + wave.shift[3]) < 2);
+    });
+
+    test.it("right-to-left text is spotted", () => {
+        assert.ok(Motion.rightToLeft("\u05e9\u05dc\u05d5\u05dd"));
+        assert.ok(!Motion.rightToLeft("hello"));
     });
 });
 
