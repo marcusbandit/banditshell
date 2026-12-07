@@ -226,7 +226,9 @@ DeskWidget {
         readonly property real wordsHeight: Appearance.font.line.normal + Appearance.font.line.small + 2
         readonly property real head: Math.max(root.cellsTall(5), root.pad * 2 + wordsHeight + mediumControls.height)
         readonly property real artHeight: mediumFace.head - root.pad * 2
-        readonly property real below: mediumFace.sung ? lyricBand.reserve : mediumFace.video ? videoTitle.implicitHeight : 0
+        readonly property int fillCells: Math.floor((root.room + root.grid.gap) / root.grid.py + 1e-6)
+        readonly property real stretch: Math.max(lyricBand.reserve, root.cellsTall(mediumFace.fillCells) - mediumFace.head - root.pad - root.grid.gap)
+        readonly property real below: mediumFace.sung ? mediumFace.stretch : mediumFace.video ? videoTitle.implicitHeight : 0
         readonly property real belowY: mediumFace.head + Math.round((mediumFace.height - mediumFace.head - root.pad - mediumFace.below) / 2)
 
         implicitWidth: root.cellsWide(root.defaultCells)
@@ -328,7 +330,7 @@ DeskWidget {
 
             readonly property int focal: Math.max(0, root.lyricIndex)
             readonly property Item focusItem: lyricRows.count > 0 ? lyricRows.itemAt(Math.min(lyricBand.focal, lyricRows.count - 1)) : null
-            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 6 + Appearance.padding.hair * 6
+            readonly property real reserve: Math.round(Appearance.font.size.normal * Appearance.font.leading) * 4 + Appearance.padding.hair * 4
             readonly property real fade: Appearance.padding.large
             readonly property real edge: lyricBand.browsing ? lyricBand.fade : 0
             readonly property real maxScroll: Math.max(0, lyricColumn.height - lyricBand.height + lyricBand.fade)
@@ -338,7 +340,7 @@ DeskWidget {
             x: root.pad - Appearance.padding.normal
             y: mediumFace.belowY
             width: parent.width - x * 2
-            height: lyricBand.reserve
+            height: mediumFace.stretch
             visible: mediumFace.sung
 
             Follow {
