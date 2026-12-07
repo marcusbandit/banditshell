@@ -1,6 +1,7 @@
 .pragma library
 
-const rise = { em: 0.0588, omega: 5, damping: 0.93 };
+const rise = { em: 0.08, omega: 5, damping: 0.93 };
+const hop = { em: 0.12, shortest: 0.28, longest: 0.5 };
 const swell = [[0, 0.95], [0.7, 1.0505], [1, 1]];
 const scaleSpring = { frequency: 0.88, damping: 0.64 };
 const wave = { scale: 0.14, from: 1, to: 2, stagger: 0.4, maxStagger: 0.4, maxPhase: 3 };
@@ -123,9 +124,15 @@ function syllables(word) {
     return out.filter(s => s.text !== "");
 }
 
-function letterTimes(syllable) {
+function bump(since, length) {
+    if (!(since > 0) || since >= length)
+        return 0;
+    return Math.sin(Math.PI * since / length);
+}
+
+function letterTimes(syllable, tail) {
     const letters = syllable.text.length;
-    const end = Math.max(syllable.start + 0.05, syllable.end - letterTail);
+    const end = Math.max(syllable.start + 0.05, syllable.end - tail);
     const step = (end - syllable.start) / Math.max(1, letters);
     const out = [];
     for (let i = 0; i < letters; i++)
@@ -198,16 +205,17 @@ function motions(words, t, lineEnd, previous, dt, timed, letterWidths) {
             const scale = spring(previous?.[i]?.parts?.[k]?.spring ?? null, goal, dt);
             lifted = Math.min(lifted, riseStep(t - s.start));
             const part = { text: s.text, from: s.from, fill: progress, scale: scale.p, spring: scale, lift: -rise.em * lifted * after, letters: null };
-            if (split && t >= s.start) {
-                const times = letterTimes(s);
-                const widths = letterWidths ? letterWidths(s.text) : times.map(() => 0);
-                const motion = letterWave(widths, t, s.start, s.end - s.start);
-                part.lift = 0;
+            const letterable = timed && !unsplittable.test(s.text) && t >= s.start - 0.5;
+            if (letterable) {
+                const times = letterTimes(s, split ? letterTail : 0);
+                const step = times.length > 0 ? times[0].end - times[0].start : 0;
+                const length = Math.max(hop.shortest, Math.min(hop.longest, step * 3));
+                const motion = split && t >= s.start ? letterWave(letterWidths ? letterWidths(s.text) : times.map(() => 0), t, s.start, s.end - s.start) : null;
                 part.letters = times.map((lt, n) => ({
                     fill: fill(lt.start, lt.end, t),
-                    scale: 1 + (motion.scale[n] - 1) * after,
-                    shift: motion.shift[n] * after,
-                    lift: -rise.em * motion.lift[n] * after
+                    scale: motion ? 1 + (motion.scale[n] - 1) * after : 1,
+                    shift: motion ? motion.shift[n] * after : 0,
+                    lift: -hop.em * bump(t - lt.start, split ? Math.max(length, (lt.end - lt.start) * 1.5) : length)
                 }));
             }
             parts.push(part);

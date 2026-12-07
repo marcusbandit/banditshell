@@ -62,7 +62,7 @@ test.describe("held syllables", () => {
         assert.ok(!Motion.held({ text: "oh", start: 0, end: 0.6 }));
         assert.ok(!Motion.held({ text: "o", start: 0, end: 2 }));
         assert.ok(!Motion.held({ text: "caf\u00e9\u0301", start: 0, end: 2 }));
-        const times = Motion.letterTimes({ text: "baby", start: 0, end: 2.25 });
+        const times = Motion.letterTimes({ text: "baby", start: 0, end: 2.25 }, 0.25);
         assert.strictEqual(times.length, 4);
         assert.ok(Math.abs(times[3].end - 2) < 1e-9);
     });
@@ -71,6 +71,13 @@ test.describe("held syllables", () => {
         const m = Motion.motions([word("love", 0, 2)], 0.5, 3, null, 0, false);
         assert.strictEqual(m[0].parts[0].letters, null);
         assert.ok(Motion.motions([word("love", 0, 2)], 0.5, 3, null, 0, true)[0].parts[0].letters);
+    });
+
+    test.it("every timed syllable's letters jump in a wave behind the highlight", () => {
+        const m = Motion.motions([word("hello", 0, 0.5)], 0.25, 1, null, 0, true)[0].parts[0].letters;
+        assert.strictEqual(m.length, 5);
+        assert.ok(m[0].lift < 0 && m[1].lift < 0);
+        assert.ok(m[4].lift === 0);
     });
 
     test.it("letters swell and spread out from the middle", () => {
