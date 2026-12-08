@@ -24,6 +24,14 @@ Item {
 
     property real presence: 1
 
+    property real hollow: 0
+
+    property color hollowFill: Appearance.colour.ink
+
+    readonly property color fill: Appearance.blend(root.color, root.hollowFill, root.hollow)
+
+    readonly property color rim: Appearance.withAlpha(root.color, root.color.a * root.hollow)
+
     readonly property real weight: FontAxes.between(220, 620, root.presence)
 
     readonly property real advance: figure.advanceWidth
@@ -119,7 +127,9 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 text: glyph.shown
-                color: root.color
+                color: root.fill
+                style: root.hollow > 0 ? Text.Outline : Text.Normal
+                styleColor: root.rim
                 opacity: turn.value
 
                 font.family: root.family
@@ -142,7 +152,9 @@ Item {
         y: root.stacked ? root.lineStep + metrics.ascent : metrics.ascent - tail.baselineOffset
 
         text: root.suffix
-        color: root.color
+        color: root.fill
+        style: root.hollow > 0 ? Text.Outline : Text.Normal
+        styleColor: root.rim
         opacity: 0.6
         font.family: root.family
         font.pixelSize: Appearance.font.size.small
