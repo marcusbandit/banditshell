@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-08-arc",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Arc: a radial pie of quick toggles and sliders on the right edge",
+          "go": "panel settings open arcEdge"
+        }
+      ]
+    },
+    {
       "id": "2026-12-08-lock-oled-care",
       "date": "2026-12-08",
       "changes": [
