@@ -89,7 +89,7 @@ ShellRoot {
             running: true
             repeat: true
             onTriggered: {
-                if (win.stepIndex > 0)
+                if (win.stepIndex > 0 && win.shots)
                     desk.grabToImage(r => r.saveToFile(`${win.shots}/arc-${win.names[win.stepIndex - 1]}.png`));
                 if (win.stepIndex >= win.steps.length) {
                     console.log("DONE");

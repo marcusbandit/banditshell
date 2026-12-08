@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/arc/arc-geometry.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Geo = new Function(`${src}\nreturn { spanFor, radians, polar, layout, sliceAt, bands, bandAt, bandValue, valueAngle, originY, holdProgress, wedgePath, segmentPath };`)();
+const Geo = new Function(`${src}\nreturn { spanFor, radians, polar, layout, sliceAt, bands, bandAt, bandValue, valueAngle, originY, wedgePath, segmentPath };`)();
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 
@@ -64,12 +64,6 @@ test("the pie origin follows the pointer but keeps the whole pie on screen", () 
     assert.strictEqual(Geo.originY(10, 0, 300, 250, span, 52, 12), 150);
 });
 
-test("a hold shows nothing for the first 120 ms, then fills by the delay", () => {
-    assert.strictEqual(Geo.holdProgress(100, 500, 120), 0);
-    close(Geo.holdProgress(310, 500, 120), 0.5);
-    assert.strictEqual(Geo.holdProgress(900, 500, 120), 1);
-});
-
 test("a wedge path closes and stays inside its outer radius", () => {
     const d = Geo.wedgePath(0, 0, -1, 70, 170, -0.5, 0.5, 4, 12);
     assert.match(d, /^M .* Z$/);
@@ -77,7 +71,7 @@ test("a wedge path closes and stays inside its outer radius", () => {
     assert.ok(numbers.every(v => Math.abs(v) <= 171));
 });
 
-const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, paged, levelAt, radians };`)();
+const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, levelAt, radians };`)();
 
 test("each ring sits one gap outside the one it opened from", () => {
     assert.deepStrictEqual(Rings.ringBounds(1, 176, 6, 64), { inner: 182, outer: 246 });
@@ -94,10 +88,7 @@ test("a ring centres on the slice that opened it until it meets the screen edge"
     close(low[2].to, 1.5);
 });
 
-test("a full ring keeps its last slot for More, holding the rest", () => {
-    const pages = Rings.paged([1, 2, 3, 4, 5], 3, rest => ({ more: rest }));
-    assert.deepStrictEqual(pages, [1, 2, { more: [3, 4, 5] }]);
-    assert.deepStrictEqual(Rings.paged([1, 2], 3, () => null), [1, 2]);
+test("a ring holds as many slots as its span allows", () => {
     assert.strictEqual(Rings.ringCapacity(Rings.radians(88), Rings.radians(88), Rings.radians(10)), 17);
 });
 

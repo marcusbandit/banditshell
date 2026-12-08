@@ -134,22 +134,6 @@ function wedgePath(cx, cy, facing, rIn, rOut, from, to, gap, corner, innerCorner
     return [`M ${xy(start.outerArc)}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(end.outerArc)}`, `A ${fmt(co)} ${fmt(co)} 0 0 ${s} ${xy(end.outerLine)}`, `L ${xy(end.innerLine)}`, `A ${fmt(ci)} ${fmt(ci)} 0 0 ${s} ${xy(end.innerArc)}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(start.innerArc)}`, `A ${fmt(ci)} ${fmt(ci)} 0 0 ${s} ${xy(start.innerLine)}`, `L ${xy(start.outerLine)}`, `A ${fmt(co)} ${fmt(co)} 0 0 ${s} ${xy(start.outerArc)}`, "Z"].join(" ");
 }
 
-function capsulePath(cx, cy, facing, rIn, rOut, from, to) {
-    if (rOut <= rIn || to <= from)
-        return "";
-    const half = (rOut - rIn) / 2;
-    const mid = rIn + half;
-    const reach = half / mid;
-    const lo = Math.min(from + reach, to - 0.0001);
-    const hi = Math.max(to - reach, lo + 0.0001);
-    const s = facing < 0 ? 0 : 1;
-    const back = 1 - s;
-    const at = (phi, r) => point(cx, cy, along(phi, facing), r);
-    const xy = q => `${fmt(q.x)} ${fmt(q.y)}`;
-    const large = hi - lo > Math.PI ? 1 : 0;
-    return [`M ${xy(at(lo, rOut))}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(at(hi, rOut))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(hi, rIn))}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(at(lo, rIn))}`, `A ${fmt(half)} ${fmt(half)} 0 0 ${s} ${xy(at(lo, rOut))}`, "Z"].join(" ");
-}
-
 function segmentPath(cx, cy, facing, rIn, rOut, from, to, startCorner, endCorner) {
     if (rOut <= rIn || to <= from)
         return "";
@@ -239,12 +223,6 @@ function fromLevel(level, from, to) {
     return clamp((level - from) / (to - from), 0, 1);
 }
 
-function holdProgress(elapsed, delay, quiet) {
-    if (elapsed <= quiet)
-        return 0;
-    return clamp((elapsed - quiet) / Math.max(1, delay - quiet), 0, 1);
-}
-
 function dampingFor(stiffness, ratio) {
     return 2 * ratio * Math.sqrt(stiffness);
 }
@@ -285,12 +263,6 @@ function ringLayout(count, centre, slot, up, down) {
             mid: from + (i + 0.5) * slot
         });
     return out;
-}
-
-function paged(list, capacity, more) {
-    if (list.length <= capacity)
-        return list;
-    return list.slice(0, capacity - 1).concat([more(list.slice(capacity - 1))]);
 }
 
 function levelAt(r, bounds, open, slack) {

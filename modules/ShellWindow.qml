@@ -1056,7 +1056,7 @@ PanelWindow {
             anchors.topMargin: chassis.streamReach
             border: win.border
             edgeless: arcLayer.engaged
-            hushed: arcLayer.active
+            hushed: arcLayer.engaged
 
             onPinnedChanged: if (pinned)
                 win.closeOthers(quickLayer)
@@ -1070,8 +1070,7 @@ PanelWindow {
             border: win.border
             engaged: Config.values.arc.enabled
 
-            onOpenChanged: if (open)
-                win.closeOthers(arcLayer)
+            onCommitted: win.closeOthers(arcLayer)
             onPageWanted: key => quickLayer.openPage(key, false)
         }
 

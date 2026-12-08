@@ -18,6 +18,10 @@ Item {
 
     signal pageWanted(string key)
     signal flashed(string key)
+    signal committed
+
+    onEngagedChanged: if (!root.engaged)
+        root.hide()
 
     readonly property real unit: Appearance.sizes.rowHeight / 42
     readonly property real ring: Math.round(176 * root.unit)
@@ -102,7 +106,7 @@ Item {
                         label: n.name,
                         detail: n.connected ? "Connected" : "",
                         on: n.connected,
-                        act: true,
+                        act: !n.connected,
                         ref: n
                     })).concat([
                 {
@@ -346,6 +350,8 @@ Item {
     property int band: -1
     property bool locked: false
     property real lockPhi: 0
+    property real lockFrom: -1
+    property real lockStart: 0
     property bool pressing: false
     property bool wandered: false
     property string gesture: ""
@@ -619,6 +625,7 @@ Item {
         root.open = false;
         root.pressing = false;
         root.locked = false;
+        root.lockFrom = -1;
         root.gesture = "";
         root.hover = -1;
         root.hoverLevel = 0;
@@ -632,8 +639,10 @@ Item {
 
     function levelValue(index: int, phi: real): void {
         const level = root.levels[index];
-        if (level)
-            root.moveLevel(level, Geo.bandValue(phi, root.bandArcs[index]));
+        if (!level)
+            return;
+        const at = Geo.bandValue(phi, root.bandArcs[index]);
+        root.moveLevel(level, root.lockFrom >= 0 ? root.lockStart + at - root.lockFrom : at);
     }
 
     property string stepKey: ""
@@ -679,10 +688,16 @@ Item {
         if (p.r >= root.deadZone && root.pressing)
             root.wandered = true;
         if (root.locked) {
-            if (p.r < root.ring * 0.96) {
+            const b = root.pressing ? root.band : Geo.bandAt(p.phi, root.bandArcs);
+            if (p.r < root.ring * 0.96 || b < 0 || !root.pressing && p.r > root.bandReach + root.reachOut) {
                 root.locked = false;
+                root.lockFrom = -1;
                 root.band = -1;
             } else {
+                if (b !== root.band) {
+                    root.band = b;
+                    root.lockPhi = p.phi;
+                }
                 if (root.pressing)
                     root.levelValue(root.band, p.phi);
                 return;
@@ -721,15 +736,19 @@ Item {
         }
         root.hoverLevel = level;
         root.hover = index;
-        if (root.bandsShown && p.r >= root.engageAt && root.levels.length > 0) {
+        if (root.bandsShown && p.r >= (root.gesture === "drag" ? root.bandInner : root.engageAt) && root.levels.length > 0) {
             const b = Geo.bandAt(p.phi, root.bandArcs);
             if (root.band !== b) {
                 root.band = b;
                 root.lockPhi = p.phi;
             }
-            if (Math.abs(p.phi - root.lockPhi) * p.r >= root.lockTravel) {
+            if (b >= 0 && Math.abs(p.phi - root.lockPhi) * p.r >= root.lockTravel) {
                 root.locked = true;
                 root.hover = -1;
+                if (root.pressing && root.gesture === "drag") {
+                    root.lockStart = root.levels[b].value;
+                    root.lockFrom = Geo.bandValue(root.lockPhi, root.bandArcs[b]);
+                }
                 if (root.pressing)
                     root.levelValue(b, p.phi);
                 return;
@@ -750,6 +769,8 @@ Item {
         const p = root.polarOf(x, y);
         root.pressing = true;
         root.wandered = false;
+        root.lockFrom = -1;
+        root.committed();
         if (!fromEdge && root.bandsShown && p.r >= root.bandInner * 0.98 && p.r <= root.bandReach + root.growth && root.levels.length > 0) {
             root.band = Geo.bandAt(p.phi, root.bandArcs);
             root.locked = true;
@@ -779,6 +800,7 @@ Item {
         const wasLocked = root.locked;
         root.pressing = false;
         root.gesture = "";
+        root.lockFrom = -1;
         if (gesture === "band") {
             root.locked = false;
             root.band = -1;
@@ -814,7 +836,7 @@ Item {
     Loader {
         id: sounds
 
-        active: root.sounding
+        active: root.engaged && root.sounding
         source: Qt.resolvedUrl("ArcSounds.qml")
     }
 
@@ -1295,6 +1317,7 @@ Item {
                 const at = zone.mapToItem(root, mouse.x, mouse.y);
                 root.track(at.x, at.y);
             }
+            onCanceled: root.hide()
             onReleased: mouse => {
                 const at = zone.mapToItem(root, mouse.x, mouse.y);
                 root.release(at.x, at.y);
