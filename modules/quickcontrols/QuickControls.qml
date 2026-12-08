@@ -13,6 +13,10 @@ Item {
 
     required property real border
 
+    property bool edgeless: false
+
+    property bool hushed: false
+
     readonly property real grab: Config.values.control.touchEdges ? Math.max(root.border, Appearance.sizes.minTarget) : root.border
 
     readonly property real step: Config.values.volume.step
@@ -231,7 +235,8 @@ Item {
         target: Audio
 
         function onVolumeChanged(): void {
-            linger.restart();
+            if (!root.hushed)
+                linger.restart();
         }
     }
 
@@ -239,11 +244,13 @@ Item {
         target: Display
 
         function onLevelChanged(): void {
-            linger.restart();
+            if (!root.hushed)
+                linger.restart();
         }
 
         function onKelvinChanged(): void {
-            linger.restart();
+            if (!root.hushed)
+                linger.restart();
         }
     }
 
@@ -654,6 +661,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.grab
         height: parent.height * Config.values.screen.grabFraction
+        enabled: !root.edgeless
 
         property real fromY: 0
         property real fromVolume: 0

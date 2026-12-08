@@ -1,0 +1,22 @@
+{
+  "name": "arc",
+  "summary": "the radial pie of quick controls on the right edge",
+  "layer": 5,
+  "owns": {
+    "qml": ["modules/arc", "previews/ArcPreview.qml"],
+    "tests": ["tests/arc-geometry.test.js"],
+    "assets": ["assets/sounds/arc"]
+  },
+  "requires": {
+    "packages": ["core", "compositor", "audio", "display", "network", "notifications", "power", "capture"],
+    "optional": []
+  },
+  "provides": {
+    "singletons": [],
+    "ipc": []
+  },
+  "config": {
+    "namespace": ["arc"],
+    "reads": ["control", "screen.grabFraction", "volume"]
+  }
+}

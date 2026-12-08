@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.components
 import qs.config
+import qs.modules.arc
 import qs.modules.calculator
 import qs.modules.cheatsheet
 import qs.modules.clipboard
@@ -183,6 +184,8 @@ PanelWindow {
                 panel.hide();
         if (quickLayer !== opening)
             quickLayer.pinned = false;
+        if (arcLayer !== opening)
+            arcLayer.hide();
         if (menuLayer.needsKeyboard)
             menuLayer.hide();
         if (here)
@@ -417,7 +420,17 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare ? null : quickLayer.grabItem
+            item: Appearance.bare || arcLayer.engaged ? null : quickLayer.grabItem
+        }
+
+        Region {
+            intersection: Intersection.Combine
+            item: arcLayer.active ? arcLayer.maskItem : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
+            item: Appearance.bare || !arcLayer.engaged ? null : arcLayer.grabItem
         }
 
         Region {
@@ -1042,9 +1055,23 @@ PanelWindow {
             anchors.fill: parent
             anchors.topMargin: chassis.streamReach
             border: win.border
+            edgeless: arcLayer.engaged
+            hushed: arcLayer.engaged
 
             onPinnedChanged: if (pinned)
                 win.closeOthers(quickLayer)
+        }
+
+        Arc {
+            id: arcLayer
+
+            anchors.fill: parent
+            anchors.topMargin: chassis.streamReach
+            border: win.border
+            engaged: Config.values.arc.enabled
+
+            onCommitted: win.closeOthers(arcLayer)
+            onPageWanted: key => quickLayer.openPage(key, false)
         }
 
         SettingsCorner {

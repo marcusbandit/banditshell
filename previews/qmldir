@@ -1,5 +1,6 @@
 module qs.previews
 ActionRunsPreview 1.0 ActionRunsPreview.qml
+ArcPreview 1.0 ArcPreview.qml
 BatteryPreview 1.0 BatteryPreview.qml
 CalculatorPreview 1.0 CalculatorPreview.qml
 FilesPreview 1.0 FilesPreview.qml

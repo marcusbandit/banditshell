@@ -741,6 +741,12 @@ Singleton {
                 headphones: ""
             },
 
+            arc: {
+                enabled: false,
+
+                sounds: true
+            },
+
             volume: {
                 step: 0.05,
 
