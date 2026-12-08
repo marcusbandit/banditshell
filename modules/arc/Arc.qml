@@ -402,7 +402,29 @@ Item {
 
     readonly property var evenSlices: Geo.layout(root.items.map(() => 1), root.span)
     readonly property var slices: Geo.layout(root.weigh(0, root.items.length), root.span)
-    readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2, root.bandWidth / 2)
+    readonly property real handle: Math.max(3, Math.round(4 * root.unit))
+    readonly property real handleGap: root.handle / 2 + 6 * root.unit
+    property var shownValues: []
+
+    readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2, root.handleGap)
+
+    function piecesOf(i: int): var {
+        const t = root.tracks[i];
+        if (!t)
+            return {
+                track: "",
+                fill: ""
+            };
+        const middle = (t.inner + t.outer) / 2;
+        const split = root.handleGap / Math.max(1, middle);
+        const thumb = Geo.valueAngle(root.shownValues[i] ?? 0, t.arc);
+        const half = (t.outer - t.inner) / 2;
+        const nick = 4 * root.unit;
+        return {
+            track: thumb - split - t.from > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, thumb - split, half, nick) : "",
+            fill: t.to - thumb - split > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, thumb + split, t.to, nick, half) : ""
+        };
+    }
 
     function boundsOf(level: int): var {
         return level === 0 ? {
@@ -494,7 +516,10 @@ Item {
 
     readonly property bool bandsShown: root.path.length === 0
 
-    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map(t => Geo.capsulePath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, t.to)) : []).join(" ")
+    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map((t, i) => {
+            const pieces = root.piecesOf(i);
+            return `${pieces.track} ${pieces.fill}`;
+        }) : []).join(" ")
 
     property int known: 0
 
@@ -1068,37 +1093,6 @@ Item {
             }
         }
 
-        Shape {
-            id: shade
-
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            layer.enabled: true
-            visible: false
-
-            ShapePath {
-                fillColor: Appearance.withAlpha(Appearance.colour.scrim, Appearance.light ? 0.22 : 0.4)
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillRule: ShapePath.WindingFill
-
-                PathSvg {
-                    path: root.outline
-                }
-            }
-        }
-
-        MultiEffect {
-            anchors.fill: parent
-            anchors.topMargin: Math.round(5 * root.unit)
-            anchors.bottomMargin: -Math.round(5 * root.unit)
-            source: shade
-            blurEnabled: true
-            blur: 1
-            blurMax: Math.round(22 * root.unit)
-            autoPaddingEnabled: false
-        }
-
         Item {
             anchors.fill: parent
             layer.enabled: true
@@ -1172,7 +1166,8 @@ Item {
                 readonly property real capAngle: band.arc ? (band.arc.outer - band.arc.inner) / 2 / Math.max(1, band.middle) : 0
                 readonly property real half: band.arc ? (band.arc.outer - band.arc.inner) / 2 : 0
                 readonly property real nick: 4 * root.unit
-                readonly property real split: (Math.max(3, Math.round(4 * root.unit)) / 2 + 6 * root.unit) / Math.max(1, band.middle)
+                readonly property real split: root.handleGap / Math.max(1, band.middle)
+                readonly property var pieces: root.piecesOf(band.index)
                 readonly property real unity: band.level?.unity ?? 0
                 readonly property real unityAngle: band.arc && band.unity > 0 ? Geo.valueAngle(band.unity, band.arc.arc) : 0
                 readonly property var unityDir: Geo.along(band.unityAngle, -1)
@@ -1193,6 +1188,7 @@ Item {
                     stiffness: 2400
                     damping: Geo.dampingFor(2400, 1)
                     epsilon: 0.001
+                    onValueChanged: root.setAt("shownValues", band.index, shown.value, root.levels.length, 0)
                 }
 
                 Spring {
@@ -1216,7 +1212,7 @@ Item {
                         strokeWidth: 1
 
                         PathSvg {
-                            path: band.arc && band.thumb - band.split - band.arc.from > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.arc.from, band.thumb - band.split, band.half, band.nick) : ""
+                            path: band.pieces.track
                         }
                     }
 
@@ -1226,7 +1222,7 @@ Item {
                         strokeColor: "transparent"
 
                         PathSvg {
-                            path: band.arc && band.over ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.thumb + band.split, band.arc.to, band.nick, band.half) : ""
+                            path: band.over ? band.pieces.fill : ""
                         }
                     }
 
@@ -1236,7 +1232,7 @@ Item {
                         strokeColor: "transparent"
 
                         PathSvg {
-                            path: band.arc && band.arc.to - band.thumb - band.split > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.over ? band.unityAngle : band.thumb + band.split, band.arc.to, band.over ? 0 : band.nick, band.half) : ""
+                            path: !band.arc ? "" : band.over ? Geo.segmentPath(root.centreX, root.centreY, -1, band.arc.inner, band.arc.outer, band.unityAngle, band.arc.to, 0, band.half) : band.pieces.fill
                         }
                     }
                 }
@@ -1269,11 +1265,12 @@ Item {
                     x: root.centreX + band.thumbDir.x * band.middle - width / 2
                     y: root.centreY + band.thumbDir.y * band.middle - height / 2
                     width: length
-                    height: Math.max(3, Math.round(4 * root.unit))
+                    height: root.handle
                     pill: "object"
                     color: band.over ? Appearance.colour.warning : Appearance.colour.chosen
                     rotation: Math.atan2(band.thumbDir.y, band.thumbDir.x) * 180 / Math.PI
-                    visible: !!band.arc
+                    opacity: Math.min(1, shown.value * 40)
+                    visible: !!band.arc && shown.value > 0.001
                 }
 
                 Icon {
