@@ -312,15 +312,7 @@ Item {
 
     readonly property real warmthLevel: Display.kelvin > 0 ? Geo.fromLevel(Display.kelvin, Display.neutral, Display.warmest) : 0
 
-    readonly property var levels: [Display.brightnessReady ? {
-            key: "brightness",
-            icon: "brightness_6",
-            label: "Brightness",
-            value: Display.levelKnown ? Geo.fromLevel(Display.level, Display.floor, 1) : 0,
-            reading: Display.levelKnown ? `${Math.round(Display.level * 100)}%` : "",
-            step: 1 / 20,
-            unity: 0
-        } : null, {
+    readonly property var levels: [{
             key: "warmth",
             icon: "nightlight",
             label: "Warmth",
@@ -340,9 +332,7 @@ Item {
 
     function setLevel(key: string, value: real): void {
         const v = Math.max(0, Math.min(1, value));
-        if (key === "brightness")
-            Display.setLevel(Geo.toLevel(v, Display.floor, 1));
-        else if (key === "volume")
+        if (key === "volume")
             Audio.setVolume(Geo.toLevel(v, 0, Audio.maxVolume));
         else if (key === "warmth")
             Display.setWarmth(v < 0.02 ? 0 : Math.round(Geo.toLevel(v, Display.neutral, Display.warmest)));
@@ -417,12 +407,17 @@ Item {
             };
         const middle = (t.inner + t.outer) / 2;
         const split = root.handleGap / Math.max(1, middle);
-        const thumb = Geo.valueAngle(root.shownValues[i] ?? 0, t.arc);
+        const value = root.shownValues[i] ?? 0;
+        const thumb = Geo.valueAngle(value, t.arc);
         const half = (t.outer - t.inner) / 2;
         const nick = 4 * root.unit;
+        const filled = Geo.clamp(value * 40, 0, 1);
+        const empty = Geo.clamp((1 - value) * 40, 0, 1);
+        const trackEnd = (thumb - split) * filled + t.to * (1 - filled);
+        const fillStart = (thumb + split) * empty + t.from * (1 - empty);
         return {
-            track: thumb - split - t.from > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, thumb - split, half, nick) : "",
-            fill: t.to - thumb - split > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, thumb + split, t.to, nick, half) : ""
+            track: trackEnd - t.from > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, t.from, trackEnd, half, nick + (half - nick) * (1 - filled)) : "",
+            fill: t.to - fillStart > 0.002 ? Geo.segmentPath(root.centreX, root.centreY, -1, t.inner, t.outer, fillStart, t.to, nick + (half - nick) * (1 - empty), half) : ""
         };
     }
 
@@ -900,7 +895,7 @@ Item {
 
     LevelCover {
         active: root.open
-        kinds: ["volume", "brightness"]
+        kinds: ["volume"]
     }
 
     MouseArea {
@@ -1269,8 +1264,8 @@ Item {
                     pill: "object"
                     color: band.over ? Appearance.colour.warning : Appearance.colour.chosen
                     rotation: Math.atan2(band.thumbDir.y, band.thumbDir.x) * 180 / Math.PI
-                    opacity: Math.min(1, shown.value * 40)
-                    visible: !!band.arc && shown.value > 0.001
+                    opacity: Geo.clamp(Math.min(shown.value, 1 - shown.value) * 40, 0, 1)
+                    visible: !!band.arc && opacity > 0.001
                 }
 
                 Icon {
