@@ -8,6 +8,7 @@ import qs.components
 import qs.components.blob
 import qs.services
 import "../../components/font-axes.js" as FontAxes
+import "../../services/lock-picture.js" as LockPicture
 
 Item {
     id: root
@@ -82,6 +83,61 @@ Item {
     readonly property real overscan: 64
 
     property real seed: Math.random() * Math.PI * 2
+
+    property bool dozing: false
+
+    readonly property int dozeAfter: 60 * 1000
+
+    readonly property int rotateEvery: 10 * 60 * 1000
+
+    property int turn: 0
+
+    property bool turning: false
+
+    readonly property string desktopPicture: Wallpaper.currentOn(root.output)
+
+    readonly property var pictures: {
+        const fitted = Wallpaper.fittedFor(Wallpaper.screenAspect(root.output));
+        return (fitted.length ? fitted : Wallpaper.available).filter(p => Wallpaper.faceOf(p) !== "");
+    }
+
+    readonly property string shownPicture: LockPicture.pictureAt(root.pictures, root.desktopPicture, root.turn)
+
+    onAwakeChanged: if (root.awake)
+        root.dozing = false
+
+    Timer {
+        interval: Math.max(1000, root.dozeAfter - Lock.restAfter)
+        running: root.active && !root.awake && !root.dozing
+        onTriggered: root.dozing = true
+    }
+
+    Timer {
+        interval: root.rotateEvery
+        repeat: true
+        running: root.active && root.pictures.length > 1
+        onTriggered: root.turning = true
+    }
+
+    Follow {
+        id: doze
+
+        target: root.dozing ? 1 : 0
+        speed: Appearance.animation.railSpeed * 0.15
+        epsilon: 0.002
+    }
+
+    Follow {
+        id: swap
+
+        target: root.turning || (root.turn > 0 && picture.status === Image.Loading) ? 1 : 0
+        speed: Appearance.animation.revealSpeed * 0.15
+        epsilon: 0.002
+        onValueChanged: if (swap.value === 1 && root.turning) {
+            root.turn += 1;
+            root.turning = false;
+        }
+    }
 
     function send(marks: int): void {
         field.send(marks);
@@ -222,7 +278,14 @@ Item {
         Lock.covered()
     onOpeningChanged: if (!root.opening && root.sealed)
         Lock.covered()
-    onActiveChanged: root.place()
+    onActiveChanged: {
+        if (root.active) {
+            root.turn = 0;
+            root.turning = false;
+            root.dozing = false;
+        }
+        root.place();
+    }
     onGoneChanged: if (root.gone)
         Qt.callLater(Lock.opened)
 
@@ -288,8 +351,8 @@ Item {
             CoverImage {
                 id: picture
 
-                focusPoint: Wallpaper.focusOn(root.output, Wallpaper.currentOn(root.output))
-                source: Wallpaper.enabled && root.width > 0 ? Wallpaper.faceOf(Wallpaper.currentOn(root.output)) : ""
+                focusPoint: Wallpaper.focusOn(root.output, root.shownPicture)
+                source: Wallpaper.enabled && root.width > 0 ? Wallpaper.faceOf(root.shownPicture) : ""
                 asynchronous: true
 
                 sourceSize.width: Math.round(paper.width * Screen.devicePixelRatio)
@@ -312,7 +375,14 @@ Item {
         Rectangle {
             anchors.fill: parent
             color: Appearance.colour.ink
-            opacity: root.veil * Math.min(1, Appearance.sizes.lockDim * 0.6 + root.rested * 0.25 + (Appearance.light ? 0.2 : 0))
+            opacity: root.veil * Math.min(1, Appearance.sizes.lockDim * 0.6 + root.rested * 0.25 + doze.value * 0.12 + (Appearance.light ? 0.2 : 0))
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Appearance.colour.ink
+            opacity: swap.value
+            visible: swap.value > 0
         }
 
         BlobField {
@@ -371,6 +441,7 @@ Item {
             y: Math.round(lift.value)
 
             width: Math.max(Appearance.sizes.lockField, time.implicitWidth)
+            opacity: 1 - doze.value * 0.2
 
             Item {
                 width: parent.width
@@ -398,6 +469,7 @@ Item {
                         size: Math.round(root.digitHeight / 0.73)
                         family: root.family
                         presence: presence.value
+                        hollow: doze.value
                         opacity: 0.6 + 0.4 * presence.value
                     }
 

@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-08-lock-oled-care",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Idle lock screen outlines the clock and dims after a minute"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Lock screen shows a new wallpaper every 10 minutes"
+        }
+      ]
+    },
+    {
       "id": "2026-12-07-lyric-credits-artists",
       "date": "2026-12-07",
       "changes": [
