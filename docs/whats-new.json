@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-08-diablo-prefix",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Type > in the launcher to message Diablo and read the reply there",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-08-arc",
       "date": "2026-12-08",
       "changes": [

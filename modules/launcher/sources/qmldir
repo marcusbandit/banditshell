@@ -11,6 +11,7 @@ DefineSource 1.0 DefineSource.qml
 DefinitionHeading 1.0 DefinitionHeading.qml
 DefinitionSense 1.0 DefinitionSense.qml
 DevSource 1.0 DevSource.qml
+DiabloSource 1.0 DiabloSource.qml
 EmojiPage 1.0 EmojiPage.qml
 EmojiSource 1.0 EmojiSource.qml
 FallbackSource 1.0 FallbackSource.qml

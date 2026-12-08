@@ -48,6 +48,7 @@ var SELECTION_LIMIT = 12000;
 
 var ASK_HEAD = /^(?:\?+|ask\s+)([\s\S]*)$/i;
 var ASK_BARE = /^ask$/i;
+var DIABLO_HEAD = /^>\s*([\s\S]*)$/;
 var WH_START = /^(?:who|whom|whose|what|what's|whats|when|where|which|why|how)\b/i;
 var EXPLAIN_START = /^(?:explain|define)\b/i;
 var ENDS_ASKING = /\?\s*$/;
@@ -148,6 +149,61 @@ function askOf(text) {
         return "";
     const found = ASK_HEAD.exec(typed);
     return found ? found[1].trim() : null;
+}
+
+function diabloOf(text) {
+    const found = DIABLO_HEAD.exec(String(text || "").trim());
+    return found ? found[1].trim() : null;
+}
+
+function tomlString(text, key) {
+    const found = new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"`, "m").exec(String(text || ""));
+    return found ? found[1].trim() : "";
+}
+
+function diabloConfig(text) {
+    return {
+        url: trimSlash(tomlString(text, "hub_url")),
+        token: tomlString(text, "hub_token")
+    };
+}
+
+function diabloRequest(url, text, clientId) {
+    return {
+        url: `${trimSlash(url)}/v1/chat`,
+        headers: ["Content-Type: application/json"],
+        auth: "X-Diablo-Token: ",
+        body: JSON.stringify({
+            text: text,
+            source: "desktop",
+            stream: true,
+            client_id: clientId
+        })
+    };
+}
+
+function readDiablo(got, out) {
+    if (typeof got.say === "string") {
+        out.text = got.say.trim();
+        out.block = true;
+    } else if (got.done && typeof got.done === "object") {
+        out.reply = String(got.done.reply || "");
+        out.done = true;
+    } else if (got.error) {
+        out.error = String(got.error.detail || got.error.status || got.error);
+    } else if (got.detail) {
+        out.other = String(got.detail);
+    }
+    return out;
+}
+
+function diabloFailure(status, leftover) {
+    if (status === 401 || status === 403)
+        return "Diablo refused this computer's token";
+    if (status === 0)
+        return "Diablo's hub did not answer";
+    const lines = String(leftover || "").split("\n").map(l => l.trim()).filter(Boolean);
+    return lines.length ? lines[lines.length - 1] : `Diablo failed (${status})`;
 }
 
 function looksLikeQuestion(text) {
@@ -467,6 +523,12 @@ function readChunk(backend, line) {
     if (status) {
         out.status = +status[1];
         return out;
+    }
+    if (backend === "diablo") {
+        const got = parse(raw);
+        if (!got || typeof got !== "object")
+            out.other = raw;
+        return got && typeof got === "object" ? readDiablo(got, out) : out;
     }
     if (isAgent(backend) || backend === "ollama") {
         const got = parse(raw);

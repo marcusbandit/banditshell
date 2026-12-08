@@ -94,6 +94,9 @@ QtObject {
         AskSource {
             search: root
         },
+        DiabloSource {
+            search: root
+        },
         RewriteSource {
             search: root
         },
