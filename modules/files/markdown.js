@@ -90,7 +90,9 @@ function flattenHeadings(text) {
 }
 
 var LINK = /\[([^\]\n]+)\]\(([^)\s]+)(\s+"[^"\n]*")?\)/g;
-var BARE = /\bhttps?:\/\/[^\s<>()\[\]`]*[^\s<>()\[\]`.,;:!?'"]|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g;
+var BARE = /\b(?:https?:\/\/|www\.)[^\s<>()\[\]`]*[^\s<>()\[\]`.,;:!?'"]|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g;
+var DEFINITION = /^ {0,3}\[[^\]\n]+\]:\s/;
+var BLANK = /(\n[ \t]*\n)/;
 var CODE = /(`+)[\s\S]*?\1/g;
 
 function tintPlain(text, open) {
@@ -106,7 +108,13 @@ function tintPlain(text, open) {
 }
 
 function tintBare(text, open) {
-    return text.replace(BARE, hit => `[${open}${hit}</span>](${hit.indexOf("@") >= 0 && !/^https?:/.test(hit) ? "mailto:" : ""}${hit})`);
+    return text.replace(BARE, hit => `[${open}${hit}</span>](${href(hit)})`);
+}
+
+function href(hit) {
+    if (/^https?:/.test(hit))
+        return hit;
+    return (hit.indexOf("@") >= 0 ? "mailto:" : "http://") + hit;
 }
 
 function tintInline(text, open) {
@@ -127,9 +135,11 @@ function tintLinks(text, colour) {
     let block = [];
     const flush = () => {
         if (block.length)
-            out.push(tintInline(block.join("\n"), open));
+            out.push(block.join("\n").split(BLANK).map(part => BLANK.test(part) ? part : tintInline(part, open)).join(""));
         block = [];
     };
+    let blank = true;
+    let indented = false;
     for (const line of String(text || "").split("\n")) {
         if (fence !== "") {
             out.push(line);
@@ -137,7 +147,16 @@ function tintLinks(text, colour) {
                 fence = "";
             continue;
         }
-        const opening = FENCE.exec(split(line).content);
+        const content = split(line).content;
+        const empty = content.trim() === "";
+        indented = !empty && INDENTED.test(content) && (blank || indented);
+        blank = empty;
+        if (indented || DEFINITION.test(line)) {
+            flush();
+            out.push(line);
+            continue;
+        }
+        const opening = FENCE.exec(content);
         if (opening) {
             flush();
             fence = opening[1];

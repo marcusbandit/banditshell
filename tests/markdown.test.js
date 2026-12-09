@@ -106,6 +106,15 @@ test.describe("markdown: links take the theme's colour", () => {
         assert.strictEqual(tint("`https://example.com` and [a](b)"), `\`https://example.com\` and [${span("a")}](b)`);
         const fenced = "```\nhttps://example.com\n```";
         assert.strictEqual(tint(fenced), fenced);
+        const indented = "Run this:\n\n    git clone https://example.com/x\n\nthen https://example.com";
+        assert.strictEqual(tint(indented), `Run this:\n\n    git clone https://example.com/x\n\nthen [${span("https://example.com")}](https://example.com)`);
+    });
+
+    test.it("keeps package versions, reference links and stray backticks working", () => {
+        assert.strictEqual(tint("install react@18.3.1"), "install react@18.3.1");
+        const defined = "see [docs][1]\n\n[1]: https://example.com";
+        assert.strictEqual(tint(defined), defined);
+        assert.strictEqual(tint("a ` tick\n\nvisit www.example.com"), `a \` tick\n\nvisit [${span("www.example.com")}](http://www.example.com)`);
     });
 
     test.it("survives inert, which only breaks what was already there", () => {

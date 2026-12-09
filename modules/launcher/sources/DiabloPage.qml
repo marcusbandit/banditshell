@@ -22,6 +22,7 @@ Item {
     signal retitle(string text)
     signal asks(Item item, var actions, real x, real y)
     signal cleared
+    signal escaped
 
     readonly property string draft: input.text.trim()
     readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
@@ -38,7 +39,7 @@ Item {
 
     Component.onCompleted: {
         Diablo.watch();
-        root.cleared();
+        Qt.callLater(root.cleared);
     }
     Component.onDestruction: Diablo.unwatch()
 
@@ -244,7 +245,7 @@ Item {
 
                 DiabloFace {
                     size: root.face
-                    busy: true
+                    busy: Diablo.waiting
                 }
 
                 StyledText {
@@ -359,7 +360,7 @@ Item {
 
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
-                        root.back();
+                        root.escaped();
                         event.accepted = true;
                     } else if (Logic.sends(event.key, event.modifiers)) {
                         root.send();

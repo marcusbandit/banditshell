@@ -48,7 +48,7 @@ try:
     print(json.load(open(sys.argv[1])).get("made") or 0)
 except Exception:
     print(0)' "$snapshot")
-read -r session kept_made <"$remembered" 2>/dev/null || session=
+{ read -r session kept_made <"$remembered"; } 2>/dev/null || session=
 known() {
     curl -sf -m 10 "$core/sessions/$1" | python3 -c 'import json,sys; sys.exit("error" in json.load(sys.stdin))'
 }
