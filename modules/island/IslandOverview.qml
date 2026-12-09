@@ -63,6 +63,7 @@ Item {
     property real laidDeckHeight: 0
     readonly property real restHeight: root.implicitHeight - root.laidDeckHeight
     readonly property real settledHeight: root.restHeight + (root.hasNotices ? notices.implicitHeight : 0)
+    readonly property real reach: root.hasNotices ? column.y + notices.y + notices.maxHeight + root.bottomInset : 0
     readonly property real arrivalsTop: column.y + clockBox.height
     readonly property real rowPitch: Appearance.font.line.small + Appearance.padding.small * 2 + rows.spacing
 
