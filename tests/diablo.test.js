@@ -1,0 +1,72 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
+const D = new Function(`${src}\nreturn { messageOf, readConfig, faceUrl, moodUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
+
+test("messageOf takes what follows the > prefix", () => {
+    assert.strictEqual(D.messageOf("> are you there"), "are you there");
+    assert.strictEqual(D.messageOf(">ping"), "ping");
+    assert.strictEqual(D.messageOf(">"), "");
+    assert.strictEqual(D.messageOf("a > b"), null);
+});
+
+test("readConfig finds the hub address and token in Diablo's own config", () => {
+    const text = 'hub_url = "http://100.64.0.1:8755/"\nhub_token = "abc123"\nmic_device = "x"\n';
+    assert.deepStrictEqual(D.readConfig(text), { url: "http://100.64.0.1:8755", token: "abc123" });
+    assert.deepStrictEqual(D.readConfig(""), { url: "", token: "" });
+    assert.strictEqual(D.faceUrl("http://100.64.0.1:8755"), "http://100.64.0.1:8755/app/icon.svg");
+    assert.strictEqual(D.faceUrl(""), "");
+    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755/", "thinking"), "http://100.64.0.1:8755/app/faces/thinking.svg");
+    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755", ""), "");
+});
+
+test("chatRequest streams one line into the hub's main chat", () => {
+    const request = D.chatRequest("http://100.64.0.1:8755/", "hi", "c1");
+    assert.strictEqual(request.url, "http://100.64.0.1:8755/v1/chat");
+    assert.deepStrictEqual(JSON.parse(request.body), { text: "hi", source: "desktop", stream: true, client_id: "c1" });
+    assert.strictEqual(D.historyUrl("http://h/", 30), "http://h/v1/sections/diablo/messages?limit=30");
+});
+
+test("readLine reads the hub's ndjson turn", () => {
+    const done = D.readLine('{"done": {"reply": "Done, sir.", "id": 7, "user_id": 6, "persona": "milim"}}');
+    assert.deepStrictEqual(done.reply, { id: "7", asked: "6", text: "Done, sir.", persona: "milim" });
+    assert.strictEqual(D.readLine('{"step": "searching"}').step, "searching");
+    assert.strictEqual(D.readLine('{"error": {"status": 500, "detail": "the chat failed"}}').error, "the chat failed");
+    assert.strictEqual(D.readLine('{"detail": "forbidden"}').other, "forbidden");
+    assert.strictEqual(D.readLine("@@status 403").status, 403);
+    assert.strictEqual(D.readLine("not json").other, "not json");
+});
+
+test("failure names a refused token and a silent hub", () => {
+    assert.strictEqual(D.failure(403, ""), "Diablo refused this computer's token");
+    assert.strictEqual(D.failure(0, ""), "Diablo's hub did not answer");
+    assert.strictEqual(D.failure(500, "boom\n"), "boom");
+});
+
+test("readHistory keeps the conversation and names who answered", () => {
+    const body = JSON.stringify({ messages: [
+        { id: 1, role: "user", text: "hi", ts: "10.5", meta: {} },
+        { id: 2, role: "assistant", text: "Hello.", ts: "11", meta: { persona: "milim" } },
+        { id: 3, role: "assistant", text: "Sir.", ts: "12", meta: "{}" },
+        { id: 4, role: "tool", text: "x", ts: "13" },
+        { id: 5, role: "user", text: "  ", ts: "14" }
+    ] });
+    assert.deepStrictEqual(D.readHistory(body), [
+        { id: "1", mine: true, text: "hi", name: "", at: 10500 },
+        { id: "2", mine: false, text: "Hello.", name: "Milim", at: 11000 },
+        { id: "3", mine: false, text: "Sir.", name: "Diablo", at: 12000 }
+    ]);
+    assert.deepStrictEqual(D.readHistory("oops"), []);
+});
+
+test("merge drops local messages the history already holds", () => {
+    const history = [{ id: "1" }, { id: "2" }];
+    assert.deepStrictEqual(D.merge(history, [{ id: "2" }, { id: "" }, { id: "9" }]), [{ id: "1" }, { id: "2" }, { id: "" }, { id: "9" }]);
+});
+
+test("splitStatus cuts curl's status line off", () => {
+    assert.deepStrictEqual(D.splitStatus('{"a":1}\n@@status 200\n'), { status: 200, body: '{"a":1}' });
+});

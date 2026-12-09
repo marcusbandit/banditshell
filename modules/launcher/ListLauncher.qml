@@ -1670,6 +1670,10 @@ LauncherConcept {
                                 root.viewWord = text;
                             }
 
+                            function onCleared(): void {
+                                query.text = "";
+                            }
+
                             function onCommit(): void {
                                 pageSecretField.submit();
                             }
