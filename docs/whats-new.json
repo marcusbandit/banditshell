@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-dictation-restore",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Cancelled dictation is kept; type it from the island or voice restore"
+        }
+      ]
+    },
+    {
       "id": "2026-12-09-diablo-chat",
       "date": "2026-12-09",
       "changes": [

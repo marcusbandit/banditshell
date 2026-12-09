@@ -16,16 +16,17 @@ function read(line) {
         level: typeof msg.level === "number" ? msg.level : null,
         canCancel: msg.cancel === true,
         cancelled: msg.cancelled === true && phase === "idle",
+        restorable: msg.restore === true,
         typed: typeof msg.typed === "boolean" ? msg.typed : null
     };
 }
 
 function outcome(typed) {
     if (typed === false)
-        return "Dictation discarded";
+        return "Dictation cancelled";
     if (typed === true)
-        return "Partly kept";
-    return "Dictation discarded";
+        return "Partly typed";
+    return "Dictation cancelled";
 }
 
 function startKey(binds) {

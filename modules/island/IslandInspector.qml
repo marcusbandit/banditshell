@@ -287,7 +287,7 @@ Scope {
             voice: "processing"
         },
         {
-            name: "Dictation discarded, nothing typed",
+            name: "Dictation cancelled, nothing typed",
             voice: "discarded"
         },
         {
@@ -805,6 +805,7 @@ Scope {
             root.faking = false;
         Dictation.phase = v === "off" || ended ? "idle" : v;
         Dictation.cancelledTyped = ended ? v === "partly" : null;
+        Dictation.restorable = ended;
         Dictation.cancelled = ended;
     }
 

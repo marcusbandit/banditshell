@@ -29,15 +29,32 @@ Singleton {
     property bool canCancel: false
     property bool cancelled: false
     property var cancelledTyped: null
+    property bool restorable: false
     readonly property string outcome: DictationEvents.outcome(root.cancelledTyped)
-    readonly property int cancelledMs: 2500
+    readonly property int cancelledMs: root.restorable ? 8000 : 2500
     readonly property bool cancellable: root.canCancel && (root.phase === "listening" || root.phase === "processing")
 
     function cancel(): void {
         if (!root.cancellable || stop.running)
             return;
-        stop.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "cancel"];
+        stop.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "cancel", "--from", "island"];
         stop.running = true;
+    }
+
+    function restore(): void {
+        if (!root.restorable || restoring.running)
+            return;
+        root.cancelled = false;
+        restoring.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "restore"];
+        restoring.running = true;
+    }
+
+    Process {
+        id: restoring
+
+        stderr: SplitParser {
+            onRead: line => console.warn("Dictation:", line)
+        }
     }
 
     function toggleStream(): void {
@@ -105,6 +122,7 @@ Singleton {
         onUpChanged: if (!up) {
             root.phase = "idle";
             root.canCancel = false;
+            root.restorable = false;
             root.quiet();
         }
     }
@@ -123,6 +141,7 @@ Singleton {
                     if (!e)
                         return;
                     root.canCancel = e.canCancel;
+                    root.restorable = e.restorable;
                     if (e.cancelled) {
                         root.cancelledTyped = e.typed;
                         root.cancelled = true;

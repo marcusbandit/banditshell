@@ -30,10 +30,16 @@ test.describe("dictation events", () => {
         assert.strictEqual(Events.read('{"phase": "listening", "cancelled": true}').cancelled, false);
     });
 
-    test.it("says Partly kept only when the daemon says some words were typed", () => {
-        assert.strictEqual(Events.outcome(Events.read(cancelled).typed), "Dictation discarded");
-        assert.strictEqual(Events.outcome(Events.read(streamed).typed), "Partly kept");
-        assert.strictEqual(Events.outcome(Events.read('{"phase": "idle", "cancelled": true}').typed), "Dictation discarded");
+    test.it("says Partly typed only when the daemon says some words were typed", () => {
+        assert.strictEqual(Events.outcome(Events.read(cancelled).typed), "Dictation cancelled");
+        assert.strictEqual(Events.outcome(Events.read(streamed).typed), "Partly typed");
+        assert.strictEqual(Events.outcome(Events.read('{"phase": "idle", "cancelled": true}').typed), "Dictation cancelled");
+    });
+
+    test.it("offers restore only while the daemon says a cancelled dictation is kept", () => {
+        assert.strictEqual(Events.read(cancelled).restorable, false);
+        assert.strictEqual(Events.read('{"phase": "idle", "cancelled": true, "restore": true}').restorable, true);
+        assert.strictEqual(Events.read('{"phase": "idle", "restore": "yes"}').restorable, false);
     });
 
     test.it("withdraws cancel when the daemon says it cannot", () => {
