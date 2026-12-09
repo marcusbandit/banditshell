@@ -68,14 +68,12 @@ QtObject {
         if (!root.search.presents || root.search.presenting)
             return;
         const typed = Logic.messageOf(root.search.query) ?? "";
+        if (typed)
+            Diablo.draft = typed;
         root.search.present({
             component: root.page,
             name: "diablo",
             text: "Diablo",
-            filters: true,
-            placeholder: "Message Diablo",
-            filter: typed,
-            restore: "",
             source: root
         });
     }

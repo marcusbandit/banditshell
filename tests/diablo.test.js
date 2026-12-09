@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, moodUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -22,8 +22,6 @@ test("readConfig finds the hub address and token in Diablo's own config", () => 
     assert.strictEqual(D.readConfig('[local.extra]\n').local, false);
     assert.strictEqual(D.faceUrl("http://100.64.0.1:8755"), "http://100.64.0.1:8755/app/icon.svg");
     assert.strictEqual(D.faceUrl(""), "");
-    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755/", "thinking"), "http://100.64.0.1:8755/app/faces/thinking.svg");
-    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755", ""), "");
 });
 
 test("chatRequest streams one line into the hub's main chat", () => {
@@ -93,4 +91,26 @@ test("only a silent hub hands the turn to the local brain", () => {
     assert.strictEqual(D.fallsBack(0, "", false), false);
     assert.strictEqual(D.fallsBack(403, "", true), false);
     assert.strictEqual(D.fallsBack(0, "the chat failed", true), false);
+});
+
+test("readSnapshot reads when the offline snapshot was made and how much he knows", () => {
+    assert.deepStrictEqual(D.readSnapshot('{"made": 1700000000.5, "facts": 12, "prompt": "You are Diablo."}'), { made: 1700000000500, facts: 12 });
+    assert.deepStrictEqual(D.readSnapshot('{"made": 1, "prompt": " "}'), { made: 0, facts: 0 });
+    assert.deepStrictEqual(D.readSnapshot("not json"), { made: 0, facts: 0 });
+});
+
+test("freshness says how old the snapshot is in a few words", () => {
+    const now = 1700000000000;
+    assert.strictEqual(D.freshness(0, now), "not synced yet");
+    assert.strictEqual(D.freshness(now - 30000, now), "synced just now");
+    assert.strictEqual(D.freshness(now - 12 * 60000, now), "synced 12 min ago");
+    assert.strictEqual(D.freshness(now - 5 * 3600000, now), "synced 5 h ago");
+    assert.strictEqual(D.freshness(now - 72 * 3600000, now), "synced 3 days ago");
+});
+
+test("sends: Enter sends, Shift+Enter makes a new line", () => {
+    assert.strictEqual(D.sends(0x01000004, 0), true);
+    assert.strictEqual(D.sends(0x01000005, 0x20000000), true);
+    assert.strictEqual(D.sends(0x01000004, 0x02000000), false);
+    assert.strictEqual(D.sends(0x41, 0), false);
 });

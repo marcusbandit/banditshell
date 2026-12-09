@@ -88,3 +88,83 @@ function flattenHeadings(text) {
     }
     return out.join("\n");
 }
+
+var LINK = /\[([^\]\n]+)\]\(([^)\s]+)(\s+"[^"\n]*")?\)/g;
+var BARE = /\b(?:https?:\/\/|www\.)[^\s<>()\[\]`]*[^\s<>()\[\]`.,;:!?'"]|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g;
+var DEFINITION = /^ {0,3}\[[^\]\n]+\]:\s/;
+var BLANK = /(\n[ \t]*\n)/;
+var CODE = /(`+)[\s\S]*?\1/g;
+
+function tintPlain(text, open) {
+    let out = "";
+    let at = 0;
+    LINK.lastIndex = 0;
+    for (let found = LINK.exec(text); found; found = LINK.exec(text)) {
+        out += tintBare(text.slice(at, found.index), open);
+        out += `[${open}${found[1]}</span>](${found[2]}${found[3] || ""})`;
+        at = LINK.lastIndex;
+    }
+    return out + tintBare(text.slice(at), open);
+}
+
+function tintBare(text, open) {
+    return text.replace(BARE, hit => `[${open}${hit}</span>](${href(hit)})`);
+}
+
+function href(hit) {
+    if (/^https?:/.test(hit))
+        return hit;
+    return (hit.indexOf("@") >= 0 ? "mailto:" : "http://") + hit;
+}
+
+function tintInline(text, open) {
+    let out = "";
+    let at = 0;
+    CODE.lastIndex = 0;
+    for (let found = CODE.exec(text); found; found = CODE.exec(text)) {
+        out += tintPlain(text.slice(at, found.index), open) + found[0];
+        at = CODE.lastIndex;
+    }
+    return out + tintPlain(text.slice(at), open);
+}
+
+function tintLinks(text, colour) {
+    const open = `<span style="color:${colour}">`;
+    const out = [];
+    let fence = "";
+    let block = [];
+    const flush = () => {
+        if (block.length)
+            out.push(block.join("\n").split(BLANK).map(part => BLANK.test(part) ? part : tintInline(part, open)).join(""));
+        block = [];
+    };
+    let blank = true;
+    let indented = false;
+    for (const line of String(text || "").split("\n")) {
+        if (fence !== "") {
+            out.push(line);
+            if (closes(fence, line))
+                fence = "";
+            continue;
+        }
+        const content = split(line).content;
+        const empty = content.trim() === "";
+        indented = !empty && INDENTED.test(content) && (blank || indented);
+        blank = empty;
+        if (indented || DEFINITION.test(line)) {
+            flush();
+            out.push(line);
+            continue;
+        }
+        const opening = FENCE.exec(content);
+        if (opening) {
+            flush();
+            fence = opening[1];
+            out.push(line);
+            continue;
+        }
+        block.push(line);
+    }
+    flush();
+    return out.join("\n");
+}
