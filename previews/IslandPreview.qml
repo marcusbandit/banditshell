@@ -234,30 +234,32 @@ ShellRoot {
         },
         {
             name: "the daemon kept it: the row offers Restore",
-            run: () => Dictation.restorable = true,
+            run: () => {
+                Dictation.cancelledKept = true;
+                Dictation.restorable = true;
+            },
             wait: 400,
             expect: "overview",
             holds: () => island.rowOfKind("dictation")?.actions[0]?.label === "Restore"
         },
         {
             name: "close the island: it says so at rest, with no button beside it",
-            run: () => {
-                Dictation.restorable = false;
-                island.pinned = false;
-            },
+            run: () => island.pinned = false,
             wait: 600,
             expect: "dictation",
             holds: () => island.rowOfKind("dictation")?.look.text === "Dictation cancelled" && !island.rowOfKind("dictation")?.look.trailing
         },
         {
-            name: "then it leaves",
+            name: "a kept one stays long enough to restore, then it leaves",
             run: () => {},
-            wait: 2600,
+            wait: 8200,
             expect: "hidden"
         },
         {
             name: "streaming, some words already typed, then cancel: Partly typed",
             run: () => {
+                Dictation.restorable = false;
+                Dictation.cancelledKept = false;
                 preview.speak("listening");
                 Dictation.phase = "idle";
                 Dictation.cancelledTyped = true;

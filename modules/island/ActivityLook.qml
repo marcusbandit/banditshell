@@ -43,7 +43,7 @@ QtObject {
                     text: Dictation.outcome,
                     dim: true
                 }, {
-                    trailing: root.lit && Dictation.restorable ? "actions" : "",
+                    trailing: root.lit && Dictation.offersRestore ? "actions" : "",
                     actions: [
                         {
                             name: "restore",

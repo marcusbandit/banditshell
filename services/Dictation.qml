@@ -30,9 +30,12 @@ Singleton {
     property bool cancelled: false
     property var cancelledTyped: null
     property bool restorable: false
+    property bool restoring: false
+    property bool cancelledKept: false
+    readonly property bool offersRestore: root.cancelled && root.cancelledKept && root.restorable && root.phase === "idle"
     readonly property string outcome: DictationEvents.outcome(root.cancelledTyped)
-    readonly property int cancelledMs: root.restorable ? 8000 : 2500
-    readonly property bool cancellable: root.canCancel && (root.phase === "listening" || root.phase === "processing")
+    readonly property int cancelledMs: root.cancelledKept ? 8000 : 2500
+    readonly property bool cancellable: root.canCancel && (root.phase === "listening" || root.phase === "processing" && !root.restoring)
 
     function cancel(): void {
         if (!root.cancellable || stop.running)
@@ -42,15 +45,14 @@ Singleton {
     }
 
     function restore(): void {
-        if (!root.restorable || restoring.running)
+        if (!root.offersRestore || restoreRun.running)
             return;
-        root.cancelled = false;
-        restoring.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "restore"];
-        restoring.running = true;
+        restoreRun.command = ["sh", "-c", 'exec "$(command -v voice || printf %s "$HOME/bin/voice")" "$@"', "voice", "restore"];
+        restoreRun.running = true;
     }
 
     Process {
-        id: restoring
+        id: restoreRun
 
         stderr: SplitParser {
             onRead: line => console.warn("Dictation:", line)
@@ -104,9 +106,11 @@ Singleton {
         root.levels = next;
     }
 
-    onPhaseChanged: if (root.phase === "listening") {
-        root.cancelled = false;
-        root.quiet();
+    onPhaseChanged: {
+        if (root.phase !== "idle")
+            root.cancelled = false;
+        if (root.phase === "listening")
+            root.quiet();
     }
 
     Component.onCompleted: root.quiet()
@@ -123,6 +127,7 @@ Singleton {
             root.phase = "idle";
             root.canCancel = false;
             root.restorable = false;
+            root.restoring = false;
             root.quiet();
         }
     }
@@ -142,8 +147,10 @@ Singleton {
                         return;
                     root.canCancel = e.canCancel;
                     root.restorable = e.restorable;
+                    root.restoring = e.restoring;
                     if (e.cancelled) {
                         root.cancelledTyped = e.typed;
+                        root.cancelledKept = e.kept;
                         root.cancelled = true;
                     }
                     if (e.phase !== null)

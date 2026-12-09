@@ -17,6 +17,8 @@ function read(line) {
         canCancel: msg.cancel === true,
         cancelled: msg.cancelled === true && phase === "idle",
         restorable: msg.restore === true,
+        restoring: msg.restoring === true,
+        kept: msg.kept === true,
         typed: typeof msg.typed === "boolean" ? msg.typed : null
     };
 }

@@ -791,11 +791,13 @@ Scope {
     }
 
     property bool realCancel: false
+    property bool realRestorable: false
     property bool faking: false
 
     function setVoice(v: string): void {
         if (!root.faking && v !== "off") {
             root.realCancel = Dictation.canCancel;
+            root.realRestorable = Dictation.restorable;
             root.faking = true;
         }
         root.voice = v;
@@ -805,7 +807,8 @@ Scope {
             root.faking = false;
         Dictation.phase = v === "off" || ended ? "idle" : v;
         Dictation.cancelledTyped = ended ? v === "partly" : null;
-        Dictation.restorable = ended;
+        Dictation.restorable = v === "off" ? root.realRestorable : ended;
+        Dictation.cancelledKept = ended;
         Dictation.cancelled = ended;
     }
 

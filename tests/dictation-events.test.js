@@ -42,6 +42,13 @@ test.describe("dictation events", () => {
         assert.strictEqual(Events.read('{"phase": "idle", "restore": "yes"}').restorable, false);
     });
 
+    test.it("hears whether this cancel was the one kept, and when processing is a restore", () => {
+        assert.strictEqual(Events.read('{"phase": "idle", "cancelled": true, "kept": true}').kept, true);
+        assert.strictEqual(Events.read(cancelled).kept, false);
+        assert.strictEqual(Events.read('{"phase": "processing", "restoring": true}').restoring, true);
+        assert.strictEqual(Events.read(listening).restoring, false);
+    });
+
     test.it("withdraws cancel when the daemon says it cannot", () => {
         assert.strictEqual(Events.read(chrome).canCancel, false);
     });

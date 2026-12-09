@@ -7,7 +7,7 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "Cancelled dictation is kept; type it from the island or voice restore"
+          "text": "Cancelled dictations are kept and can be restored"
         }
       ]
     },
