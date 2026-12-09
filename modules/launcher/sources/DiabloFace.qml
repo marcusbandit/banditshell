@@ -1,25 +1,34 @@
 import QtQuick
+import qs.config
+import qs.components
 import qs.services
-import "../../../services/diablo.js" as Logic
 
-Image {
+FittedImage {
     id: root
 
     property real size: 32
-    property string mood: ""
-    property bool missing: false
-
-    onMoodChanged: root.missing = false
+    property bool busy: false
 
     width: root.size
     height: root.size
-    source: root.mood && !root.missing ? Logic.moodUrl(Diablo.hub.url, root.mood) : Diablo.face
-    sourceSize.width: root.size * 2
-    sourceSize.height: root.size * 2
-    fillMode: Image.PreserveAspectFit
-    asynchronous: true
-    smooth: true
+    source: Diablo.face
+    colour: Appearance.colour.text
 
-    onStatusChanged: if (root.status === Image.Error && root.mood)
-        root.missing = true
+    SequentialAnimation on opacity {
+        running: root.busy
+        loops: Animation.Infinite
+        alwaysRunToEnd: true
+
+        NumberAnimation {
+            to: 0.45
+            duration: 700
+            easing.type: Easing.InOutSine
+        }
+
+        NumberAnimation {
+            to: 1
+            duration: 700
+            easing.type: Easing.InOutSine
+        }
+    }
 }

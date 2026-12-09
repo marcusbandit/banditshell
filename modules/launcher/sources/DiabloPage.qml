@@ -23,29 +23,49 @@ Item {
     signal asks(Item item, var actions, real x, real y)
     signal cleared
 
-    readonly property string draft: root.query.trim()
-    readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.5)
+    readonly property string draft: input.text.trim()
+    readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
     readonly property real textLeft: root.face + Appearance.padding.normal
+    readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
+    readonly property int tallest: 8
+    readonly property string linkColour: String(Appearance.colour.accent)
     property int waited: 0
+    property real now: Date.now()
+
+    readonly property bool holdsFocus: true
 
     implicitHeight: Appearance.sizes.rowHeight * 18
 
-    Component.onCompleted: Diablo.watch()
+    Component.onCompleted: {
+        Diablo.watch();
+        root.cleared();
+    }
     Component.onDestruction: Diablo.unwatch()
+
+    function takeFocus(): void {
+        input.forceActiveFocus();
+        input.cursorPosition = input.length;
+    }
 
     function send(): void {
         if (!root.draft || Diablo.waiting)
             return;
         Diablo.send(root.draft);
-        root.cleared();
+        input.clear();
+        Diablo.draft = "";
         scroller.pinned = true;
+        scroller.toEnd();
     }
 
     function claimKey(event: var): bool {
-        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)
+        if (!Logic.sends(event.key, event.modifiers))
             return false;
         root.send();
         return true;
+    }
+
+    function reply(text: string): string {
+        return Markdown.tintLinks(Markdown.inert(Markdown.flattenHeadings(text)), root.linkColour);
     }
 
     Timer {
@@ -56,9 +76,17 @@ Item {
         onTriggered: root.waited += 1
     }
 
+    Timer {
+        interval: 30000
+        repeat: true
+        running: Diablo.offline
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
     Column {
         anchors.centerIn: scroller
-        spacing: Appearance.padding.normal
+        spacing: Appearance.padding.large
         visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting
 
         DiabloFace {
@@ -81,7 +109,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: footer.top
+        anchors.bottom: composer.top
+        anchors.bottomMargin: Appearance.padding.normal
         contentHeight: chat.implicitHeight + Appearance.padding.large * 2
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -111,7 +140,7 @@ Item {
             x: Appearance.padding.normal
             y: Appearance.padding.large
             width: scroller.width - Appearance.padding.normal * 2
-            spacing: Appearance.padding.large
+            spacing: Appearance.padding.large * 1.5
 
             Repeater {
                 model: Diablo.messages
@@ -129,8 +158,8 @@ Item {
 
                         visible: entry.modelData.mine
                         anchors.right: parent.right
-                        width: Math.min(mine.implicitWidth, chat.width * 0.7) + Appearance.padding.normal * 2
-                        height: mine.implicitHeight + Appearance.padding.small * 2
+                        width: Math.min(mine.implicitWidth, chat.width * 0.75) + Appearance.padding.normal * 2
+                        height: mine.implicitHeight + Appearance.padding.normal * 1.5
                         radius: Appearance.rounding.normal
                         color: Appearance.colour.fillStrong
 
@@ -138,12 +167,13 @@ Item {
                             id: mine
 
                             x: Appearance.padding.normal
-                            y: Appearance.padding.small
-                            width: Math.min(implicitWidth, chat.width * 0.7)
+                            y: Appearance.padding.normal * 0.75
+                            width: Math.min(implicitWidth, chat.width * 0.75)
                             text: entry.modelData.mine ? entry.modelData.text : ""
                             wrapMode: Text.Wrap
                             font.family: Appearance.font.family
                             font.pixelSize: Appearance.font.size.normal
+                            lineHeight: 1.15
                             renderType: Text.NativeRendering
                             color: Appearance.colour.text
                         }
@@ -151,19 +181,32 @@ Item {
 
                     DiabloFace {
                         visible: !entry.modelData.mine
+                        y: Math.round((name.height - root.face) / 2)
                         size: root.face
-                        mood: entry.modelData.id && entry.modelData.id === Diablo.fresh ? "delighted" : ""
                     }
 
-                    StyledText {
+                    Row {
                         id: name
 
                         visible: !entry.modelData.mine
                         x: root.textLeft
-                        text: entry.modelData.name || "Diablo"
-                        font.pixelSize: Appearance.font.size.small
-                        font.weight: Font.DemiBold
-                        color: Appearance.colour.text
+                        spacing: Appearance.padding.small
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: entry.modelData.name || "Diablo"
+                            font.pixelSize: Appearance.font.size.small
+                            font.weight: Font.DemiBold
+                            color: Appearance.colour.textDim
+                        }
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !!entry.modelData.offline
+                            text: "offline"
+                            font.pixelSize: Appearance.font.size.small
+                            color: Appearance.colour.textFaint
+                        }
                     }
 
                     Text {
@@ -171,20 +214,24 @@ Item {
 
                         visible: !entry.modelData.mine
                         x: root.textLeft
-                        y: name.height + Appearance.padding.small / 2
+                        y: name.height + Appearance.padding.small
                         width: chat.width - root.textLeft
-                        text: entry.modelData.mine ? "" : Markdown.inert(Markdown.flattenHeadings(entry.modelData.text))
+                        text: entry.modelData.mine ? "" : root.reply(entry.modelData.text)
                         textFormat: Text.MarkdownText
                         wrapMode: Text.Wrap
                         font.family: Appearance.font.family
                         font.pixelSize: Appearance.font.size.normal
+                        lineHeight: 1.15
                         renderType: Text.NativeRendering
                         color: Appearance.colour.text
-                        linkColor: Appearance.colour.accent
 
                         onLinkActivated: link => {
-                            if (/^https?:\/\//i.test(link))
+                            if (/^(https?|mailto):/i.test(link))
                                 Quickshell.execDetached(["xdg-open", link]);
+                        }
+
+                        HoverHandler {
+                            cursorShape: said.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor
                         }
                     }
                 }
@@ -197,7 +244,7 @@ Item {
 
                 DiabloFace {
                     size: root.face
-                    mood: Diablo.step ? "working" : "thinking"
+                    busy: true
                 }
 
                 StyledText {
@@ -216,7 +263,7 @@ Item {
 
                 DiabloFace {
                     size: root.face
-                    mood: "sorry"
+                    colour: Appearance.colour.alarm
                 }
 
                 StyledText {
@@ -234,13 +281,124 @@ Item {
         }
     }
 
+    Item {
+        id: composer
+
+        readonly property real padY: Appearance.padding.normal * 0.75
+        readonly property real inset: Appearance.padding.normal
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: footer.top
+        anchors.bottomMargin: Appearance.padding.normal
+        height: Math.max(sendButton.height + composer.padY * 2, Math.min(root.lineHeight * root.tallest, input.contentHeight) + composer.padY * 2)
+
+        SquircleRect {
+            anchors.fill: parent
+            radius: Appearance.rounding.normal
+            color: input.activeFocus ? Appearance.colour.fillStrong : Appearance.colour.fill
+            stroke: input.activeFocus ? Appearance.colour.separator : "transparent"
+            strokeWidth: Appearance.stroke.line
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.IBeamCursor
+            onPressed: mouse => {
+                input.forceActiveFocus();
+                mouse.accepted = false;
+            }
+        }
+
+        Flickable {
+            id: field
+
+            anchors.left: parent.left
+            anchors.leftMargin: composer.inset
+            anchors.right: sendButton.left
+            anchors.rightMargin: Appearance.padding.small
+            anchors.top: parent.top
+            anchors.topMargin: composer.padY
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: composer.padY
+            clip: true
+            contentWidth: width
+            contentHeight: input.contentHeight
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: input.contentHeight > field.height
+
+            WheelStep {
+                flick: field
+            }
+
+            TextEdit {
+                id: input
+
+                width: field.width
+                height: Math.max(field.height, contentHeight)
+                verticalAlignment: TextEdit.AlignVCenter
+                wrapMode: TextEdit.Wrap
+                text: Diablo.draft
+                font.family: Appearance.font.family
+                font.pixelSize: Appearance.font.size.normal
+                renderType: Text.NativeRendering
+                color: Appearance.colour.text
+                selectionColor: Qt.alpha(Appearance.colour.chosen, 0.3)
+                selectedTextColor: Appearance.colour.text
+                selectByMouse: true
+
+                onTextChanged: Diablo.draft = input.text
+
+                onCursorRectangleChanged: {
+                    if (cursorRectangle.y < field.contentY)
+                        field.contentY = cursorRectangle.y;
+                    else if (cursorRectangle.y + cursorRectangle.height > field.contentY + field.height)
+                        field.contentY = cursorRectangle.y + cursorRectangle.height - field.height;
+                }
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Escape) {
+                        root.back();
+                        event.accepted = true;
+                    } else if (Logic.sends(event.key, event.modifiers)) {
+                        root.send();
+                        event.accepted = true;
+                    }
+                }
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: input.text === "" && !input.inputMethodComposing
+                    text: Diablo.offline ? "Message Diablo offline" : "Message Diablo"
+                    font.pixelSize: Appearance.font.size.normal
+                    color: Appearance.colour.textFaint
+                }
+            }
+        }
+
+        Button {
+            id: sendButton
+
+            anchors.right: parent.right
+            anchors.rightMargin: composer.padY
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: composer.padY
+            icon: "arrow_upward"
+            style: root.draft && !Diablo.waiting ? "accent" : "plate"
+            size: 0
+            interactive: !!root.draft && !Diablo.waiting
+            onClicked: root.send()
+        }
+    }
+
     PageFooter {
         id: footer
 
         anchors.bottom: parent.bottom
         width: root.width
-        icon: "forum"
-        title: "Diablo"
+        icon: Diablo.offline ? "cloud_off" : "forum"
+        title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : "Diablo"
         primary: root.draft && !Diablo.waiting ? "Send" : ""
         onPrimed: root.send()
     }

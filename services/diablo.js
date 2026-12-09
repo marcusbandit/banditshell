@@ -30,10 +30,6 @@ function faceUrl(url) {
     return url ? `${trimSlash(url)}/app/icon.svg` : "";
 }
 
-function moodUrl(url, mood) {
-    return url && mood ? `${trimSlash(url)}/app/faces/${mood}.svg` : "";
-}
-
 function historyUrl(url, limit) {
     return `${trimSlash(url)}/v1/sections/diablo/messages?limit=${limit}`;
 }
@@ -169,4 +165,35 @@ function merge(history, local) {
 function waitText(seconds, step) {
     const said = step ? step : "thinking";
     return seconds > 0 ? `${said} · ${seconds} s` : said;
+}
+
+function readSnapshot(text) {
+    const got = parse(text);
+    if (!got || typeof got !== "object" || !String(got.prompt || "").trim())
+        return {
+            made: 0,
+            facts: 0
+        };
+    return {
+        made: +got.made * 1000 || 0,
+        facts: +got.facts || 0
+    };
+}
+
+function freshness(made, now) {
+    if (!made)
+        return "not synced yet";
+    const minutes = Math.max(0, Math.floor((now - made) / 60000));
+    if (minutes < 2)
+        return "synced just now";
+    if (minutes < 60)
+        return `synced ${minutes} min ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48)
+        return `synced ${hours} h ago`;
+    return `synced ${Math.floor(hours / 24)} days ago`;
+}
+
+function sends(key, modifiers) {
+    return (key === 0x01000004 || key === 0x01000005) && !(modifiers & 0x02000000);
 }

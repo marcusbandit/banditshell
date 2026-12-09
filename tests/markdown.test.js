@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/files/markdown.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Markdown = new Function(src + "\nreturn { inert, flattenHeadings };")();
+const Markdown = new Function(src + "\nreturn { inert, flattenHeadings, tintLinks };")();
 
 const SAMPLES = [
     "![alt](https://example.com/a.png)",
@@ -85,5 +85,32 @@ test.describe("markdown: a previewed file's headings stay the body size", () => 
             assert.ok(!HEADING.test(out), name + ": " + (HEADING.exec(out) || [""])[0]);
             assert.ok(!UNDERLINED.test(out), name + ": " + (UNDERLINED.exec(out) || [""])[0]);
         }
+    });
+});
+
+test.describe("markdown: links take the theme's colour", () => {
+    const tint = text => Markdown.tintLinks(text, "#123456");
+    const span = label => `<span style="color:#123456">${label}</span>`;
+
+    test.it("wraps a link's label and keeps where it goes", () => {
+        assert.strictEqual(tint("see [the docs](https://example.com/a) now"), `see [${span("the docs")}](https://example.com/a) now`);
+        assert.strictEqual(tint('[t](https://example.com "title")'), `[${span("t")}](https://example.com "title")`);
+    });
+
+    test.it("turns a bare address or mail into a tinted link", () => {
+        assert.strictEqual(tint("go to https://example.com/x."), `go to [${span("https://example.com/x")}](https://example.com/x).`);
+        assert.strictEqual(tint("write you@example.com"), `write [${span("you@example.com")}](mailto:you@example.com)`);
+    });
+
+    test.it("leaves code alone", () => {
+        assert.strictEqual(tint("`https://example.com` and [a](b)"), `\`https://example.com\` and [${span("a")}](b)`);
+        const fenced = "```\nhttps://example.com\n```";
+        assert.strictEqual(tint(fenced), fenced);
+    });
+
+    test.it("survives inert, which only breaks what was already there", () => {
+        const out = tint(Markdown.inert("<img src=x> https://example.com"));
+        assert.ok(out.includes(span("https://example.com")), out);
+        assert.ok(!/<img/.test(out), out);
     });
 });

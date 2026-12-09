@@ -1,6 +1,33 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-diablo-page",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Diablo chat in the launcher has a new look and a message box",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Shift+Enter adds a new line, and Enter sends",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Offline Diablo keeps his personality and what he knows about you",
+          "go": "panel launcher open >"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-diablo-offline",
       "date": "2026-12-09",
       "changes": [
