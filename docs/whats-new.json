@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-arc-app-routing",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The arc's sound ring picks each app's speaker or microphone",
+          "go": "panel settings open arcEdge"
+        }
+      ],
+      "impact": {
+        "restart": false
+      }
+    },
+    {
       "id": "2026-12-09-diablo-offline",
       "date": "2026-12-09",
       "changes": [
