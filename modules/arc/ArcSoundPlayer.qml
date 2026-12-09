@@ -40,6 +40,7 @@ Singleton {
             retry.stop();
             player.running = false;
             root.probed = false;
+            root.effects = false;
         } else if (!root.probed) {
             probe.running = true;
         } else if (!root.effects && !player.running && !retry.running) {

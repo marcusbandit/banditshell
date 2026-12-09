@@ -9,7 +9,7 @@ const CLI = fs.readFileSync(path.join(__dirname, "../cli/banditshell"), "utf8");
 const HELPERS = CLI.match(/^HELPERS=\(.*\)$/m)[0];
 const fn = name => CLI.match(new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?\\n\\}$`, "m"))[0];
 
-function current({ built, pipewire }) {
+function current({ built, pipewire, unbuilt = false }) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "helpers-"));
     const bin = path.join(dir, "stub");
     fs.mkdirSync(path.join(dir, "bin"));
@@ -21,7 +21,9 @@ function current({ built, pipewire }) {
         if (built.includes(helper))
             fs.writeFileSync(path.join(dir, "bin", helper), "", { mode: 0o755 });
     }
-    const script = `${HELPERS}\nSHELL_DIR=${dir}\n${fn("helper_buildable")}\n${fn("helpers_current")}\nhelpers_current`;
+    if (unbuilt)
+        fs.writeFileSync(path.join(dir, "bin", ".bs-sound-unbuilt"), "");
+    const script = `${HELPERS}\nSHELL_DIR=${dir}\n${fn("helper_buildable")}\n${fn("sound_helper_wanted")}\n${fn("helpers_current")}\nhelpers_current`;
     const run = spawnSync("bash", ["-c", script], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
     fs.rmSync(dir, { recursive: true, force: true });
     return run.status === 0;
@@ -39,4 +41,8 @@ test("a missing sound helper is fine where it cannot be built", () => {
 
 test("every helper built is current", () => {
     assert.strictEqual(current({ built: [...others, "bs-sound"], pipewire: true }), true);
+});
+
+test("a sound helper that failed to compile is not rebuilt on every start", () => {
+    assert.strictEqual(current({ built: others, pipewire: true, unbuilt: true }), true);
 });
