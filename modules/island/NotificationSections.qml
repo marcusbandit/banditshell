@@ -14,6 +14,7 @@ Item {
     property var groups: []
     property var holders: []
     property bool watched: false
+    property bool built: true
     property real maxHeight: 100000
     property real contentLead: Appearance.padding.card
 
@@ -31,6 +32,14 @@ Item {
     readonly property real fullHeight: list.implicitHeight
     readonly property bool overflows: root.fullHeight > root.maxHeight + 0.5
     readonly property real viewHeight: root.overflows ? Math.max(0, root.maxHeight - root.barRoom) : root.fullHeight
+    readonly property bool handling: {
+        for (let i = 0; i < sectionRepeater.count; i++) {
+            const section = sectionRepeater.itemAt(i);
+            if (section && (section.deck.handling || section.relayDeck.handling || section.freshDeck.handling))
+                return true;
+        }
+        return false;
+    }
 
     implicitHeight: root.overflows ? root.maxHeight : root.fullHeight
 
@@ -261,7 +270,7 @@ Item {
                 id: sectionRepeater
 
                 model: ScriptModel {
-                    values: root.sections
+                    values: root.built || root.handling ? root.sections : []
                     objectProp: "key"
                 }
 
@@ -306,6 +315,7 @@ Item {
                         contentLead: root.contentLead
                         liftsAway: false
                         warm: root.watched
+                        unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller
@@ -383,6 +393,7 @@ Item {
                                     contentLead: root.contentLead
                                     liftsAway: false
                                     warm: root.watched
+                                    unseen: !root.watched
                                     briefRest: true
                                     opened: root.opened
                                     scroller: scroller
@@ -547,6 +558,7 @@ Item {
                         contentLead: root.contentLead
                         liftsAway: false
                         warm: root.watched
+                        unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller
