@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-arc-sounds",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The shell uses about 40 MB less memory with Arc sounds on"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-dictation-restore",
       "date": "2026-12-09",
       "changes": [
