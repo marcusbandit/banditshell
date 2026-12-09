@@ -836,7 +836,7 @@ Item {
     Loader {
         id: sounds
 
-        active: root.engaged && root.sounding
+        active: root.engaged && Config.values.arc.sounds !== false
         source: Qt.resolvedUrl("ArcSounds.qml")
     }
 

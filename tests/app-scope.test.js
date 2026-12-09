@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const Scope = new Function(fs.readFileSync(path.join(__dirname, "../services/app-scope.js"), "utf8") + "\nreturn { prefixFor, escapeId, unitName, command };")();
+const Scope = new Function(fs.readFileSync(path.join(__dirname, "../services/app-scope.js"), "utf8") + "\nreturn { prefixFor, escapeId, unitName, unsetFor, command };")();
 
 const BASE = ["systemd-run", "--user", "--scope", "--quiet", "--collect"];
 
@@ -38,4 +38,12 @@ test("a launch runs in its own app scope when systemd-run works", () => {
 test("without systemd-run the command runs unchanged", () => {
     assert.deepStrictEqual(Scope.command([], "example", "1", ["editor"]), ["editor"]);
     assert.deepStrictEqual(Scope.command(BASE, "example", "1", []), []);
+});
+
+test("an app launch drops only the environment the CLI set for the shell", () => {
+    const unset = Scope.unsetFor("QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES");
+    assert.deepStrictEqual(unset, ["env", "-u", "QSG_ATLAS_WIDTH", "-u", "QSG_ATLAS_HEIGHT", "-u", "QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "-u", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES", "-u", "BANDITSHELL_SHELL_ENV"]);
+    assert.deepStrictEqual(Scope.unsetFor("QSG_ATLAS_WIDTH PATH"), ["env", "-u", "QSG_ATLAS_WIDTH", "-u", "BANDITSHELL_SHELL_ENV"]);
+    assert.deepStrictEqual(Scope.unsetFor(undefined), []);
+    assert.deepStrictEqual(Scope.command(BASE, "example", "1", ["editor"], unset.slice(0, 3)), [...BASE, "--unit=app-banditshell-example-1.scope", "--", "env", "-u", "QSG_ATLAS_WIDTH", "editor"]);
 });

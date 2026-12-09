@@ -476,6 +476,9 @@ IPC_LIMIT="${BANDITSHELL_IPC_LIMIT:-10}"
 HANG_DIR="$STATE_DIR/hangs"
 LIVE_FILE="$STATE_DIR/live"
 HOLD_REASON="banditshell is running from here"
+NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
+DRM_DIR="${BANDITSHELL_DRM_DIR:-/sys/class/drm}"
+SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
     bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' magenta=$'\e[35m' cyan=$'\e[36m' plain=$'\e[0m'
@@ -1124,6 +1127,46 @@ launch_failed() {
     rm -f "$2"
 }
 
+nvidia_decodes() {
+    local card vendor cards=0 ldconfig
+    [ -r "$NVIDIA_DRIVER" ] || return 1
+    for card in "$DRM_DIR"/card*; do
+        case "${card##*/}" in *-*) continue ;; esac
+        read -r vendor <"$card/device/vendor" 2>/dev/null || continue
+        [ "$vendor" = 0x10de ] || return 1
+        cards=$((cards + 1))
+    done
+    [ "$cards" -gt 0 ] || return 1
+    ldconfig=$(command -v ldconfig || echo /sbin/ldconfig)
+    grep -q '^[[:space:]]*libnvcuvid\.so ' < <("$ldconfig" -p 2>/dev/null)
+}
+
+shell_env() {
+    local name types=cuda,vaapi,vdpau,vulkan
+    local -a own=()
+    for name in "${SHELL_ENV_NAMES[@]}"; do
+        case " ${BANDITSHELL_SHELL_ENV:-} " in *" $name "*) unset "$name" ;; esac
+    done
+    unset BANDITSHELL_SHELL_ENV
+    if [ -z "${QSG_ATLAS_WIDTH+set}${QSG_ATLAS_HEIGHT+set}" ]; then
+        export QSG_ATLAS_WIDTH=2048 QSG_ATLAS_HEIGHT=2048
+        own+=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT)
+    fi
+    if [ -z "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES+set}${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES+set}" ] && nvidia_decodes; then
+        export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=$types QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=$types
+        own+=(QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
+    fi
+    [ "${#own[@]}" -eq 0 ] || export BANDITSHELL_SHELL_ENV="${own[*]}"
+}
+
+shell_env_exports() {
+    local name
+    shell_env
+    for name in "${SHELL_ENV_NAMES[@]}" BANDITSHELL_SHELL_ENV; do
+        [ -z "${!name+set}" ] || printf 'export %s=%q\n' "$name" "${!name}"
+    done
+}
+
 launch() {
     local out tries=0 pid=""
     local -a nothp=()
@@ -1137,7 +1180,7 @@ launch() {
     out=$(mktemp)
     find_scope
     [ -x "$1/bin/bs-nothp" ] && nothp=("$1/bin/bs-nothp")
-    if ! (cd "$HOME" && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
+    if ! (cd "$HOME" && shell_env && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
         launch_failed "$1" "$out" "did not load"
         return 1
     fi
@@ -3567,6 +3610,7 @@ perf_command() {
 EOF
     {
         printf '#!/usr/bin/env bash\ncd "$HOME"\nexport BANDITSHELL_DIR=%q PATH=%q\n' "$src" "$work/shims:$PATH"
+        (shell_env_exports)
         printf 'node %q run --shell %q --cli %q --runs %q --boots %q --where %q --out %q' \
             "$SHELL_DIR/scripts/perf.js" "$src/shell.qml" "$src/cli/banditshell" "$runs" "$boots" "headless, private session" "$out"
         [ ${#extra[@]} -eq 0 ] || printf ' %q' "${extra[@]}"
@@ -3787,6 +3831,7 @@ route_dev() {
     worktrees) other_worktrees | cut -f2 ;;
     run)
         cd "$HOME" || exit 1
+        shell_env
         if [ -x "$SHELL_DIR/bin/bs-nothp" ]; then
             exec "$SHELL_DIR/bin/bs-nothp" qs -p "$SHELL_DIR"
         fi

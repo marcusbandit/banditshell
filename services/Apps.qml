@@ -538,6 +538,7 @@ Singleton {
     }
 
     property var scopePrefix: []
+    readonly property var shellEnvUnset: AppScope.unsetFor(Quickshell.env("BANDITSHELL_SHELL_ENV"))
     property int launches: 0
 
     function run(entry: var, runnable: var): void {
@@ -548,7 +549,7 @@ Singleton {
         }
         root.launches += 1;
         Quickshell.execDetached({
-            command: AppScope.command(root.scopePrefix, entry?.id, `${Date.now().toString(16)}_${root.launches}`, argv),
+            command: AppScope.command(root.scopePrefix, entry?.id, `${Date.now().toString(16)}_${root.launches}`, argv, root.shellEnvUnset),
             workingDirectory: entry?.workingDirectory ?? ""
         });
     }

@@ -1,6 +1,25 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-idle-memory",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Startup no longer stalls for a second on NVIDIA with Arc sounds on"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The shell uses about 50 MB less memory on wide screens"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-dictation-restore",
       "date": "2026-12-09",
       "changes": [

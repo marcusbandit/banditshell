@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const { cleanup, directory, stubs, cli } = require("./fixtures/cli-stubs.js");
+
+test.after(cleanup);
+
+const SEEN = ["QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES", "QSG_ATLAS_WIDTH", "QSG_ATLAS_HEIGHT", "BANDITSHELL_SHELL_ENV"];
+const ALL = "QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES";
+
+function box({ nvidia, nvcuvid, vendors = ["0x10de"] }) {
+    const stub = stubs();
+    fs.writeFileSync(path.join(stub.dir, "qs"), `#!/bin/sh\necho "qs ${SEEN.map(name => `\${${name}-unset}`).join(" ")}" >>"$STUB_LOG"\n`, { mode: 0o755 });
+    const cache = nvcuvid ? "\\tlibnvcuvid.so.1 (libc6,x86-64) => /usr/lib/libnvcuvid.so.1\\n\\tlibnvcuvid.so (libc6,x86-64) => /usr/lib/libnvcuvid.so\\n" : "\\tlibnvcuvid.so.1 (libc6,x86-64) => /usr/lib/libnvcuvid.so.1\\n";
+    fs.writeFileSync(path.join(stub.dir, "ldconfig"), `#!/bin/sh\nprintf '${cache}'\n`, { mode: 0o755 });
+    const driver = path.join(directory("driver"), "version");
+    if (nvidia)
+        fs.writeFileSync(driver, "NVRM version: 1.0\n");
+    const drm = directory("drm");
+    vendors.forEach((vendor, i) => {
+        fs.mkdirSync(path.join(drm, `card${i}`, "device"), { recursive: true });
+        fs.writeFileSync(path.join(drm, `card${i}`, "device", "vendor"), `${vendor}\n`);
+        fs.mkdirSync(path.join(drm, `card${i}-DP-1`, "device"), { recursive: true });
+        fs.writeFileSync(path.join(drm, `card${i}-DP-1`, "device", "vendor"), "0x8086\n");
+    });
+    return { stub, env: { BANDITSHELL_NVIDIA_DRIVER: driver, BANDITSHELL_DRM_DIR: drm } };
+}
+
+test("an nvidia box with nvcuvid names the device list Qt would probe, so the probe never runs", () => {
+    const { stub, env } = box({ nvidia: true, nvcuvid: true });
+    assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, [`qs cuda,vaapi,vdpau,vulkan cuda,vaapi,vdpau,vulkan 2048 2048 ${ALL}`]);
+});
+
+test("without the nvidia driver, nvcuvid or an nvidia-only display, Qt keeps probing on its own", () => {
+    for (const facts of [{ nvidia: false, nvcuvid: true }, { nvidia: true, nvcuvid: false }, { nvidia: true, nvcuvid: true, vendors: ["0x8086", "0x10de"] }, { nvidia: true, nvcuvid: true, vendors: [] }]) {
+        const { stub, env } = box(facts);
+        assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, ["qs unset unset 2048 2048 QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT"]);
+    }
+});
+
+test("a device list or atlas size set by hand is passed on untouched", () => {
+    const { stub, env } = box({ nvidia: true, nvcuvid: true });
+    const run = cli(["dev", "run"], { stub, env: { ...env, QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "", QSG_ATLAS_WIDTH: "8192" } });
+    assert.deepStrictEqual(run.calls, ["qs  unset 8192 unset unset"]);
+});
+
+test("values the CLI set for an earlier shell are worked out again, not taken as set by hand", () => {
+    const { stub, env } = box({ nvidia: true, nvcuvid: true, vendors: ["0x1002"] });
+    const inherited = { QSG_ATLAS_WIDTH: "2048", QSG_ATLAS_HEIGHT: "2048", QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "cuda", QT_FFMPEG_ENCODING_HW_DEVICE_TYPES: "cuda", BANDITSHELL_SHELL_ENV: ALL };
+    assert.deepStrictEqual(cli(["dev", "run"], { stub, env: { ...env, ...inherited } }).calls, ["qs unset unset 2048 2048 QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT"]);
+});
