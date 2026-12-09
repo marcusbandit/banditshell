@@ -686,6 +686,8 @@ Item {
         root.hover = -1;
         root.hoverLevel = 0;
         root.band = -1;
+        root.pending = null;
+        settle.stop();
         root.closeTo(0);
     }
 
@@ -737,6 +739,34 @@ Item {
         return (b.inner + b.outer) / 2;
     }
 
+    property var pending: null
+    property bool settling: false
+
+    function leaves(hit: var): bool {
+        if (root.path.length === 0)
+            return false;
+        if (hit === -1)
+            return true;
+        return hit.index >= 0 && hit.level < root.path.length && root.path[hit.level].opener !== hit.index;
+    }
+
+    function holdBack(hit: var, x: real, y: real): bool {
+        if (root.settling || !root.leaves(hit)) {
+            root.pending = null;
+            settle.stop();
+            return false;
+        }
+        const target = hit === -1 ? "centre" : `${hit.level}:${hit.index}`;
+        if (root.pending?.target !== target)
+            settle.restart();
+        root.pending = {
+            target: target,
+            x: x,
+            y: y
+        };
+        return true;
+    }
+
     function track(x: real, y: real): void {
         if (!root.open)
             return;
@@ -759,6 +789,8 @@ Item {
                 return;
             }
         }
+        if (!root.pressing && root.holdBack(p.r < root.deadZone ? -1 : root.hitAt(p), x, y))
+            return;
         if (p.r < root.deadZone) {
             if (root.hover >= 0 || root.path.length > 0)
                 root.cue("cancel");
@@ -940,6 +972,21 @@ Item {
         target: root.bandsShown ? 1 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: 0.01
+    }
+
+    Timer {
+        id: settle
+
+        interval: 220
+        onTriggered: {
+            const at = root.pending;
+            root.pending = null;
+            if (!at || !root.open || root.pressing)
+                return;
+            root.settling = true;
+            root.track(at.x, at.y);
+            root.settling = false;
+        }
     }
 
     Timer {
