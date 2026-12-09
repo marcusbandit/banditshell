@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, faceUrl, moodUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -19,6 +19,8 @@ test("readConfig finds the hub address and token in Diablo's own config", () => 
     assert.deepStrictEqual(D.readConfig(""), { url: "", token: "" });
     assert.strictEqual(D.faceUrl("http://100.64.0.1:8755"), "http://100.64.0.1:8755/app/icon.svg");
     assert.strictEqual(D.faceUrl(""), "");
+    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755/", "thinking"), "http://100.64.0.1:8755/app/faces/thinking.svg");
+    assert.strictEqual(D.moodUrl("http://100.64.0.1:8755", ""), "");
 });
 
 test("chatRequest streams one line into the hub's main chat", () => {

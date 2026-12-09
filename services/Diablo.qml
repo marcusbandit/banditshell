@@ -32,6 +32,7 @@ Singleton {
     property int status: 0
     property int generation: 0
     property int watchers: 0
+    property string fresh: ""
 
     function send(text: string): void {
         const said = String(text || "").trim();
@@ -98,6 +99,8 @@ Singleton {
             }
         ]);
         root.waiting = false;
+        root.fresh = reply.id;
+        freshness.restart();
         root.refresh();
         if (root.watchers <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
@@ -163,6 +166,13 @@ Singleton {
         repeat: true
         running: root.watchers > 0 && root.ready && !root.waiting
         onTriggered: root.refresh()
+    }
+
+    Timer {
+        id: freshness
+
+        interval: 5000
+        onTriggered: root.fresh = ""
     }
 
     Process {

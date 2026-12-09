@@ -56,35 +56,14 @@ Item {
         onTriggered: root.waited += 1
     }
 
-    Component {
-        id: diabloFace
-
-        Image {
-            width: root.face
-            height: root.face
-            source: Diablo.face
-            sourceSize.width: root.face * 2
-            sourceSize.height: root.face * 2
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            smooth: true
-        }
-    }
-
     Column {
         anchors.centerIn: scroller
         spacing: Appearance.padding.normal
         visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting
 
-        Image {
+        DiabloFace {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: root.face * 3
-            height: root.face * 3
-            source: Diablo.face
-            sourceSize.width: root.face * 6
-            sourceSize.height: root.face * 6
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
+            size: root.face * 3
         }
 
         StyledText {
@@ -170,9 +149,10 @@ Item {
                         }
                     }
 
-                    Loader {
-                        active: !entry.modelData.mine
-                        sourceComponent: diabloFace
+                    DiabloFace {
+                        visible: !entry.modelData.mine
+                        size: root.face
+                        mood: entry.modelData.id && entry.modelData.id === Diablo.fresh ? "delighted" : ""
                     }
 
                     StyledText {
@@ -215,25 +195,9 @@ Item {
                 height: root.face
                 visible: Diablo.waiting
 
-                Loader {
-                    sourceComponent: diabloFace
-
-                    SequentialAnimation on opacity {
-                        running: Diablo.waiting
-                        loops: Animation.Infinite
-
-                        NumberAnimation {
-                            to: 0.45
-                            duration: 700
-                            easing.type: Easing.InOutSine
-                        }
-
-                        NumberAnimation {
-                            to: 1
-                            duration: 700
-                            easing.type: Easing.InOutSine
-                        }
-                    }
+                DiabloFace {
+                    size: root.face
+                    mood: Diablo.step ? "working" : "thinking"
                 }
 
                 StyledText {
@@ -245,14 +209,27 @@ Item {
                 }
             }
 
-            StyledText {
+            Item {
                 visible: !!Diablo.error && !Diablo.waiting
-                x: root.textLeft
-                width: chat.width - root.textLeft
-                text: Diablo.error
-                font.pixelSize: Appearance.font.size.normal
-                color: Appearance.colour.alarm
-                wrapMode: Text.Wrap
+                width: chat.width
+                height: Math.max(root.face, failed.implicitHeight)
+
+                DiabloFace {
+                    size: root.face
+                    mood: "sorry"
+                }
+
+                StyledText {
+                    id: failed
+
+                    x: root.textLeft
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: chat.width - root.textLeft
+                    text: Diablo.error
+                    font.pixelSize: Appearance.font.size.normal
+                    color: Appearance.colour.alarm
+                    wrapMode: Text.Wrap
+                }
             }
         }
     }

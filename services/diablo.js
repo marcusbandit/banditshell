@@ -29,6 +29,10 @@ function faceUrl(url) {
     return url ? `${trimSlash(url)}/app/icon.svg` : "";
 }
 
+function moodUrl(url, mood) {
+    return url && mood ? `${trimSlash(url)}/app/faces/${mood}.svg` : "";
+}
+
 function historyUrl(url, limit) {
     return `${trimSlash(url)}/v1/sections/diablo/messages?limit=${limit}`;
 }

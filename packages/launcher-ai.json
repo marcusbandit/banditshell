@@ -6,6 +6,7 @@
     "qml": [
       "modules/launcher/AssistantCard.qml",
       "modules/launcher/sources/AskSource.qml",
+      "modules/launcher/sources/DiabloFace.qml",
       "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/RewriteSource.qml",
