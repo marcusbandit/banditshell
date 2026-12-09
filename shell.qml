@@ -13,7 +13,6 @@ import qs.modules.mixer
 import qs.modules.pen
 import qs.modules.picker
 import qs.modules.tour
-import qs.modules.wallpaper
 
 ShellRoot {
     readonly property var trace: Trace

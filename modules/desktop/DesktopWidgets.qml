@@ -260,8 +260,10 @@ PanelWindow {
     WlrLayershell.namespace: "banditshell-desktop"
     WlrLayershell.keyboardFocus: !win.typing ? WlrKeyboardFocus.None : win.claiming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
-    onShowingChanged: if (!win.showing)
-        win.closeAll(null)
+    onShowingChanged: if (!win.showing) {
+        win.closeAll(null);
+        sheet.close();
+    }
     onRestRectsChanged: tidy.restart()
     onHomeRectsChanged: tidy.restart()
     onCarriedChanged: if (win.carried)
@@ -364,7 +366,7 @@ PanelWindow {
         box: gridLines.card ? Qt.rect(gridLines.card.x - x, gridLines.card.y - y, gridLines.card.width, gridLines.card.height) : Qt.rect(0, 0, 0, 0)
         reach: gridLines.card ? Math.max(gridLines.card.width, gridLines.card.height) * 0.75 : 1
         colour: Appearance.withAlpha(Appearance.colour.text, 0.28)
-        opacity: gridShown.value
+        opacity: gridShown.value * shown.value
         visible: gridShown.value > 0.002
 
         Follow {
@@ -433,7 +435,7 @@ PanelWindow {
             onTargetChanged: if (gridShown.value < 0.01)
                 markH.snap()
         }
-        opacity: gridShown.value
+        opacity: gridShown.value * shown.value
         visible: gridShown.value > 0.002 && landingMark.width > 0
 
         SquircleRect {
@@ -457,6 +459,7 @@ PanelWindow {
         id: desk
 
         anchors.fill: parent
+        enabled: win.live
         Window.onActiveChanged: if (desk.Window.active)
             win.claiming = false
         opacity: shown.value
@@ -679,6 +682,7 @@ PanelWindow {
         id: above
 
         anchors.fill: parent
+        enabled: win.live
         opacity: shown.value
     }
 
