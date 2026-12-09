@@ -39,6 +39,8 @@ Singleton {
         if (!root.wanted) {
             retry.stop();
             player.running = false;
+            root.probed = false;
+            root.effects = false;
         } else if (!root.probed) {
             probe.running = true;
         } else if (!root.effects && !player.running && !retry.running) {
@@ -52,7 +54,7 @@ Singleton {
         command: ["sh", "-c", "[ -x \"$1\" ]", "sh", root.helperPath]
 
         onExited: code => {
-            root.effects = code !== 0;
+            root.effects = code !== 0 || root.failures >= root.attempts;
             root.probed = true;
             root.sync();
         }
@@ -87,7 +89,7 @@ Singleton {
     Loader {
         id: fallback
 
-        active: root.wanted && root.effects
+        active: root.effects
         source: Qt.resolvedUrl("ArcSoundEffects.qml")
     }
 }
