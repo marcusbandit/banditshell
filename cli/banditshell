@@ -471,7 +471,7 @@ CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/banditshell/config.json"
 HEALTH_WAIT="${BANDITSHELL_HEALTH_WAIT:-8}"
 HEALTH_SCAN="${BANDITSHELL_HEALTH_SCAN:-3}"
 SURFACES=(launcher session clipboard media calculator quickcontrols keyboard settings notifications island hotkeys files mixer wallpaper)
-HELPERS=(bs-pty bs-ls bs-gamma bs-nothp)
+HELPERS=(bs-pty bs-ls bs-gamma bs-nothp bs-sound)
 IPC_LIMIT="${BANDITSHELL_IPC_LIMIT:-10}"
 HANG_DIR="$STATE_DIR/hangs"
 LIVE_FILE="$STATE_DIR/live"
@@ -1581,11 +1581,16 @@ say_usage() {
     exit 2
 }
 
+helper_buildable() {
+    [ "$1" != bs-sound ] || pkg-config --atleast-version=0.3.49 libpipewire-0.3 2>/dev/null
+}
+
 helpers_current() {
     local helper
     for helper in "${HELPERS[@]}"; do
-        [ -x "$SHELL_DIR/bin/$helper" ] || return 1
-        if [ "$SHELL_DIR/src/$helper.c" -nt "$SHELL_DIR/bin/$helper" ]; then
+        if [ ! -x "$SHELL_DIR/bin/$helper" ]; then
+            [ "$helper" = bs-sound ] || return 1
+        elif [ "$SHELL_DIR/src/$helper.c" -nt "$SHELL_DIR/bin/$helper" ]; then
             return 1
         fi
     done
@@ -3190,7 +3195,7 @@ doctor() {
 
 build_helpers() {
     local cc="${CC:-}"
-    local -a cflags ldflags wayland
+    local -a cflags ldflags wayland pipewire
     [ -n "$cc" ] || for cc in cc gcc clang; do command -v "$cc" >/dev/null && break; done
     command -v "$cc" >/dev/null || { echo "banditshell: no C compiler (set \$CC, or install gcc)" >&2; exit 1; }
     read -ra cflags <<<"-O2 -Wall -Wextra -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection -fPIE ${CFLAGS:-}"
@@ -3205,6 +3210,13 @@ build_helpers() {
     echo "src/bs-gamma.c -> bin/bs-gamma"
     "$cc" "${cflags[@]}" -o "$SHELL_DIR/bin/bs-nothp" "$SHELL_DIR/src/bs-nothp.c" "${ldflags[@]}"
     echo "src/bs-nothp.c -> bin/bs-nothp"
+    if helper_buildable bs-sound && read -ra pipewire <<<"$(pkg-config --cflags --libs libpipewire-0.3)" &&
+        "$cc" "${cflags[@]}" -o "$SHELL_DIR/bin/bs-sound" "$SHELL_DIR/src/bs-sound.c" "${ldflags[@]}" "${pipewire[@]}"; then
+        echo "src/bs-sound.c -> bin/bs-sound"
+    else
+        rm -f "$SHELL_DIR/bin/bs-sound"
+        echo "src/bs-sound.c not built, so Arc sounds play through Qt Multimedia (it needs the libpipewire-0.3 headers, 0.3.49 or newer)"
+    fi
 }
 
 build_shaders() {
@@ -4508,7 +4520,11 @@ update_after_merge() {
     if [ "$A_HELPERS" = 1 ]; then
         mkdir -p "$U_DIR/bin"
         for helper in "${HELPERS[@]}"; do
-            [ ! -x "$STAGED/bin/$helper" ] || cp -f "$STAGED/bin/$helper" "$U_DIR/bin/$helper"
+            if [ -x "$STAGED/bin/$helper" ]; then
+                cp -f "$STAGED/bin/$helper" "$U_DIR/bin/$helper"
+            else
+                rm -f "$U_DIR/bin/$helper"
+            fi
         done
     fi
     ensure_built || U_WARNINGS+=("bin/ was not rebuilt; run banditshell doctor")

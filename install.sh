@@ -219,9 +219,12 @@ install_cli() {
 
 helpers_built() {
     local helper
-    for helper in bs-pty bs-ls bs-gamma bs-nothp; do
-        [ -x "$REPO/bin/$helper" ] || return 1
-        [ "$REPO/src/$helper.c" -nt "$REPO/bin/$helper" ] && return 1
+    for helper in bs-pty bs-ls bs-gamma bs-nothp bs-sound; do
+        if [ ! -x "$REPO/bin/$helper" ]; then
+            [ "$helper" = bs-sound ] || return 1
+        elif [ "$REPO/src/$helper.c" -nt "$REPO/bin/$helper" ]; then
+            return 1
+        fi
     done
     return 0
 }
