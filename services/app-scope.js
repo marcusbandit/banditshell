@@ -2,7 +2,7 @@ const BASE = ["systemd-run", "--user", "--scope", "--quiet", "--collect"];
 const PROBE = "systemd-run --user --scope --quiet --collect --expand-environment=no -- true >/dev/null 2>&1 && echo literal && exit 0; systemd-run --user --scope --quiet --collect -- true >/dev/null 2>&1 && echo expanding; exit 0";
 const KEPT = /[A-Za-z0-9:_.]/;
 const LONGEST_ID = 180;
-const SHELL_ENV = ["QSG_ATLAS_WIDTH", "QSG_ATLAS_HEIGHT", "QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES"];
+const SHELL_ENV = ["QSG_ATLAS_WIDTH", "QSG_ATLAS_HEIGHT", "QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES", "MALLOC_CONF"];
 
 function prefixFor(answer) {
     const word = String(answer ?? "").trim();

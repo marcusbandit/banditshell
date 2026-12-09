@@ -478,7 +478,8 @@ LIVE_FILE="$STATE_DIR/live"
 HOLD_REASON="banditshell is running from here"
 NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
 DRM_DIR="${BANDITSHELL_DRM_DIR:-/sys/class/drm}"
-SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
+SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF)
+ALLOCATOR_CONF=background_thread:true
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
     bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' magenta=$'\e[35m' cyan=$'\e[36m' plain=$'\e[0m'
@@ -861,15 +862,21 @@ unscoped() {
     echo "${yellow}banditshell: $1, so the shell and its jobs stop when the terminal or agent that started them stops$plain" >&2
 }
 
-own_scope() {
+scoped_command() {
     local name="$1"
     shift
     find_scope
     if [ "${#scope[@]}" -gt 0 ]; then
-        "${scope[@]}" "--unit=banditshell-$name-$(date +%s%N)" -- "$@"
+        scoped=("${scope[@]}" "--unit=banditshell-$name-$(date +%s%N)" -- "$@")
     else
-        "$@"
+        scoped=("$@")
     fi
+}
+
+own_scope() {
+    local -a scoped
+    scoped_command "$@"
+    "${scoped[@]}"
 }
 
 detach() {
@@ -1156,6 +1163,10 @@ shell_env() {
         export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=$types QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=$types
         own+=(QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
     fi
+    if [ -z "${MALLOC_CONF+set}" ]; then
+        export MALLOC_CONF=$ALLOCATOR_CONF
+        own+=(MALLOC_CONF)
+    fi
     [ "${#own[@]}" -eq 0 ] || export BANDITSHELL_SHELL_ENV="${own[*]}"
 }
 
@@ -1167,36 +1178,43 @@ shell_env_exports() {
     done
 }
 
+shell_loaded() {
+    local said
+    while kill -0 "$1" 2>/dev/null; do
+        said=$(grep -m1 -oE 'Configuration Loaded|Failed to load configuration' <<<"$(log_since "$1")" || true)
+        case $said in
+            "Configuration Loaded") return 0 ;;
+            ?*) return 1 ;;
+        esac
+        (cd "$HOME" && qs ipc --pid "$1" call shell status) >/dev/null 2>&1 && return 0
+        sleep 0.2
+    done
+    return 1
+}
+
 launch() {
-    local out tries=0 pid=""
-    local -a nothp=()
+    local out pid
+    local -a nothp=() scoped
     if dry; then
-        say_dry "start $1 with qs -d -p"
+        say_dry "start $1 with qs -p in a session of its own"
+        say_dry "wait for its log to say the configuration loaded"
         say_dry "wait up to ${HEALTH_WAIT}s for shell status to answer over ipc"
         say_dry "watch the log for ${HEALTH_SCAN}s for ReferenceError or Failed to load"
         return 0
     fi
     HEALTH_LOST=0
     out=$(mktemp)
-    find_scope
     [ -x "$1/bin/bs-nothp" ] && nothp=("$1/bin/bs-nothp")
-    if ! (cd "$HOME" && shell_env && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
+    scoped_command shell setsid "${nothp[@]}" qs -p "$1"
+    pid=$(cd "$HOME" && shell_env && { "${scoped[@]}" </dev/null >/dev/null 2>&1 8>&- & echo "$!"; })
+    if ! shell_loaded "$pid"; then
+        { log_since "$pid" || true; } >"$out"
+        stop_pid "$pid"
         launch_failed "$1" "$out" "did not load"
         return 1
     fi
-    while [ "$tries" -lt 30 ]; do
-        if pid=$(instance_of "$1"); then
-            break
-        fi
-        pid=""
-        sleep 0.2
-        tries=$((tries + 1))
-    done
-    if [ -z "$pid" ]; then
-        launch_failed "$1" "$out" "never appeared in qs list"
-        return 1
-    fi
     if ! health_check "$pid" 0; then
+        { log_since "$pid" || true; } >"$out"
         launch_failed "$1" "$out" "$HEALTH_WHY"
         stop_pid "$pid"
         return 1

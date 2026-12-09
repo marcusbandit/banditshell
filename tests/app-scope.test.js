@@ -45,5 +45,6 @@ test("an app launch drops only the environment the CLI set for the shell", () =>
     assert.deepStrictEqual(unset, ["env", "-u", "QSG_ATLAS_WIDTH", "-u", "QSG_ATLAS_HEIGHT", "-u", "QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "-u", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES", "-u", "BANDITSHELL_SHELL_ENV"]);
     assert.deepStrictEqual(Scope.unsetFor("QSG_ATLAS_WIDTH PATH"), ["env", "-u", "QSG_ATLAS_WIDTH", "-u", "BANDITSHELL_SHELL_ENV"]);
     assert.deepStrictEqual(Scope.unsetFor(undefined), []);
+    assert.deepStrictEqual(Scope.unsetFor("MALLOC_CONF"), ["env", "-u", "MALLOC_CONF", "-u", "BANDITSHELL_SHELL_ENV"]);
     assert.deepStrictEqual(Scope.command(BASE, "example", "1", ["editor"], unset.slice(0, 3)), [...BASE, "--unit=app-banditshell-example-1.scope", "--", "env", "-u", "QSG_ATLAS_WIDTH", "editor"]);
 });

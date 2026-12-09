@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-allocator",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The shell gives freed memory back to the system while it sits idle"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-desktop-one-window",
       "date": "2026-12-09",
       "changes": [
