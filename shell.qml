@@ -68,10 +68,6 @@ ShellRoot {
 
             required property ShellScreen modelData
 
-            WallpaperWindow {
-                screen: scope.modelData
-            }
-
             DesktopWidgets {
                 screen: scope.modelData
                 reserve: frames.reserve

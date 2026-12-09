@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.components
 import qs.modules.panel
+import qs.modules.wallpaper
 import qs.services
 import "placement.js" as Placement
 
@@ -252,11 +253,10 @@ PanelWindow {
         right: true
     }
 
-    color: "transparent"
-    visible: win.live
+    color: "black"
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "banditshell-desktop"
     WlrLayershell.keyboardFocus: !win.typing ? WlrKeyboardFocus.None : win.claiming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
@@ -268,7 +268,7 @@ PanelWindow {
         gridLines.card = win.carried
 
     mask: Region {
-        item: catcher
+        item: win.live ? catcher : null
     }
 
     Timer {
@@ -300,6 +300,11 @@ PanelWindow {
         speed: Appearance.animation.settleSpeed
         epsilon: Appearance.animation.fadeEpsilon
         startsAtTarget: true
+    }
+
+    WallpaperLayer {
+        anchors.fill: parent
+        output: win.output
     }
 
     GlassSource {
