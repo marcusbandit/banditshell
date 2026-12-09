@@ -80,7 +80,7 @@ launcher's groups in the config.
 | network | 2 | Network, Hotspot, Tunnels, Tailscale, WifiJoin | core, compositor | none | network |
 | password | 2 | Keyring, PasswordRequest, modules/password | core, compositor | keyring, polkit | none |
 | pen | 2 | PenMap, PenButtons, modules/pen | core, compositor | penmap | pen |
-| wallpaper | 2 | Wallpaper, modules/wallpaper (with WallpaperWindow) | core, compositor | wallpaper, wallpapers | wallpaper |
+| wallpaper | 2 | Wallpaper, modules/wallpaper (with WallpaperLayer) | core, compositor | wallpaper, wallpapers | wallpaper |
 | bar | 3 | modules/sidebar, modules/menu, Tray, SidebarState | core, compositor, apps, audio, network, display | menu, sidebar | sidebar, calendar |
 | calculator | 3 | Calculator, Currency, modules/calculator | core, compositor, network | calculator | none |
 | desktop | 3 | modules/desktop, the widgets on the desktop layer under the windows | core, compositor, clock, media, wallpaper | none | widgets |

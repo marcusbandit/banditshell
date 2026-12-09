@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-desktop-one-window",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Desktop widgets and the wallpaper share one window and less memory"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-border-in-hyprland",
       "date": "2026-12-09",
       "changes": [
