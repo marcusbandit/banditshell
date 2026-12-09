@@ -14,6 +14,7 @@ Item {
     property var holders: []
     property real room: 100000
     property bool watched: false
+    property bool open: true
 
     property real arrivals: 0
     property var carried: []
@@ -62,6 +63,7 @@ Item {
     property real laidDeckHeight: 0
     readonly property real restHeight: root.implicitHeight - root.laidDeckHeight
     readonly property real settledHeight: root.restHeight + (root.hasNotices ? notices.implicitHeight : 0)
+    readonly property real reach: root.hasNotices ? column.y + notices.y + notices.maxHeight + root.bottomInset : 0
     readonly property real arrivalsTop: column.y + clockBox.height
     readonly property real rowPitch: Appearance.font.line.small + Appearance.padding.small * 2 + rows.spacing
 
@@ -312,6 +314,7 @@ Item {
             width: root.width
             visible: root.hasNotices
             groups: root.notifications
+            built: root.open
             holders: root.holders
             contentLead: root.pad
             watched: root.watched

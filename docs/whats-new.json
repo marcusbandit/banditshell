@@ -15,6 +15,39 @@
       }
     },
     {
+      "id": "2026-12-09-notification-rows",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Saved notifications use far less memory while the island is closed"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-release-mixer-files",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Mixer and Files give their memory back after they close"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-widget-dictation",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Dictation into the widget AI prompt now lands in the field"
+        }
+      ]
+    },
+    {
       "id": "2026-12-09-arc-sounds-silent",
       "date": "2026-12-09",
       "changes": [
