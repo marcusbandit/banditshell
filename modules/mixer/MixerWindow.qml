@@ -13,7 +13,14 @@ Scope {
     readonly property int wide: Math.round(Appearance.sizes.launcherWidth * 1.15)
     readonly property int tall: Math.round(Appearance.sizes.launcherWidth * 0.85)
     readonly property int grace: 10000
-    property bool shown: false
+
+    PersistentProperties {
+        id: kept
+
+        reloadableId: "mixerWindow"
+
+        property bool shown: false
+    }
 
     readonly property var rules: [
         {
@@ -38,7 +45,7 @@ Scope {
         if (Mixer.windowOpen) {
             release.stop();
             loader.active = true;
-        } else if (root.shown) {
+        } else if (kept.shown) {
             release.restart();
         }
     }
@@ -73,7 +80,7 @@ Scope {
 
         interval: root.grace
         onTriggered: {
-            root.shown = false;
+            kept.shown = false;
             loader.active = false;
             loader.activeAsync = true;
         }
@@ -97,7 +104,7 @@ Scope {
                 if (!win.visible && Mixer.windowOpen)
                     Mixer.hide();
                 if (win.visible) {
-                    root.shown = true;
+                    kept.shown = true;
                     body.forceActiveFocus();
                 }
             }

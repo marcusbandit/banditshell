@@ -10,13 +10,21 @@ Scope {
     id: root
 
     readonly property int grace: 10000
-    property bool shown: false
+    property bool rebuilt: false
+
+    PersistentProperties {
+        id: kept
+
+        reloadableId: "filesWindow"
+
+        property bool shown: false
+    }
 
     function follow(): void {
         if (Files.windowOpen) {
             release.stop();
             loader.active = true;
-        } else if (root.shown) {
+        } else if (kept.shown) {
             release.restart();
         }
     }
@@ -36,7 +44,8 @@ Scope {
 
         interval: root.grace
         onTriggered: {
-            root.shown = false;
+            kept.shown = false;
+            root.rebuilt = true;
             loader.active = false;
             loader.activeAsync = true;
         }
@@ -59,7 +68,7 @@ Scope {
 
             visible: false
 
-            property bool opened: false
+            property bool opened: root.rebuilt
 
             function follow(): void {
                 if (Files.windowOpen)
@@ -99,7 +108,7 @@ Scope {
                 }
 
                 if (win.visible) {
-                    root.shown = true;
+                    kept.shown = true;
                     face.forceActiveFocus();
                 }
             }
