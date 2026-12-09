@@ -34,10 +34,10 @@ Item {
     readonly property real slotLength: Math.round(72 * root.unit)
     readonly property real bandWidth: Math.round(30 * root.unit)
     readonly property real growth: Math.round(6 * root.unit)
-    readonly property real bandInner: root.ring + Math.round(14 * root.unit)
+    readonly property real bandInner: root.appsOpen ? root.boundsOf(root.path.length).inner : root.ring + Math.round(14 * root.unit)
     readonly property real bandReach: root.bandInner + root.bandWidth + root.growth
     readonly property real deadZone: Math.max(root.hole / 2, 32 * root.unit)
-    readonly property real engageAt: root.ring + Math.round(6 * root.unit)
+    readonly property real engageAt: root.bandInner - Math.round(8 * root.unit)
     readonly property real lockTravel: 14 * root.unit
     readonly property real reachOut: 8 * root.unit
     readonly property real pillHeight: Math.round(36 * root.unit)
@@ -92,7 +92,18 @@ Item {
             act: false
         }].filter(item => item !== null)
 
-    readonly property var soundApps: root.open && Audio.sink ? Mixer.appsOf(Mixer.shownOf(Audio.recording), true).concat(Mixer.appsOf(Mixer.shownOf(Audio.playing), false)) : []
+    readonly property var soundApps: root.open && Audio.sink ? Mixer.appsOf(Mixer.shownOf(Audio.playing), false).filter(app => app.name !== "banditshell") : []
+
+    readonly property bool appsOpen: root.path.length > 0 && root.path[root.path.length - 1].key === "sound.apps"
+
+    function appIcon(app: var): string {
+        const art = Apps.iconSourceFor([app.binary, app.name, app.display]);
+        return art ? `image:${art}` : Mixer.iconOf(app);
+    }
+
+    function percent(v: real, muted: bool): string {
+        return muted ? "Muted" : `${Math.round(v * 100)}%`;
+    }
 
     function signalIcon(strength: real): string {
         const s = strength || 0;
@@ -174,39 +185,10 @@ Item {
                     label: "Apps",
                     detail: root.soundApps.length === 1 ? "1 app" : root.soundApps.length ? `${root.soundApps.length} apps` : "",
                     on: false,
-                    ring: root.soundApps.length > 0,
+                    ring: !!Audio.source || root.soundApps.length > 0,
                     page: "sound"
                 }
             ].filter(item => item !== null);
-        }
-        if (key === "sound.apps") {
-            return root.soundApps.map(app => ({
-                        key: `app.${app.listening ? "in" : "out"}:${app.key}`,
-                        icon: app.listening ? "mic" : "music_note",
-                        mark: Mixer.iconOf(app),
-                        label: app.display,
-                        detail: Mixer.deviceOf(app) ? Audio.deviceLabel(Mixer.deviceOf(app)) : "",
-                        on: app.listening,
-                        ring: true
-                    }));
-        }
-        if (key.startsWith("app.in:") || key.startsWith("app.out:")) {
-            const app = root.soundApps.find(a => `app.${a.listening ? "in" : "out"}:${a.key}` === key);
-            if (!app)
-                return [];
-            const current = Mixer.deviceOf(app);
-            return (app.listening ? Audio.sources : Audio.sinks).map(node => ({
-                        key: `route:${key}:${node.id}`,
-                        icon: Audio.deviceIcon(node),
-                        label: Audio.deviceLabel(node),
-                        detail: node === current ? "In use" : "",
-                        on: node === current,
-                        act: true,
-                        ref: {
-                            app: app,
-                            node: node
-                        }
-                    }));
         }
         if (key === "sound.outputs" || key === "sound.inputs") {
             const outputs = key === "sound.outputs";
@@ -330,8 +312,6 @@ Item {
             Audio.setSink(item.ref);
         else if (key.startsWith("in:"))
             Audio.setSource(item.ref);
-        else if (key.startsWith("route:"))
-            Mixer.route(item.ref.app, item.ref.node);
         else if (key.startsWith("profile:"))
             PowerProfile.set(item.ref);
     }
@@ -350,7 +330,27 @@ Item {
 
     readonly property real warmthLevel: Display.kelvin > 0 ? Geo.fromLevel(Display.kelvin, Display.neutral, Display.warmest) : 0
 
-    readonly property var levels: [{
+    readonly property var appLevels: !root.appsOpen ? [] : [Audio.source ? {
+            key: "mic",
+            icon: Audio.sourceMuted ? "mic_off" : "mic",
+            label: Audio.deviceLabel(Audio.source),
+            value: Geo.clamp(Audio.sourceVolume, 0, 1),
+            reading: root.percent(Audio.sourceVolume, Audio.sourceMuted),
+            step: root.step,
+            unity: 0
+        } : null].concat(root.soundApps.map(app => ({
+                key: `app:${app.key}`,
+                icon: "music_note",
+                mark: root.appIcon(app),
+                label: app.display,
+                value: Geo.clamp(Mixer.volumeOf(app), 0, 1),
+                reading: root.percent(Mixer.volumeOf(app), Mixer.mutedOf(app)),
+                step: root.step,
+                unity: 0,
+                ref: app
+            }))).filter(level => level !== null)
+
+    readonly property var levels: root.appsOpen ? root.appLevels : [{
             key: "warmth",
             icon: "nightlight",
             label: "Warmth",
@@ -370,7 +370,11 @@ Item {
 
     function setLevel(key: string, value: real): void {
         const v = Math.max(0, Math.min(1, value));
-        if (key === "volume")
+        if (key === "mic")
+            Audio.setSourceVolume(v);
+        else if (key.startsWith("app:"))
+            Mixer.setVolume(root.levels.find(level => level.key === key)?.ref ?? null, v);
+        else if (key === "volume")
             Audio.setVolume(Geo.toLevel(v, 0, Audio.maxVolume));
         else if (key === "warmth")
             Display.setWarmth(v < 0.02 ? 0 : Math.round(Geo.toLevel(v, Display.neutral, Display.warmest)));
@@ -436,7 +440,22 @@ Item {
     readonly property real handleGap: root.handle / 2 + 6 * root.unit
     property var shownValues: []
 
-    readonly property var bandArcs: Geo.bands(root.levels.length, root.span, root.gap, root.bandInner + root.bandWidth / 2, root.handleGap)
+    readonly property var bandArcs: {
+        const mid = root.bandInner + root.bandWidth / 2;
+        if (!root.appsOpen)
+            return Geo.bands(root.levels.length, root.span, root.gap, mid, root.handleGap);
+        const room = Geo.roomAt(root.originY, 0, root.height, root.bandReach, root.margin);
+        const span = Math.min(room.up + room.down, Math.max(root.span, root.levels.length * root.slotLength * 1.4 / mid));
+        const centre = Geo.clamp(0, span / 2 - room.up, room.down - span / 2);
+        return Geo.bands(root.levels.length, span, root.gap, mid, root.handleGap).map(b => ({
+                    from: b.from + centre,
+                    to: b.to + centre,
+                    top: b.top + centre,
+                    bottom: b.bottom + centre,
+                    high: b.high + centre,
+                    low: b.low + centre
+                }));
+    }
 
     function piecesOf(i: int): var {
         const t = root.tracks[i];
@@ -549,7 +568,10 @@ Item {
                 outer: (root.bandInner + root.bandWidth + (root.growths[i] ?? 0)) * root.spread
             }))
 
-    readonly property bool bandsShown: root.path.length === 0
+    readonly property bool bandsShown: root.path.length === 0 || root.appsOpen
+    readonly property string bandSet: root.appsOpen ? "apps" : "top"
+
+    onBandSetChanged: bandFade.value = 0
 
     readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map((t, i) => {
             const pieces = root.piecesOf(i);
@@ -723,7 +745,7 @@ Item {
             root.wandered = true;
         if (root.locked) {
             const b = root.pressing ? root.band : Geo.bandAt(p.phi, root.bandArcs);
-            if (p.r < root.ring * 0.96 || b < 0 || !root.pressing && p.r > root.bandReach + root.reachOut) {
+            if (p.r < root.bandInner - Math.round(21 * root.unit) || b < 0 || !root.pressing && p.r > root.bandReach + root.reachOut) {
                 root.locked = false;
                 root.lockFrom = -1;
                 root.band = -1;
@@ -1091,21 +1113,9 @@ Item {
             }
         }
 
-        AppMark {
-            x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
-            y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
-            visible: !!wedge.item?.mark
-            size: Math.round(Appearance.font.iconSize * wedge.iconScale * 1.15)
-            spec: wedge.item?.mark ?? ""
-            fallback: wedge.item?.icon ?? "apps"
-            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
-            scale: lift.value
-        }
-
         Icon {
             x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
             y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
-            visible: !wedge.item?.mark
             size: Math.round(Appearance.font.iconSize * wedge.iconScale)
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
@@ -1336,9 +1346,20 @@ Item {
                     visible: !!band.arc && opacity > 0.001
                 }
 
+                AppMark {
+                    x: root.centreX + band.iconDir.x * band.middle - width / 2
+                    y: root.centreY + band.iconDir.y * band.middle - height / 2
+                    visible: !!band.level?.mark
+                    size: Math.round(Appearance.font.iconSize * 1.35)
+                    spec: band.level?.mark ?? ""
+                    fallback: band.level?.icon ?? "music_note"
+                    color: shown.value > 0.12 ? Appearance.colour.onChosen : Appearance.colour.text
+                }
+
                 Icon {
                     x: root.centreX + band.iconDir.x * band.middle - width / 2
                     y: root.centreY + band.iconDir.y * band.middle - height / 2
+                    visible: !band.level?.mark
                     size: Math.round(Appearance.font.iconSize * 0.8)
                     name: band.level?.icon ?? ""
                     fill: 1

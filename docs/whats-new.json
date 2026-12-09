@@ -7,7 +7,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "The arc's sound ring picks each app's speaker or microphone",
+          "text": "The arc's sound ring has a volume slider for the mic and each app",
           "go": "panel settings open arcEdge"
         }
       ],
