@@ -32,6 +32,7 @@ struct player {
     int active;
     int failed;
     int closing;
+    int skipping;
     _Atomic uint64_t pending;
     _Atomic uint32_t quiet;
     char line[256];
@@ -214,13 +215,17 @@ static void on_input(void *userdata, int fd, uint32_t mask) {
             p->line[p->used] = '\0';
             while ((end = memchr(begin, '\n', p->used - (size_t)(begin - p->line)))) {
                 *end = '\0';
-                start(p, begin);
+                if (!p->skipping)
+                    start(p, begin);
+                p->skipping = 0;
                 begin = end + 1;
             }
             p->used -= (size_t)(begin - p->line);
             memmove(p->line, begin, p->used);
-            if (p->used == sizeof(p->line) - 1)
+            if (p->used == sizeof(p->line) - 1) {
                 p->used = 0;
+                p->skipping = 1;
+            }
             return;
         }
         if (n < 0 && (errno == EAGAIN || errno == EINTR))
