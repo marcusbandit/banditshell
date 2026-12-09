@@ -4,8 +4,9 @@
   "layer": 5,
   "owns": {
     "qml": ["modules/arc", "previews/ArcPreview.qml"],
-    "tests": ["tests/arc-geometry.test.js"],
-    "assets": ["assets/sounds/arc"]
+    "tests": ["tests/arc-geometry.test.js", "tests/arc-sounds.test.js"],
+    "assets": ["assets/sounds/arc"],
+    "src": ["src/bs-sound.c"]
   },
   "requires": {
     "packages": ["core", "compositor", "audio", "display", "network", "notifications", "power", "capture"],
