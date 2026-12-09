@@ -1589,7 +1589,7 @@ helpers_current() {
     local helper
     for helper in "${HELPERS[@]}"; do
         if [ ! -x "$SHELL_DIR/bin/$helper" ]; then
-            [ "$helper" = bs-sound ] || return 1
+            [ "$helper" = bs-sound ] && ! helper_buildable bs-sound || return 1
         elif [ "$SHELL_DIR/src/$helper.c" -nt "$SHELL_DIR/bin/$helper" ]; then
             return 1
         fi
