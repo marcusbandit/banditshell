@@ -476,6 +476,7 @@ IPC_LIMIT="${BANDITSHELL_IPC_LIMIT:-10}"
 HANG_DIR="$STATE_DIR/hangs"
 LIVE_FILE="$STATE_DIR/live"
 HOLD_REASON="banditshell is running from here"
+NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
     bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' magenta=$'\e[35m' cyan=$'\e[36m' plain=$'\e[0m'
@@ -1124,6 +1125,14 @@ launch_failed() {
     rm -f "$2"
 }
 
+shell_env() {
+    local types=cuda,vaapi,vdpau,vulkan
+    [ -z "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES+set}${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES+set}" ] || return 0
+    [ -r "$NVIDIA_DRIVER" ] || return 0
+    grep -q '^[[:space:]]*libnvcuvid\.so ' < <(ldconfig -p 2>/dev/null) || return 0
+    export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=$types QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=$types
+}
+
 launch() {
     local out tries=0 pid=""
     local -a nothp=()
@@ -1137,7 +1146,7 @@ launch() {
     out=$(mktemp)
     find_scope
     [ -x "$1/bin/bs-nothp" ] && nothp=("$1/bin/bs-nothp")
-    if ! (cd "$HOME" && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
+    if ! (cd "$HOME" && shell_env && own_scope shell "${nothp[@]}" qs -d -p "$1") 8>&- >"$out" 2>&1 || grep -q "Failed to load configuration" "$out"; then
         launch_failed "$1" "$out" "did not load"
         return 1
     fi
@@ -3787,6 +3796,7 @@ route_dev() {
     worktrees) other_worktrees | cut -f2 ;;
     run)
         cd "$HOME" || exit 1
+        shell_env
         if [ -x "$SHELL_DIR/bin/bs-nothp" ]; then
             exec "$SHELL_DIR/bin/bs-nothp" qs -p "$SHELL_DIR"
         fi
