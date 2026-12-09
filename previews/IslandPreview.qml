@@ -215,14 +215,14 @@ ShellRoot {
             holds: () => island.rowOfKind("dictation")?.actions.length === 0
         },
         {
-            name: "open the island: the dictation row offers Discard",
+            name: "open the island: the dictation row offers Cancel",
             run: () => island.pinned = true,
             wait: 400,
             expect: "overview",
-            holds: () => island.rowOfKind("dictation")?.actions[0]?.label === "Discard"
+            holds: () => island.rowOfKind("dictation")?.actions[0]?.label === "Cancel"
         },
         {
-            name: "discard: the row says Dictation discarded",
+            name: "discard: the row says Dictation cancelled",
             run: () => {
                 Dictation.phase = "idle";
                 Dictation.cancelledTyped = false;
@@ -230,24 +230,36 @@ ShellRoot {
             },
             wait: 400,
             expect: "overview",
-            holds: () => island.rowOfKind("dictation")?.look.text === "Dictation discarded"
+            holds: () => island.rowOfKind("dictation")?.look.text === "Dictation cancelled"
+        },
+        {
+            name: "the daemon kept it: the row offers Restore",
+            run: () => {
+                Dictation.cancelledKept = true;
+                Dictation.restorable = true;
+            },
+            wait: 400,
+            expect: "overview",
+            holds: () => island.rowOfKind("dictation")?.actions[0]?.label === "Restore"
         },
         {
             name: "close the island: it says so at rest, with no button beside it",
             run: () => island.pinned = false,
             wait: 600,
             expect: "dictation",
-            holds: () => island.rowOfKind("dictation")?.look.text === "Dictation discarded" && !island.rowOfKind("dictation")?.look.trailing
+            holds: () => island.rowOfKind("dictation")?.look.text === "Dictation cancelled" && !island.rowOfKind("dictation")?.look.trailing
         },
         {
-            name: "then it leaves",
+            name: "a kept one stays long enough to restore, then it leaves",
             run: () => {},
-            wait: 2600,
+            wait: 8200,
             expect: "hidden"
         },
         {
-            name: "streaming, some words already typed, then discard: Partly kept",
+            name: "streaming, some words already typed, then cancel: Partly typed",
             run: () => {
+                Dictation.restorable = false;
+                Dictation.cancelledKept = false;
                 preview.speak("listening");
                 Dictation.phase = "idle";
                 Dictation.cancelledTyped = true;
@@ -255,7 +267,7 @@ ShellRoot {
             },
             wait: 1400,
             expect: "dictation",
-            holds: () => island.rowOfKind("dictation")?.look.text === "Partly kept"
+            holds: () => island.rowOfKind("dictation")?.look.text === "Partly typed"
         },
         {
             name: "and that leaves too",
@@ -264,7 +276,7 @@ ShellRoot {
             expect: "hidden"
         },
         {
-            name: "an older daemon: no Discard even with the island open",
+            name: "an older daemon: no Cancel even with the island open",
             run: () => {
                 Dictation.canCancel = false;
                 Dictation.lang = "auto";
@@ -283,7 +295,7 @@ ShellRoot {
             },
             wait: 100,
             expect: "hidden",
-            holds: () => !["Dictation discarded", "Partly kept"].includes(island.rowOfKind("dictation")?.look.text)
+            holds: () => !["Dictation cancelled", "Partly typed"].includes(island.rowOfKind("dictation")?.look.text)
         },
         {
             name: "and it is gone",

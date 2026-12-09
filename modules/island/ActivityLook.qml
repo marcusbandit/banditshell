@@ -33,7 +33,7 @@ QtObject {
             };
         case "dictation":
             if (Dictation.cancelled)
-                return Dictation.cancelledTyped === true ? {
+                return Object.assign(Dictation.cancelledTyped === true ? {
                     icon: "short_text",
                     tone: Appearance.colour.textDim,
                     text: Dictation.outcome
@@ -42,7 +42,15 @@ QtObject {
                     tone: Appearance.colour.textFaint,
                     text: Dictation.outcome,
                     dim: true
-                };
+                }, {
+                    trailing: root.lit && Dictation.offersRestore ? "actions" : "",
+                    actions: [
+                        {
+                            name: "restore",
+                            label: "Restore"
+                        }
+                    ]
+                });
             return {
                 icon: "mic",
                 tone: Appearance.colour.text,
@@ -52,7 +60,7 @@ QtObject {
                 actions: [
                     {
                         name: "cancel",
-                        label: "Discard"
+                        label: "Cancel"
                     }
                 ]
             };

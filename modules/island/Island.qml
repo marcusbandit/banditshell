@@ -519,6 +519,10 @@ Item {
             Dictation.cancel();
             return;
         }
+        if (activity?.kind === "dictation" && activity.action === "restore") {
+            Dictation.restore();
+            return;
+        }
         if (activity?.kind === "privacy" && activity.data?.privacy === "mic") {
             root.openTask("microphone");
             return;
