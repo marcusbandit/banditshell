@@ -64,6 +64,8 @@ Item {
 
     function warm(): void {
         grid.forceLayout();
+        if (Files.cursor >= 0)
+            root.reveal(Files.cursor, false);
     }
 
     property string shown: ""

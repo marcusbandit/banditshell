@@ -1,5 +1,4 @@
 pragma ComponentBehavior: Bound
-
 import QtQuick
 import Quickshell
 import qs.config
@@ -7,27 +6,14 @@ import qs.components
 import qs.modules.panel
 import qs.services
 
-FloatingWindow {
-    id: win
+Scope {
+    id: root
 
     readonly property string windowTitle: "banditshell-mixer"
     readonly property int wide: Math.round(Appearance.sizes.launcherWidth * 1.15)
     readonly property int tall: Math.round(Appearance.sizes.launcherWidth * 0.85)
-
-    title: win.windowTitle
-    color: Appearance.colour.surfaceSolid
-
-    implicitWidth: win.wide
-    implicitHeight: win.tall
-
-    visible: Mixer.windowOpen
-
-    onVisibleChanged: {
-        if (!win.visible && Mixer.windowOpen)
-            Mixer.hide();
-        if (win.visible)
-            body.forceActiveFocus();
-    }
+    readonly property int grace: 10000
+    property bool shown: false
 
     readonly property var rules: [
         {
@@ -35,8 +21,8 @@ FloatingWindow {
             legacy: "float on"
         },
         {
-            lua: `size = { ${win.wide}, ${win.tall} }`,
-            legacy: `size ${win.wide} ${win.tall}`
+            lua: `size = { ${root.wide}, ${root.tall} }`,
+            legacy: `size ${root.wide} ${root.tall}`
         },
         {
             lua: "center = true",
@@ -45,68 +31,122 @@ FloatingWindow {
     ]
 
     function installRules(): void {
-        Hypr.windowRule(win.windowTitle, win.rules);
+        Hypr.windowRule(root.windowTitle, root.rules);
     }
 
-    Component.onCompleted: win.installRules()
+    function follow(): void {
+        if (Mixer.windowOpen) {
+            release.stop();
+            loader.active = true;
+        } else if (root.shown) {
+            release.restart();
+        }
+    }
+
+    Component.onCompleted: {
+        root.installRules();
+        root.follow();
+    }
 
     Connections {
         target: Hypr
 
         function onConfigReloaded(): void {
-            win.installRules();
+            root.installRules();
         }
 
         function onParserKnownChanged(): void {
-            win.installRules();
+            root.installRules();
         }
     }
 
-    Item {
-        id: body
+    Connections {
+        target: Mixer
 
-        anchors.fill: parent
-        focus: true
-
-        Keys.onPressed: event => {
-            if (sheet.open) {
-                sheet.key(event);
-                event.accepted = true;
-                return;
-            }
-            if (event.key === Qt.Key_Escape) {
-                Mixer.hide();
-                event.accepted = true;
-                return;
-            }
-            event.accepted = view.claimKey(event);
-        }
-
-        MixerView {
-            id: view
-
-            anchors.fill: parent
-            anchors.margins: Appearance.padding.large
-            live: win.visible
-            showsSelection: false
-
-            onAsks: (item, actions, x, y) => {
-                const at = item.mapToItem(sheet, x, y);
-                sheet.popup(at.x, at.y, actions);
-            }
-        }
-
-        ActionSheet {
-            id: sheet
-
-            anchors.fill: parent
-            z: 10
-
-            onClosed: body.forceActiveFocus()
+        function onWindowOpenChanged(): void {
+            root.follow();
         }
     }
 
-    DebugOverlay {
-        name: "mixer"
+    Timer {
+        id: release
+
+        interval: root.grace
+        onTriggered: {
+            root.shown = false;
+            loader.active = false;
+            loader.activeAsync = true;
+        }
+    }
+
+    LazyLoader {
+        id: loader
+
+        activeAsync: true
+
+        FloatingWindow {
+            id: win
+
+            title: root.windowTitle
+            color: Appearance.colour.surfaceSolid
+            implicitWidth: root.wide
+            implicitHeight: root.tall
+            visible: Mixer.windowOpen
+
+            onVisibleChanged: {
+                if (!win.visible && Mixer.windowOpen)
+                    Mixer.hide();
+                if (win.visible) {
+                    root.shown = true;
+                    body.forceActiveFocus();
+                }
+            }
+
+            Item {
+                id: body
+
+                anchors.fill: parent
+                focus: true
+
+                Keys.onPressed: event => {
+                    if (sheet.open) {
+                        sheet.key(event);
+                        event.accepted = true;
+                        return;
+                    }
+                    if (event.key === Qt.Key_Escape) {
+                        Mixer.hide();
+                        event.accepted = true;
+                        return;
+                    }
+                    event.accepted = view.claimKey(event);
+                }
+
+                MixerView {
+                    id: view
+
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.large
+                    live: win.visible
+                    showsSelection: false
+                    onAsks: (item, actions, x, y) => {
+                        const at = item.mapToItem(sheet, x, y);
+                        sheet.popup(at.x, at.y, actions);
+                    }
+                }
+
+                ActionSheet {
+                    id: sheet
+
+                    anchors.fill: parent
+                    z: 10
+                    onClosed: body.forceActiveFocus()
+                }
+            }
+
+            DebugOverlay {
+                name: "mixer"
+            }
+        }
     }
 }
