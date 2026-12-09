@@ -141,7 +141,9 @@ Singleton {
 
                 fullscreen: true,
 
-                outerColour: "#000000"
+                outerColour: "#000000",
+
+                reserveInHyprland: false
             },
 
             sidebar: {

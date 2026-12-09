@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-border-in-hyprland",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "config",
+          "severity": "minor",
+          "text": "New option lets Hyprland hold the screen border, using less memory"
+        }
+      ],
+      "impact": {
+        "restart": false
+      }
+    },
+    {
       "id": "2026-12-09-notification-rows",
       "date": "2026-12-09",
       "changes": [
