@@ -720,9 +720,16 @@ test("a restarted shell gets a systemd scope of its own, so stopping what ran th
     const { calls, said } = restartUnder("");
     assert.strictEqual(calls.length, 2);
     for (const call of calls)
-        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- \S+\/live\/bin\/bs-nothp qs -d -p \S+\/live$/);
+        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- setsid \S+\/live\/bin\/bs-nothp qs -p \S+\/live$/);
     for (const err of said)
         assert.doesNotMatch(err, UNSCOPED);
+});
+
+test("the shell runs as the process the CLI started, so a fork never drops the allocator's purge threads", () => {
+    const world = makeWorld();
+    const pid = startShell(world);
+    assert.match(fs.readFileSync(`/proc/${pid}/environ`, "utf8"), /(^|\0)MALLOC_CONF=background_thread:true\0/);
+    assert.ok(!fs.readFileSync(path.join(world.fakeqs, "calls"), "utf8").split("\n").some(call => call.startsWith("-d ")));
 });
 
 test("a shell that cannot get a scope of its own still starts and restarts, and says it has none", () => {
@@ -779,7 +786,7 @@ test("dev try, dev back and dev tidy start the shell in a scope of its own", () 
     }
     const shells = scopedCalls(world).filter(call => call.includes("--unit=banditshell-shell-"));
     for (const call of shells)
-        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- \S+\/bin\/bs-nothp qs -d -p \S+$/);
+        assert.match(call, /^--user --scope --quiet --collect --expand-environment=no --unit=banditshell-shell-\d+ -- setsid \S+\/bin\/bs-nothp qs -p \S+$/);
     assert.deepStrictEqual(shells.map(call => call.split(" ").pop()), [world.live, tried, world.live, tried, world.live]);
     assert.strictEqual(scopedCalls(world).filter(call => call.includes("--unit=banditshell-watch-")).length, 2);
     assert.strictEqual(fs.existsSync(tried), false);
@@ -1055,7 +1062,7 @@ test("a shell that loses its screen surface twice rolls back once, naming the EG
     assert.strictEqual(got.status, 1, got.err + got.out);
     assert.strictEqual(liveHead(world), before);
     assert.match(JSON.parse(readState(world, "result.json")).why, /^the new version did not start: the shell exited: Could not create EGL surface \(EGL error 0x3003\)$/);
-    const starts = fs.readFileSync(path.join(world.fakeqs, "calls"), "utf8").split("\n").filter(call => call.startsWith("-d -p"));
+    const starts = fs.readFileSync(path.join(world.fakeqs, "calls"), "utf8").split("\n").filter(call => call.startsWith("-p "));
     assert.strictEqual(starts.length, 4);
     assert.strictEqual(pids(world).length, 1);
 });
@@ -1417,7 +1424,7 @@ test("the dry run of restart and rollback touches no shell", () => {
     const restart = run(world, ["restart"], { BANDITSHELL_DRY: "1" });
     assert.strictEqual(restart.status, 0, restart.err + restart.out);
     assert.match(restart.out, /dry: stop the running shell/);
-    assert.match(restart.out, /dry: start .* with qs -d -p/);
+    assert.match(restart.out, /dry: start .* with qs -p in a session of its own/);
     assert.match(restart.out, /dry: wait up to 1s for shell status/);
     assert.match(restart.out, /dry: refresh the last known good copy/);
     assert.deepStrictEqual(pids(world), [pid]);
