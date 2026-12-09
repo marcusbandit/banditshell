@@ -2,8 +2,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.services
+import "frame-reserve.js" as FrameReserve
 
 Scope {
     id: root
@@ -26,39 +28,85 @@ Scope {
             left: root.bare ? 0 : Appearance.sizes.border + (SidebarState.visibleOn(root.screenName) ? Appearance.sizes.sidebarReserve : 0)
         })
 
-    readonly property bool inHyprland: Config.loaded && Config.values.edge.reserveInHyprland === true && Hypr.lua && HyprConfig.ready && HyprConfig.monitorEntry(root.screenName) !== null
+    readonly property bool wanted: Config.loaded && Config.values.edge.reserveInHyprland === true && Hypr.lua
+    property bool ruleKnown: false
+    readonly property bool inHyprland: root.wanted && root.ruleKnown && !root.failed && root.screenName !== ""
     property bool reserved: false
+    property bool failed: false
 
-    readonly property string reserveCall: {
-        const r = root.inHyprland ? root.reserve : null;
-        return `hl.monitor({ output = ${JSON.stringify(root.screenName)}, reserved = { top = ${r?.top ?? 0}, right = ${r?.right ?? 0}, bottom = ${r?.bottom ?? 0}, left = ${r?.left ?? 0} } })`;
+    readonly property string reserveCall: FrameReserve.call(root.screenName, root.inHyprland ? root.reserve : null)
+
+    function checkRule(): void {
+        if (HyprConfig.ready)
+            root.ruleKnown = HyprConfig.monitorEntry(root.screenName) !== null;
     }
 
     function sendReserve(): void {
         if (!root.screenName || !root.inHyprland && !root.reserved)
             return;
-        root.reserved = root.inHyprland;
-        Quickshell.execDetached(["hyprctl", "eval", root.reserveCall]);
+        sender.running = false;
+        sender.command = ["hyprctl", "eval", root.reserveCall];
+        sender.on = root.inHyprland;
+        sender.running = true;
     }
 
     onReserveCallChanged: root.sendReserve()
-    Component.onCompleted: root.sendReserve()
-    Component.onDestruction: if (root.reserved)
-        Quickshell.execDetached(["hyprctl", "eval", `hl.monitor({ output = ${JSON.stringify(root.screenName)}, reserved = 0 })`])
+    onScreenNameChanged: root.checkRule()
+    onWantedChanged: root.failed = false
+    Component.onCompleted: {
+        root.checkRule();
+        resend.start();
+    }
+    Component.onDestruction: if (root.reserved && root.screenName)
+        Quickshell.execDetached(["hyprctl", "eval", FrameReserve.call(root.screenName, null)])
+
+    Connections {
+        target: HyprConfig
+
+        function onReadyChanged(): void {
+            root.checkRule();
+        }
+
+        function onMonitorsChanged(): void {
+            root.checkRule();
+        }
+    }
 
     Connections {
         target: Hypr
 
         function onConfigReloaded(): void {
-            if (root.inHyprland) {
-                root.reserved = false;
+            if (root.inHyprland)
                 root.sendReserve();
+        }
+    }
+
+    Timer {
+        id: resend
+
+        interval: 1500
+        onTriggered: root.sendReserve()
+    }
+
+    Process {
+        id: sender
+
+        property bool on: false
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "ok") {
+                    root.reserved = sender.on;
+                } else if (sender.on) {
+                    console.warn(`FrameExclusions: Hyprland did not take the reserve for ${root.screenName}: ${text.trim()}`);
+                    root.failed = true;
+                }
             }
         }
     }
 
     Variants {
-        model: Config.loaded && !root.inHyprland ? ["top", "right", "bottom", "left"] : []
+        model: Config.loaded && !(root.inHyprland && root.reserved) ? ["top", "right", "bottom", "left"] : []
 
         PanelWindow {
             id: edge

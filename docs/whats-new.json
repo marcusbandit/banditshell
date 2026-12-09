@@ -5,9 +5,9 @@
       "date": "2026-12-09",
       "changes": [
         {
-          "type": "issues",
+          "type": "config",
           "severity": "minor",
-          "text": "edge.reserveInHyprland: Hyprland keeps the border, not four windows"
+          "text": "New option lets Hyprland hold the screen border, using less memory"
         }
       ],
       "impact": {
