@@ -478,7 +478,8 @@ LIVE_FILE="$STATE_DIR/live"
 HOLD_REASON="banditshell is running from here"
 NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
 DRM_DIR="${BANDITSHELL_DRM_DIR:-/sys/class/drm}"
-SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
+SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF)
+ALLOCATOR_CONF=background_thread:true
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
     bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' magenta=$'\e[35m' cyan=$'\e[36m' plain=$'\e[0m'
@@ -1155,6 +1156,10 @@ shell_env() {
     if [ -z "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES+set}${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES+set}" ] && nvidia_decodes; then
         export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=$types QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=$types
         own+=(QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES)
+    fi
+    if [ -z "${MALLOC_CONF+set}" ]; then
+        export MALLOC_CONF=$ALLOCATOR_CONF
+        own+=(MALLOC_CONF)
     fi
     [ "${#own[@]}" -eq 0 ] || export BANDITSHELL_SHELL_ENV="${own[*]}"
 }
