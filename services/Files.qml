@@ -441,6 +441,8 @@ Singleton {
 
     property int sidebarWidth: Appearance.sizes.filesSidebar
     property int previewWidth: Appearance.sizes.filesPreview
+    property int terminalRows: Config.values.files.terminal.rows
+    property var gridPlace: null
 
     function commitWidths(): void {
         if (root.sidebarWidth !== Appearance.sizes.filesSidebar)
