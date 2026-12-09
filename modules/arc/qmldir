@@ -1,3 +1,5 @@
 module qs.modules.arc
 Arc 1.0 Arc.qml
+ArcSoundEffects 1.0 ArcSoundEffects.qml
+singleton ArcSoundPlayer 1.0 ArcSoundPlayer.qml
 ArcSounds 1.0 ArcSounds.qml

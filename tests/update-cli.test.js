@@ -112,7 +112,7 @@ function makeWorld() {
 }
 
 function stubHelpers(dir) {
-    for (const helper of ["bs-pty", "bs-ls", "bs-gamma"])
+    for (const helper of ["bs-pty", "bs-ls", "bs-gamma", "bs-sound"])
         write(dir, `bin/${helper}`, "#!/bin/sh\n", 0o755);
     write(dir, "bin/bs-nothp", "#!/bin/sh\nexec \"$@\"\n", 0o755);
 }

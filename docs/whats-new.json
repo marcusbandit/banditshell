@@ -12,6 +12,45 @@
       ]
     },
     {
+      "id": "2026-12-09-widget-dictation",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Dictation into the widget AI prompt now lands in the field"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-arc-sounds-silent",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Arc sounds no longer go silent after an update"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
+      "id": "2026-12-09-arc-sounds",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Arc sounds use less memory"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-idle-memory",
       "date": "2026-12-09",
       "changes": [
