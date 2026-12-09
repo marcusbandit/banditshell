@@ -22,7 +22,7 @@ function readConfig(text) {
     return {
         url: trimSlash(tomlString(text, "hub_url")),
         token: tomlString(text, "hub_token"),
-        local: /^\s*\[local\]\s*$/m.test(String(text || ""))
+        local: /^\s*\[\s*local\s*\]\s*(#.*)?$/m.test(String(text || ""))
     };
 }
 
@@ -163,7 +163,7 @@ function readHistory(body) {
 function merge(history, local) {
     const known = Object.create(null);
     history.forEach(m => known[m.id] = true);
-    return history.concat(local.filter(m => !m.id || !known[m.id]));
+    return history.concat(local.filter(m => !m.id || !known[m.id])).sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
 function waitText(seconds, step) {

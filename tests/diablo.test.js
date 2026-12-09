@@ -18,6 +18,8 @@ test("readConfig finds the hub address and token in Diablo's own config", () => 
     assert.deepStrictEqual(D.readConfig(text), { url: "http://100.64.0.1:8755", token: "abc123", local: false });
     assert.deepStrictEqual(D.readConfig(""), { url: "", token: "", local: false });
     assert.strictEqual(D.readConfig(`${text}\n[local]\nmodel = "m"\n`).local, true);
+    assert.strictEqual(D.readConfig('[ local ]  # offline brain\nmodel = "m"\n').local, true);
+    assert.strictEqual(D.readConfig('[local.extra]\n').local, false);
     assert.strictEqual(D.faceUrl("http://100.64.0.1:8755"), "http://100.64.0.1:8755/app/icon.svg");
     assert.strictEqual(D.faceUrl(""), "");
     assert.strictEqual(D.moodUrl("http://100.64.0.1:8755/", "thinking"), "http://100.64.0.1:8755/app/faces/thinking.svg");
@@ -66,6 +68,12 @@ test("readHistory keeps the conversation and names who answered", () => {
 test("merge drops local messages the history already holds", () => {
     const history = [{ id: "1" }, { id: "2" }];
     assert.deepStrictEqual(D.merge(history, [{ id: "2" }, { id: "" }, { id: "9" }]), [{ id: "1" }, { id: "2" }, { id: "" }, { id: "9" }]);
+});
+
+test("merge keeps an offline exchange in time order among later hub messages", () => {
+    const history = [{ id: "1", at: 100 }, { id: "5", at: 300 }];
+    const local = [{ id: "", at: 200 }, { id: "", at: 210 }];
+    assert.deepStrictEqual(D.merge(history, local).map(m => m.at), [100, 200, 210, 300]);
 });
 
 test("splitStatus cuts curl's status line off", () => {

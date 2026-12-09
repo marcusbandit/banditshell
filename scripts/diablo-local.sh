@@ -10,7 +10,7 @@ case "${1:-}" in
     ;;
 esac
 
-core=${DIABLO_CORE_URL:-http://127.0.0.1:8766}
+core=http://127.0.0.1:8766
 state=${XDG_STATE_HOME:-$HOME/.local/state}/banditshell
 remembered=$state/diablo-local-session
 mkdir -p "$state"
@@ -34,12 +34,16 @@ if ! up; then
 fi
 
 session=$(cat "$remembered" 2>/dev/null)
-if [ -z "$session" ] || curl -sf -m 5 "$core/sessions/$session" | grep -q '"error"'; then
+known() {
+    curl -sf -m 10 "$core/sessions/$1" | python3 -c 'import json,sys; sys.exit("error" in json.load(sys.stdin))'
+}
+
+if [ -z "$session" ] || ! known "$session"; then
     session=$(python3 -c 'import json,os; print(json.dumps({"cwd": os.environ["HOME"]}))' |
         curl -sf -m 60 -H 'Content-Type: application/json' --data-binary @- "$core/sessions" |
-        python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') || fail "Diablo's local core has no brain set up"
+        python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') || fail "Diablo's local core could not start a session"
     printf '%s\n' "$session" >"$remembered"
 fi
 
 python3 -c 'import json,sys; print(json.dumps({"text": sys.stdin.read()}))' |
-    exec curl -sS -N -H 'Content-Type: application/json' --data-binary @- "$core/sessions/$session/turn/stream"
+    exec curl -sS -N -w '\n@@status %{http_code}\n' -H 'Content-Type: application/json' --data-binary @- "$core/sessions/$session/turn/stream"

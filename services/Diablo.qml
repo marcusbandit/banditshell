@@ -64,7 +64,7 @@ Singleton {
         root.said = said;
         root.partial = "";
         root.viaLocal = false;
-        if (!root.online || Date.now() < root.offlineUntil) {
+        if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
             root.askLocal();
             return;
         }
@@ -106,6 +106,8 @@ Singleton {
             root.leftover += `${got.other}\n`;
         if (got.step)
             root.step = got.step;
+        if (got.step && got.step !== "thinking" && root.viaLocal)
+            root.partial = "";
         if (got.error)
             root.error = got.error;
         if (got.delta)
@@ -156,7 +158,7 @@ Singleton {
         }
         root.waiting = false;
         if (!root.error)
-            root.error = root.viaLocal ? "Diablo did not answer offline either" : Logic.failure(root.status, root.leftover);
+            root.error = root.viaLocal && !root.status ? "Diablo did not answer offline either" : Logic.failure(root.status, root.leftover);
     }
 
     function refresh(): void {
@@ -173,6 +175,7 @@ Singleton {
         const got = Logic.splitStatus(text);
         if (got.status !== 200)
             return;
+        root.offlineUntil = 0;
         const next = Logic.readHistory(got.body);
         if (JSON.stringify(next) !== JSON.stringify(root.history))
             root.history = next;
@@ -182,6 +185,8 @@ Singleton {
 
     function watch(): void {
         root.watchers += 1;
+        if (!root.online)
+            root.loaded = true;
         root.refresh();
     }
 
