@@ -6,17 +6,18 @@
     "qml": [
       "modules/launcher/AssistantCard.qml",
       "modules/launcher/sources/AskSource.qml",
+      "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/RewriteSource.qml",
       "modules/launcher/sources/SelectionReader.qml"
     ],
-    "services": ["Assistant"],
-    "js": ["services/assistant.js"],
+    "services": ["Assistant", "Diablo"],
+    "js": ["services/assistant.js", "services/diablo.js"],
     "scripts": ["scripts/assistant-request.sh"],
-    "tests": ["tests/assistant.test.js"]
+    "tests": ["tests/assistant.test.js", "tests/diablo.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "launcher", "clipboard"],
+    "packages": ["core", "compositor", "launcher", "clipboard", "files"],
     "optional": []
   },
   "provides": {

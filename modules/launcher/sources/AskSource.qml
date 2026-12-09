@@ -3,6 +3,7 @@ import Quickshell
 import qs.services
 import qs.config
 import "../../../services/assistant.js" as Logic
+import "../../../services/diablo.js" as DiabloText
 import "../../../services/dictation-events.js" as DictationEvents
 import "../prefixes.js" as Prefixes
 
@@ -13,7 +14,7 @@ QtObject {
 
     readonly property var asked: Prefixes.asked(root.search.text) ? null : Logic.askOf(root.search.text)
     readonly property bool explicit: root.asked !== null && Assistant.enabled
-    readonly property bool questionLike: !root.explicit && Assistant.ready && root.search.text.length > 8 && Logic.diabloOf(root.search.text) === null && Logic.looksLikeQuestion(root.search.text)
+    readonly property bool questionLike: !root.explicit && Assistant.ready && root.search.text.length > 8 && DiabloText.messageOf(root.search.text) === null && Logic.looksLikeQuestion(root.search.text)
     readonly property string question: root.explicit ? root.asked : root.questionLike ? root.search.text : ""
 
     readonly property bool intent: root.explicit
@@ -166,7 +167,7 @@ QtObject {
                 kind: "ask",
                 question: root.question,
                 label: root.question,
-                detail: Assistant.following && !Assistant.target && root.explicit ? `${Assistant.modelName} · follow-up` : Assistant.modelName,
+                detail: Assistant.following && root.explicit ? `${Assistant.modelName} · follow-up` : Assistant.modelName,
                 icon: "auto_awesome",
                 tab: !root.explicit,
                 score: root.explicit ? Infinity : 0.6

@@ -59,7 +59,6 @@
     "R2 modules/ShellWindow.qml imports wallpaper without requiring it",
     "R2 modules/ShellWindow.qml imports windows without requiring it",
     "R2 modules/calculator/CalculatorPanel.qml imports bar without requiring it",
-    "R2 modules/launcher/AssistantCard.qml imports files without requiring it",
     "R2 modules/launcher/LauncherSearch.qml imports launcher-ai without requiring it",
     "R2 modules/launcher/LauncherSearch.qml imports launcher-devops without requiring it",
     "R2 modules/launcher/LauncherSearch.qml imports launcher-online without requiring it",

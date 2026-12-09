@@ -62,14 +62,7 @@ Singleton {
     readonly property var otherModels: Logic.chatModels(root.models)
     readonly property string autoNote: root.backend === "claude" && !root.settings.model && root.models.length ? `${root.labelOf(Logic.askModel("claude", "", root.models, "", 0, false))} for short asks, ${root.labelOf(Logic.askModel("claude", "", root.models, "", 4, false))} for long ones` : ""
     property string usedModel: ""
-    readonly property string usedModelName: root.target === "diablo" ? "Diablo" : root.usedModel ? root.labelOf(root.usedModel) : root.modelName
-    readonly property string diabloPath: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo/config.toml`
-    property var diablo: ({
-            url: "",
-            token: ""
-        })
-    readonly property bool diabloReady: !!root.diablo.url && !!root.diablo.token
-    property string target: ""
+    readonly property string usedModelName: root.usedModel ? root.labelOf(root.usedModel) : root.modelName
     readonly property bool web: !!root.settings.webSearch && root.agent
     property string summary: ""
     property var askContext: null
@@ -463,10 +456,6 @@ Singleton {
             return;
         }
         root.stop();
-        if (root.target) {
-            root.target = "";
-            root.following = false;
-        }
         const before = root.following ? root.turns : [];
         if (!root.following)
             root.summary = "";
@@ -485,31 +474,6 @@ Singleton {
         root.source = "";
         root.usedModel = root.pickModel(question, root.turns.length, !!context);
         root.begin("ask", topic, question, Logic.askPrompt(root.today(), root.summary, root.webFor(root.turns)), root.turns);
-    }
-
-    function message(text: string, topic: string): void {
-        if (!text || !root.diabloReady)
-            return;
-        root.stop();
-        if (root.target !== "diablo") {
-            root.following = false;
-            root.target = "diablo";
-        }
-        const before = root.following ? root.turns : [];
-        root.turns = Logic.trimTurns(before.concat([
-            {
-                role: "user",
-                content: text,
-                shown: text
-            }
-        ]), 8, 16000);
-        root.summary = "";
-        root.askContext = null;
-        root.inPlace = false;
-        root.actionId = "";
-        root.source = "";
-        root.usedModel = "";
-        root.begin("ask", topic, text, "", root.turns);
     }
 
     function webFor(turns: var): bool {
@@ -548,7 +512,7 @@ Singleton {
     }
 
     function retryWith(model: string): void {
-        if (root.kind !== "ask" || root.target || root.streaming || root.turns.length < 2)
+        if (root.kind !== "ask" || root.streaming || root.turns.length < 2)
             return;
         const question = root.question;
         const topic = root.topic;
@@ -643,7 +607,6 @@ Singleton {
         }
         root.stop();
         root.following = false;
-        root.target = "";
         root.inPlace = inPlace;
         root.actionId = actionId;
         root.origin = root.selectionOrigin;
@@ -673,19 +636,6 @@ Singleton {
         root.finished = false;
         root.streaming = true;
         root.startedAt = Date.now();
-        if (root.target === "diablo") {
-            const request = Logic.diabloRequest(root.diablo.url, question, `banditshell-${Date.now()}`);
-            root.talk = talking.createObject(root, {
-                generation: root.generation,
-                body: request.body,
-                environment: {
-                    BANDITSHELL_ASSISTANT_KEY: root.diablo.token
-                },
-                command: [root.script, request.url, request.auth, "stream"].concat(request.headers)
-            });
-            root.talk.running = true;
-            return;
-        }
         if (root.agent) {
             root.talk = talking.createObject(root, {
                 generation: root.generation,
@@ -713,7 +663,7 @@ Singleton {
     function take(line: string, generation: int): void {
         if (generation !== root.generation || !root.streaming)
             return;
-        const chunk = Logic.readChunk(root.target || root.backend, line);
+        const chunk = Logic.readChunk(root.backend, line);
         if (chunk.status) {
             root.status = chunk.status;
             return;
@@ -729,16 +679,12 @@ Singleton {
             if (!flusher.running)
                 flusher.start();
         }
-        if (chunk.reply) {
-            root.settle();
-            root.raw = chunk.reply;
-        }
         if (chunk.done)
             root.complete();
     }
 
     function takeError(line: string, generation: int): void {
-        if (generation === root.generation && root.streaming && (root.agent || root.target))
+        if (generation === root.generation && root.streaming && root.agent)
             root.leftover += `${line}\n`;
     }
 
@@ -756,8 +702,8 @@ Singleton {
         flusher.stop();
         root.streaming = false;
         if (!root.raw.trim() && !root.error)
-            root.error = root.target === "diablo" ? Logic.diabloFailure(root.status, root.leftover) : root.agent ? Logic.agentFailure(root.backend, root.leftover) : Logic.failureText(root.status, root.leftover);
-        if (!root.target && root.agent && Logic.signedOut(root.error))
+            root.error = root.agent ? Logic.agentFailure(root.backend, root.leftover) : Logic.failureText(root.status, root.leftover);
+        if (root.agent && Logic.signedOut(root.error))
             root.setSignedIn(root.backend, false);
         root.finished = !root.error;
         if (root.kind === "ask" && root.finished)
@@ -826,7 +772,6 @@ Singleton {
         root.askContext = null;
         root.oneShotModel = "";
         root.following = false;
-        root.target = "";
         root.turns = [];
         root.kind = "";
         root.topic = "";
@@ -980,19 +925,6 @@ Singleton {
             keyWriter.running = true;
             if (root.enabled && root.keyed)
                 root.list();
-        }
-    }
-
-    FileView {
-        path: root.diabloPath
-        printErrors: false
-        watchChanges: true
-
-        onFileChanged: reload()
-        onLoaded: root.diablo = Logic.diabloConfig(text())
-        onLoadFailed: root.diablo = {
-            url: "",
-            token: ""
         }
     }
 

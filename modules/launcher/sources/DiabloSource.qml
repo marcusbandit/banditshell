@@ -1,21 +1,28 @@
 import QtQuick
 import qs.services
-import "../../../services/assistant.js" as Logic
+import "../../../services/diablo.js" as Logic
 
 QtObject {
     id: root
 
     required property var search
 
-    readonly property var said: Assistant.diabloReady ? Logic.diabloOf(root.search.text) : null
+    readonly property var said: Diablo.ready ? Logic.messageOf(root.search.text) : null
 
     readonly property bool intent: root.said !== null
 
     readonly property var kinds: ["diablo"]
 
-    readonly property bool answered: Assistant.target === "diablo" && !Assistant.error && Assistant.shownFor(root.search.text)
+    readonly property bool opening: root.search.presents && Diablo.ready && /^\s*>\s/.test(root.search.query)
 
-    readonly property var prefixes: !Assistant.diabloReady ? [] : [
+    onOpeningChanged: if (root.opening && !root.search.presenting)
+        Qt.callLater(root.openPage)
+
+    readonly property Component page: Component {
+        DiabloPage {}
+    }
+
+    readonly property var prefixes: !Diablo.ready ? [] : [
             {
                 section: "Ask and look up",
                 word: ">",
@@ -30,13 +37,14 @@ QtObject {
         {
             key: "diablo",
             title: "Diablo",
-            items: !root.said || root.answered ? [] : [
+            items: root.said === null ? [] : [
                 {
                     key: "diablo:message",
                     kind: "diablo",
                     text: root.said,
-                    label: root.said,
-                    detail: Assistant.target === "diablo" && Assistant.following ? "Diablo · same chat" : "Diablo",
+                    label: root.said || "Chat with Diablo",
+                    detail: root.said ? "Diablo" : "",
+                    iconSource: Diablo.face,
                     icon: "forum",
                     score: Infinity
                 }
@@ -44,24 +52,43 @@ QtObject {
         }
     ]
 
-    function activate(row: var): void {
-        if (Assistant.streaming && Assistant.topic === root.search.text)
+    readonly property var commands: [
+        {
+            id: "diablochat",
+            icon: "forum",
+            label: "Chat with Diablo",
+            words: "diablo chat message talk ask",
+            hidden: !Diablo.ready,
+            stay: true,
+            run: () => root.openPage()
+        }
+    ]
+
+    function openPage(): void {
+        if (!root.search.presents || root.search.presenting)
             return;
-        Assistant.message(row.text, root.search.text);
+        const typed = Logic.messageOf(root.search.query) ?? "";
+        root.search.present({
+            component: root.page,
+            name: "diablo",
+            text: "Diablo",
+            filters: true,
+            placeholder: "Message Diablo",
+            filter: typed,
+            restore: "",
+            source: root
+        });
     }
 
-    function complete(row: var): bool {
-        if (row?.kind !== "diablo")
-            return false;
-        root.activate(row);
-        return true;
+    function activate(row: var): void {
+        root.openPage();
     }
 
     function actionsFor(row: var): var {
         return [
             {
                 icon: "send",
-                label: "Send",
+                label: "Open chat",
                 run: () => root.activate(row)
             }
         ];

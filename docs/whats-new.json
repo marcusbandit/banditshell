@@ -7,7 +7,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "Type > in the launcher to message Diablo and read the reply there",
+          "text": "Type > in the launcher to open a chat with Diablo",
           "go": "panel launcher open >"
         }
       ]

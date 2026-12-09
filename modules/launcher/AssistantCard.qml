@@ -17,7 +17,7 @@ Item {
     property real bodyLimit: Appearance.font.line.normal * 12
 
     readonly property bool current: Assistant.shownFor(root.typed.trim())
-    readonly property bool recalled: !root.current && Assistant.following && Assistant.answeredTurns > 0 && (Assistant.target === "diablo" ? Logic.diabloOf(root.typed) : Logic.askOf(root.typed)) !== null
+    readonly property bool recalled: !root.current && Assistant.following && Assistant.answeredTurns > 0 && Logic.askOf(root.typed) !== null
     readonly property bool shown: root.current || root.recalled
     property bool released: false
 
