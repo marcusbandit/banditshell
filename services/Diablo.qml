@@ -12,6 +12,7 @@ Singleton {
     readonly property string configPath: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo/config.toml`
     readonly property string script: `${Quickshell.shellDir}/scripts/assistant-request.sh`
     readonly property string localScript: `${Quickshell.shellDir}/scripts/diablo-local.sh`
+    readonly property string snapshotPath: `${Quickshell.env("XDG_DATA_HOME") || `${Quickshell.env("HOME")}/.local/share`}/diablo/offline.json`
 
     property var hub: ({
             url: "",
@@ -35,11 +36,17 @@ Singleton {
     property int status: 0
     property int generation: 0
     property int watchers: 0
-    property string fresh: ""
     property string said: ""
     property string partial: ""
     property bool viaLocal: false
     property real offlineUntil: 0
+    property bool away: false
+    readonly property bool offline: root.away || !root.online && root.hub.local
+    property var snapshot: ({
+            made: 0,
+            facts: 0
+        })
+    property string draft: ""
 
     function send(text: string): void {
         const said = String(text || "").trim();
@@ -65,6 +72,7 @@ Singleton {
         root.partial = "";
         root.viaLocal = false;
         if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
+            root.away = root.online;
             root.askLocal();
             return;
         }
@@ -136,12 +144,11 @@ Singleton {
                 mine: false,
                 text: reply.text.trim(),
                 name: Logic.nameOf(reply.persona),
-                at: Date.now()
+                at: Date.now(),
+                offline: root.viaLocal
             }
         ]);
         root.waiting = false;
-        root.fresh = reply.id;
-        freshness.restart();
         if (!root.viaLocal)
             root.refresh();
         if (root.watchers <= 0)
@@ -153,6 +160,7 @@ Singleton {
             return;
         if (!root.viaLocal && Logic.fallsBack(root.status, root.error, root.hub.local)) {
             root.offlineUntil = Date.now() + 60000;
+            root.away = true;
             root.askLocal();
             return;
         }
@@ -176,6 +184,9 @@ Singleton {
         if (got.status !== 200)
             return;
         root.offlineUntil = 0;
+        if (root.away)
+            syncRun.running = true;
+        root.away = false;
         const next = Logic.readHistory(got.body);
         if (JSON.stringify(next) !== JSON.stringify(root.history))
             root.history = next;
@@ -219,11 +230,28 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    Timer {
-        id: freshness
+    FileView {
+        path: root.snapshotPath
+        printErrors: false
+        watchChanges: true
 
-        interval: 5000
-        onTriggered: root.fresh = ""
+        onFileChanged: reload()
+        onLoaded: root.snapshot = Logic.readSnapshot(text())
+        onLoadFailed: root.snapshot = Logic.readSnapshot("")
+    }
+
+    Timer {
+        interval: 15 * 60000
+        repeat: true
+        triggeredOnStart: true
+        running: root.online && !root.away
+        onTriggered: syncRun.running = true
+    }
+
+    Process {
+        id: syncRun
+
+        command: [root.localScript, "--sync"]
     }
 
     Process {

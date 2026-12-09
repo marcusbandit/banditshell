@@ -1666,6 +1666,10 @@ LauncherConcept {
                                 root.closeView();
                             }
 
+                            function onEscaped(): void {
+                                root.escapeView();
+                            }
+
                             function onRetitle(text: string): void {
                                 root.viewWord = text;
                             }

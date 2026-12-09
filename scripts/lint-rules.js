@@ -20,6 +20,7 @@ const LOOPING_CLOCKS = [
     { file: "modules/desktop/DeskWidget.qml", scope: "infinite", reason: "the widget edit badge's working pulse" },
     { file: "modules/island/ActivityBubble.qml", scope: "infinite", reason: "the activity bubble spinner" },
     { file: "modules/island/ActivityRow.qml", scope: "infinite", reason: "the activity row spinner" },
+    { file: "modules/launcher/sources/DiabloFace.qml", scope: "infinite", reason: "Diablo's thinking pulse" },
     { file: "modules/launcher/sources/WifiSteps.qml", scope: "infinite", reason: "the Wi-Fi join step spinner" },
     { file: "modules/media/Equalizer.qml", scope: "infinite", reason: "the equalizer" },
     { file: "modules/media/LyricLine.qml", scope: "infinite", reason: "the lyric line's sung-gap clock" },
