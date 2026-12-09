@@ -88,7 +88,7 @@ Scope {
             if (!app)
                 return "0";
             const key = app.toLowerCase();
-            const attended = e => e?.held && (e.appName ?? "").toLowerCase() === key;
+            const attended = e => (e?.held || e?.pinned) && (e.appName ?? "").toLowerCase() === key;
             return Notifications.popups.some(attended) || Notifications.history.some(attended) ? "1" : "0";
         }
 

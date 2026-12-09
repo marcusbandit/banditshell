@@ -7,7 +7,7 @@
     "services": ["DesktopLayout", "WidgetEditor"],
     "js": ["services/widget-options.js", "services/widget-edit.js"],
     "scripts": ["scripts/widget-edit-status.py"],
-    "tests": ["tests/desktop-load.test.js", "tests/desktop-media-face.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js", "tests/widget-edit.test.js"]
+    "tests": ["tests/desktop-load.test.js", "tests/desktop-media-face.test.js", "tests/desktop-placement.test.js", "tests/widget-options.test.js", "tests/widget-edit.test.js", "tests/widget-paste-chord.test.js"]
   },
   "requires": {
     "packages": ["core", "compositor", "clipboard", "clock", "media", "wallpaper", "agent-limits", "build-queue", "action-runs", "reminders"],

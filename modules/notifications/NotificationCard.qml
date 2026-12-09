@@ -154,6 +154,13 @@ Item {
             root.entry.unfolded = on;
     }
 
+    property bool landing: false
+
+    function settle(): void {
+        threadReveal.snap();
+        root.landing = picture.status === Image.Loading;
+    }
+
     function fling(direction: int): void {
         swipe.fling(direction);
     }
@@ -188,7 +195,7 @@ Item {
 
     implicitHeight: root.expandsOnTap ? grow.value : root.naturalHeight
 
-    onNaturalHeightChanged: if (!threadReveal.settled)
+    onNaturalHeightChanged: if (root.landing || !threadReveal.settled)
         grow.snap()
     height: root.collapses ? implicitHeight * root.open : implicitHeight
 
@@ -413,6 +420,9 @@ Item {
                 visible: root.attached
                 source: root.attached ? root.attachment : ""
                 radius: Appearance.rounding.small
+
+                onStatusChanged: if (picture.status !== Image.Loading)
+                    Qt.callLater(() => root.landing = false)
             }
 
             Column {
