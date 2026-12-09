@@ -220,9 +220,11 @@ install_cli() {
 helpers_built() {
     local helper
     for helper in bs-pty bs-ls bs-gamma bs-nothp bs-sound; do
-        [ "$helper" != bs-sound ] || pkg-config --atleast-version=0.3.49 libpipewire-0.3 2>/dev/null || continue
-        [ -x "$REPO/bin/$helper" ] || return 1
-        [ "$REPO/src/$helper.c" -nt "$REPO/bin/$helper" ] && return 1
+        if [ ! -x "$REPO/bin/$helper" ]; then
+            [ "$helper" = bs-sound ] || return 1
+        elif [ "$REPO/src/$helper.c" -nt "$REPO/bin/$helper" ]; then
+            return 1
+        fi
     done
     return 0
 }
