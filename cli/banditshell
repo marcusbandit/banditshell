@@ -1127,6 +1127,7 @@ launch_failed() {
 
 shell_env() {
     local types=cuda,vaapi,vdpau,vulkan
+    [ -n "${QSG_ATLAS_WIDTH+set}${QSG_ATLAS_HEIGHT+set}" ] || export QSG_ATLAS_WIDTH=2048 QSG_ATLAS_HEIGHT=2048
     [ -z "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES+set}${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES+set}" ] || return 0
     [ -r "$NVIDIA_DRIVER" ] || return 0
     grep -q '^[[:space:]]*libnvcuvid\.so ' < <(ldconfig -p 2>/dev/null) || return 0

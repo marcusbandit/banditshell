@@ -6,7 +6,7 @@ const { cleanup, directory, stubs, cli } = require("./fixtures/cli-stubs.js");
 
 test.after(cleanup);
 
-const SEEN = ["QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES"];
+const SEEN = ["QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES", "QSG_ATLAS_WIDTH", "QSG_ATLAS_HEIGHT"];
 
 function box({ nvidia, nvcuvid }) {
     const stub = stubs();
@@ -21,18 +21,18 @@ function box({ nvidia, nvcuvid }) {
 
 test("an nvidia box with nvcuvid names the device list Qt would probe, so the probe never runs", () => {
     const { stub, env } = box({ nvidia: true, nvcuvid: true });
-    assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, ["qs cuda,vaapi,vdpau,vulkan cuda,vaapi,vdpau,vulkan"]);
+    assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, ["qs cuda,vaapi,vdpau,vulkan cuda,vaapi,vdpau,vulkan 2048 2048"]);
 });
 
 test("without the nvidia driver or nvcuvid, Qt keeps probing on its own", () => {
     for (const facts of [{ nvidia: false, nvcuvid: true }, { nvidia: true, nvcuvid: false }]) {
         const { stub, env } = box(facts);
-        assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, ["qs unset unset"]);
+        assert.deepStrictEqual(cli(["dev", "run"], { stub, env }).calls, ["qs unset unset 2048 2048"]);
     }
 });
 
-test("a device list set by hand is passed on untouched", () => {
+test("a device list or atlas size set by hand is passed on untouched", () => {
     const { stub, env } = box({ nvidia: true, nvcuvid: true });
-    const run = cli(["dev", "run"], { stub, env: { ...env, QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "" } });
-    assert.deepStrictEqual(run.calls, ["qs  unset"]);
+    const run = cli(["dev", "run"], { stub, env: { ...env, QT_FFMPEG_DECODING_HW_DEVICE_TYPES: "", QSG_ATLAS_WIDTH: "8192" } });
+    assert.deepStrictEqual(run.calls, ["qs  unset 8192 unset"]);
 });
