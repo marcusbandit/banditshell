@@ -14,6 +14,7 @@ Item {
     property var holders: []
     property real room: 100000
     property bool watched: false
+    property bool open: true
 
     property real arrivals: 0
     property var carried: []
@@ -312,6 +313,7 @@ Item {
             width: root.width
             visible: root.hasNotices
             groups: root.notifications
+            built: root.open
             holders: root.holders
             contentLead: root.pad
             watched: root.watched

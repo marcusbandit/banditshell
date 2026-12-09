@@ -154,6 +154,10 @@ Item {
             root.entry.unfolded = on;
     }
 
+    function settle(): void {
+        threadReveal.snap();
+    }
+
     function fling(direction: int): void {
         swipe.fling(direction);
     }

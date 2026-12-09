@@ -17,6 +17,7 @@ Item {
     property var unfolded: []
     property var folding: []
     property bool warm: false
+    property bool unseen: false
     property var warmed: []
 
     readonly property bool grouped: root.groups !== null
@@ -707,7 +708,13 @@ Item {
 
                     speed: Appearance.animation.revealSpeed
                     epsilon: 0.004
-                    Component.onCompleted: arrival.target = 1
+                    Component.onCompleted: {
+                        arrival.target = 1;
+                        if (root.unseen) {
+                            arrival.snap();
+                            card.settle();
+                        }
+                    }
                 }
 
                 Travel {

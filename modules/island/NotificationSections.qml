@@ -14,6 +14,7 @@ Item {
     property var groups: []
     property var holders: []
     property bool watched: false
+    property bool built: true
     property real maxHeight: 100000
     property real contentLead: Appearance.padding.card
 
@@ -261,7 +262,7 @@ Item {
                 id: sectionRepeater
 
                 model: ScriptModel {
-                    values: root.sections
+                    values: root.built ? root.sections : []
                     objectProp: "key"
                 }
 
@@ -306,6 +307,7 @@ Item {
                         contentLead: root.contentLead
                         liftsAway: false
                         warm: root.watched
+                        unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller
@@ -383,6 +385,7 @@ Item {
                                     contentLead: root.contentLead
                                     liftsAway: false
                                     warm: root.watched
+                                    unseen: !root.watched
                                     briefRest: true
                                     opened: root.opened
                                     scroller: scroller
@@ -547,6 +550,7 @@ Item {
                         contentLead: root.contentLead
                         liftsAway: false
                         warm: root.watched
+                        unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller

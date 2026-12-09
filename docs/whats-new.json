@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-notification-rows",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Saved notifications use far less memory while the island is closed"
+        }
+      ]
+    },
+    {
       "id": "2026-12-09-idle-memory",
       "date": "2026-12-09",
       "changes": [
