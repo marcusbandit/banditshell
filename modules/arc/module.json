@@ -9,7 +9,7 @@
     "src": ["src/bs-sound.c"]
   },
   "requires": {
-    "packages": ["core", "compositor", "audio", "display", "network", "notifications", "power", "capture"],
+    "packages": ["core", "compositor", "audio", "mixer", "display", "network", "notifications", "power", "capture"],
     "optional": []
   },
   "provides": {

@@ -92,6 +92,8 @@ Item {
             act: false
         }].filter(item => item !== null)
 
+    readonly property var soundApps: root.open && Audio.sink ? Mixer.appsOf(Mixer.shownOf(Audio.recording), true).concat(Mixer.appsOf(Mixer.shownOf(Audio.playing), false)) : []
+
     function signalIcon(strength: real): string {
         const s = strength || 0;
         return s > 0.75 ? "signal_wifi_4_bar" : s > 0.5 ? "network_wifi_3_bar" : s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
@@ -167,14 +169,44 @@ Item {
                     act: true
                 } : null,
                 {
-                    key: "sound.page",
-                    icon: "open_in_new",
-                    label: "Sound settings",
-                    detail: "",
+                    key: "sound.apps",
+                    icon: "apps",
+                    label: "Apps",
+                    detail: root.soundApps.length === 1 ? "1 app" : root.soundApps.length ? `${root.soundApps.length} apps` : "",
                     on: false,
+                    ring: root.soundApps.length > 0,
                     page: "sound"
                 }
             ].filter(item => item !== null);
+        }
+        if (key === "sound.apps") {
+            return root.soundApps.map(app => ({
+                        key: `app.${app.listening ? "in" : "out"}:${app.key}`,
+                        icon: app.listening ? "mic" : "music_note",
+                        mark: Mixer.iconOf(app),
+                        label: app.display,
+                        detail: Mixer.deviceOf(app) ? Audio.deviceLabel(Mixer.deviceOf(app)) : "",
+                        on: app.listening,
+                        ring: true
+                    }));
+        }
+        if (key.startsWith("app.in:") || key.startsWith("app.out:")) {
+            const app = root.soundApps.find(a => `app.${a.listening ? "in" : "out"}:${a.key}` === key);
+            if (!app)
+                return [];
+            const current = Mixer.deviceOf(app);
+            return (app.listening ? Audio.sources : Audio.sinks).map(node => ({
+                        key: `route:${key}:${node.id}`,
+                        icon: Audio.deviceIcon(node),
+                        label: Audio.deviceLabel(node),
+                        detail: node === current ? "In use" : "",
+                        on: node === current,
+                        act: true,
+                        ref: {
+                            app: app,
+                            node: node
+                        }
+                    }));
         }
         if (key === "sound.outputs" || key === "sound.inputs") {
             const outputs = key === "sound.outputs";
@@ -298,6 +330,8 @@ Item {
             Audio.setSink(item.ref);
         else if (key.startsWith("in:"))
             Audio.setSource(item.ref);
+        else if (key.startsWith("route:"))
+            Mixer.route(item.ref.app, item.ref.node);
         else if (key.startsWith("profile:"))
             PowerProfile.set(item.ref);
     }
@@ -1057,9 +1091,21 @@ Item {
             }
         }
 
+        AppMark {
+            x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
+            y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
+            visible: !!wedge.item?.mark
+            size: Math.round(Appearance.font.iconSize * wedge.iconScale * 1.15)
+            spec: wedge.item?.mark ?? ""
+            fallback: wedge.item?.icon ?? "apps"
+            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
+            scale: lift.value
+        }
+
         Icon {
             x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
             y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
+            visible: !wedge.item?.mark
             size: Math.round(Appearance.font.iconSize * wedge.iconScale)
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
