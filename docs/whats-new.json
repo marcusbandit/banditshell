@@ -12,6 +12,17 @@
       ]
     },
     {
+      "id": "2026-12-09-release-mixer-files",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Mixer and Files give their memory back after they close"
+        }
+      ]
+    },
+    {
       "id": "2026-12-09-widget-dictation",
       "date": "2026-12-09",
       "changes": [
