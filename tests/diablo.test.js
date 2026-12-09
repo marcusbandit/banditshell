@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, faceUrl, moodUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, moodUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -15,8 +15,11 @@ test("messageOf takes what follows the > prefix", () => {
 
 test("readConfig finds the hub address and token in Diablo's own config", () => {
     const text = 'hub_url = "http://100.64.0.1:8755/"\nhub_token = "abc123"\nmic_device = "x"\n';
-    assert.deepStrictEqual(D.readConfig(text), { url: "http://100.64.0.1:8755", token: "abc123" });
-    assert.deepStrictEqual(D.readConfig(""), { url: "", token: "" });
+    assert.deepStrictEqual(D.readConfig(text), { url: "http://100.64.0.1:8755", token: "abc123", local: false });
+    assert.deepStrictEqual(D.readConfig(""), { url: "", token: "", local: false });
+    assert.strictEqual(D.readConfig(`${text}\n[local]\nmodel = "m"\n`).local, true);
+    assert.strictEqual(D.readConfig('[ local ]  # offline brain\nmodel = "m"\n').local, true);
+    assert.strictEqual(D.readConfig('[local.extra]\n').local, false);
     assert.strictEqual(D.faceUrl("http://100.64.0.1:8755"), "http://100.64.0.1:8755/app/icon.svg");
     assert.strictEqual(D.faceUrl(""), "");
     assert.strictEqual(D.moodUrl("http://100.64.0.1:8755/", "thinking"), "http://100.64.0.1:8755/app/faces/thinking.svg");
@@ -67,6 +70,27 @@ test("merge drops local messages the history already holds", () => {
     assert.deepStrictEqual(D.merge(history, [{ id: "2" }, { id: "" }, { id: "9" }]), [{ id: "1" }, { id: "2" }, { id: "" }, { id: "9" }]);
 });
 
+test("merge keeps an offline exchange in time order among later hub messages", () => {
+    const history = [{ id: "1", at: 100 }, { id: "5", at: 300 }];
+    const local = [{ id: "", at: 200 }, { id: "", at: 210 }];
+    assert.deepStrictEqual(D.merge(history, local).map(m => m.at), [100, 200, 210, 300]);
+});
+
 test("splitStatus cuts curl's status line off", () => {
     assert.deepStrictEqual(D.splitStatus('{"a":1}\n@@status 200\n'), { status: 200, body: '{"a":1}' });
+});
+
+test("readLine reads the local core's ndjson turn", () => {
+    assert.strictEqual(D.readLine('{"type": "reply_delta", "text": "Hel"}').delta, "Hel");
+    assert.strictEqual(D.readLine('{"type": "tool", "detail": "run: ls"}').step, "run: ls");
+    assert.strictEqual(D.readLine('{"type": "thinking", "text": "hmm"}').step, "thinking");
+    assert.strictEqual(D.readLine('{"type": "error", "message": "model gone"}').error, "model gone");
+    assert.strictEqual(D.readLine('{"type": "done"}').finished, true);
+});
+
+test("only a silent hub hands the turn to the local brain", () => {
+    assert.strictEqual(D.fallsBack(0, "", true), true);
+    assert.strictEqual(D.fallsBack(0, "", false), false);
+    assert.strictEqual(D.fallsBack(403, "", true), false);
+    assert.strictEqual(D.fallsBack(0, "the chat failed", true), false);
 });
