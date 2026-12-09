@@ -21,7 +21,8 @@ function tomlString(text, key) {
 function readConfig(text) {
     return {
         url: trimSlash(tomlString(text, "hub_url")),
-        token: tomlString(text, "hub_token")
+        token: tomlString(text, "hub_token"),
+        local: /^\s*\[local\]\s*$/m.test(String(text || ""))
     };
 }
 
@@ -77,7 +78,9 @@ function readLine(line) {
         reply: null,
         error: "",
         status: 0,
-        other: ""
+        other: "",
+        delta: "",
+        finished: false
     };
     const raw = String(line || "").trim();
     if (!raw)
@@ -92,7 +95,17 @@ function readLine(line) {
         out.other = raw;
         return out;
     }
-    if (got.done && typeof got.done === "object")
+    if (got.type === "reply_delta" || got.type === "reply")
+        out.delta = String(got.text || "");
+    else if (got.type === "tool")
+        out.step = String(got.detail || "");
+    else if (got.type === "thinking")
+        out.step = "thinking";
+    else if (got.type === "error")
+        out.error = String(got.message || "the local brain failed");
+    else if (got.type === "done")
+        out.finished = true;
+    else if (got.done && typeof got.done === "object")
         out.reply = {
             id: String(got.done.id ?? ""),
             asked: String(got.done.user_id ?? ""),
@@ -115,6 +128,10 @@ function failure(status, leftover) {
         return "Diablo's hub did not answer";
     const lines = String(leftover || "").split("\n").map(l => l.trim()).filter(Boolean);
     return lines.length ? lines[lines.length - 1] : `Diablo failed (${status})`;
+}
+
+function fallsBack(status, error, local) {
+    return !!local && !status && !error;
 }
 
 function nameOf(persona) {

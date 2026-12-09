@@ -11,12 +11,15 @@ Singleton {
 
     readonly property string configPath: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo/config.toml`
     readonly property string script: `${Quickshell.shellDir}/scripts/assistant-request.sh`
+    readonly property string localScript: `${Quickshell.shellDir}/scripts/diablo-local.sh`
 
     property var hub: ({
             url: "",
-            token: ""
+            token: "",
+            local: false
         })
-    readonly property bool ready: !!root.hub.url && !!root.hub.token
+    readonly property bool online: !!root.hub.url && !!root.hub.token
+    readonly property bool ready: root.online || root.hub.local
     readonly property string face: Logic.faceUrl(root.hub.url)
 
     property var history: []
@@ -33,6 +36,10 @@ Singleton {
     property int generation: 0
     property int watchers: 0
     property string fresh: ""
+    property string said: ""
+    property string partial: ""
+    property bool viaLocal: false
+    property real offlineUntil: 0
 
     function send(text: string): void {
         const said = String(text || "").trim();
@@ -54,6 +61,13 @@ Singleton {
         ]);
         root.waiting = true;
         root.startedAt = Date.now();
+        root.said = said;
+        root.partial = "";
+        root.viaLocal = false;
+        if (!root.online || Date.now() < root.offlineUntil) {
+            root.askLocal();
+            return;
+        }
         const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`);
         const run = talking.createObject(root, {
             generation: root.generation,
@@ -62,6 +76,22 @@ Singleton {
                 BANDITSHELL_ASSISTANT_KEY: root.hub.token
             },
             command: [root.script, request.url, "X-Diablo-Token: ", "stream", "Content-Type: application/json"]
+        });
+        run.running = true;
+    }
+
+    function askLocal(): void {
+        root.generation += 1;
+        root.viaLocal = true;
+        root.status = 0;
+        root.error = "";
+        root.leftover = "";
+        root.partial = "";
+        root.step = "offline";
+        const run = talking.createObject(root, {
+            generation: root.generation,
+            body: root.said,
+            command: [root.localScript]
         });
         run.running = true;
     }
@@ -78,8 +108,17 @@ Singleton {
             root.step = got.step;
         if (got.error)
             root.error = got.error;
+        if (got.delta)
+            root.partial += got.delta;
         if (got.reply)
             root.answered(got.reply);
+        if (got.finished && !root.error && root.partial.trim())
+            root.answered({
+                id: "",
+                asked: "",
+                text: root.partial,
+                persona: ""
+            });
     }
 
     function answered(reply: var): void {
@@ -101,7 +140,8 @@ Singleton {
         root.waiting = false;
         root.fresh = reply.id;
         freshness.restart();
-        root.refresh();
+        if (!root.viaLocal)
+            root.refresh();
         if (root.watchers <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
@@ -109,13 +149,18 @@ Singleton {
     function ended(generation: int): void {
         if (generation !== root.generation || !root.waiting)
             return;
+        if (!root.viaLocal && Logic.fallsBack(root.status, root.error, root.hub.local)) {
+            root.offlineUntil = Date.now() + 60000;
+            root.askLocal();
+            return;
+        }
         root.waiting = false;
         if (!root.error)
-            root.error = Logic.failure(root.status, root.leftover);
+            root.error = root.viaLocal ? "Diablo did not answer offline either" : Logic.failure(root.status, root.leftover);
     }
 
     function refresh(): void {
-        if (!root.ready || historyRun.running)
+        if (!root.online || historyRun.running)
             return;
         historyRun.environment = {
             BANDITSHELL_ASSISTANT_KEY: root.hub.token
@@ -157,14 +202,15 @@ Singleton {
         onLoaded: root.hub = Logic.readConfig(text())
         onLoadFailed: root.hub = {
             url: "",
-            token: ""
+            token: "",
+            local: false
         }
     }
 
     Timer {
         interval: 4000
         repeat: true
-        running: root.watchers > 0 && root.ready && !root.waiting
+        running: root.watchers > 0 && root.online && !root.waiting
         onTriggered: root.refresh()
     }
 

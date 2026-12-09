@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-09-diablo-offline",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Diablo in the launcher answers offline on this computer's own model"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-09-allocator",
       "date": "2026-12-09",
       "changes": [
