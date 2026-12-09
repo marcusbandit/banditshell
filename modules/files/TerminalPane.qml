@@ -11,7 +11,7 @@ Item {
     readonly property alias view: view
     readonly property bool focused: Files.focus === "terminal"
 
-    property int rows: Config.values.files.terminal.rows
+    readonly property int rows: Files.terminalRows
 
     readonly property real chrome: handle.height + Appearance.padding.small * 2
     readonly property real bodyHeight: root.rows * view.cellHeight
@@ -69,7 +69,7 @@ Item {
                     return;
 
                 const moved = Math.round(-resize.translation.y / view.cellHeight);
-                root.rows = Math.max(2, Math.min(60, resize.startRows + moved));
+                Files.terminalRows = Math.max(2, Math.min(60, resize.startRows + moved));
             }
         }
     }

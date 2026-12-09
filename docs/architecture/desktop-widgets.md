@@ -61,6 +61,14 @@ The rim also splits light very slightly: red and blue are read at 0.95 and 1.05 
 fringe that makes comes from the wallpaper's own colours, so it adds no colour of its own; it is
 only there on the rim and only on wallpapers with something to split.
 
+## One window with the wallpaper
+
+The wallpaper and the widgets share one full-screen window per screen, on the background layer:
+`WallpaperLayer` draws first and the widget layer sits on top of it. A second window would cost
+its own GL context, render thread and driver memory. Hiding the widgets (turned off, `shown:
+"empty"` on a busy workspace, a fullscreen window) fades the widget layer out, pauses the widgets
+and empties the input region; the window stays mapped for the wallpaper.
+
 ## Not the compositor's blur
 
 The widget layer has its own namespace, `banditshell-desktop`, so the owner's Hyprland blur rule

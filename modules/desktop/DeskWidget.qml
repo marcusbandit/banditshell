@@ -756,7 +756,7 @@ Item {
             to: Math.PI * 2
             duration: 1200
             loops: Animation.Infinite
-            running: editBadgeButton.visible && (editBadgeButton.status === "working" || editBadgeButton.status === "question")
+            running: root.enabled && editBadgeButton.visible && (editBadgeButton.status === "working" || editBadgeButton.status === "question")
         }
 
         Glass {

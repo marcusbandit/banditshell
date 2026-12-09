@@ -1603,11 +1603,16 @@ helper_buildable() {
     [ "$1" != bs-sound ] || pkg-config --atleast-version=0.3.49 libpipewire-0.3 2>/dev/null
 }
 
+sound_helper_wanted() {
+    local unbuilt="$SHELL_DIR/bin/.bs-sound-unbuilt"
+    helper_buildable bs-sound && { [ ! -e "$unbuilt" ] || [ "$SHELL_DIR/src/bs-sound.c" -nt "$unbuilt" ]; }
+}
+
 helpers_current() {
     local helper
     for helper in "${HELPERS[@]}"; do
         if [ ! -x "$SHELL_DIR/bin/$helper" ]; then
-            [ "$helper" = bs-sound ] || return 1
+            [ "$helper" = bs-sound ] && ! sound_helper_wanted || return 1
         elif [ "$SHELL_DIR/src/$helper.c" -nt "$SHELL_DIR/bin/$helper" ]; then
             return 1
         fi
@@ -3230,9 +3235,11 @@ build_helpers() {
     echo "src/bs-nothp.c -> bin/bs-nothp"
     if helper_buildable bs-sound && read -ra pipewire <<<"$(pkg-config --cflags --libs libpipewire-0.3)" &&
         "$cc" "${cflags[@]}" -o "$SHELL_DIR/bin/bs-sound" "$SHELL_DIR/src/bs-sound.c" "${ldflags[@]}" "${pipewire[@]}"; then
+        rm -f "$SHELL_DIR/bin/.bs-sound-unbuilt"
         echo "src/bs-sound.c -> bin/bs-sound"
     else
         rm -f "$SHELL_DIR/bin/bs-sound"
+        : >"$SHELL_DIR/bin/.bs-sound-unbuilt"
         echo "src/bs-sound.c not built, so Arc sounds play through Qt Multimedia (it needs the libpipewire-0.3 headers, 0.3.49 or newer)"
     fi
 }

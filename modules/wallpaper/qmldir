@@ -3,9 +3,9 @@ ScreenBackdrop 1.0 ScreenBackdrop.qml
 WallpaperArea 1.0 WallpaperArea.qml
 WallpaperCover 1.0 WallpaperCover.qml
 WallpaperIpc 1.0 WallpaperIpc.qml
+WallpaperLayer 1.0 WallpaperLayer.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 WallpaperPlayback 1.0 WallpaperPlayback.qml
 WallpaperSource 1.0 WallpaperSource.qml
 WallpaperTransitionRun 1.0 WallpaperTransitionRun.qml
 WallpaperView 1.0 WallpaperView.qml
-WallpaperWindow 1.0 WallpaperWindow.qml

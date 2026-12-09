@@ -1666,8 +1666,9 @@ banditshell/
 │   │                            is a TapHandler rather than a MouseArea so that
 │   │                            two thumbs can be down at once
 │   ├── wallpaper/               the picker: the bottom edge's SECOND swipe up
-│   │   ├── WallpaperWindow.qml  background layer, below every window; a
-│   │   │                        WallpaperView, motion only on an empty workspace
+│   │   ├── WallpaperLayer.qml   the picture under the desktop widgets, drawn
+│   │   │                        in their window; a WallpaperView, motion only
+│   │   │                        on an empty workspace
 │   │   ├── WallpaperPlayback.qml the video and sound kinds of WallpaperSource,
 │   │   │                        loaded by URL so a machine without QtMultimedia
 │   │   │                        keeps its pictures
@@ -2514,7 +2515,7 @@ cannot do is ask for the opposite of a value it has not read, or the next one al
 `wallpaper toggle` and `wallpaper next` are those two questions, and the rest are there so the
 group answers the whole thing rather than only the halves a hotkey needs. Turning it off is a
 **light going out, not a surface going away**: the window stays, the images keep their
-sources, `current` keeps its path, so what is left is the black `WallpaperWindow` was already
+sources, `current` keeps its path, so what is left is the black the desktop window was already
 painting behind the picture and coming back is a fade rather than a decode. The lock screen
 follows the same flag, because its ground is made of this same picture and the face lays it on
 an ink floor of its own.
@@ -2622,7 +2623,7 @@ picture against the wrong screen's windows while a screen you were not looking a
 **The origin** the reveal opens from was shared, on the argument that one normalised point
 lands in the same relative place on every screen; that is right for a change that happens
 everywhere and exactly backwards for one that happens on a monitor, where the blob is the shell
-saying which. Both are maps keyed by screen now, and `WallpaperWindow` listens to a binding on
+saying which. Both are maps keyed by screen now, and `WallpaperLayer` listens to a binding on
 its **own** output rather than to the service's shell-wide `shown`: that listener could not
 survive in either direction, since a change on another monitor would not fire it and merely
 looking at another monitor would fire it on every surface at once.
@@ -2843,7 +2844,7 @@ can draw the file, never anything about how it looks. Stills (png, jpg, webp, bm
 **SVG**) are an `Image`; motion (gif, apng) is an `AnimatedImage`; video (mp4, webm, mkv, mov)
 and the audio-only files that have no picture in them at all are a `MediaPlayer`. All of it is
 behind `components/WallpaperSource.qml`, which exposes `path`, `playing` and `ready`, so
-`WallpaperWindow`'s two-slot cross-fade knows about none of it: both slots answer the same
+`WallpaperView`'s cross-fade knows about none of it: both slots answer the same
 question, has this decoded far enough to show, and that question has three spellings and one
 meaning.
 

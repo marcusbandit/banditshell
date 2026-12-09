@@ -5,6 +5,7 @@ import qs.config
 import qs.components
 import qs.components.marks
 import qs.services
+import "paste-chord.js" as PasteChord
 
 Item {
     id: root
@@ -557,6 +558,13 @@ Item {
                                 scroller.contentY = cursorRectangle.y;
                             else if (cursorRectangle.y + cursorRectangle.height > scroller.contentY + scroller.height)
                                 scroller.contentY = cursorRectangle.y + cursorRectangle.height - scroller.height;
+                        }
+
+                        Keys.onPressed: event => {
+                            if (PasteChord.terminalPaste(event.key, event.modifiers)) {
+                                input.paste();
+                                event.accepted = true;
+                            }
                         }
 
                         Keys.onEscapePressed: event => {
