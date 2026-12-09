@@ -64,7 +64,12 @@ Item {
 
     function warm(): void {
         grid.forceLayout();
-        if (Files.cursor >= 0)
+        if (grid.height <= 0)
+            return;
+        const place = Files.gridPlace;
+        if (place?.view === root.shown)
+            grid.contentY = Math.max(grid.originY, Math.min(place.y, grid.originY + grid.contentHeight - grid.height));
+        else if (Files.cursor >= 0)
             root.reveal(Files.cursor, false);
     }
 
@@ -130,6 +135,10 @@ Item {
 
     onEntriesChanged: root.show()
     Component.onCompleted: root.show()
+    Component.onDestruction: Files.gridPlace = {
+        view: root.shown,
+        y: grid.contentY
+    }
 
     ListModel {
         id: tiles
