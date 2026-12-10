@@ -101,7 +101,7 @@ Item {
 
     Column {
         anchors.centerIn: scroller
-        spacing: Appearance.padding.large
+        spacing: Appearance.padding.card
         visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting
 
         DiabloFace {
@@ -127,7 +127,7 @@ Item {
         anchors.top: parent.top
         anchors.bottom: composer.top
         anchors.bottomMargin: Appearance.padding.normal
-        contentHeight: chat.implicitHeight + Appearance.padding.large * 2
+        contentHeight: chat.implicitHeight + Appearance.padding.card * 2
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -154,9 +154,9 @@ Item {
             id: chat
 
             x: Appearance.padding.normal
-            y: Appearance.padding.large
+            y: Appearance.padding.card
             width: scroller.width - Appearance.padding.normal * 2
-            spacing: Appearance.padding.large * 1.5
+            spacing: Appearance.padding.card * 1.5
 
             Repeater {
                 model: root.turns
@@ -177,7 +177,9 @@ Item {
                         anchors.right: parent.right
                         width: Math.min(mine.implicitWidth, chat.width * 0.84) + Appearance.padding.normal * 2
                         height: mine.implicitHeight + Appearance.padding.normal * 1.25
-                        radius: Math.min(height / 2, Appearance.rounding.large)
+                        radius: Appearance.rounding.large
+                        cornerPower: 3
+                        topRightRadius: 0
                         color: Appearance.colour.fillStronger
 
                         Text {
@@ -201,25 +203,27 @@ Item {
 
                         visible: !entry.modelData.mine
                         width: chat.width
-                        height: visible ? said.y + said.height + Appearance.padding.normal : 0
+                        height: visible ? said.y + said.height + Appearance.padding.card : 0
                         radius: Appearance.rounding.large
-                        color: Qt.alpha(entry.worn, 0.13)
-                        stroke: Qt.alpha(entry.worn, 0.22)
+                        cornerPower: 3
+                        topLeftRadius: 0
+                        color: Qt.alpha(Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(entry.worn, 0.04)), 0.92)
+                        stroke: Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(entry.worn, 0.38))
                         strokeWidth: Appearance.stroke.line
 
                         Row {
                             id: name
 
-                            x: Appearance.padding.normal
-                            y: Appearance.padding.normal * 0.75
+                            x: Appearance.padding.card
+                            y: Appearance.padding.card
                             spacing: Appearance.padding.small
 
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: entry.modelData.name
+                                text: entry.modelData.name.toUpperCase()
                                 font.pixelSize: Appearance.font.size.small
-                                font.weight: Font.DemiBold
-                                color: entry.worn
+                                font.letterSpacing: 0.8
+                                color: Qt.tint(Appearance.colour.textDim, Qt.alpha(entry.worn, 0.7))
                             }
 
                             StyledText {
@@ -234,9 +238,9 @@ Item {
                         Column {
                             id: said
 
-                            x: Appearance.padding.normal
+                            x: Appearance.padding.card
                             y: name.y + name.height + Appearance.padding.small
-                            width: card.width - Appearance.padding.normal * 2
+                            width: card.width - Appearance.padding.card * 2
                             spacing: Appearance.padding.normal
 
                             Repeater {
@@ -300,20 +304,24 @@ Item {
             Item {
                 visible: !!Diablo.error && !Diablo.waiting
                 width: chat.width
-                height: failed.implicitHeight + Appearance.padding.normal * 1.5
+                height: failed.implicitHeight + Appearance.padding.card * 2
 
                 SquircleRect {
                     anchors.fill: parent
                     radius: Appearance.rounding.large
-                    color: Qt.alpha(Appearance.colour.alarm, 0.13)
+                    cornerPower: 3
+                    topLeftRadius: 0
+                    color: Qt.alpha(Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(Appearance.colour.alarm, 0.04)), 0.92)
+                    stroke: Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(Appearance.colour.alarm, 0.38))
+                    strokeWidth: Appearance.stroke.line
                 }
 
                 StyledText {
                     id: failed
 
-                    x: Appearance.padding.normal
+                    x: Appearance.padding.card
                     anchors.verticalCenter: parent.verticalCenter
-                    width: chat.width - Appearance.padding.normal * 2
+                    width: chat.width - Appearance.padding.card * 2
                     text: Diablo.error
                     font.pixelSize: Appearance.font.size.normal
                     color: Appearance.colour.alarm
