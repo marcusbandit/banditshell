@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-10-diablo-chat-look",
+      "date": "2026-12-10",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Diablo and Milim each wear their own colour in launcher chat",
+          "go": "panel launcher open >"
+        }
+      ],
+      "impact": {
+        "restart": false
+      }
+    },
+    {
       "id": "2026-12-09-arc-app-routing",
       "date": "2026-12-09",
       "changes": [

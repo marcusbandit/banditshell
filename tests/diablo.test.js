@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, namedLines };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -113,4 +113,23 @@ test("sends: Enter sends, Shift+Enter makes a new line", () => {
     assert.strictEqual(D.sends(0x01000005, 0x20000000), true);
     assert.strictEqual(D.sends(0x01000004, 0x02000000), false);
     assert.strictEqual(D.sends(0x41, 0), false);
+});
+
+test("each reply wears its speaker's colour, Diablo's when unknown", () => {
+    assert.strictEqual(D.speakerOf(" milim"), "Milim");
+    assert.strictEqual(D.speakerOf("Diablo"), "Diablo");
+    assert.strictEqual(D.speakerOf("someone"), "Diablo");
+});
+
+test("a name shows only where the speaker changes, across your messages", () => {
+    const lines = [
+        { mine: true },
+        { mine: false, name: "Diablo" },
+        { mine: true },
+        { mine: false, name: "Diablo" },
+        { mine: false, name: "Milim" },
+        { mine: true },
+        { mine: false, name: "Diablo" }
+    ];
+    assert.deepStrictEqual(D.namedLines(lines), [false, true, false, false, true, false, true]);
 });

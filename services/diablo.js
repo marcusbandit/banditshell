@@ -135,6 +135,22 @@ function nameOf(persona) {
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : "Diablo";
 }
 
+function speakerOf(name) {
+    return String(name || "").trim().toLowerCase() === "milim" ? "Milim" : "Diablo";
+}
+
+function namedLines(messages) {
+    let last = "";
+    return (messages || []).map(m => {
+        if (!m || m.mine)
+            return false;
+        const who = m.name || "Diablo";
+        const show = who !== last;
+        last = who;
+        return show;
+    });
+}
+
 function metaOf(meta) {
     if (meta && typeof meta === "object")
         return meta;

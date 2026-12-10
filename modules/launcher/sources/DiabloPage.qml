@@ -26,7 +26,14 @@ Item {
 
     readonly property string draft: input.text.trim()
     readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
-    readonly property real textLeft: root.face + Appearance.padding.normal
+    readonly property real stripe: 3
+    readonly property real textLeft: root.stripe + Appearance.padding.normal
+    readonly property var named: Logic.namedLines(Diablo.messages)
+    readonly property string speaking: {
+        const said = Diablo.messages.filter(m => !m.mine);
+        return said.length ? said[said.length - 1].name : "Diablo";
+    }
+    readonly property color voice: root.colourOf(root.speaking)
     readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
     readonly property string linkColour: String(Appearance.colour.accent)
@@ -65,6 +72,10 @@ Item {
         return true;
     }
 
+    function colourOf(name: string): color {
+        return Logic.speakerOf(name) === "Milim" ? Appearance.colour.speakerMilim : Appearance.colour.speakerDiablo;
+    }
+
     function reply(text: string): string {
         return Markdown.tintLinks(Markdown.inert(Markdown.flattenHeadings(text)), root.linkColour);
     }
@@ -93,6 +104,7 @@ Item {
         DiabloFace {
             anchors.horizontalCenter: parent.horizontalCenter
             size: root.face * 3
+            colour: root.colourOf("Diablo")
         }
 
         StyledText {
@@ -100,7 +112,7 @@ Item {
             text: "Diablo"
             font.pixelSize: Appearance.font.size.large
             font.weight: Font.DemiBold
-            color: Appearance.colour.text
+            color: root.colourOf("Diablo")
         }
     }
 
@@ -150,26 +162,29 @@ Item {
                     id: entry
 
                     required property var modelData
+                    required property int index
+                    readonly property bool named: !!root.named[entry.index]
+                    readonly property color worn: root.colourOf(entry.modelData.name)
 
                     width: chat.width
-                    height: entry.modelData.mine ? bubble.height : Math.max(root.face, said.y + said.height)
+                    height: entry.modelData.mine ? bubble.height : said.y + said.height
 
                     SquircleRect {
                         id: bubble
 
                         visible: entry.modelData.mine
                         anchors.right: parent.right
-                        width: Math.min(mine.implicitWidth, chat.width * 0.75) + Appearance.padding.normal * 2
-                        height: mine.implicitHeight + Appearance.padding.normal * 1.5
-                        radius: Appearance.rounding.normal
+                        width: Math.min(mine.implicitWidth, chat.width * 0.84) + Appearance.padding.normal * 2
+                        height: mine.implicitHeight + Appearance.padding.normal * 1.25
+                        radius: Math.min(height / 2, Appearance.rounding.large)
                         color: Appearance.colour.fillStrong
 
                         Text {
                             id: mine
 
                             x: Appearance.padding.normal
-                            y: Appearance.padding.normal * 0.75
-                            width: Math.min(implicitWidth, chat.width * 0.75)
+                            y: Appearance.padding.normal * 0.625
+                            width: Math.min(implicitWidth, chat.width * 0.84)
                             text: entry.modelData.mine ? entry.modelData.text : ""
                             wrapMode: Text.Wrap
                             font.family: Appearance.font.family
@@ -180,25 +195,28 @@ Item {
                         }
                     }
 
-                    DiabloFace {
+                    Rectangle {
                         visible: !entry.modelData.mine
-                        y: Math.round((name.height - root.face) / 2)
-                        size: root.face
+                        width: root.stripe
+                        height: entry.height
+                        color: entry.worn
                     }
 
                     Row {
                         id: name
 
-                        visible: !entry.modelData.mine
+                        visible: !entry.modelData.mine && (entry.named || !!entry.modelData.offline)
                         x: root.textLeft
+                        height: visible ? implicitHeight : 0
                         spacing: Appearance.padding.small
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: entry.named
                             text: entry.modelData.name || "Diablo"
                             font.pixelSize: Appearance.font.size.small
                             font.weight: Font.DemiBold
-                            color: Appearance.colour.textDim
+                            color: entry.worn
                         }
 
                         StyledText {
@@ -215,7 +233,7 @@ Item {
 
                         visible: !entry.modelData.mine
                         x: root.textLeft
-                        y: name.height + Appearance.padding.small
+                        y: name.visible ? name.height + Appearance.padding.small : 0
                         width: chat.width - root.textLeft
                         text: entry.modelData.mine ? "" : root.reply(entry.modelData.text)
                         textFormat: Text.MarkdownText
@@ -240,16 +258,21 @@ Item {
 
             Item {
                 width: chat.width
-                height: root.face
+                height: Math.max(dots.height, working.implicitHeight)
                 visible: Diablo.waiting
 
-                DiabloFace {
-                    size: root.face
-                    busy: Diablo.waiting
+                DiabloDots {
+                    id: dots
+
+                    x: root.textLeft
+                    anchors.verticalCenter: parent.verticalCenter
+                    colour: Appearance.colour.textDim
                 }
 
                 StyledText {
-                    x: root.textLeft
+                    id: working
+
+                    x: dots.x + dots.width + Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
                     text: Logic.waitText(root.waited, Diablo.step)
                     font.pixelSize: Appearance.font.size.normal
@@ -260,18 +283,18 @@ Item {
             Item {
                 visible: !!Diablo.error && !Diablo.waiting
                 width: chat.width
-                height: Math.max(root.face, failed.implicitHeight)
+                height: failed.implicitHeight
 
-                DiabloFace {
-                    size: root.face
-                    colour: Appearance.colour.alarm
+                Rectangle {
+                    width: root.stripe
+                    height: parent.height
+                    color: Appearance.colour.alarm
                 }
 
                 StyledText {
                     id: failed
 
                     x: root.textLeft
-                    anchors.verticalCenter: parent.verticalCenter
                     width: chat.width - root.textLeft
                     text: Diablo.error
                     font.pixelSize: Appearance.font.size.normal
@@ -296,9 +319,9 @@ Item {
 
         SquircleRect {
             anchors.fill: parent
-            radius: Appearance.rounding.normal
+            radius: Math.min(composer.height / 2, Appearance.rounding.large * 1.2)
             color: input.activeFocus ? Appearance.colour.fillStrong : Appearance.colour.fill
-            stroke: input.activeFocus ? Appearance.colour.separator : "transparent"
+            stroke: input.activeFocus ? Qt.alpha(root.voice, 0.5) : "transparent"
             strokeWidth: Appearance.stroke.line
         }
 
@@ -345,7 +368,7 @@ Item {
                 font.pixelSize: Appearance.font.size.normal
                 renderType: Text.NativeRendering
                 color: Appearance.colour.text
-                selectionColor: Qt.alpha(Appearance.colour.chosen, 0.3)
+                selectionColor: Qt.alpha(root.voice, 0.35)
                 selectedTextColor: Appearance.colour.text
                 selectByMouse: true
 
@@ -387,6 +410,7 @@ Item {
             anchors.bottomMargin: composer.padY
             icon: "arrow_upward"
             style: root.draft && !Diablo.waiting ? "accent" : "plate"
+            paint: root.draft && !Diablo.waiting ? root.voice : undefined
             size: 0
             interactive: !!root.draft && !Diablo.waiting
             onClicked: root.send()
