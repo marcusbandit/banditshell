@@ -267,6 +267,7 @@ Item {
                     x: root.textLeft
                     anchors.verticalCenter: parent.verticalCenter
                     colour: Appearance.colour.textDim
+                    running: Diablo.waiting
                 }
 
                 StyledText {

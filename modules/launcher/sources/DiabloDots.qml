@@ -6,6 +6,7 @@ Row {
 
     property color colour: Appearance.colour.textDim
     property real dot: 8
+    property bool running: true
 
     spacing: Math.round(root.dot * 0.6)
 
@@ -28,6 +29,7 @@ Row {
             }
 
             SequentialAnimation on lift {
+                running: root.running && root.visible
                 loops: Animation.Infinite
 
                 PauseAnimation {
