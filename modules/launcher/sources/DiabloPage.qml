@@ -177,9 +177,9 @@ Item {
                         anchors.right: parent.right
                         width: Math.min(mine.implicitWidth, chat.width * 0.84) + Appearance.padding.normal * 2
                         height: mine.implicitHeight + Appearance.padding.normal * 1.25
-                        radius: Appearance.rounding.large
-                        cornerPower: 3
-                        topRightRadius: 0
+                        radius: Appearance.rounding.large * 1.2
+                        cornerPower: 4.2
+                        topRightRadius: Appearance.rounding.small
                         color: Appearance.colour.fillStronger
 
                         Text {
@@ -204,9 +204,9 @@ Item {
                         visible: !entry.modelData.mine
                         width: chat.width
                         height: visible ? said.y + said.height + Appearance.padding.card : 0
-                        radius: Appearance.rounding.large
-                        cornerPower: 3
-                        topLeftRadius: 0
+                        radius: Appearance.rounding.large * 1.2
+                        cornerPower: 4.2
+                        topLeftRadius: Appearance.rounding.small
                         color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.04), 0.92)
                         stroke: Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.38)
                         strokeWidth: Appearance.stroke.line
@@ -308,9 +308,9 @@ Item {
 
                 SquircleRect {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large
-                    cornerPower: 3
-                    topLeftRadius: 0
+                    radius: Appearance.rounding.large * 1.2
+                    cornerPower: 4.2
+                    topLeftRadius: Appearance.rounding.small
                     color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.alarm, 0.04), 0.92)
                     stroke: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.alarm, 0.38)
                     strokeWidth: Appearance.stroke.line
