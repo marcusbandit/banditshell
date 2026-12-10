@@ -207,8 +207,8 @@ Item {
                         radius: Appearance.rounding.large
                         cornerPower: 3
                         topLeftRadius: 0
-                        color: Qt.alpha(Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(entry.worn, 0.04)), 0.92)
-                        stroke: Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(entry.worn, 0.38))
+                        color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.04), 0.92)
+                        stroke: Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.38)
                         strokeWidth: Appearance.stroke.line
 
                         Row {
@@ -223,7 +223,7 @@ Item {
                                 text: entry.modelData.name.toUpperCase()
                                 font.pixelSize: Appearance.font.size.small
                                 font.letterSpacing: 0.8
-                                color: Qt.tint(Appearance.colour.textDim, Qt.alpha(entry.worn, 0.7))
+                                color: Appearance.blend(Appearance.colour.textDim, entry.worn, 0.7)
                             }
 
                             StyledText {
@@ -311,8 +311,8 @@ Item {
                     radius: Appearance.rounding.large
                     cornerPower: 3
                     topLeftRadius: 0
-                    color: Qt.alpha(Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(Appearance.colour.alarm, 0.04)), 0.92)
-                    stroke: Qt.tint(Appearance.colour.surfaceSolid, Qt.alpha(Appearance.colour.alarm, 0.38))
+                    color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.alarm, 0.04), 0.92)
+                    stroke: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.alarm, 0.38)
                     strokeWidth: Appearance.stroke.line
                 }
 
