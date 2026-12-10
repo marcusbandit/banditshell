@@ -422,7 +422,7 @@ Item {
                     } else if (Logic.sends(event.key, event.modifiers)) {
                         root.send();
                         event.accepted = true;
-                     else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                    } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                         root.switchSpeaker();
                         event.accepted = true;
                     }
