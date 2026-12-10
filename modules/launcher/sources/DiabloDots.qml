@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.components
 
 Row {
     id: root
@@ -13,7 +14,7 @@ Row {
     Repeater {
         model: 3
 
-        delegate: Rectangle {
+        delegate: SquircleRect {
             id: dot
 
             required property int index
@@ -21,7 +22,7 @@ Row {
 
             width: root.dot
             height: root.dot
-            radius: root.dot / 2
+            pill: "object"
             color: root.colour
             opacity: 0.45 + dot.lift * 0.55
             transform: Translate {

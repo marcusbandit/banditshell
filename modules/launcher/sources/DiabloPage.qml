@@ -26,14 +26,9 @@ Item {
 
     readonly property string draft: input.text.trim()
     readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
-    readonly property real stripe: 3
-    readonly property real textLeft: root.stripe + Appearance.padding.normal
-    readonly property var named: Logic.namedLines(Diablo.messages)
-    readonly property string speaking: {
-        const said = Diablo.messages.filter(m => !m.mine);
-        return said.length ? said[said.length - 1].name : "Diablo";
-    }
-    readonly property color voice: root.colourOf(root.speaking)
+    readonly property var turns: Logic.turns(Diablo.messages)
+    readonly property color voice: root.colourOf(Diablo.addressed)
+    readonly property bool readsLong: true
     readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
     readonly property string linkColour: String(Appearance.colour.accent)
@@ -66,10 +61,18 @@ Item {
     }
 
     function claimKey(event: var): bool {
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            root.switchSpeaker();
+            return true;
+        }
         if (!Logic.sends(event.key, event.modifiers))
             return false;
         root.send();
         return true;
+    }
+
+    function switchSpeaker(): void {
+        Diablo.addressed = Logic.otherSpeaker(Diablo.addressed);
     }
 
     function colourOf(name: string): color {
@@ -156,18 +159,16 @@ Item {
             spacing: Appearance.padding.large * 1.5
 
             Repeater {
-                model: Diablo.messages
+                model: root.turns
 
                 delegate: Item {
                     id: entry
 
                     required property var modelData
-                    required property int index
-                    readonly property bool named: !!root.named[entry.index]
                     readonly property color worn: root.colourOf(entry.modelData.name)
 
                     width: chat.width
-                    height: entry.modelData.mine ? bubble.height : said.y + said.height
+                    height: entry.modelData.mine ? bubble.height : card.height
 
                     SquircleRect {
                         id: bubble
@@ -177,7 +178,7 @@ Item {
                         width: Math.min(mine.implicitWidth, chat.width * 0.84) + Appearance.padding.normal * 2
                         height: mine.implicitHeight + Appearance.padding.normal * 1.25
                         radius: Math.min(height / 2, Appearance.rounding.large)
-                        color: Appearance.colour.fillStrong
+                        color: Appearance.colour.fillStronger
 
                         Text {
                             id: mine
@@ -185,7 +186,7 @@ Item {
                             x: Appearance.padding.normal
                             y: Appearance.padding.normal * 0.625
                             width: Math.min(implicitWidth, chat.width * 0.84)
-                            text: entry.modelData.mine ? entry.modelData.text : ""
+                            text: entry.modelData.mine ? entry.modelData.lines.join("\n\n") : ""
                             wrapMode: Text.Wrap
                             font.family: Appearance.font.family
                             font.pixelSize: Appearance.font.size.normal
@@ -195,62 +196,77 @@ Item {
                         }
                     }
 
-                    Rectangle {
-                        visible: !entry.modelData.mine
-                        width: root.stripe
-                        height: entry.height
-                        color: entry.worn
-                    }
-
-                    Row {
-                        id: name
-
-                        visible: !entry.modelData.mine && (entry.named || !!entry.modelData.offline)
-                        x: root.textLeft
-                        height: visible ? implicitHeight : 0
-                        spacing: Appearance.padding.small
-
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: entry.named
-                            text: entry.modelData.name || "Diablo"
-                            font.pixelSize: Appearance.font.size.small
-                            font.weight: Font.DemiBold
-                            color: entry.worn
-                        }
-
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !!entry.modelData.offline
-                            text: "offline"
-                            font.pixelSize: Appearance.font.size.small
-                            color: Appearance.colour.textFaint
-                        }
-                    }
-
-                    Text {
-                        id: said
+                    SquircleRect {
+                        id: card
 
                         visible: !entry.modelData.mine
-                        x: root.textLeft
-                        y: name.visible ? name.height + Appearance.padding.small : 0
-                        width: chat.width - root.textLeft
-                        text: entry.modelData.mine ? "" : root.reply(entry.modelData.text)
-                        textFormat: Text.MarkdownText
-                        wrapMode: Text.Wrap
-                        font.family: Appearance.font.family
-                        font.pixelSize: Appearance.font.size.normal
-                        lineHeight: 1.15
-                        renderType: Text.NativeRendering
-                        color: Appearance.colour.text
+                        width: chat.width
+                        height: visible ? said.y + said.height + Appearance.padding.normal : 0
+                        radius: Appearance.rounding.large
+                        color: Qt.alpha(entry.worn, 0.13)
+                        stroke: Qt.alpha(entry.worn, 0.22)
+                        strokeWidth: Appearance.stroke.line
 
-                        onLinkActivated: link => {
-                            if (/^(https?|mailto):/i.test(link))
-                                Quickshell.execDetached(["xdg-open", link]);
+                        Row {
+                            id: name
+
+                            x: Appearance.padding.normal
+                            y: Appearance.padding.normal * 0.75
+                            spacing: Appearance.padding.small
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: entry.modelData.name
+                                font.pixelSize: Appearance.font.size.small
+                                font.weight: Font.DemiBold
+                                color: entry.worn
+                            }
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: entry.modelData.offline
+                                text: "offline"
+                                font.pixelSize: Appearance.font.size.small
+                                color: Appearance.colour.textFaint
+                            }
                         }
 
-                        HoverHandler {
-                            cursorShape: said.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                        Column {
+                            id: said
+
+                            x: Appearance.padding.normal
+                            y: name.y + name.height + Appearance.padding.small
+                            width: card.width - Appearance.padding.normal * 2
+                            spacing: Appearance.padding.normal
+
+                            Repeater {
+                                model: entry.modelData.mine ? [] : entry.modelData.lines
+
+                                delegate: Text {
+                                    id: line
+
+                                    required property string modelData
+
+                                    width: said.width
+                                    text: root.reply(line.modelData)
+                                    textFormat: Text.MarkdownText
+                                    wrapMode: Text.Wrap
+                                    font.family: Appearance.font.family
+                                    font.pixelSize: Appearance.font.size.normal
+                                    lineHeight: 1.15
+                                    renderType: Text.NativeRendering
+                                    color: Appearance.colour.text
+
+                                    onLinkActivated: link => {
+                                        if (/^(https?|mailto):/i.test(link))
+                                            Quickshell.execDetached(["xdg-open", link]);
+                                    }
+
+                                    HoverHandler {
+                                        cursorShape: line.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -264,7 +280,7 @@ Item {
                 DiabloDots {
                     id: dots
 
-                    x: root.textLeft
+                    x: Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
                     colour: Appearance.colour.textDim
                     running: Diablo.waiting
@@ -284,19 +300,20 @@ Item {
             Item {
                 visible: !!Diablo.error && !Diablo.waiting
                 width: chat.width
-                height: failed.implicitHeight
+                height: failed.implicitHeight + Appearance.padding.normal * 1.5
 
-                Rectangle {
-                    width: root.stripe
-                    height: parent.height
-                    color: Appearance.colour.alarm
+                SquircleRect {
+                    anchors.fill: parent
+                    radius: Appearance.rounding.large
+                    color: Qt.alpha(Appearance.colour.alarm, 0.13)
                 }
 
                 StyledText {
                     id: failed
 
-                    x: root.textLeft
-                    width: chat.width - root.textLeft
+                    x: Appearance.padding.normal
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: chat.width - Appearance.padding.normal * 2
                     text: Diablo.error
                     font.pixelSize: Appearance.font.size.normal
                     color: Appearance.colour.alarm
@@ -335,11 +352,27 @@ Item {
             }
         }
 
+        Button {
+            id: speaker
+
+            anchors.left: parent.left
+            anchors.leftMargin: composer.padY
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: composer.padY
+            text: Diablo.addressed
+            size: 0
+            paint: Qt.alpha(root.voice, 0.18)
+            onClicked: {
+                root.switchSpeaker();
+                root.takeFocus();
+            }
+        }
+
         Flickable {
             id: field
 
-            anchors.left: parent.left
-            anchors.leftMargin: composer.inset
+            anchors.left: speaker.right
+            anchors.leftMargin: Appearance.padding.small
             anchors.right: sendButton.left
             anchors.rightMargin: Appearance.padding.small
             anchors.top: parent.top
@@ -389,13 +422,16 @@ Item {
                     } else if (Logic.sends(event.key, event.modifiers)) {
                         root.send();
                         event.accepted = true;
+                     else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        root.switchSpeaker();
+                        event.accepted = true;
                     }
                 }
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && !input.inputMethodComposing
-                    text: Diablo.offline ? "Message Diablo offline" : "Message Diablo"
+                    text: Diablo.offline ? `Message ${Diablo.addressed} offline` : `Message ${Diablo.addressed}`
                     font.pixelSize: Appearance.font.size.normal
                     color: Appearance.colour.textFaint
                 }

@@ -7,7 +7,19 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "Diablo and Milim each wear their own colour in launcher chat",
+          "text": "Diablo and Milim each answer in a card of their own colour",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Tab switches between messaging Diablo and Milim",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The launcher turns less see-through while you chat",
           "go": "panel launcher open >"
         }
       ],

@@ -556,7 +556,7 @@ PanelWindow {
             anchors.fill: parent
             backdrop: behind
 
-            readable: settingsLayer.open
+            readable: settingsLayer.open || launcherLayer.reading
 
             panels: [...body.barBlobs, ...body.lowered([...menuLayer.blobs, ...launcherLayer.blobs, ...wallpaperLayer.blobs, ...launchEdge.blobs, ...quickLayer.blobs, ...sessionLayer.blobs, ...calcLayer.blobs, ...settingsLayer.blobs, ...keyringLayer.blobs]), ...keyboardLayer.blobs, ...tip.blobs, ...body.lowered(settingsCorner.blobs), ...body.lowered(glance.blobs)]
         }

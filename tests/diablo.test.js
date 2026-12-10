@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, namedLines };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -121,15 +121,24 @@ test("each reply wears its speaker's colour, Diablo's when unknown", () => {
     assert.strictEqual(D.speakerOf("someone"), "Diablo");
 });
 
-test("a name shows only where the speaker changes, across your messages", () => {
+test("replies from one speaker share a card until the speaker changes", () => {
     const lines = [
-        { mine: true },
-        { mine: false, name: "Diablo" },
-        { mine: true },
-        { mine: false, name: "Diablo" },
-        { mine: false, name: "Milim" },
-        { mine: true },
-        { mine: false, name: "Diablo" }
+        { id: "1", mine: true, text: "a" },
+        { id: "2", mine: false, name: "Diablo", text: "b" },
+        { id: "3", mine: false, name: "Diablo", text: "c" },
+        { id: "4", mine: false, name: "Milim", text: "d" },
+        { id: "5", mine: true, text: "e" },
+        { id: "6", mine: true, text: "f" },
+        { id: "7", mine: false, name: "Milim", text: "g" }
     ];
-    assert.deepStrictEqual(D.namedLines(lines), [false, true, false, false, true, false, true]);
+    assert.deepStrictEqual(D.turns(lines).map(t => [t.name, t.lines.join("")]), [["", "a"], ["Diablo", "bc"], ["Milim", "d"], ["", "e"], ["", "f"], ["Milim", "g"]]);
+});
+
+test("Tab hands the message box to the other speaker", () => {
+    assert.strictEqual(D.otherSpeaker("Diablo"), "Milim");
+    assert.strictEqual(D.otherSpeaker("Milim"), "Diablo");
+});
+
+test("chatRequest names who the message is for", () => {
+    assert.strictEqual(JSON.parse(D.chatRequest("http://h", "hi", "c1", "Milim").body).persona, "milim");
 });

@@ -243,6 +243,7 @@ LauncherConcept {
     }
 
     readonly property bool pageHolds: !!root.shownView && !!viewLoader.item?.holdsFocus
+    readonly property bool pageReads: !!root.shownView && !!viewLoader.item?.readsLong
 
     onPageSecretChanged: {
         pageSecretField.clear();

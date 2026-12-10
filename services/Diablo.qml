@@ -47,6 +47,7 @@ Singleton {
             facts: 0
         })
     property string draft: ""
+    property string addressed: "Diablo"
 
     function send(text: string): void {
         const said = String(text || "").trim();
@@ -76,7 +77,7 @@ Singleton {
             root.askLocal();
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`);
+        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed);
         const run = talking.createObject(root, {
             generation: root.generation,
             body: request.body,

@@ -34,15 +34,18 @@ function historyUrl(url, limit) {
     return `${trimSlash(url)}/v1/sections/diablo/messages?limit=${limit}`;
 }
 
-function chatRequest(url, text, clientId) {
+function chatRequest(url, text, clientId, persona) {
+    const body = {
+        text: text,
+        source: "desktop",
+        stream: true,
+        client_id: clientId
+    };
+    if (persona)
+        body.persona = String(persona).toLowerCase();
     return {
         url: `${trimSlash(url)}/v1/chat`,
-        body: JSON.stringify({
-            text: text,
-            source: "desktop",
-            stream: true,
-            client_id: clientId
-        })
+        body: JSON.stringify(body)
     };
 }
 
@@ -139,16 +142,30 @@ function speakerOf(name) {
     return String(name || "").trim().toLowerCase() === "milim" ? "Milim" : "Diablo";
 }
 
-function namedLines(messages) {
-    let last = "";
-    return (messages || []).map(m => {
-        if (!m || m.mine)
-            return false;
-        const who = m.name || "Diablo";
-        const show = who !== last;
-        last = who;
-        return show;
+function turns(messages) {
+    const out = [];
+    (messages || []).forEach(m => {
+        if (!m)
+            return;
+        const who = m.mine ? "" : speakerOf(m.name);
+        const last = out[out.length - 1];
+        if (!m.mine && last && !last.mine && last.name === who && !!last.offline === !!m.offline) {
+            last.lines.push(m.text);
+            return;
+        }
+        out.push({
+            key: m.id || `${m.at}`,
+            mine: !!m.mine,
+            name: who,
+            offline: !!m.offline,
+            lines: [m.text]
+        });
     });
+    return out;
+}
+
+function otherSpeaker(name) {
+    return speakerOf(name) === "Milim" ? "Diablo" : "Milim";
 }
 
 function metaOf(meta) {
