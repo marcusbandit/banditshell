@@ -110,7 +110,7 @@ DeskWidget {
     }
 
     medium: Item {
-        implicitWidth: Math.max(digits.implicitWidth, headline.implicitWidth) + root.pad * 2
+        implicitWidth: root.restWide(Math.max(digits.implicitWidth, headline.implicitWidth) + root.pad * 2)
         implicitHeight: stack.implicitHeight + root.pad * 2
 
         Stack {

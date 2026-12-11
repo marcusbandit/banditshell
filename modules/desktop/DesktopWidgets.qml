@@ -236,12 +236,12 @@ PanelWindow {
     }
 
     function createBlankAt(x: real, y: real): void {
-        const bw = Placement.cellSpan(15, win.grid.px, win.grid.gap);
+        const bw = Placement.cellSpan(16, win.grid.px, win.grid.gap);
         const bh = Placement.cellSpan(3, win.grid.py, win.grid.gap);
         const occupied = win.widgets.filter(w => w.visible && w.restHeight > 0).map(w => w.restRect);
         const spot = Placement.freeSpot(x - bw / 2, y - bh / 2, bw, bh, occupied, win.grid);
         const where = Placement.placeAt(spot.x, spot.y, bw, bh, win.area);
-        const key = DesktopLayout.createBlank(win.output, where, 15, 3);
+        const key = DesktopLayout.createBlank(win.output, where, 16, 3);
         win.touch(key);
         win.settle();
     }

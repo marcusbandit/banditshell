@@ -133,7 +133,7 @@ DeskWidget {
     }
 
     medium: Glance {
-        columns: 22
+        implicitWidth: root.restWide(Math.round(Appearance.font.size.small * 22) + root.pad * 2)
         shownRows: 3
     }
 

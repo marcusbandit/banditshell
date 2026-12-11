@@ -10,12 +10,12 @@ Item {
 
     required property Item widget
 
-    readonly property int cols: root.widget?.blankCols ?? 15
+    readonly property int cols: root.widget?.blankCols ?? 16
     readonly property int rows: root.widget?.blankRows ?? 3
     readonly property var presets: [
-        { cols: 15, rows: 3 },
-        { cols: 15, rows: 6 },
-        { cols: 15, rows: 12 },
+        { cols: 16, rows: 3 },
+        { cols: 16, rows: 6 },
+        { cols: 16, rows: 12 },
         { cols: 8, rows: 6 },
         { cols: 22, rows: 8 }
     ]

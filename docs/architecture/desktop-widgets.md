@@ -195,17 +195,19 @@ Each widget is placed on its own and remembered per screen in
 The old column filled from one side and wrapped into a second column when it ran out of height.
 The owner disliked exactly that wrap, and on a 5120 px screen a column wastes the width anyway.
 
-## Default width: 15 cells
+## Default width: 16 cells
 
-A widget is 15 grid cells wide unless it has a reason not to be. Set 2026-11-29 by the owner, who
-noted most widgets already were; 16 would be the rounder number, but 15 kept everything in place.
+A widget is 16 grid cells wide at its default size unless its text needs more. Set 2026-11-29 at
+15, raised to 16 by the owner on 2026-12-11. Blank widgets start at 16 too. `restWide(text)` gives
+a face this width with its text width as the floor; once the owner resizes a widget, the stored
+span wins and the text width is the only minimum.
 `DeskWidget.defaultCells` holds the number and `cellsWide(n)` and `cellsTall(n)` turn a cell count
-into the size a form asks for, so a form that wants exactly 15 by 4 says so instead of guessing
+into the size a form asks for, so a form that wants exactly 16 by 4 says so instead of guessing
 pixels. A form may be wider or narrower when its content needs it; the rule is a default.
 
 ## Forms
 
-Every widget has a small, medium and large form, and may add a strip form: one line, 15 by 4
+Every widget has a small, medium and large form, and may add a strip form: one line, 16 by 4
 cells, between small and medium. Weather has one. The size pane lists whichever forms a widget
 has. The form it rests at is the owner's choice per
 widget; nothing about it is global.

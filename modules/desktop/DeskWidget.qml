@@ -43,7 +43,7 @@ Item {
     property Component medium
     property Component large
 
-    readonly property int defaultCells: 15
+    readonly property int defaultCells: 16
     readonly property real cardHeight: root.cellsTall(3)
     readonly property real corner: Math.min(Appearance.rounding.large, root.cardHeight / 2)
     readonly property real bezel: Math.min(Appearance.padding.large * 1.25, root.cardHeight * 0.3)
@@ -134,6 +134,10 @@ Item {
 
     function cellsWide(count: real): real {
         return Placement.cellSpan(count, root.grid.px, root.grid.gap);
+    }
+
+    function restWide(text: real): real {
+        return root.reach ? text : Math.max(root.cellsWide(root.defaultCells), text);
     }
 
     function cellsTall(count: real): real {

@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-widgets-16-wide",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every desktop widget starts 16 cells wide"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11-calm-build-cards",
       "date": "2026-12-11",
       "changes": [
