@@ -14,6 +14,7 @@ Column {
     property double now: Date.now()
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     Timer {
         interval: 30000
@@ -27,16 +28,24 @@ Column {
     }
 
     Repeater {
+        id: places
+
         model: Clock.places
 
         delegate: SettingsRowFrame {
             id: place
 
             required property string modelData
+            required property int index
 
             readonly property int diff: Math.round((root.offsetOf(place.modelData) - Clock.localOffset) / 60)
 
             width: root.width
+            card: true
+            joinedAbove: place.index > 0
+            joinedBelow: true
+            looseAbove: place.index > 0 && (places.itemAt(place.index - 1)?.loose ?? false)
+            looseBelow: place.index < places.count - 1 ? (places.itemAt(place.index + 1)?.loose ?? false) : adder.loose
             interactive: false
             label: Clock.cityOf(place.modelData).toLowerCase()
             detail: place.diff ? `${Math.abs(place.diff)} h ${place.diff > 0 ? "ahead" : "behind"}` : "same as here"
@@ -58,7 +67,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: places.count > 0
+        looseAbove: places.count > 0 && (places.itemAt(places.count - 1)?.loose ?? false)
         interactive: false
         icon: "add_location"
         label: "Add a time zone"

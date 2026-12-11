@@ -32,6 +32,7 @@ SettingsRowFrame {
     }
 
     width: parent ? parent.width : 0
+    card: true
     interactive: false
     icon: root.look[0]
     iconFill: 1

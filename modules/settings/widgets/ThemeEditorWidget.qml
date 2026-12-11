@@ -143,6 +143,7 @@ Column {
 
     SettingsRowFrame {
         width: root.width
+        card: true
         icon: "palette"
         label: "Make your own theme"
         detail: root.editing ? "changes show live" : `copies ${Themes.activeName}`

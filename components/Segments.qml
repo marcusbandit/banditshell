@@ -16,6 +16,10 @@ Item {
 
     property real zoom: 1
 
+    property bool connected: false
+    readonly property real gap: root.connected ? Appearance.button.seam : 0
+    readonly property real gaps: root.gap * Math.max(0, root.count - 1)
+
     readonly property int textSize: Math.round(Appearance.font.size.small * root.zoom)
     readonly property real pad: Math.round(Appearance.padding.normal * root.zoom)
 
@@ -32,7 +36,7 @@ Item {
 
     readonly property int count: root.options.length
 
-    readonly property real segment: root.count > 0 ? root.width / root.count : root.width
+    readonly property real segment: root.count > 0 ? (root.width - root.gaps) / root.count : root.width
 
     readonly property real swatchRoom: root.swatches.length > 0 ? 18 + Appearance.padding.small : 0
 
@@ -40,11 +44,11 @@ Item {
         ink.font;
         return root.options.map(o => Math.ceil(ink.advanceWidth(o)) + root.swatchRoom + root.pad * 2);
     }
-    readonly property real natural: root.count * root.widths.reduce((a, b) => Math.max(a, b), 0)
-    readonly property real compact: root.widths.reduce((a, b) => a + b, 0)
+    readonly property real natural: root.count * root.widths.reduce((a, b) => Math.max(a, b), 0) + root.gaps
+    readonly property real compact: root.widths.reduce((a, b) => a + b, 0) + root.gaps
 
     function segmentX(i: int): real {
-        return root.fit ? root.widths.slice(0, i).reduce((a, b) => a + b, 0) : i * root.segment;
+        return (root.fit ? root.widths.slice(0, i).reduce((a, b) => a + b, 0) : i * root.segment) + i * root.gap;
     }
 
     function segmentWidth(i: int): real {
@@ -89,6 +93,7 @@ Item {
 
     SquircleRect {
         anchors.fill: parent
+        visible: !root.connected
         pill: "place"
         color: Appearance.colour.fill
     }
@@ -99,7 +104,7 @@ Item {
         height: parent.height
         pill: "place"
         color: Appearance.colour.chosen
-        visible: root.current >= 0 && root.current < root.count
+        visible: !root.connected && root.current >= 0 && root.current < root.count
     }
 
     FocusMark {
@@ -116,11 +121,47 @@ Item {
             required property string modelData
             required property int index
 
-            readonly property real covered: seg.width > 0 ? Math.max(0, 1 - Math.abs(slide.value - seg.x) / seg.width) : 0
+            readonly property real covered: root.connected ? pick.value : seg.width > 0 ? Math.max(0, 1 - Math.abs(slide.value - seg.x) / seg.width) : 0
+            readonly property real round: root.height / 2
+            readonly property real seamRound: Appearance.button.seamRadius
+            readonly property real leftRound: seg.index === 0 ? seg.round : seg.seamRound + (seg.round - seg.seamRound) * Math.max(0, pick.value)
+            readonly property real rightRound: seg.index === root.count - 1 ? seg.round : seg.seamRound + (seg.round - seg.seamRound) * Math.max(0, pick.value)
 
             x: root.segmentX(seg.index)
             width: root.segmentWidth(seg.index)
             height: root.height
+
+            Spring {
+                id: pick
+
+                target: seg.index === root.current ? 1 : 0
+                stiffness: 300
+                damping: 20
+                epsilon: 0.002
+                Component.onCompleted: snap()
+            }
+
+            SquircleRect {
+                anchors.fill: parent
+                anchors.topMargin: press.pressed ? Appearance.padding.hair : 0
+                anchors.bottomMargin: press.pressed ? Appearance.padding.hair : 0
+                visible: root.connected
+                topLeftRadius: seg.leftRound
+                bottomLeftRadius: seg.leftRound
+                topRightRadius: seg.rightRound
+                bottomRightRadius: seg.rightRound
+                color: press.containsMouse && seg.index !== root.current ? Appearance.colour.fillStrong : Appearance.colour.fill
+
+                SquircleRect {
+                    anchors.fill: parent
+                    topLeftRadius: seg.leftRound
+                    bottomLeftRadius: seg.leftRound
+                    topRightRadius: seg.rightRound
+                    bottomRightRadius: seg.rightRound
+                    color: Appearance.colour.chosen
+                    opacity: Math.max(0, Math.min(1, pick.value))
+                }
+            }
 
             StyledText {
                 id: label
@@ -151,7 +192,10 @@ Item {
             }
 
             MouseArea {
+                id: press
+
                 anchors.fill: parent
+                hoverEnabled: root.connected
                 cursorShape: Qt.PointingHandCursor
 
                 onClicked: root.picked(seg.index)

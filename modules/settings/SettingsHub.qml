@@ -85,7 +85,7 @@ Column {
         id: grid
 
         width: root.width
-        spacing: Appearance.padding.small
+        spacing: Appearance.padding.hair
 
         readonly property real cell: Math.floor((width - (root.columns - 1) * spacing) / root.columns)
 
@@ -126,16 +126,29 @@ Column {
                     speed: Appearance.animation.revealSpeed
                 }
 
+                Spring {
+                    id: shape
+
+                    target: tile.on ? 1 : 0
+                    stiffness: 260
+                    damping: 20
+                    epsilon: 0.002
+                    Component.onCompleted: snap()
+                }
+
+                readonly property real round: Appearance.rounding.normal + (Math.min(tile.height / 2, Appearance.rounding.large * 1.6) - Appearance.rounding.normal) * shape.value
+
                 SquircleRect {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large
+                    radius: tile.round
                     color: tileTone.value
 
                     SquircleRect {
                         anchors.fill: parent
-                        radius: Appearance.rounding.large
+                        radius: tile.round
                         color: Appearance.colour.chosen
-                        visible: tile.on
+                        opacity: Math.max(0, Math.min(1, shape.value))
+                        visible: opacity > 0.01
                     }
                 }
 
@@ -195,15 +208,23 @@ Column {
 
     Column {
         width: root.width
-        spacing: Appearance.padding.small
+        spacing: Appearance.sizes.seam
 
         Repeater {
+            id: pages
+
             model: (root.cat?.pages ?? []).filter(p => Catalogue.present(p, SettingsState))
 
             delegate: SettingsRowFrame {
                 id: page
 
                 required property var modelData
+                required property int index
+
+                joinedAbove: page.index > 0
+                joinedBelow: page.index < pages.count - 1
+                looseAbove: page.index > 0 && (pages.itemAt(page.index - 1)?.loose ?? false)
+                looseBelow: page.index < pages.count - 1 && (pages.itemAt(page.index + 1)?.loose ?? false)
                 readonly property bool closed: !!page.modelData.closed && page.modelData.closed(root.s)
 
                 width: root.width

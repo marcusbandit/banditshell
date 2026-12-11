@@ -14,12 +14,15 @@ Column {
     readonly property var pool: SettingsState.layoutPool
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     function save(next: var): bool {
         return SettingsState.setLayouts(next);
     }
 
     Repeater {
+        id: layouts
+
         model: root.list
 
         delegate: SettingsRowFrame {
@@ -29,6 +32,11 @@ Column {
             required property int index
 
             width: root.width
+            card: true
+            joinedAbove: lay.index > 0
+            joinedBelow: true
+            looseAbove: lay.index > 0 && (layouts.itemAt(lay.index - 1)?.loose ?? false)
+            looseBelow: lay.index < layouts.count - 1 ? (layouts.itemAt(lay.index + 1)?.loose ?? false) : adder.loose
             interactive: false
             label: lay.modelData.name
             detail: lay.index ? SettingsState.layoutSwitchNote : "leads"
@@ -78,7 +86,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: layouts.count > 0
+        looseAbove: layouts.count > 0 && (layouts.itemAt(layouts.count - 1)?.loose ?? false)
         interactive: false
         icon: "add"
         label: "Add a layout"

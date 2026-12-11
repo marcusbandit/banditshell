@@ -17,6 +17,7 @@ Column {
     property bool adding: false
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     Item {
         width: root.width
@@ -42,18 +43,26 @@ Column {
     }
 
     Repeater {
+        id: rules
+
         model: root.keys
 
         delegate: SettingsRowFrame {
             id: rule
 
             required property string modelData
+            required property int index
 
             readonly property var switches: Notifications.ruleAt(rule.modelData)
             readonly property bool muted: Notifications.mutedLabel(rule.modelData) !== ""
             readonly property double mutedEnd: Notifications.mutedEnd(rule.modelData)
 
             width: root.width
+            card: true
+            joinedAbove: rule.index > 0
+            joinedBelow: true
+            looseAbove: rule.index > 0 && (rules.itemAt(rule.index - 1)?.loose ?? false)
+            looseBelow: rule.index < rules.count - 1 ? (rules.itemAt(rule.index + 1)?.loose ?? false) : adder.loose
             interactive: false
             label: Apps.nameFor(rule.modelData)
             detail: !rule.muted ? "" : rule.mutedEnd > 0 ? `muted until ${Notifications.endsAt(rule.mutedEnd, Notifications.now)}` : "muted"
@@ -108,7 +117,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: rules.count > 0
+        looseAbove: rules.count > 0 && (rules.itemAt(rules.count - 1)?.loose ?? false)
         interactive: false
         icon: "add"
         label: "Add an app"

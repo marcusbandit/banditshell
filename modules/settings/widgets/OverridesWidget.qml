@@ -16,6 +16,7 @@ Column {
     property var chosen: null
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     function label(pattern: string): string {
         return pattern.replace(/^\^|\$$/g, "").replace(/\\\./g, ".").toLowerCase();
@@ -26,16 +27,24 @@ Column {
     }
 
     Repeater {
+        id: overrides
+
         model: root.patterns
 
         delegate: SettingsRowFrame {
             id: ovr
 
             required property string modelData
+            required property int index
 
             readonly property string value: Config.values.apps.icons[ovr.modelData]
 
             width: root.width
+            card: true
+            joinedAbove: ovr.index > 0
+            joinedBelow: true
+            looseAbove: ovr.index > 0 && (overrides.itemAt(ovr.index - 1)?.loose ?? false)
+            looseBelow: ovr.index < overrides.count - 1 ? (overrides.itemAt(ovr.index + 1)?.loose ?? false) : adder.loose
             interactive: false
             icon: ovr.value.indexOf("/") < 0 ? ovr.value : "image"
             label: root.label(ovr.modelData)
@@ -57,7 +66,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: overrides.count > 0
+        looseAbove: overrides.count > 0 && (overrides.itemAt(overrides.count - 1)?.loose ?? false)
         interactive: false
         icon: "image"
         label: "Another icon"

@@ -15,12 +15,15 @@ Column {
     property bool adding: false
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     function change(request: var): void {
         SettingsState.set("startup", request);
     }
 
     Repeater {
+        id: apps
+
         model: root.list
 
         delegate: SettingsRowFrame {
@@ -30,6 +33,11 @@ Column {
             required property int index
 
             width: root.width
+            card: true
+            joinedAbove: app.index > 0
+            joinedBelow: true
+            looseAbove: app.index > 0 && (apps.itemAt(app.index - 1)?.loose ?? false)
+            looseBelow: app.index < apps.count - 1 ? (apps.itemAt(app.index + 1)?.loose ?? false) : adder.loose
             interactive: false
             label: app.modelData.name
             detail: app.modelData.note
@@ -76,7 +84,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: apps.count > 0
+        looseAbove: apps.count > 0 && (apps.itemAt(apps.count - 1)?.loose ?? false)
         interactive: false
         icon: "add"
         label: "Add an app"

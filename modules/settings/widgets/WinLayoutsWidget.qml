@@ -129,6 +129,7 @@ Column {
     SettingsRowFrame {
         width: root.width
         visible: root.refusal !== ""
+        card: true
         interactive: false
         icon: "edit_off"
         label: "Your config sets this"

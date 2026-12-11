@@ -13,7 +13,8 @@ Column {
     id: root
 
     readonly property var s: SettingsState
-    readonly property real tileGap: Appearance.padding.normal
+    readonly property real tileGap: Appearance.sizes.seam
+    property int looseTile: -1
     readonly property int columns: SettingsView.tiny ? 2 : 3
     readonly property real tileWidth: Math.floor((root.width - root.tileGap * (root.columns - 1)) / root.columns)
     property real uptime: 0
@@ -106,8 +107,10 @@ Column {
     StyledText {
         x: Appearance.padding.small
         text: "Make it yours"
-        font.pixelSize: Appearance.font.size.normal
-        font.weight: Font.DemiBold
+        font.pixelSize: Appearance.font.size.small
+        font.weight: Font.Bold
+        font.letterSpacing: 0.5
+        color: Appearance.colour.textDim
     }
 
     Flow {
@@ -121,29 +124,47 @@ Column {
                 id: tile
 
                 required property var modelData
+                required property int index
+
+                readonly property int count: root.tiles.length
+                readonly property int column: tile.index % root.columns
+                readonly property bool hasLeft: tile.column > 0
+                readonly property bool hasRight: tile.column < root.columns - 1 && tile.index + 1 < tile.count
+                readonly property bool hasAbove: tile.index >= root.columns
+                readonly property bool hasBelow: tile.index + root.columns < tile.count
+                readonly property bool loose: tileHover.hovered || tilePress.pressed
+
+                onLooseChanged: if (tile.loose)
+                    root.looseTile = tile.index;
+                else if (root.looseTile === tile.index)
+                    root.looseTile = -1
 
                 width: root.tileWidth
-                height: 64
+                height: 88
 
-                SquircleRect {
+                SettingsTile {
+                    id: face
+
                     anchors.fill: parent
-                    radius: Appearance.rounding.normal
-                    color: Appearance.colour.fill
-                }
+                    anchors.margins: squeeze.value
+                    color: tile.loose ? Appearance.colour.fillStrong : Appearance.colour.fill
+                    joinedLeft: tile.hasLeft
+                    joinedRight: tile.hasRight
+                    joinedTop: tile.hasAbove
+                    joinedBottom: tile.hasBelow
+                    loose: tile.loose
+                    looseLeft: tile.hasLeft && root.looseTile === tile.index - 1
+                    looseRight: tile.hasRight && root.looseTile === tile.index + 1
+                    looseAbove: tile.hasAbove && root.looseTile === tile.index - root.columns
+                    looseBelow: tile.hasBelow && root.looseTile === tile.index + root.columns
 
-                SquircleRect {
-                    anchors.fill: parent
-                    radius: Appearance.rounding.normal
-                    color: Appearance.colour.fill
-                    opacity: lift.value
+                    Spring {
+                        id: squeeze
 
-                    Follow {
-                        id: lift
-
-                        target: tileHover.hovered ? 1 : 0
-                        speed: Appearance.animation.revealSpeed
-                        epsilon: Appearance.animation.fadeEpsilon
-                        startsAtTarget: true
+                        target: tilePress.pressed ? Appearance.padding.hair : 0
+                        stiffness: 420
+                        damping: 26
+                        epsilon: 0.01
                     }
                 }
 
@@ -152,19 +173,31 @@ Column {
 
                     x: Appearance.padding.card
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 36
-                    height: 36
+                    width: 40
+                    height: 40
 
                     SquircleRect {
                         anchors.fill: parent
-                        radius: Appearance.rounding.small
-                        color: Appearance.colour.fillStrong
+                        radius: Appearance.rounding.small + (parent.width / 2 - Appearance.rounding.small) * round.value
+                        cornerPower: 2 + (Appearance.rounding.power - 2) * (1 - round.value)
+                        color: tile.loose ? Appearance.colour.chosen : Appearance.colour.fillStrong
+
+                        Spring {
+                            id: round
+
+                            target: tile.loose ? 0 : 1
+                            stiffness: 260
+                            damping: 18
+                            epsilon: 0.002
+                            Component.onCompleted: snap()
+                        }
                     }
 
                     Icon {
                         anchors.centerIn: parent
                         name: tile.modelData.icon
-                        color: Appearance.colour.text
+                        fill: tile.loose ? 1 : 0
+                        color: tile.loose ? Appearance.colour.onChosen : Appearance.colour.text
                     }
                 }
 
@@ -186,6 +219,8 @@ Column {
                 }
 
                 MouseArea {
+                    id: tilePress
+
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: SettingsView.go(tile.modelData.page)

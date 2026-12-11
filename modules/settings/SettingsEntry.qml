@@ -9,6 +9,13 @@ Column {
     id: root
 
     property var row: ({})
+    property bool joinedAbove: false
+    property bool joinedBelow: false
+    property bool looseAbove: false
+    property bool looseBelow: false
+
+    readonly property bool loose: frame.loose
+    readonly property bool trails: offerFlow.visible || layerMenu.visible || choiceLayer.visible
 
     readonly property string key: root.row.k ?? ""
     readonly property string kind: root.row.kind ?? ""
@@ -94,6 +101,10 @@ Column {
         detailColour: root.bad ? Appearance.colour.alarm : Appearance.colour.textFaint
         detailLines: root.row.lines ?? 3
         card: true
+        joinedAbove: root.joinedAbove
+        joinedBelow: root.joinedBelow && !root.trails
+        looseAbove: root.looseAbove
+        looseBelow: root.looseBelow
         pending: root.pendingText
         off: root.off
         flashStamp: root.flashing ? SettingsView.flash.at : 0
@@ -252,6 +263,8 @@ Column {
     }
 
     Flow {
+        id: offerFlow
+
         width: root.width
         visible: !!root.offer && !root.off && !(places.item?.wanted ?? false)
         leftPadding: frame.padX + frame.leadWidth
@@ -282,6 +295,8 @@ Column {
     }
 
     MenuLayer {
+        id: layerMenu
+
         width: root.width
         open: root.hasLayer && root.unrolled
 
@@ -382,6 +397,7 @@ Column {
                 id: segments
 
                 visible: !root.cramped
+                connected: true
                 options: root.choices.map(o => String(o[1]))
                 swatches: root.row.swatches ? root.choices.map(o => Appearance.roleColour(String(o[0]))) : []
                 current: Math.max(0, root.choices.findIndex(o => Catalogue.same(o[0], root.value)))

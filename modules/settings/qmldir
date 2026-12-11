@@ -31,6 +31,7 @@ SettingsSecret 1.0 SettingsSecret.qml
 SettingsSlider 1.0 SettingsSlider.qml
 singleton SettingsState 1.0 SettingsState.qml
 SettingsStepper 1.0 SettingsStepper.qml
+SettingsTile 1.0 SettingsTile.qml
 SettingsToast 1.0 SettingsToast.qml
 SettingsTool 1.0 SettingsTool.qml
 singleton SettingsView 1.0 SettingsView.qml

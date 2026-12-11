@@ -15,6 +15,7 @@ Column {
     readonly property var list: Tunnels.list
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     Connections {
         target: Tunnels
@@ -26,8 +27,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: empty
+
         width: root.width
         visible: root.list.length === 0
+        card: true
+        joinedBelow: true
+        looseBelow: adder.loose
         interactive: false
         icon: "vpn_lock"
         label: SettingsState.networkMissing ? "Tunnels need NetworkManager" : "No tunnels yet"
@@ -36,6 +42,8 @@ Column {
     }
 
     Repeater {
+        id: tunnels
+
         model: ScriptModel {
             values: root.list
             objectProp: "uuid"
@@ -45,8 +53,14 @@ Column {
             id: tunnel
 
             required property var modelData
+            required property int index
 
             width: root.width
+            card: true
+            joinedAbove: tunnel.index > 0
+            joinedBelow: true
+            looseAbove: tunnel.index > 0 && (tunnels.itemAt(tunnel.index - 1)?.loose ?? false)
+            looseBelow: tunnel.index < tunnels.count - 1 ? (tunnels.itemAt(tunnel.index + 1)?.loose ?? false) : adder.loose
             icon: "vpn_lock"
             label: tunnel.modelData.name
             detail: tunnel.modelData.busy ? (tunnel.modelData.on ? "connecting" : "disconnecting") : tunnel.modelData.trouble || tunnel.modelData.kind
@@ -65,7 +79,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: tunnels.count > 0 || empty.visible
+        looseAbove: tunnels.count > 0 ? (tunnels.itemAt(tunnels.count - 1)?.loose ?? false) : empty.loose
         interactive: false
         icon: "upload_file"
         label: "Add a tunnel"

@@ -258,25 +258,59 @@ Item {
             id: plate
 
             x: Appearance.padding.small
-            y: glide.value
+            y: topEdge.value
             width: root.width
-            height: root.rowHeight
-            radius: Appearance.rounding.normal
+            height: Math.max(root.rowHeight * 0.5, bottomEdge.value - topEdge.value)
+            radius: Math.min(Appearance.rounding.large, root.rowHeight / 2)
+            cornerPower: Appearance.rounding.power
             color: Appearance.colour.chosen
             visible: !SettingsView.searching && glide.ready
         }
 
-        Follow {
+        QtObject {
             id: glide
 
             property bool ready: false
+            property bool down: true
+            property real target: tree.markY
 
-            target: tree.markY
-            speed: Appearance.animation.trackSpeed
-            onTargetChanged: if (!ready) {
-                snap();
-                ready = true;
+            function snap(): void {
+                topEdge.target = glide.target;
+                bottomEdge.target = glide.target + root.rowHeight;
+                topEdge.snap();
+                bottomEdge.snap();
             }
+
+            onTargetChanged: {
+                if (!glide.ready) {
+                    glide.snap();
+                    glide.ready = true;
+                    return;
+                }
+                glide.down = glide.target >= topEdge.target;
+                topEdge.target = glide.target;
+                bottomEdge.target = glide.target + root.rowHeight;
+                if (SettingsView.reduceMotion) {
+                    topEdge.snap();
+                    bottomEdge.snap();
+                }
+            }
+        }
+
+        Spring {
+            id: topEdge
+
+            stiffness: glide.down ? 170 : 520
+            damping: glide.down ? 22 : 34
+            epsilon: 0.1
+        }
+
+        Spring {
+            id: bottomEdge
+
+            stiffness: glide.down ? 520 : 170
+            damping: glide.down ? 34 : 22
+            epsilon: 0.1
         }
 
         Column {
@@ -509,7 +543,7 @@ Item {
         property real inset: Appearance.padding.normal
         property real at: -10000
 
-        readonly property real covered: glide.ready && !SettingsView.searching ? Math.max(0, 1 - Math.abs(glide.value - rr.at) / root.rowHeight) : 0
+        readonly property real covered: glide.ready && !SettingsView.searching ? Math.max(0, Math.min(bottomEdge.value, rr.at + root.rowHeight) - Math.max(topEdge.value, rr.at)) / root.rowHeight : 0
 
         signal clicked
 

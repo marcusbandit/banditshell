@@ -187,10 +187,12 @@ Item {
                     width: parent.width - x - root.trailRoom - (pageReset.visible ? pageReset.width + Appearance.padding.small : 0)
 
                     StyledText {
+                        id: titleText
+
                         width: parent.width
                         text: SettingsView.title
-                        font.pixelSize: Appearance.font.size.large
-                        font.weight: Font.DemiBold
+                        font.pixelSize: Appearance.font.size.display
+                        font.weight: Font.Bold
                         elide: Text.ElideRight
                     }
 
@@ -371,33 +373,87 @@ Item {
                             width: shelf.width
                             z: SettingsView.lifted !== "" && group.modelData.rows.some(r => r.uid === SettingsView.lifted) ? 1 : 0
                             topPadding: group.index > 0 || group.heading !== "" ? Appearance.padding.large : 0
-                            spacing: Appearance.padding.small
+                            spacing: Appearance.sizes.seam
+
+                            function cellAt(i: int): var {
+                                return i >= 0 && i < cells.count ? cells.itemAt(i) : null;
+                            }
+
+                            function neighbour(i: int, step: int): var {
+                                for (let at = i + step; at >= 0 && at < cells.count; at += step) {
+                                    const cell = group.cellAt(at);
+                                    if (!cell)
+                                        return null;
+                                    if (cell.shown)
+                                        return cell.tiled ? cell : null;
+                                }
+                                return null;
+                            }
 
                             StyledText {
                                 x: Appearance.padding.small
                                 visible: group.heading !== ""
-                                bottomPadding: Appearance.padding.small
+                                bottomPadding: Appearance.padding.normal
                                 text: group.heading
-                                font.pixelSize: Appearance.font.size.normal
-                                font.weight: Font.DemiBold
+                                font.pixelSize: Appearance.font.size.small
+                                font.weight: Font.Bold
+                                font.letterSpacing: 0.5
+                                color: Appearance.colour.textDim
                             }
 
                             Repeater {
+                                id: cells
+
                                 model: group.modelData.rows
 
                                 delegate: SettingsCell {
+                                    id: cell
+
                                     required property var modelData
                                     required property int index
+
+                                    readonly property var above: {
+                                        cells.count;
+                                        return group.neighbour(cell.index, -1);
+                                    }
+                                    readonly property var below: {
+                                        cells.count;
+                                        return group.neighbour(cell.index, 1);
+                                    }
 
                                     width: shelf.width
                                     row: modelData
                                     asynchronous: Date.now() - shelf.born < 1000 && group.before + index >= shelf.budget
+                                    joinedAbove: cell.tiled && !!cell.above && !cell.above.trails
+                                    joinedBelow: cell.tiled && !!cell.below && !cell.trails
+                                    looseAbove: cell.above?.loose ?? false
+                                    looseBelow: cell.below?.loose ?? false
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    Item {
+        id: pinnedHead
+
+        readonly property real past: head.visible ? Math.max(0, Math.min(1, (view.contentY - titleText.height * 0.6) / Appearance.padding.large)) : 0
+
+        width: parent.width - root.trailRoom
+        height: Appearance.font.line.normal + Appearance.padding.small * 2
+        opacity: pinnedHead.past
+        visible: pinnedHead.past > 0.01
+
+        StyledText {
+            x: back.visible ? back.x + back.width + Appearance.padding.normal : Appearance.padding.small
+            width: parent.width - x
+            anchors.verticalCenter: parent.verticalCenter
+            text: SettingsView.title
+            font.weight: Font.Bold
+            elide: Text.ElideRight
         }
     }
 

@@ -25,6 +25,7 @@ Column {
     readonly property var placeholders: ["date", "time", "clipboard", "cursor"]
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     function drop(snippet: var): void {
         const at = root.list.findIndex(s => s?.id === snippet.id);
@@ -200,8 +201,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: empty
+
         width: root.width
         visible: root.list.length === 0 && root.editing !== "new"
+        card: true
+        joinedBelow: true
+        looseBelow: adder.loose
         interactive: false
         icon: "short_text"
         label: "No snippets yet"
@@ -209,6 +215,8 @@ Column {
     }
 
     Repeater {
+        id: snippets
+
         model: ScriptModel {
             values: root.list.filter(s => !!s?.id)
             objectProp: "id"
@@ -218,14 +226,23 @@ Column {
             id: entry
 
             required property var modelData
+            required property int index
 
             readonly property bool open: root.editing === entry.modelData.id
             readonly property string preview: Snippets.preview(entry.modelData)
+            readonly property bool loose: line.loose
 
             width: root.width
 
             SettingsRowFrame {
+                id: line
+
                 width: root.width
+                card: true
+                joinedAbove: entry.index > 0 && !(snippets.itemAt(entry.index - 1)?.open ?? true)
+                joinedBelow: !entry.open
+                looseAbove: entry.index > 0 && (snippets.itemAt(entry.index - 1)?.loose ?? false)
+                looseBelow: entry.index < snippets.count - 1 ? (snippets.itemAt(entry.index + 1)?.loose ?? false) : adder.loose
                 icon: "short_text"
                 label: entry.modelData.name || entry.preview
                 detail: entry.modelData.keyword ? `${entry.modelData.keyword} · ${entry.preview}` : entry.preview
@@ -262,7 +279,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: snippets.count > 0 ? !(snippets.itemAt(snippets.count - 1)?.open ?? true) : empty.visible
+        looseAbove: snippets.count > 0 ? (snippets.itemAt(snippets.count - 1)?.loose ?? false) : empty.loose
         interactive: root.editing !== "new"
         icon: "add"
         label: "Add a snippet"

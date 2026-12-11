@@ -28,6 +28,7 @@ Column {
     readonly property var commandsOff: Config.values.launcher.plugins.commandsOff
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     function valueOf(id: string, pref: var): var {
         const v = root.values[id]?.[pref.key];
@@ -205,8 +206,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: again
+
         width: root.width
         visible: root.introKnown && !root.introShown
+        card: true
+        joinedBelow: empty.visible
+        looseBelow: empty.loose
         interactive: false
         icon: "help"
         label: "What plugins can do"
@@ -222,8 +228,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: empty
+
         width: root.width
         visible: root.listed.length === 0
+        card: true
+        joinedAbove: again.visible
+        looseAbove: again.loose
         interactive: false
         icon: "extension"
         label: "No plugins yet"
@@ -252,9 +263,16 @@ Column {
             readonly property bool on: !plugin.modelData.error && !root.off.includes(plugin.modelData.id)
 
             width: root.width
+            topPadding: Appearance.padding.small
+            spacing: Appearance.sizes.seam
 
             SettingsRowFrame {
+                id: head
+
                 width: root.width
+                card: true
+                joinedBelow: commands.count + prefs.count > 0
+                looseBelow: commands.count > 0 ? (commands.itemAt(0)?.loose ?? false) : prefs.count > 0 && (prefs.itemAt(0)?.loose ?? false)
                 icon: plugin.modelData.icon?.name || "extension"
                 label: plugin.modelData.name
                 detail: root.detailOf(plugin.modelData)
@@ -280,16 +298,24 @@ Column {
             }
 
             Repeater {
+                id: commands
+
                 model: plugin.on ? plugin.modelData.commands ?? [] : []
 
                 delegate: SettingsRowFrame {
                     id: command
 
                     required property var modelData
+                    required property int index
 
                     readonly property bool commandOn: root.commandOn(plugin.modelData.id, command.modelData.word)
 
                     width: root.width
+                    card: true
+                    joinedAbove: true
+                    joinedBelow: command.index < commands.count - 1 || prefs.count > 0
+                    looseAbove: command.index > 0 ? (commands.itemAt(command.index - 1)?.loose ?? false) : head.loose
+                    looseBelow: command.index < commands.count - 1 ? (commands.itemAt(command.index + 1)?.loose ?? false) : prefs.count > 0 && (prefs.itemAt(0)?.loose ?? false)
                     icon: command.modelData.icon || "terminal"
                     label: command.modelData.title
                     detail: `type ${command.modelData.word}`
@@ -305,14 +331,22 @@ Column {
             }
 
             Repeater {
+                id: prefs
+
                 model: plugin.on ? plugin.modelData.preferences : []
 
                 delegate: SettingsRowFrame {
                     id: pref
 
                     required property var modelData
+                    required property int index
 
                     width: root.width
+                    card: true
+                    joinedAbove: true
+                    joinedBelow: pref.index < prefs.count - 1
+                    looseAbove: pref.index > 0 ? (prefs.itemAt(pref.index - 1)?.loose ?? false) : commands.count > 0 ? (commands.itemAt(commands.count - 1)?.loose ?? false) : head.loose
+                    looseBelow: pref.index < prefs.count - 1 && (prefs.itemAt(pref.index + 1)?.loose ?? false)
                     icon: pref.modelData.type === "secret" ? "key" : pref.modelData.type === "toggle" ? "toggle_on" : "edit"
                     label: pref.modelData.title
                     detail: pref.modelData.type === "secret" ? (pref.modelData.required && !root.secrets[plugin.modelData.id]?.[pref.modelData.key] ? "needed, kept where only you can read it" : "kept where only you can read it") : pref.modelData.required && !root.valueOf(plugin.modelData.id, pref.modelData) ? "needed" : ""

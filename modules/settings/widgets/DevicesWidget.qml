@@ -54,6 +54,7 @@ Column {
     SettingsRowFrame {
         width: root.width
         visible: !Bluetooth.enabled
+        card: true
         interactive: false
         label: "bluetooth is off"
         onPointed: SettingsView.hovered = root.row
@@ -68,6 +69,7 @@ Column {
             required property var modelData
 
             width: root.width
+            spacing: Appearance.sizes.seam
 
             StyledText {
                 x: Appearance.padding.normal
@@ -78,6 +80,8 @@ Column {
             }
 
             Repeater {
+                id: devices
+
                 model: ScriptModel {
                     values: group.modelData.list
                     objectProp: "address"
@@ -87,11 +91,17 @@ Column {
                     id: dev
 
                     required property var modelData
+                    required property int index
 
                     readonly property bool busy: !!dev.modelData.pairing || Bluetooth.stateLabel(dev.modelData) === "connecting"
                     readonly property bool near: root.stateOf(dev.modelData) === "near"
 
                     width: root.width
+                    card: true
+                    joinedAbove: dev.index > 0
+                    joinedBelow: dev.index < devices.count - 1
+                    looseAbove: dev.index > 0 && (devices.itemAt(dev.index - 1)?.loose ?? false)
+                    looseBelow: dev.index < devices.count - 1 && (devices.itemAt(dev.index + 1)?.loose ?? false)
                     icon: Bluetooth.icon(dev.modelData)
                     label: dev.modelData.name || dev.modelData.deviceName || dev.modelData.address
                     detail: dev.busy ? "connecting" : [dev.modelData.connected && dev.modelData.batteryAvailable ? `${Math.round(dev.modelData.battery * 100)}%` : "", dev.modelData.trusted ? "trusted" : ""].filter(Boolean).join(" · ")

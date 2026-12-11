@@ -12,6 +12,7 @@ SettingsRowFrame {
     readonly property bool failed: SettingsState.managerStarting === "failed"
 
     width: parent ? parent.width : 0
+    card: true
     interactive: false
     notice: !root.started && !root.failed
     icon: root.started ? "check_circle" : root.failed ? "warning" : "info"

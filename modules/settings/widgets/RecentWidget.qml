@@ -24,6 +24,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     StyledText {
         x: Appearance.padding.normal
@@ -37,6 +38,8 @@ Column {
     }
 
     Repeater {
+        id: changes
+
         model: root.list
 
         delegate: SettingsRowFrame {
@@ -46,6 +49,11 @@ Column {
             required property int index
 
             width: root.width
+            card: true
+            joinedAbove: change.index > 0
+            joinedBelow: change.index < changes.count - 1
+            looseAbove: change.index > 0 && (changes.itemAt(change.index - 1)?.loose ?? false)
+            looseBelow: change.index < changes.count - 1 && (changes.itemAt(change.index + 1)?.loose ?? false)
             interactive: false
             icon: "history"
             label: change.modelData.label

@@ -15,10 +15,12 @@ Column {
     readonly property var keys: root.set === "shell" ? SettingsKeys.shell : SettingsKeys.files
 
     width: parent ? parent.width : 0
+    spacing: Appearance.sizes.seam
 
     SettingsRowFrame {
         width: root.width
         visible: root.keys.length === 0
+        card: true
         interactive: false
         label: root.set === "shell" ? "no binds found" : "no keys set"
         detail: root.set === "shell" ? "the shell reads them from hyprland’s config" : ""
@@ -26,16 +28,24 @@ Column {
     }
 
     Repeater {
+        id: keys
+
         model: root.keys
 
         delegate: SettingsRowFrame {
             id: key
 
             required property var modelData
+            required property int index
 
             readonly property string pinId: `${root.set}:${key.modelData.id}`
 
             width: root.width
+            card: true
+            joinedAbove: key.index > 0
+            joinedBelow: key.index < keys.count - 1
+            looseAbove: key.index > 0 && (keys.itemAt(key.index - 1)?.loose ?? false)
+            looseBelow: key.index < keys.count - 1 && (keys.itemAt(key.index + 1)?.loose ?? false)
             label: key.modelData.name
             selected: SettingsView.pin?.type === "key" && SettingsView.pin.id === key.pinId
             onActivated: SettingsView.openPin("key", key.pinId, key.modelData.name)
