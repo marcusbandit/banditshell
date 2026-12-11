@@ -746,7 +746,9 @@ Singleton {
             arc: {
                 enabled: false,
 
-                sounds: true
+                sounds: true,
+
+                size: 1
             },
 
             volume: {
