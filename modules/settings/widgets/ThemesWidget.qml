@@ -13,10 +13,6 @@ Item {
 
     readonly property bool fromWall: SettingsState.v("fromWall")
     readonly property real gap: Appearance.padding.small
-    readonly property string offNames: {
-        const names = Themes.catalogue.map(t => t.name);
-        return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    }
     readonly property real cardNeed: Math.max(names.implicitWidth, 18 * 4 + 4 * 3) + Appearance.padding.normal * 2
     readonly property bool squeezed: SettingsView.tiny || root.cellAt(3) < root.cardNeed
     readonly property int columns: root.squeezed ? 2 : 3
@@ -103,11 +99,10 @@ Item {
                 y: card.line * (card.height + root.gap)
 
                 readonly property bool on: root.picked(card.modelData)
-                readonly property bool usable: !card.modelData.wall && !root.fromWall
 
                 width: root.cell
                 height: body.implicitHeight + Appearance.padding.normal * 2
-                opacity: !card.modelData.wall && root.fromWall ? Appearance.opacity.disabled : 1
+                opacity: !card.modelData.wall && root.fromWall ? Appearance.opacity.trail : 1
 
                 SquircleRect {
                     anchors.fill: parent

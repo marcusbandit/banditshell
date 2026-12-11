@@ -44,7 +44,7 @@ FocusScope {
 
     readonly property real padding: root.tiny ? Appearance.padding.normal : Appearance.padding.large
     readonly property real gutter: root.tiny ? Appearance.padding.normal : Appearance.sizes.settingsGutter
-    readonly property real railFull: Math.min(Appearance.sizes.settingsRail, root.baseWidth - root.padding * 2)
+    readonly property real railFull: Math.min(Appearance.sizes.settingsRail, root.tiny ? Math.round(root.baseWidth * 0.38) : root.baseWidth - root.padding * 2)
     readonly property real railRest: root.railFull
     readonly property real railWidth: root.railFull
     readonly property real paneWidth: Appearance.sizes.settingsPane
@@ -396,6 +396,7 @@ FocusScope {
             backdrop: root.backdrop
 
             onClosed: Qt.callLater(root.forceActiveFocus)
+            Keys.onPressed: event => event.accepted = sheet.key(event)
 
             Connections {
                 target: SettingsView

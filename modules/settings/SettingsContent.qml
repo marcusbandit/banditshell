@@ -78,7 +78,7 @@ Item {
 
         layer.enabled: view.contentHeight > view.height
         layer.effect: ShaderEffect {
-            readonly property vector4d fades: Qt.vector4d(view.atYBeginning ? 0 : view.fade, view.atYEnd ? 0 : view.fade, height, 1)
+            readonly property vector4d fades: Qt.vector4d(view.atYBeginning ? 0 : view.fade + pinnedHead.height * pinnedHead.past, view.atYEnd ? 0 : view.fade, height, 1)
 
             fragmentShader: Qt.resolvedUrl("../../components/edgefade.frag.qsb")
         }

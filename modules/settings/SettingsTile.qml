@@ -18,10 +18,10 @@ SquircleRect {
     readonly property real cap: Math.min(root.full, Math.min(root.width, root.height) / 2)
     readonly property real seamRound: 0
 
-    readonly property real topLeft: root.seamRound + (root.cap - root.seamRound) * tl.value
-    readonly property real topRight: root.seamRound + (root.cap - root.seamRound) * tr.value
-    readonly property real bottomLeft: root.seamRound + (root.cap - root.seamRound) * bl.value
-    readonly property real bottomRight: root.seamRound + (root.cap - root.seamRound) * br.value
+    readonly property real topLeft: root.seamRound + (root.cap - root.seamRound) * Math.max(0, tl.value)
+    readonly property real topRight: root.seamRound + (root.cap - root.seamRound) * Math.max(0, tr.value)
+    readonly property real bottomLeft: root.seamRound + (root.cap - root.seamRound) * Math.max(0, bl.value)
+    readonly property real bottomRight: root.seamRound + (root.cap - root.seamRound) * Math.max(0, br.value)
 
     function open(first: bool, firstLoose: bool, second: bool, secondLoose: bool): real {
         const shut = first && !root.loose && !firstLoose || second && !root.loose && !secondLoose;

@@ -6,7 +6,7 @@
       "changes": [
         {
           "type": "ui",
-          "severity": "major",
+          "severity": "minor",
           "text": "Settings has a new look: stacked tiles, joined buttons, bigger titles",
           "go": "panel settings open colour"
         },
