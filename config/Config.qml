@@ -748,7 +748,7 @@ Singleton {
 
                 sounds: true,
 
-                size: 1
+                size: 1.5
             },
 
             volume: {
