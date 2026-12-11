@@ -167,13 +167,13 @@ test("windows are keyed by kind and model, whatever their duration or label", ()
     assert.equal(Logic.windowKey({ kind: "other", label: "Burst" }), "other:burst");
 });
 
-test("window choices list 5-hour and Weekly first, then every model the data has", () => {
+test("window choices list 5-hour, Daily and Weekly first, then every model the data has", () => {
     const readings = [
         { id: "claude", primary: [{ kind: "weekly", label: "Weekly" }], extra: [{ kind: "weekly", label: "Weekly · Fable" }] },
         { id: "antigravity", primary: [{ kind: "session", label: "5-hour" }], extra: [{ kind: "weekly", label: "Weekly · Claude and GPT models" }, { kind: "weekly", label: "Weekly · Fable" }] }
     ];
-    assert.deepEqual(Array.from(Logic.windowChoices(readings).map(c => c.key)), ["session", "weekly", "weekly:fable", "weekly:claude and gpt models"]);
-    assert.deepEqual(Array.from(Logic.windowChoices([]).map(c => c.label)), ["5-hour", "Weekly"]);
+    assert.deepEqual(Array.from(Logic.windowChoices(readings).map(c => c.key)), ["session", "daily", "weekly", "weekly:fable", "weekly:claude and gpt models"]);
+    assert.deepEqual(Array.from(Logic.windowChoices([]).map(c => c.label)), ["5-hour", "Daily", "Weekly"]);
 });
 
 test("model windows show only on the large size until switched on", () => {
@@ -198,6 +198,50 @@ test("hidden windows leave the list, and a provider with none left goes too", ()
     assert.equal(medium[1].error, "not signed in");
     const large = Logic.shownProviders(readings, ["claude"], {}, "large");
     assert.deepEqual(Array.from(large[0].windows.map(w => w.label)), ["5-hour", "Weekly", "Weekly · Fable"]);
+});
+
+test("Claude gets an artificial daily bar sliced into 1/7 per day resetting at 5 AM local time", () => {
+    const local = (y, m, d, h, min = 0) => new Date(y, m - 1, d, h, min, 0, 0);
+    const weeklyReset = local(2026, 12, 18, 5, 0).toISOString();
+    const readings = [
+        {
+            id: "claude",
+            name: "Claude",
+            primary: [{ id: "seven_day", kind: "weekly", label: "Weekly", usedPercent: 14, resetsAt: weeklyReset, durationMins: 10080 }],
+            extra: [],
+            error: ""
+        },
+        {
+            id: "antigravity",
+            name: "Antigravity",
+            primary: [{ id: "gemini-weekly", kind: "weekly", label: "Weekly", usedPercent: 40, resetsAt: weeklyReset, durationMins: 10080 }],
+            extra: [],
+            error: ""
+        }
+    ];
+
+    const day1 = local(2026, 12, 11, 12, 30).getTime();
+    const shown1 = Logic.shownProviders(readings, ["claude", "antigravity"], {}, "medium", day1);
+    assert.deepEqual(Array.from(shown1[0].windows.map(w => w.label)), ["Daily", "Weekly"]);
+    assert.equal(shown1[0].windows[0].usedPercent, 98);
+    assert.equal(shown1[0].windows[0].resetsAt, local(2026, 12, 12, 5, 0).toISOString());
+    assert.equal(shown1[0].windows[0].durationMins, 1440);
+    assert.deepEqual(Array.from(shown1[1].windows.map(w => w.label)), ["Weekly"]);
+
+    const overReadings = [{ ...readings[0], primary: [{ ...readings[0].primary[0], usedPercent: 20 }] }];
+    const shownOver = Logic.shownProviders(overReadings, ["claude"], {}, "medium", day1);
+    assert.equal(shownOver[0].windows[0].usedPercent, 100);
+
+    const day2 = local(2026, 12, 12, 5, 0).getTime();
+    const shownDay2 = Logic.shownProviders(overReadings, ["claude"], {}, "medium", day2);
+    assert.equal(shownDay2[0].windows[0].usedPercent, 40);
+    assert.equal(shownDay2[0].windows[0].resetsAt, local(2026, 12, 13, 5, 0).toISOString());
+
+    const shownDay2Fresh = Logic.shownProviders(readings, ["claude"], {}, "medium", day2);
+    assert.equal(shownDay2Fresh[0].windows[0].usedPercent, 0);
+
+    const hidden = Logic.shownProviders(readings, ["claude"], { "windows.medium.daily": false }, "medium", day1);
+    assert.deepEqual(Array.from(hidden[0].windows.map(w => w.label)), ["Weekly"]);
 });
 
 test("unionIds keeps the provider order and drops repeats", () => {

@@ -316,7 +316,7 @@ function chosenProviders(values, installed, fallback) {
 
 function windowKind(w) {
     var kind = w && w.kind;
-    if (kind === "session" || kind === "weekly")
+    if (kind === "session" || kind === "daily" || kind === "weekly")
         return kind;
     var mins = Number(w && w.durationMins);
     if (mins > 0 && mins <= 1440)
@@ -344,12 +344,76 @@ function windowKey(w) {
 
 var BASE_WINDOWS = [
     { key: "session", label: "5-hour" },
+    { key: "daily", label: "Daily" },
     { key: "weekly", label: "Weekly" }
 ];
 
+var DAILY_RESET_HOUR = 5;
+var DAY_MS = 86400000;
+
+function nextDailyResetMs(nowMs, resetHour) {
+    var d = new Date(nowMs);
+    var hour = typeof resetHour === "number" ? resetHour : DAILY_RESET_HOUR;
+    var reset = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0, 0, 0);
+    if (reset.getTime() <= nowMs)
+        reset = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, hour, 0, 0, 0);
+    return reset.getTime();
+}
+
+function dailyWindowFromWeekly(weekly, nowMs) {
+    if (!weekly || !weekly.resetsAt)
+        return null;
+    var used = Number(weekly.usedPercent);
+    var weeklyResetMs = Date.parse(weekly.resetsAt);
+    if (!isFinite(used) || !isFinite(weeklyResetMs) || !isFinite(nowMs))
+        return null;
+    var durationMins = Number(weekly.durationMins);
+    var totalDays = durationMins > 0 ? Math.max(1, Math.round(durationMins / 1440)) : 7;
+    var nextResetMs = nextDailyResetMs(nowMs, DAILY_RESET_HOUR);
+    var futureDays = Math.max(0, Math.min(totalDays - 1, Math.round((weeklyResetMs - nextResetMs) / DAY_MS)));
+    var dayNumber = totalDays - futureDays;
+    var dailySlice = 100 / totalDays;
+    var allowedByToday = dayNumber * dailySlice;
+    var remainingInSlice = allowedByToday - used;
+    var remainingFrac = Math.max(0, Math.min(1, remainingInSlice / dailySlice));
+    var dailyUsed = Math.round((1 - remainingFrac) * 1000) / 10;
+    return {
+        id: "claude-daily",
+        kind: "daily",
+        label: "Daily",
+        usedPercent: dailyUsed,
+        resetsAt: new Date(nextResetMs).toISOString(),
+        durationMins: 1440,
+        artificial: true
+    };
+}
+
+function withArtificialWindows(provider, nowMs) {
+    var all = (provider.primary || []).concat(provider.extra || []);
+    if (provider.id !== "claude")
+        return all;
+    var hasDaily = false;
+    var weeklyIdx = -1;
+    for (var i = 0; i < all.length; i++) {
+        var key = windowKey(all[i]);
+        if (key === "daily")
+            hasDaily = true;
+        else if (key === "weekly" && weeklyIdx < 0)
+            weeklyIdx = i;
+    }
+    if (hasDaily || weeklyIdx < 0)
+        return all;
+    var daily = dailyWindowFromWeekly(all[weeklyIdx], nowMs);
+    if (!daily)
+        return all;
+    var out = all.slice();
+    out.splice(weeklyIdx, 0, daily);
+    return out;
+}
+
 function windowChoices(readings) {
     var out = BASE_WINDOWS.map(function (b) { return { key: b.key, label: b.label }; });
-    var seen = { session: true, weekly: true };
+    var seen = { session: true, daily: true, weekly: true };
     for (var i = 0; i < (readings || []).length; i++) {
         var p = readings[i] || {};
         var list = (p.primary || []).concat(p.extra || []);
@@ -365,7 +429,7 @@ function windowChoices(readings) {
 }
 
 function defaultWindowOn(size, key) {
-    return key === "session" || key === "weekly" || size === "large";
+    return key === "session" || key === "daily" || key === "weekly" || size === "large";
 }
 
 function windowOn(values, size, key) {
@@ -373,12 +437,13 @@ function windowOn(values, size, key) {
     return typeof v === "boolean" ? v : defaultWindowOn(size, key);
 }
 
-function shownProviders(readings, ids, values, size) {
+function shownProviders(readings, ids, values, size, nowMs) {
+    var now = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
     var out = [];
     var picked = pickReadings(readings, ids);
     for (var i = 0; i < picked.length; i++) {
         var p = picked[i];
-        var all = (p.primary || []).concat(p.extra || []);
+        var all = withArtificialWindows(p, now);
         var windows = [];
         for (var j = 0; j < all.length; j++)
             if (windowOn(values, size, windowKey(all[j])))
