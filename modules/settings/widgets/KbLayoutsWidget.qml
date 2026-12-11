@@ -14,7 +14,7 @@ Column {
     readonly property var pool: SettingsState.layoutPool
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function save(next: var): bool {
         return SettingsState.setLayouts(next);

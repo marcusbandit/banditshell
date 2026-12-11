@@ -15,7 +15,7 @@ Column {
     readonly property var list: Tunnels.list
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     Connections {
         target: Tunnels

@@ -69,7 +69,7 @@ Column {
             required property var modelData
 
             width: root.width
-            spacing: Appearance.sizes.seam
+            spacing: Appearance.stroke.line
 
             StyledText {
                 x: Appearance.padding.normal

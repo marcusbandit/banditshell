@@ -14,7 +14,7 @@ Column {
     property double now: Date.now()
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     Timer {
         interval: 30000

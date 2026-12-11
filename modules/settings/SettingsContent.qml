@@ -373,7 +373,7 @@ Item {
                             width: shelf.width
                             z: SettingsView.lifted !== "" && group.modelData.rows.some(r => r.uid === SettingsView.lifted) ? 1 : 0
                             topPadding: group.index > 0 || group.heading !== "" ? Appearance.padding.large : 0
-                            spacing: Appearance.sizes.seam
+                            spacing: Appearance.stroke.line
 
                             function cellAt(i: int): var {
                                 return i >= 0 && i < cells.count ? cells.itemAt(i) : null;

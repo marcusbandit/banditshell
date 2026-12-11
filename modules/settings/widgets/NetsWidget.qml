@@ -15,7 +15,7 @@ Column {
     readonly property var list: Network.enabled && !Hotspot.active ? Network.networks : []
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     Component.onCompleted: Network.setViewing(root, true)
     Component.onDestruction: {

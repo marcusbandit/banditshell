@@ -24,7 +24,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     StyledText {
         x: Appearance.padding.normal

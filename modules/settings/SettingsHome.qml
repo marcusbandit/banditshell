@@ -13,7 +13,7 @@ Column {
     id: root
 
     readonly property var s: SettingsState
-    readonly property real tileGap: Appearance.sizes.seam
+    readonly property real tileGap: Appearance.stroke.line
     property int looseTile: -1
     readonly property int columns: SettingsView.tiny ? 2 : 3
     readonly property real tileWidth: Math.floor((root.width - root.tileGap * (root.columns - 1)) / root.columns)
@@ -147,7 +147,7 @@ Column {
 
                     anchors.fill: parent
                     anchors.margins: squeeze.value
-                    color: tile.loose ? Appearance.colour.fillStrong : Appearance.colour.fill
+                    color: tile.loose ? Appearance.colour.fillStronger : Appearance.colour.tile
                     joinedLeft: tile.hasLeft
                     joinedRight: tile.hasRight
                     joinedTop: tile.hasAbove

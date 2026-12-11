@@ -14,7 +14,7 @@ Column {
     readonly property string summary: [root.machine, Device.cpu, Device.memoryTotalGb ? `${Math.round(Device.memoryTotalGb)} GB` : "", Device.os, Device.kernel, Device.compositorVersion ? `Hyprland ${Device.compositorVersion}` : ""].filter(Boolean).join(", ")
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     Component.onCompleted: Device.watch(true)
     Component.onDestruction: Device.watch(false)

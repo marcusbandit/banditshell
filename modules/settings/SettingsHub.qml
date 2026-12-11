@@ -208,7 +208,7 @@ Column {
 
     Column {
         width: root.width
-        spacing: Appearance.sizes.seam
+        spacing: Appearance.stroke.line
 
         Repeater {
             id: pages

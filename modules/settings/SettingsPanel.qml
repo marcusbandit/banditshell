@@ -44,12 +44,9 @@ FocusScope {
 
     readonly property real padding: root.tiny ? Appearance.padding.normal : Appearance.padding.large
     readonly property real gutter: root.tiny ? Appearance.padding.normal : Appearance.sizes.settingsGutter
-    readonly property real railSlim: 52
-    readonly property bool railFolded: root.tiny || SettingsState.railFolded
-    readonly property bool searchOpen: root.railFolded && SettingsView.searching
     readonly property real railFull: Math.min(Appearance.sizes.settingsRail, root.baseWidth - root.padding * 2)
-    readonly property real railRest: root.railFolded ? root.railSlim : root.railFull
-    readonly property real railWidth: root.railFolded && !root.searchOpen ? root.railSlim : root.railFull
+    readonly property real railRest: root.railFull
+    readonly property real railWidth: root.railFull
     readonly property real paneWidth: Appearance.sizes.settingsPane
 
     readonly property bool tiny: root.baseWidth < 640
@@ -109,6 +106,7 @@ FocusScope {
             SettingsState.wake();
             Qt.callLater(root.forceActiveFocus);
         } else {
+            sheet.close();
             root.focus = false;
             SettingsView.unpin();
             SettingsView.query = "";
@@ -306,30 +304,16 @@ FocusScope {
                     rail.focusSearch();
                 }
 
-                GlassPanel {
-                    x: rail.x - Appearance.padding.small
-                    y: rail.y - Appearance.padding.small
-                    width: rail.width + Appearance.padding.small * 2
-                    height: rail.height + Appearance.padding.small * 2
-                    z: 3
-                    backdrop: root.backdrop
-                    origin: Qt.point(root.glassAt.x + body.x + inside.x + x, root.glassAt.y + body.y + inside.y + y)
-                    visible: root.tiny && rail.width > root.railSlim + 1
-                }
-
                 SettingsRail {
                     id: rail
 
-                    readonly property real held: root.tiny ? Math.min(root.railSlim, width) : width
+                    readonly property real held: width
 
                     x: root.padding
                     y: root.padding
                     z: 4
                     width: railGrow.value
                     height: page.height - root.padding * 2
-                    tiny: railGrow.value < root.railSlim + 1
-                    foldable: !root.tiny
-                    folded: root.railFolded
                 }
 
                 Rectangle {
@@ -400,6 +384,29 @@ FocusScope {
                     SettingsPane {
                         anchors.fill: parent
                     }
+                }
+            }
+        }
+    
+        ActionSheet {
+            id: sheet
+
+            anchors.fill: parent
+            z: 20
+            backdrop: root.backdrop
+
+            onClosed: Qt.callLater(root.forceActiveFocus)
+
+            Connections {
+                target: SettingsView
+
+                function onCurrentChanged(): void {
+                    sheet.close();
+                }
+
+                function onMenuAsked(host: Item, x: real, y: real, actions: var, worn: int): void {
+                    const at = host.mapToItem(sheet, x, y);
+                    sheet.popup(at.x, at.y, actions, worn);
                 }
             }
         }

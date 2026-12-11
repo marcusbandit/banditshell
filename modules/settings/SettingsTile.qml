@@ -14,9 +14,9 @@ SquircleRect {
     property bool looseBelow: false
     property bool looseLeft: false
     property bool looseRight: false
-    property real full: Appearance.rounding.large
+    property real full: Appearance.rounding.normal
     readonly property real cap: Math.min(root.full, Math.min(root.width, root.height) / 2)
-    readonly property real seamRound: Math.min(root.cap, Math.round(Appearance.rounding.small / 2))
+    readonly property real seamRound: 0
 
     readonly property real topLeft: root.seamRound + (root.cap - root.seamRound) * tl.value
     readonly property real topRight: root.seamRound + (root.cap - root.seamRound) * tr.value

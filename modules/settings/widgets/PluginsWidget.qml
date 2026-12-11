@@ -28,7 +28,7 @@ Column {
     readonly property var commandsOff: Config.values.launcher.plugins.commandsOff
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function valueOf(id: string, pref: var): var {
         const v = root.values[id]?.[pref.key];
@@ -264,7 +264,7 @@ Column {
 
             width: root.width
             topPadding: Appearance.padding.small
-            spacing: Appearance.sizes.seam
+            spacing: Appearance.stroke.line
 
             SettingsRowFrame {
                 id: head

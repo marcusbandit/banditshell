@@ -10,7 +10,7 @@ Column {
     property var row: ({})
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     SettingsRowFrame {
         width: root.width

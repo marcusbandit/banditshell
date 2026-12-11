@@ -13,7 +13,7 @@ Column {
     readonly property real peak: SettingsState.usageApps.length ? SettingsState.usageApps[0].ms : 1
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     StyledText {
         id: widest

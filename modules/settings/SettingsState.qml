@@ -18,13 +18,11 @@ Singleton {
 
     readonly property var uiDefaults: ({
             wallTarget: "everywhere",
-            railFolded: false,
             spot: null
         })
 
     readonly property var filesZoomRange: [FilesZoom.SMALLEST, FilesZoom.LARGEST]
 
-    readonly property bool railFolded: root.ui.railFolded ?? root.uiDefaults.railFolded
     readonly property var spot: root.ui.spot ?? root.uiDefaults.spot
 
     property var planned: ({})
@@ -2272,13 +2270,6 @@ Singleton {
                 x: Math.round(spot.x),
                 y: Math.round(spot.y)
             } : null
-        });
-        root.save();
-    }
-
-    function foldRail(folded: bool): void {
-        root.ui = Object.assign({}, root.ui, {
-            railFolded: folded
         });
         root.save();
     }

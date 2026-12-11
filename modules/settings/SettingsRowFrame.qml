@@ -31,6 +31,7 @@ Item {
     default property alias trailing: trail.data
 
     signal activated
+    signal asked(real x, real y)
     signal pointed
 
     readonly property bool hovered: hover.hovered
@@ -92,7 +93,7 @@ Item {
 
             anchors.fill: parent
             visible: root.card
-            color: Appearance.colour.fill
+            color: Appearance.colour.tile
             joinedTop: root.joinedAbove
             joinedBottom: root.joinedBelow
             looseAbove: root.looseAbove
@@ -109,7 +110,7 @@ Item {
             topRightRadius: root.card ? tile.topRight : radius
             bottomLeftRadius: root.card ? tile.bottomLeft : radius
             bottomRightRadius: root.card ? tile.bottomRight : radius
-            color: root.notice || root.pressed ? Appearance.colour.fillStrong : Appearance.colour.fill
+            color: root.notice || root.pressed ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
             opacity: plateShown.value
 
             Follow {
@@ -178,6 +179,12 @@ Item {
         enabled: !root.off && root.interactive
         cursorShape: Qt.PointingHandCursor
         onClicked: root.activated()
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: !root.off
+        onTapped: point => root.asked(point.position.x, point.position.y)
     }
 
     Item {

@@ -25,7 +25,7 @@ Column {
     readonly property var placeholders: ["date", "time", "clipboard", "cursor"]
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function drop(snippet: var): void {
         const at = root.list.findIndex(s => s?.id === snippet.id);

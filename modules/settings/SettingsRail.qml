@@ -11,9 +11,6 @@ import "profile.js" as Profile
 Item {
     id: root
 
-    property bool tiny: false
-    property bool foldable: false
-    property bool folded: false
 
     readonly property real rowHeight: Appearance.sizes.settingsRailRow
     readonly property var hits: Catalogue.search(SettingsView.query).filter(h => Catalogue.present(h.page, SettingsState) && Catalogue.present(h.group, SettingsState))
@@ -53,8 +50,6 @@ Item {
 
     function pick(i: int): void {
         root.openHit(i);
-        if (root.folded)
-            SettingsView.query = "";
         query.focus = false;
     }
 
@@ -62,11 +57,10 @@ Item {
         id: profile
 
         width: root.width
-        height: root.tiny ? 40 : 56
+        height: 56
 
         SquircleRect {
             anchors.fill: parent
-            visible: !root.tiny
             radius: Appearance.rounding.normal
             color: Appearance.colour.fill
         }
@@ -74,9 +68,9 @@ Item {
         SettingsAvatar {
             id: face
 
-            x: root.tiny ? (parent.width - width) / 2 : Appearance.padding.small + 2
+            x: Appearance.padding.small + 2
             anchors.verticalCenter: parent.verticalCenter
-            width: root.tiny ? 36 : 40
+            width: 40
             height: width
         }
 
@@ -84,7 +78,6 @@ Item {
             x: face.x + face.width + Appearance.padding.normal
             width: parent.width - x - Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny
             spacing: 2
 
             StyledText {
@@ -118,7 +111,7 @@ Item {
         id: field
 
         y: profile.height + Appearance.padding.normal
-        width: root.tiny && !query.activeFocus ? 40 : root.width
+        width: root.width
         height: 40
         z: 5
 
@@ -133,7 +126,7 @@ Item {
         Icon {
             id: glass
 
-            x: root.tiny && !query.activeFocus ? (parent.width - width) / 2 : Appearance.padding.normal
+            x: Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
             name: "search"
             color: Appearance.colour.textFaint
@@ -145,7 +138,6 @@ Item {
             x: glass.x + glass.width + Appearance.padding.small
             width: (count.visible ? count.x - Appearance.padding.small : clear.visible ? clear.x : parent.width - Appearance.padding.normal) - x
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny || activeFocus
             clip: true
 
             font.family: Appearance.font.family
@@ -212,7 +204,7 @@ Item {
 
             x: (clear.visible ? clear.x : parent.width - Appearance.padding.normal) - width - Appearance.padding.small
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny && !root.listingRecent && root.hits.length > 0
+            visible: !root.listingRecent && root.hits.length > 0
             text: `${root.hitIndex + 1} of ${root.hits.length}`
             color: Appearance.colour.textFaint
         }
@@ -222,7 +214,7 @@ Item {
 
             x: parent.width - width - (parent.height - height) / 2
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!SettingsView.query && (!root.tiny || query.activeFocus)
+            visible: !!SettingsView.query
             size: 28
             icon: "close"
             tip: "clear the search"
@@ -236,7 +228,7 @@ Item {
         x: -Appearance.padding.small
         y: field.y + field.height + Appearance.padding.normal
         width: root.width + Appearance.padding.small * 2
-        height: root.height - y - (fold.visible ? fold.height + Appearance.padding.small : 0)
+        height: root.height - y
         contentHeight: SettingsView.searching ? found.implicitHeight : tree.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -376,13 +368,12 @@ Item {
                         }
 
                         SquircleRect {
-                            x: root.tiny ? 0 : Appearance.padding.normal + Appearance.font.iconSize / 2 - 1
+                            x: Appearance.padding.normal + Appearance.font.iconSize / 2 - 1
                             y: 4
                             width: 2
                             height: Math.max(0, column.implicitHeight - 8)
                             pill: "place"
                             color: Appearance.colour.fillStronger
-                            visible: !root.tiny
                             opacity: stem.value
 
                             Follow {
@@ -398,7 +389,7 @@ Item {
                         Column {
                             id: column
 
-                            x: root.tiny ? 0 : Appearance.padding.large + 4
+                            x: Appearance.padding.large + 4
                             width: parent.width - x
 
                             Repeater {
@@ -519,17 +510,6 @@ Item {
         }
     }
 
-    RailRow {
-        id: fold
-
-        y: root.height - height
-        width: root.width
-        visible: root.foldable
-        icon: root.folded ? "left_panel_open" : "left_panel_close"
-        label: "Fold this list"
-        onClicked: SettingsState.foldRail(!root.folded)
-    }
-
     component RailRow: Item {
         id: rr
 
@@ -559,7 +539,7 @@ Item {
         Icon {
             id: mark
 
-            x: root.tiny ? (parent.width - width) / 2 : rr.inset
+            x: rr.inset
             anchors.verticalCenter: parent.verticalCenter
             name: rr.icon
             size: Math.round(Appearance.font.iconSize * rr.iconScale)
@@ -579,7 +559,6 @@ Item {
             x: mark.x + mark.width + Appearance.padding.normal
             width: parent.width - x - Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny
             text: rr.label
             elide: Text.ElideRight
             color: Appearance.blend(labelTone.value, Appearance.colour.onChosen, rr.covered)
@@ -597,11 +576,6 @@ Item {
             id: hover
         }
 
-        HoverTip {
-            host: rr
-            text: root.tiny ? rr.label : ""
-            asked: hover.hovered
-        }
 
         MouseArea {
             anchors.fill: parent

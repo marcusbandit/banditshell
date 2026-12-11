@@ -23,7 +23,7 @@ Column {
         })
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function drop(at: int): void {
         const link = root.list[at];

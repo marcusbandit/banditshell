@@ -15,7 +15,7 @@ Column {
     property bool adding: false
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function change(request: var): void {
         SettingsState.set("startup", request);

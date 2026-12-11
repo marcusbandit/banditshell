@@ -16,7 +16,7 @@ Column {
     property var chosen: null
 
     width: parent ? parent.width : 0
-    spacing: Appearance.sizes.seam
+    spacing: Appearance.stroke.line
 
     function label(pattern: string): string {
         return pattern.replace(/^\^|\$$/g, "").replace(/\\\./g, ".").toLowerCase();
