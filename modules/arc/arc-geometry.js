@@ -73,65 +73,101 @@ function point(cx, cy, v, scale) {
     };
 }
 
-function edgeCorners(phi, sign, facing, rIn, rOut, offset, outerCorner, innerCorner) {
-    const u = along(phi, facing);
-    const t = across(phi, facing);
-    const n = {
-        x: t.x * sign,
-        y: t.y * sign
-    };
-    const mix = (a, b) => ({
-            x: u.x * a + n.x * b,
-            y: u.y * a + n.y * b
-        });
-    const co = outerCorner;
-    const ao = Math.sqrt(Math.max(0, (rOut - co) * (rOut - co) - (offset + co) * (offset + co)));
-    const outerCentre = mix(ao, offset + co);
-    const outerLine = mix(ao, offset);
-    const outerArc = {
-        x: outerCentre.x * rOut / (rOut - co),
-        y: outerCentre.y * rOut / (rOut - co)
-    };
-    const ci = innerCorner;
-    const ai = Math.sqrt(Math.max(0, (rIn + ci) * (rIn + ci) - (offset + ci) * (offset + ci)));
-    const innerCentre = mix(ai, offset + ci);
-    const innerLine = mix(ai, offset);
-    const innerArc = {
-        x: innerCentre.x * rIn / (rIn + ci),
-        y: innerCentre.y * rIn / (rIn + ci)
-    };
-    return {
-        outerLine,
-        outerArc,
-        innerLine,
-        innerArc
-    };
-}
-
-function fitCorner(corner, rIn, rOut, from, to, gap) {
-    const thick = Math.max(0, rOut - rIn);
-    const arcWidth = Math.max(0, rIn * (to - from) - gap);
-    return Math.max(0, Math.min(corner, thick / 2 - 0.5, arcWidth / 2 - 0.5));
-}
-
 function fmt(v) {
     return Math.round(v * 100) / 100;
 }
 
-function wedgePath(cx, cy, facing, rIn, rOut, from, to, gap, corner, innerCorner) {
+function superPoint(phi, n) {
+    return [Math.pow(Math.cos(phi), 2 / n), Math.pow(Math.sin(phi), 2 / n)];
+}
+
+function superTangent(phi, n) {
+    const k = 2 - 2 / n;
+    return [-Math.pow(Math.sin(phi), k), Math.pow(Math.cos(phi), k)];
+}
+
+function superTurn(frac, n) {
+    if (frac <= 0)
+        return 0;
+    if (frac >= 1)
+        return Math.PI / 2;
+    const k = 2 - 2 / n;
+    return Math.atan(Math.pow(Math.tan(frac * Math.PI / 2), 1 / k));
+}
+
+function smoothCorner(entry, vertex, exit, power) {
+    const n = Math.max(2, Math.min(12, power));
+    const c = [entry.x + exit.x - vertex.x, entry.y + exit.y - vertex.y];
+    const u = [vertex.x - exit.x, vertex.y - exit.y];
+    const v = [vertex.x - entry.x, vertex.y - entry.y];
+    const at = phi => {
+        const q = superPoint(phi, n);
+        return [c[0] + q[0] * u[0] + q[1] * v[0], c[1] + q[0] * u[1] + q[1] * v[1]];
+    };
+    const dir = phi => {
+        const t = superTangent(phi, n);
+        const x = t[0] * u[0] + t[1] * v[0];
+        const y = t[0] * u[1] + t[1] * v[1];
+        const m = Math.hypot(x, y) || 1;
+        return [x / m, y / m];
+    };
+    let out = "";
+    const pieces = 3;
+    for (let i = 0; i < pieces; i++) {
+        const a = superTurn(i / pieces, n);
+        const b = superTurn((i + 1) / pieces, n);
+        const p0 = at(a);
+        const p1 = at(b);
+        const mid = at((a + b) / 2);
+        const t0 = dir(a);
+        const t1 = dir(b);
+        const dx = (mid[0] - (p0[0] + p1[0]) / 2) * 8 / 3;
+        const dy = (mid[1] - (p0[1] + p1[1]) / 2) * 8 / 3;
+        const det = t1[0] * t0[1] - t0[0] * t1[1];
+        const ka = Math.abs(det) < 1e-9 ? 0 : (t1[0] * dy - dx * t1[1]) / det;
+        const kb = Math.abs(det) < 1e-9 ? 0 : (t0[0] * dy - t0[1] * dx) / det;
+        out += ` C ${fmt(p0[0] + ka * t0[0])} ${fmt(p0[1] + ka * t0[1])} ${fmt(p1[0] - kb * t1[0])} ${fmt(p1[1] - kb * t1[1])} ${fmt(p1[0])} ${fmt(p1[1])}`;
+    }
+    return out;
+}
+
+function wedgePath(cx, cy, facing, rIn, rOut, from, to, gap, corner, innerCorner, power) {
     if (rOut <= rIn || to <= from)
         return "";
     const offset = gap / 2;
-    const co = fitCorner(corner, rIn, rOut, from, to, gap);
-    const ci = Math.min(fitCorner(innerCorner === undefined ? corner / 2 : innerCorner, rIn, rOut, from, to, gap), Math.max(0, rIn - 1));
-    const start = edgeCorners(from, 1, facing, rIn, rOut, offset, co, ci);
-    const end = edgeCorners(to, -1, facing, rIn, rOut, offset, co, ci);
+    const n = power === undefined ? 5 : power;
+    const thick = rOut - rIn;
+    const lean = r => Math.asin(clamp(offset / Math.max(0.0001, r), 0, 1));
+    const outFrom = from + lean(rOut);
+    const outTo = to - lean(rOut);
+    const inFrom = from + lean(rIn);
+    const inTo = to - lean(rIn);
+    if (inTo <= inFrom || outTo <= outFrom)
+        return "";
+    const po = Math.max(0, Math.min(corner, thick * 0.45, (outTo - outFrom) * rOut * 0.45));
+    const pi = Math.max(0, Math.min(innerCorner === undefined ? corner * 0.45 : innerCorner, thick * 0.45, (inTo - inFrom) * rIn * 0.45, rIn - 1));
+    const on = (phi, r) => point(cx, cy, along(phi, facing), r);
+    const radial = (a, phi, r, d) => {
+        const v = on(phi, r);
+        const u = along(a, facing);
+        return {
+            x: v.x + u.x * d,
+            y: v.y + u.y * d
+        };
+    };
+    const xy = q => `${fmt(q.x)} ${fmt(q.y)}`;
     const s = facing < 0 ? 0 : 1;
     const back = 1 - s;
-    const p = v => point(cx, cy, v, 1);
-    const xy = v => `${fmt(p(v).x)} ${fmt(p(v).y)}`;
     const large = to - from > Math.PI ? 1 : 0;
-    return [`M ${xy(start.outerArc)}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(end.outerArc)}`, `A ${fmt(co)} ${fmt(co)} 0 0 ${s} ${xy(end.outerLine)}`, `L ${xy(end.innerLine)}`, `A ${fmt(ci)} ${fmt(ci)} 0 0 ${s} ${xy(end.innerArc)}`, `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(start.innerArc)}`, `A ${fmt(ci)} ${fmt(ci)} 0 0 ${s} ${xy(start.innerLine)}`, `L ${xy(start.outerLine)}`, `A ${fmt(co)} ${fmt(co)} 0 0 ${s} ${xy(start.outerArc)}`, "Z"].join(" ");
+    const start = on(outFrom + po / rOut, rOut);
+    const outEnd = on(outTo - po / rOut, rOut);
+    const toOut = radial(to, outTo, rOut, -po);
+    const toIn = radial(to, inTo, rIn, pi);
+    const inEnd = on(inTo - pi / rIn, rIn);
+    const inStart = on(inFrom + pi / rIn, rIn);
+    const fromIn = radial(from, inFrom, rIn, pi);
+    const fromOut = radial(from, outFrom, rOut, -po);
+    return [`M ${xy(start)}`, `A ${fmt(rOut)} ${fmt(rOut)} 0 ${large} ${s} ${xy(outEnd)}`, smoothCorner(outEnd, on(outTo, rOut), toOut, n), `L ${xy(toIn)}`, smoothCorner(toIn, on(inTo, rIn), inEnd, n), `A ${fmt(rIn)} ${fmt(rIn)} 0 ${large} ${back} ${xy(inStart)}`, smoothCorner(inStart, on(inFrom, rIn), fromIn, n), `L ${xy(fromOut)}`, smoothCorner(fromOut, on(outFrom, rOut), start, n), "Z"].join(" ");
 }
 
 function segmentPath(cx, cy, facing, rIn, rOut, from, to, startCorner, endCorner) {

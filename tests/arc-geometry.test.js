@@ -71,6 +71,15 @@ test("a wedge path closes and stays inside its outer radius", () => {
     assert.ok(numbers.every(v => Math.abs(v) <= 171));
 });
 
+test("a wedge's straight sides sit half a gap off its slice edges, so gaps stay even", () => {
+    const d = Geo.wedgePath(0, 0, -1, 70, 170, -0.5, 0.5, 6, 20);
+    const lines = [...d.matchAll(/L (-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+    assert.strictEqual(lines.length, 2);
+    const off = (p, a) => Math.abs(p[0] * Math.sin(a) + p[1] * Math.cos(a));
+    assert.ok(Math.abs(off(lines[0], 0.5) - 3) < 0.02);
+    assert.ok(Math.abs(off(lines[1], -0.5) - 3) < 0.02);
+});
+
 const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, levelAt, radians };`)();
 
 test("each ring sits one gap outside the one it opened from", () => {
