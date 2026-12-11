@@ -213,7 +213,7 @@ const PAGES_SOURCE = {
         status: s => s.screensOn.join(" · "),
         groups: [
             { t: s => `${s.selMon} · ${s.selMonWhat}`, rows: [
-                { n: 23, icon: "drag_pan", label: "Arrangement", k: "scr:layout", kind: "fact", text: "drag a screen to line it up with your desk. it snaps to edges, corners and centres, and the arrow keys nudge it. nothing changes until you press apply.", kw: "screen arrangement position monitors layout drag snap centre nudge apply" },
+                { n: 23, icon: "drag_pan", label: "Arrangement", k: "scr:layout", kind: "fact", text: "", kw: "screen arrangement position monitors layout drag snap centre nudge apply" },
                 { n: 29, icon: "power_settings_new", label: "Use this screen", k: "scr:on", kind: "toggle", state: s => s.onlyOn ? "the last one stays on" : "", pending: s => s.pendingNote("on"), dis: s => s.onlyOn, kw: "turn a screen off" },
                 { n: 29, icon: "flip", label: "Mirror", k: "scr:mirror", kind: "choice", o: s => [["", "nothing"]].concat(s.mirrorChoices.map(m => [m, m])), pending: s => s.pendingNote("mirror"), dis: s => !s.v("scr:on"), kw: "clone duplicate screen" },
                 { n: 24, icon: "aspect_ratio", label: "Resolution", k: "scr:res", kind: "choice", o: s => s.resolutions, pending: s => s.pendingNote("res"), dis: s => !s.v("scr:on") },
@@ -736,9 +736,6 @@ const PAGES_SOURCE = {
         id: "terminal", name: "Terminal", icon: "terminal", preview: "terminal",
         status: s => `inside files · ${s.v("termColours")}`,
         groups: [
-            { rows: [
-                { n: [], kind: "fact", text: "BanditShell leaves your own terminal alone. These only shape the small terminal inside Files. Which terminal opens everywhere else is under Default apps." }
-            ] },
             { rows: [
                 { n: 93, icon: "font_download", label: "Font", k: "termFont", kind: "choice", o: s => s.monoFonts, cfg: "files.terminal.font", kw: "files terminal font" },
                 { n: 93, icon: "table_rows", label: "Rows", k: "termRows", kind: "step", min: 6, max: 40, cfg: "files.terminal.rows", fmt: v => `${v}`, kw: "files terminal size" },

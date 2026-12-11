@@ -10,7 +10,8 @@ Column {
 
     property var cat: SettingsView.cat
     readonly property var s: SettingsState
-    readonly property var note: root.cat ? root.cat.suggest(root.s) : null
+    readonly property var suggestion: root.cat ? root.cat.suggest(root.s) : null
+    readonly property var note: root.suggestion && !(root.suggestion.set && root.tiles.some(t => t.k === root.suggestion.set[0])) ? root.suggestion : null
     readonly property var notice: root.cat?.notice ? root.cat.notice(root.s) : null
     readonly property var tiles: (root.cat?.tiles ?? []).filter(t => Catalogue.present(t, SettingsState))
     readonly property int columns: SettingsView.tiny ? 2 : Math.max(2, Math.min(root.tiles.length, Math.floor(root.width / 180)))
@@ -98,7 +99,7 @@ Column {
                 required property var modelData
                 required property int index
 
-                readonly property bool lead: tile.index === 0 && root.tiles.length % 2 === 1
+                readonly property bool lead: tile.index === 0 && root.columns === 2 && root.tiles.length % 2 === 1
                 readonly property bool on: root.tileOn(tile.modelData.k)
                 readonly property bool off: !!tile.modelData.dis && tile.modelData.dis(root.s)
                 readonly property string det: tile.modelData.det ? String(tile.modelData.det(root.s)) : tile.on ? "on" : "off"

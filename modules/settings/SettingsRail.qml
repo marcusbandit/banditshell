@@ -6,7 +6,6 @@ import qs.components
 import qs.services
 import qs.modules.controls
 import "catalogue.js" as Catalogue
-import "profile.js" as Profile
 
 Item {
     id: root
@@ -54,63 +53,9 @@ Item {
     }
 
     Item {
-        id: profile
-
-        width: root.width
-        height: 56
-
-        SquircleRect {
-            anchors.fill: parent
-            radius: Appearance.rounding.normal
-            color: Appearance.colour.fill
-        }
-
-        SettingsAvatar {
-            id: face
-
-            x: Appearance.padding.small + 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: 40
-            height: width
-        }
-
-        Column {
-            x: face.x + face.width + Appearance.padding.normal
-            width: parent.width - x - Appearance.padding.normal
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-
-            StyledText {
-                width: parent.width
-                text: face.login
-                font.pixelSize: Appearance.font.size.normal
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-
-            Row {
-                spacing: Appearance.padding.small
-
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Profile.distroGlyph(SettingsState.os)
-                    font.family: Appearance.font.brand
-                    color: Appearance.colour.textDim
-                }
-
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: SettingsState.os
-                    color: Appearance.colour.textFaint
-                }
-            }
-        }
-    }
-
-    Item {
         id: field
 
-        y: profile.height + Appearance.padding.normal
+        y: 0
         width: root.width
         height: 40
         z: 5

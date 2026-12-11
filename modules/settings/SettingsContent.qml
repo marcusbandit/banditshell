@@ -141,22 +141,11 @@ Item {
                 id: head
 
                 width: parent.width
-                height: SettingsView.home ? 0 : Math.max(back.visible ? back.height + 4 : 0, words.implicitHeight) + 2 + Appearance.padding.large
+                height: SettingsView.home ? 0 : words.implicitHeight + 2 + Appearance.padding.large
                 visible: !SettingsView.home
                 opacity: root.fade
                 transform: Translate {
                     y: root.slide
-                }
-
-                SettingsTool {
-                    id: back
-
-                    x: 0
-                    y: 2
-                    visible: !SettingsView.hub && !SettingsView.home
-                    icon: "arrow_back"
-                    tip: SettingsView.cat?.name.toLowerCase() ?? ""
-                    onClicked: SettingsView.go(SettingsView.cat.id)
                 }
 
                 SettingsTool {
@@ -182,7 +171,7 @@ Item {
                 Column {
                     id: words
 
-                    x: back.visible ? back.x + back.width + Appearance.padding.normal : Appearance.padding.small
+                    x: Appearance.padding.small
                     y: 0
                     width: parent.width - x - root.trailRoom - (pageReset.visible ? pageReset.width + Appearance.padding.small : 0)
 
@@ -193,14 +182,6 @@ Item {
                         text: SettingsView.title
                         font.pixelSize: Appearance.font.size.display
                         font.weight: Font.Bold
-                        elide: Text.ElideRight
-                    }
-
-                    StyledText {
-                        width: parent.width
-                        visible: text !== ""
-                        text: SettingsView.home ? "" : SettingsView.hub ? String(SettingsView.cat.blurb(root.s) ?? "") : String(SettingsView.page?.status(root.s) ?? "")
-                        color: Appearance.colour.textFaint
                         elide: Text.ElideRight
                     }
                 }
@@ -448,7 +429,7 @@ Item {
         visible: pinnedHead.past > 0.01
 
         StyledText {
-            x: back.visible ? back.x + back.width + Appearance.padding.normal : Appearance.padding.small
+            x: Appearance.padding.small
             width: parent.width - x
             anchors.verticalCenter: parent.verticalCenter
             text: SettingsView.title

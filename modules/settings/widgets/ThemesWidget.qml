@@ -58,7 +58,7 @@ Item {
                 }])
 
     width: parent ? parent.width : 0
-    implicitHeight: grid.childrenRect.height + Appearance.padding.small + Appearance.padding.normal + reason.height + Appearance.padding.small
+    implicitHeight: grid.childrenRect.height + Appearance.padding.small
 
     HoverHandler {
         onHoveredChanged: if (hovered)
@@ -160,22 +160,18 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: card.usable
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: SettingsState.set("theme", card.modelData.name)
+                    onClicked: {
+                        if (card.modelData.wall) {
+                            SettingsState.set("fromWall", true);
+                            return;
+                        }
+                        if (root.fromWall)
+                            SettingsState.set("fromWall", false);
+                        SettingsState.set("theme", card.modelData.name);
+                    }
                 }
             }
         }
-    }
-
-    StyledText {
-        id: reason
-
-        y: grid.y + grid.childrenRect.height + Appearance.padding.small
-        width: root.width
-        text: root.fromWall ? `${root.offNames} ${Themes.catalogue.length === 1 ? "is" : "are"} off while “Take it from the wallpaper” is on` : "wallpaper is off until “Take it from the wallpaper” is on"
-        color: Appearance.colour.textDim
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
     }
 }

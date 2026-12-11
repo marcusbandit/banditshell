@@ -87,11 +87,6 @@ Column {
             spacing: Appearance.padding.small
 
             Chip {
-                icon: "palette"
-                text: root.s.v("fromWall") ? "Colours from the wallpaper" : `${String(root.s.v("theme")).charAt(0).toUpperCase()}${String(root.s.v("theme")).slice(1)} theme`
-            }
-
-            Chip {
                 icon: "schedule"
                 text: Profile.uptimeText(root.uptime)
                 visible: root.uptime > 0
@@ -210,6 +205,14 @@ Column {
                         width: parent.width
                         text: tile.modelData.title
                         font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        width: parent.width
+                        visible: text !== ""
+                        text: String(Catalogue.PAGE_BY_ID[tile.modelData.page]?.status?.(root.s) ?? "")
+                        color: Appearance.colour.textFaint
                         elide: Text.ElideRight
                     }
                 }
