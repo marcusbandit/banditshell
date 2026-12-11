@@ -843,10 +843,10 @@ Item {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                if (editBadgeButton.status === "question" || editBadgeButton.status === "working") {
+                if (editBadgeButton.status === "question" || editBadgeButton.status === "working" && root.editJob?.threadId) {
                     const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
                     root.editBadgeAsked(at.x, at.y);
-                } else {
+                } else if (editBadgeButton.status !== "working") {
                     WidgetEditor.dismissJob(root.key);
                 }
             }

@@ -384,7 +384,8 @@ Singleton {
             widgetKey: key,
             widgetLabel: job.widgetLabel,
             token: job.token ?? "",
-            note: true
+            note: true,
+            awaitedBefore: job.awaitingRunAfter || ""
         });
         proc.running = true;
         return true;
@@ -651,6 +652,7 @@ Singleton {
             property string widgetLabel: ""
             property string token: ""
             property bool note: false
+            property string awaitedBefore: ""
 
             stdinEnabled: true
 
@@ -675,7 +677,7 @@ Singleton {
                     const cur = root.activeJobs[sendRun.widgetKey];
                     if (cur && (cur.token || "") === sendRun.token)
                         root.setJob(sendRun.widgetKey, Object.assign({}, cur, {
-                            awaitingRunAfter: ""
+                            awaitingRunAfter: sendRun.awaitedBefore
                         }));
                     Notify.post({
                         summary: `Could not send the note for ${sendRun.widgetLabel}`,

@@ -15,7 +15,7 @@ Item {
     property point anchor: Qt.point(0, 0)
 
     readonly property var job: root.widget ? WidgetEditor.activeJobs[root.widget.key] ?? null : null
-    readonly property bool adding: root.job?.status === "working"
+    readonly property bool adding: root.job?.status === "working" && !!root.job.threadId
     readonly property bool open: root.widget !== null && root.job !== null && (root.job.status === "question" || root.adding)
     readonly property bool blocking: !!(root.job?.blockingRequest)
     readonly property var questions: root.job?.questions ?? []
@@ -95,6 +95,9 @@ Item {
     }
 
     visible: root.open
+
+    onAddingChanged: if (root.open)
+        root.dismiss()
 
     onOpenChanged: {
         if (root.open) {
