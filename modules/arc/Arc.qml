@@ -815,10 +815,36 @@ Item {
         return true;
     }
 
+    property real trailX: 0
+    property real trailY: 0
+
+    function flickOut(p: var, x: real, y: real): void {
+        const dx = x - root.trailX;
+        const dy = y - root.trailY;
+        const moved = Math.hypot(dx, dy);
+        if (moved < 6 * root.unit)
+            return;
+        root.trailX = x;
+        root.trailY = y;
+        const level = root.hoverLevel;
+        const item = root.itemsOf(level)[root.hover];
+        if (root.pressing || root.locked || !item?.ring || level !== root.path.length || p.r < root.boundsOf(level).outer + root.push)
+            return;
+        const list = root.slicesOf(level);
+        const width = (list[list.length - 1].to - list[0].from) / list.length;
+        const out = Geo.along(list[0].from + (root.hover + 0.5) * width, -1);
+        if ((dx * out.x + dy * out.y) / moved < Math.cos(Geo.radians(15)))
+            return;
+        linger.stop();
+        root.closeTo(level);
+        root.openRing(item.key, root.hover);
+    }
+
     function track(x: real, y: real): void {
         if (!root.open)
             return;
         const p = root.polarOf(x, y);
+        root.flickOut(p, x, y);
         if (p.r >= root.deadZone && root.pressing)
             root.wandered = true;
         if (root.locked) {
