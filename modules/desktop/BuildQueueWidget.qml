@@ -136,12 +136,12 @@ DeskWidget {
         }
     }
 
-    small: Face {
+    small: Glance {
         columns: 18
         shownRows: 1
     }
 
-    medium: Face {
+    medium: Glance {
         columns: 22
         shownRows: 3
     }
@@ -149,6 +149,255 @@ DeskWidget {
     large: Face {
         columns: 26
         shownRows: 6
+    }
+
+    component Glance: Item {
+        id: glance
+
+        property int columns: 22
+        property int shownRows: 3
+        property var sample: null
+
+        readonly property var feed: glance.sample ?? BuildQueue
+        readonly property int total: glance.feed.rows.count
+        property int lead: 0
+        readonly property int waiting: glance.total - glance.lead
+        readonly property int hiddenBuilds: Math.max(0, glance.lead - glance.shownRows)
+        readonly property real markSide: probe.implicitHeight + Appearance.padding.small + 4
+        readonly property int fits: Math.max(1, Math.floor((queue.width - Math.max(drain.implicitWidth, reserve.implicitWidth) - Appearance.padding.normal + Appearance.padding.hair) / (glance.markSide + Appearance.padding.hair)))
+        readonly property int marks: glance.waiting > glance.fits ? glance.fits - 1 : glance.waiting
+
+        function recount(): void {
+            let n = 0;
+            for (let i = 0; i < glance.feed.rows.count; i++)
+                if (glance.feed.rows.get(i).building)
+                    n++;
+            glance.lead = n;
+        }
+
+        implicitWidth: Math.round(Appearance.font.size.small * glance.columns) + root.pad * 2
+        implicitHeight: (glance.total === 0 ? quiet.implicitHeight : stack.implicitHeight) + root.pad * 2
+
+        onFeedChanged: glance.recount()
+        Component.onCompleted: glance.recount()
+
+        Connections {
+            target: glance.feed.rows
+
+            function onCountChanged(): void {
+                glance.recount();
+            }
+
+            function onDataChanged(): void {
+                glance.recount();
+            }
+
+            function onRowsMoved(): void {
+                glance.recount();
+            }
+        }
+
+        StyledText {
+            id: reserve
+
+            visible: false
+            text: BuildQueue.drained(3540)
+            font.pixelSize: Appearance.font.size.small
+        }
+
+        StyledText {
+            id: probe
+
+            visible: false
+            text: "A"
+            font.weight: Font.DemiBold
+        }
+
+        Row {
+            id: quiet
+
+            x: root.pad
+            y: root.pad
+            visible: glance.total === 0
+            spacing: Appearance.padding.normal
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "done_all"
+                size: Appearance.icon.normal
+                color: Appearance.colour.textDim
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Queue empty"
+                font.weight: Font.DemiBold
+            }
+        }
+
+        Column {
+            id: stack
+
+            x: root.pad
+            y: root.pad
+            width: parent.width - root.pad * 2
+            visible: glance.total > 0
+            spacing: Appearance.padding.card
+
+            Repeater {
+                model: glance.feed.rows
+
+                delegate: Building {
+                    width: stack.width
+                    visible: building && index < glance.shownRows
+                }
+            }
+
+            Item {
+                id: queue
+
+                width: stack.width
+                height: glance.markSide
+                visible: glance.waiting > 0 || glance.hiddenBuilds > 0
+
+                Row {
+                    spacing: Appearance.padding.hair
+
+                    Repeater {
+                        model: glance.feed.rows
+
+                        delegate: Mark {
+                            id: next
+
+                            required property int index
+                            required property bool building
+                            required property string title
+                            required property string thread
+                            required property string project
+                            required property string repo
+                            required property string slug
+                            required icon
+                            required glyph
+                            required tint
+
+                            width: glance.markSide
+                            height: glance.markSide
+                            visible: !next.building && next.index - glance.lead < glance.marks
+                            opacity: 0.75
+                            letter: BuildQueue.initial({
+                                title: next.title,
+                                thread: next.thread,
+                                project: next.project,
+                                repo: next.repo,
+                                slug: next.slug
+                            })
+                        }
+                    }
+
+                    SquircleRect {
+                        width: glance.markSide
+                        height: glance.markSide
+                        visible: glance.hiddenBuilds + glance.waiting > glance.marks
+                        radius: width * 0.3
+                        color: Appearance.colour.fill
+
+                        StyledText {
+                            anchors.centerIn: parent
+                            text: `+${glance.hiddenBuilds + glance.waiting - glance.marks}`
+                            color: Appearance.colour.textDim
+                            font.pixelSize: Appearance.font.size.small
+                        }
+                    }
+                }
+
+                StyledText {
+                    id: drain
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: BuildQueue.drained(glance.feed.emptyIn)
+                    color: Appearance.colour.textDim
+                    font.pixelSize: Appearance.font.size.small
+                }
+            }
+        }
+    }
+
+    component Building: Item {
+        id: line
+
+        required property int index
+        required property bool building
+        required property string title
+        required property string thread
+        required property string project
+        required property string icon
+        required property string glyph
+        required property string tint
+        required property string repo
+        required property string slug
+        required property real progress
+        required property real remaining
+        required property bool guessed
+
+        readonly property var facts: ({
+                building: line.building,
+                title: line.title,
+                thread: line.thread,
+                project: line.project,
+                repo: line.repo,
+                slug: line.slug,
+                remaining: line.remaining
+            })
+        readonly property real side: lineName.implicitHeight + Appearance.padding.small + 4
+
+        implicitHeight: line.side
+
+        Mark {
+            width: line.side
+            height: line.side
+            icon: line.icon
+            glyph: line.glyph
+            tint: line.tint
+            letter: BuildQueue.initial(line.facts)
+        }
+
+        StyledText {
+            id: lineName
+
+            x: line.side + Appearance.padding.normal
+            width: lineWhen.x - x - Appearance.padding.normal
+            text: BuildQueue.project(line.facts)
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+
+        StyledText {
+            id: lineWhen
+
+            anchors.right: parent.right
+            anchors.baseline: lineName.baseline
+            text: BuildQueue.left(line.facts)
+        }
+
+        Gauge {
+            x: lineName.x
+            y: line.side - height
+            width: parent.width - x
+            implicitHeight: 4
+            value: lineFill.value
+            track: Appearance.colour.fill
+            fill: line.guessed ? Qt.alpha(Appearance.colour.accent, 0.55) : Appearance.colour.accent
+
+            Follow {
+                id: lineFill
+
+                target: line.progress
+                speed: Appearance.animation.revealSpeed
+                epsilon: 0.001
+                startsAtTarget: true
+            }
+        }
     }
 
     component Face: Item {

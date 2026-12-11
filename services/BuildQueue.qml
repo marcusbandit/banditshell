@@ -38,6 +38,10 @@ Singleton {
         return Logic.name(row);
     }
 
+    function project(row: var): string {
+        return Logic.label(row);
+    }
+
     function initial(row: var): string {
         return Logic.initial(row);
     }

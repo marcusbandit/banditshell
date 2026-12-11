@@ -63,6 +63,10 @@ function project(r) {
     return r.project || r.repo || r.slug || "";
 }
 
+function label(r) {
+    return project(r) || name(r);
+}
+
 function meta(r) {
     const since = duration(r.elapsed);
     return [project(r) !== name(r) ? project(r) : "", since ? `${r.building ? "running" : "waiting"} ${since}` : ""].filter(s => s !== "").join("  ·  ");

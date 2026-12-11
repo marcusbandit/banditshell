@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-calm-build-cards",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "CI and build queue cards show only what runs and how long it has left"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Waiting builds line up as app icons; click a card for the full detail"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11-settings",
       "date": "2026-12-11",
       "changes": [

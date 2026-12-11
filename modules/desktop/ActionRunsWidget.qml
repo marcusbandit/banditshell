@@ -127,22 +127,187 @@ DeskWidget {
         }
     }
 
-    small: Face {
+    small: Glance {
         columns: 18
         shownRows: 1
-        shownLines: 1
     }
 
-    medium: Face {
+    medium: Glance {
         columns: 22
-        shownRows: 2
-        shownLines: 3
+        shownRows: 3
     }
 
     large: Face {
         columns: 26
         shownRows: 4
         shownLines: 8
+    }
+
+    component Glance: Item {
+        id: glance
+
+        property int columns: 22
+        property int shownRows: 3
+        property var sample: null
+
+        readonly property var feed: glance.sample ?? ActionRuns
+        readonly property int total: glance.feed.rows.count
+        readonly property int extra: Math.max(0, glance.total - glance.shownRows)
+        property var picked: []
+
+        function pick(): void {
+            const rank = state => state === "running" ? 0 : state === "queued" ? 1 : 2;
+            const order = [];
+            for (let i = 0; i < glance.feed.rows.count; i++)
+                order.push({
+                    at: i,
+                    rank: rank(glance.feed.rows.get(i).state)
+                });
+            order.sort((a, b) => a.rank - b.rank || a.at - b.at);
+            glance.picked = order.slice(0, glance.shownRows).map(o => o.at);
+        }
+
+        onFeedChanged: glance.pick()
+        onShownRowsChanged: glance.pick()
+        Component.onCompleted: glance.pick()
+
+        Connections {
+            target: glance.feed.rows
+
+            function onCountChanged(): void {
+                glance.pick();
+            }
+
+            function onDataChanged(): void {
+                glance.pick();
+            }
+
+            function onRowsMoved(): void {
+                glance.pick();
+            }
+        }
+
+        implicitWidth: Math.round(Appearance.font.size.small * glance.columns) + root.pad * 2
+        implicitHeight: (glance.total === 0 ? quiet.implicitHeight : stack.implicitHeight) + root.pad * 2
+
+        Row {
+            id: quiet
+
+            x: root.pad
+            y: root.pad
+            visible: glance.total === 0
+            spacing: Appearance.padding.normal
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "done_all"
+                size: Appearance.icon.normal
+                color: Appearance.colour.textDim
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Nothing running"
+                font.weight: Font.DemiBold
+            }
+        }
+
+        Column {
+            id: stack
+
+            x: root.pad
+            y: root.pad
+            width: parent.width - root.pad * 2
+            visible: glance.total > 0
+            spacing: Appearance.padding.card
+
+            Repeater {
+                model: glance.feed.rows
+
+                delegate: Line {
+                    width: stack.width
+                    visible: glance.picked.indexOf(index) >= 0
+                }
+            }
+
+            StyledText {
+                visible: glance.extra > 0
+                text: `+${glance.extra}`
+                color: Appearance.colour.textFaint
+                font.pixelSize: Appearance.font.size.small
+            }
+        }
+    }
+
+    component Line: Column {
+        id: line
+
+        required property int index
+        required property string repo
+        required property string workflow
+        required property string state
+        required property real progress
+        required property real remaining
+
+        readonly property bool live: line.state === "running"
+        readonly property bool waiting: line.state === "queued"
+
+        spacing: Appearance.padding.small
+
+        Item {
+            width: parent.width
+            height: lineName.implicitHeight
+
+            StyledText {
+                id: lineName
+
+                width: Math.min(implicitWidth, lineWhen.x - Appearance.padding.normal)
+                text: line.repo.split("/").pop()
+                color: line.waiting ? Appearance.colour.textDim : Appearance.colour.text
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+
+            StyledText {
+                x: lineName.width + Appearance.padding.normal
+                width: Math.max(0, lineWhen.x - x - Appearance.padding.normal)
+                anchors.baseline: lineName.baseline
+                text: line.workflow
+                color: Appearance.colour.textFaint
+                font.pixelSize: Appearance.font.size.small
+                elide: Text.ElideRight
+            }
+
+            StyledText {
+                id: lineWhen
+
+                anchors.right: parent.right
+                anchors.baseline: lineName.baseline
+                text: ActionRuns.left({
+                    state: line.state,
+                    remaining: line.remaining
+                })
+                color: line.live ? Appearance.colour.text : line.waiting ? Appearance.colour.textDim : root.tint(line.state)
+            }
+        }
+
+        Gauge {
+            width: parent.width
+            implicitHeight: 4
+            visible: line.live
+            value: lineFill.value
+            track: Appearance.colour.fill
+            fill: Appearance.colour.accent
+
+            Follow {
+                id: lineFill
+
+                target: line.progress
+                speed: Appearance.animation.revealSpeed
+                epsilon: 0.001
+                startsAtTarget: true
+            }
+        }
     }
 
     component Face: Item {
