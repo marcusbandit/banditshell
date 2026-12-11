@@ -358,3 +358,13 @@ function labelReach(phi, width, height, sectors, gap, facing) {
     }
     return d;
 }
+
+function hitLevel(r, bounds, open, slack, reach) {
+    if (r < bounds[0].inner || r > bounds[open].outer + reach)
+        return -1;
+    for (let k = open; k > 0; k--) {
+        if (r >= bounds[k].inner - slack)
+            return k;
+    }
+    return 0;
+}

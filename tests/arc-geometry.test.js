@@ -90,6 +90,19 @@ test("the label's right end sits on the button's ray, one gap clear of every arc
     assert.ok(!Label.labelClear(-(d - 2), 0, 160, 36, sectors, 6, -1));
 });
 
+const Hits = new Function(`${src}\nreturn { hitLevel, ringBounds };`)();
+
+test("every radius between the empty middle and the outer ring belongs to a button ring", () => {
+    const bounds = [{ inner: 70, outer: 176 }, Hits.ringBounds(1, 176, 6, 64), Hits.ringBounds(2, 176, 6, 64)];
+    assert.strictEqual(Hits.hitLevel(60, bounds, 2, 3, 11), -1);
+    assert.strictEqual(Hits.hitLevel(178, bounds, 2, 3, 11), 0);
+    assert.strictEqual(Hits.hitLevel(180, bounds, 2, 3, 11), 1);
+    assert.strictEqual(Hits.hitLevel(248, bounds, 2, 3, 11), 1);
+    assert.strictEqual(Hits.hitLevel(250, bounds, 2, 3, 11), 2);
+    assert.strictEqual(Hits.hitLevel(326, bounds, 2, 3, 11), 2);
+    assert.strictEqual(Hits.hitLevel(330, bounds, 2, 3, 11), -1);
+});
+
 const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, levelAt, radians };`)();
 
 test("each ring sits one gap outside the one it opened from", () => {

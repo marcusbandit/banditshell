@@ -665,25 +665,16 @@ Item {
     onLockedChanged: root.setFocus(root.hover >= 0 && !root.locked ? `${root.hoverLevel}:${root.hover}` : "")
 
     function hitAt(p: var): var {
-        for (let level = root.path.length; level >= 0; level--) {
-            const bounds = root.boundsOf(level);
-            if (p.r < bounds.inner)
-                continue;
-            const list = root.slicesOf(level);
-            const inset = root.gap / 2 / Math.max(1, p.r);
-            for (let i = 0; i < list.length; i++) {
-                if (p.phi < list[i].from + inset || p.phi > list[i].to - inset)
-                    continue;
-                if (p.r <= bounds.outer + root.lift(level, i))
-                    return {
-                        level: level,
-                        index: i
-                    };
-            }
-        }
+        const open = root.path.length;
+        const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
+                    inner: r.inner,
+                    outer: r.outer
+                })));
+        const reach = open === 0 && root.bandsShown && root.levels.length > 0 ? root.bandInner - root.ring : root.ringGap / 2 + root.push;
+        const level = Geo.hitLevel(p.r, bounds, open, root.ringGap / 2, reach);
         return {
-            level: root.hoverLevel,
-            index: -1
+            level: level < 0 ? root.hoverLevel : level,
+            index: level < 0 ? -1 : Geo.sliceAt(p.phi, root.slicesOf(level))
         };
     }
     onLevelsChanged: if (root.growths.length !== root.levels.length)
