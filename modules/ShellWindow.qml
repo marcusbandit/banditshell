@@ -63,7 +63,7 @@ PanelWindow {
     readonly property var panels: [launcherLayer, wallpaperLayer, sessionLayer, cheatLayer, calcLayer, mediaLayer, whatsNewLayer]
 
     readonly property bool panelOpen: win.panels.some(panel => panel.open)
-    readonly property bool covering: win.panels.some(panel => panel.open && panel !== mediaLayer)
+    readonly property bool covering: win.panels.some(panel => panel.open && panel !== mediaLayer && !(panel === launcherLayer && launcherLayer.aside))
 
     property bool claiming: false
 
@@ -320,7 +320,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: launcherLayer.open ? launcherLayer.maskItem : null
+            item: launcherLayer.open && !launcherLayer.aside ? launcherLayer.maskItem : null
         }
 
         Region {

@@ -21,6 +21,7 @@ Item {
 
     property bool shown: false
     readonly property bool open: root.shown
+    readonly property bool aside: root.shown && Prompts.awayIn(root.QsWindow.window)
 
     readonly property real drawnHeight: root.surface?.height ?? 0
 
@@ -222,7 +223,7 @@ Item {
     Follow {
         id: rise
 
-        target: root.shown ? 1 : 0
+        target: root.shown && !root.aside ? 1 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: 0.005
     }

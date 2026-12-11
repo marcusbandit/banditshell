@@ -146,6 +146,7 @@ Item {
             Diablo.attach(path);
             root.takeFocus();
         }
+        onCancelled: root.takeFocus()
     }
 
     DropArea {
