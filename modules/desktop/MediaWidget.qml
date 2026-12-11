@@ -240,7 +240,7 @@ DeskWidget {
         readonly property var feed: smallFace.sample ?? Media
         readonly property bool idle: !smallFace.feed.hasTrack
 
-        implicitWidth: root.cellsWide(root.defaultCells)
+        implicitWidth: root.restWide(Math.round(Appearance.font.size.small * 18) + root.pad * 2)
         implicitHeight: smallArt.height + Appearance.padding.normal * 2
 
         Art {

@@ -245,7 +245,7 @@ DeskWidget {
     }
 
     medium: Item {
-        implicitWidth: root.cellsWide(root.defaultCells)
+        implicitWidth: root.restWide(Math.round(Appearance.font.size.small * 22) + root.pad * 2)
         implicitHeight: now.implicitHeight + root.pad * 2
 
         Now {

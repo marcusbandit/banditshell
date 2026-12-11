@@ -136,6 +136,10 @@ Item {
         return Placement.cellSpan(count, root.grid.px, root.grid.gap);
     }
 
+    function restWide(text: real): real {
+        return root.reach ? text : Math.max(root.cellsWide(root.defaultCells), text);
+    }
+
     function cellsTall(count: real): real {
         return Placement.cellSpan(count, root.grid.py, root.grid.gap);
     }
