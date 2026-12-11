@@ -23,7 +23,7 @@ Item {
     onEngagedChanged: if (!root.engaged)
         root.hide()
 
-    readonly property real size: Math.max(1, Config.values.arc.size ?? 1)
+    readonly property real size: Number.isFinite(Config.values.arc.size) ? Math.max(1, Config.values.arc.size) : 1.5
     readonly property real unit: Appearance.sizes.rowHeight / 42 * root.size
     readonly property real ring: Math.round(176 * root.unit)
     readonly property real hole: Math.round(root.ring * 0.42)
@@ -1456,7 +1456,7 @@ Item {
         readonly property string note: pill.level ? pill.level.reading : pill.item ? pill.item.detail ?? "" : ""
 
         pill: "object"
-        width: words.implicitWidth + Appearance.padding.large * 2
+        width: words.implicitWidth + Appearance.padding.large * 2 * root.size
         height: root.pillHeight
         x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.bandReach * 0.55 - pill.width / 2)
         y: Math.max(root.margin, root.originY - root.reachNow * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height)
@@ -1467,14 +1467,16 @@ Item {
             id: words
 
             anchors.centerIn: parent
-            spacing: Appearance.padding.normal
+            spacing: Appearance.padding.normal * root.size
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 text: pill.title
                 color: Appearance.colour.text
             }
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 visible: pill.note !== ""
                 text: pill.note
                 color: pill.level && pill.level.unity > 0 && pill.level.value > pill.level.unity + 0.002 ? Appearance.colour.warning : Appearance.colour.textDim
