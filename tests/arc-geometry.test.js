@@ -80,6 +80,16 @@ test("a wedge's straight sides sit half a gap off its slice edges, so gaps stay 
     assert.ok(Math.abs(off(lines[1], -0.5) - 3) < 0.02);
 });
 
+const Label = new Function(`${src}\nreturn { labelReach, labelClear, along };`)();
+
+test("the label's right end sits on the button's ray, one gap clear of every arc piece", () => {
+    const sectors = [{ inner: 80, outer: 200, from: -1.5, to: 1.5 }];
+    const d = Label.labelReach(0, 160, 36, sectors, 6, -1);
+    assert.ok(Math.abs(d - (200 + 18 + 6)) < 1);
+    assert.ok(Label.labelClear(-d, 0, 160, 36, sectors, 6, -1));
+    assert.ok(!Label.labelClear(-(d - 2), 0, 160, 36, sectors, 6, -1));
+});
+
 const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, levelAt, radians };`)();
 
 test("each ring sits one gap outside the one it opened from", () => {

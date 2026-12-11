@@ -570,38 +570,59 @@ Item {
                 outer: (root.bandInner + root.bandWidth + (root.growths[i] ?? 0)) * root.spread
             }))
 
-    readonly property var pillAnchor: {
+    readonly property var pillFocus: {
         if (root.band >= 0 && root.locked) {
             const t = root.tracks[root.band];
             return t ? {
-                phi: Geo.valueAngle(root.shownValues[root.band] ?? 0, t.arc),
-                r: t.outer
-            } : {
-                phi: 0,
-                r: root.ring
-            };
+                key: `band:${root.band}`,
+                phi: Geo.valueAngle(root.levels[root.band]?.value ?? 0, t.arc)
+            } : null;
         }
-        const cell = root.hoverLevel === 0 ? root.wedges[root.hover] : root.cells.find(c => c.level === root.hoverLevel && c.index === root.hover);
-        if (!cell)
-            return {
-                phi: 0,
-                r: root.ring
-            };
-        let r = cell.outer;
-        for (const c of root.cells) {
-            if (c.level > root.hoverLevel && cell.mid >= c.from && cell.mid <= c.to)
-                r = Math.max(r, c.outer);
+        const list = root.slicesOf(root.hoverLevel);
+        const item = root.itemsOf(root.hoverLevel)[root.hover];
+        const width = list.length ? (list[list.length - 1].to - list[0].from) / list.length : 0;
+        return list.length && item ? {
+            key: `${root.hoverLevel}:${item.key}`,
+            phi: list[0].from + (root.hover + 0.5) * width,
+            ring: !!item.ring && !(root.path.length > root.hoverLevel && root.path[root.hoverLevel].opener === root.hover),
+            level: root.hoverLevel
+        } : null;
+    }
+
+    readonly property var pillObstacles: {
+        const out = [{
+                inner: root.hole,
+                outer: root.ring + root.push,
+                from: -root.fullSpan / 2,
+                to: root.fullSpan / 2
+            }];
+        if (root.bandsShown && root.bandArcs.length)
+            out.push({
+                inner: root.bandInner,
+                outer: root.bandInner + root.bandWidth + root.growth,
+                from: root.bandArcs[0].top,
+                to: root.bandArcs[root.bandArcs.length - 1].bottom
+            });
+        root.rings.forEach(r => {
+            if (r.slices.length)
+                out.push({
+                    inner: r.inner,
+                    outer: r.outer + root.push,
+                    from: -Math.PI / 2,
+                    to: Math.PI / 2
+                });
+        });
+        const f = root.pillFocus;
+        if (f?.ring) {
+            const next = root.boundsOf(f.level + 1);
+            out.push({
+                inner: next.inner,
+                outer: next.outer + root.push,
+                from: -Math.PI / 2,
+                to: Math.PI / 2
+            });
         }
-        if (root.bandsShown) {
-            for (const t of root.tracks) {
-                if (cell.mid >= t.from && cell.mid <= t.to)
-                    r = Math.max(r, t.outer);
-            }
-        }
-        return {
-            phi: cell.mid,
-            r: r
-        };
+        return out;
     }
 
     readonly property bool bandsShown: root.path.length === 0 || root.appsOpen
@@ -1524,15 +1545,23 @@ Item {
         pill: "object"
         width: words.implicitWidth + Appearance.padding.large * 2 * root.size
         height: root.pillHeight
-        readonly property var anchor: root.pillAnchor
-        readonly property var toward: Geo.along(pill.anchor.phi, -1)
-        readonly property real reach: pill.anchor.r + root.pillGap * 0.6 + Math.abs(pill.toward.x) * pill.width / 2 + Math.abs(pill.toward.y) * pill.height / 2
+        readonly property var labelAim: root.pillFocus
+        readonly property real labelPhi: pill.labelAim?.phi ?? 0
+        readonly property real labelReach: pill.labelAim ? Geo.labelReach(pill.labelPhi, pill.width, pill.height, root.pillObstacles, root.gap, -1) : 0
+        readonly property var labelToward: Geo.along(pill.labelPhi, -1)
+        property bool settled: false
 
-        x: Geo.clamp(root.width + pill.toward.x * pill.reach - pill.width / 2, root.margin, root.width - root.border - root.margin - pill.width)
-        y: Geo.clamp(root.originY + pill.toward.y * pill.reach - pill.height / 2, root.margin, root.height - root.margin - pill.height)
+        x: Geo.clamp(root.width + pill.labelToward.x * pill.labelReach - pill.width + pill.height / 2, root.margin, root.width - root.border - root.margin - pill.width)
+        y: Geo.clamp(root.originY + pill.labelToward.y * pill.labelReach - pill.height / 2, root.margin, root.height - root.margin - pill.height)
+
+        onVisibleChanged: {
+            pill.settled = false;
+            if (pill.visible)
+                Qt.callLater(() => pill.settled = pill.visible);
+        }
 
         Behavior on x {
-            enabled: pill.visible
+            enabled: pill.settled
             NumberAnimation {
                 duration: 140
                 easing.type: Easing.OutCubic
@@ -1540,12 +1569,13 @@ Item {
         }
 
         Behavior on y {
-            enabled: pill.visible
+            enabled: pill.settled
             NumberAnimation {
                 duration: 140
                 easing.type: Easing.OutCubic
             }
         }
+
         visible: root.open && pill.title !== ""
         opacity: stage.opacity
 

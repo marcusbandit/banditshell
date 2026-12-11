@@ -308,3 +308,53 @@ function levelAt(r, bounds, open, slack) {
     }
     return 0;
 }
+
+function segmentDistance(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = dx * dx + dy * dy;
+    const t = len > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / len, 0, 1) : 0;
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+
+function sectorDistance(x, y, sector, facing) {
+    const p = polar(x, y, facing);
+    if (p.phi >= sector.from && p.phi <= sector.to)
+        return p.r < sector.inner ? sector.inner - p.r : p.r > sector.outer ? p.r - sector.outer : 0;
+    const edge = a => {
+        const u = along(a, facing);
+        return segmentDistance(x, y, u.x * sector.inner, u.y * sector.inner, u.x * sector.outer, u.y * sector.outer);
+    };
+    return Math.min(edge(sector.from), edge(sector.to));
+}
+
+function labelClear(cx, cy, width, height, sectors, gap, facing) {
+    const half = height / 2;
+    const length = Math.max(0, width - height);
+    const samples = Math.max(1, Math.ceil(length / 3));
+    for (let i = 0; i <= samples; i++) {
+        const x = cx - length * i / samples;
+        for (const s of sectors) {
+            if (sectorDistance(x, cy, s, facing) < half + gap)
+                return false;
+        }
+    }
+    return true;
+}
+
+function labelReach(phi, width, height, sectors, gap, facing) {
+    const u = along(phi, facing);
+    const clear = d => labelClear(u.x * d, u.y * d, width, height, sectors, gap, facing);
+    let d = 0;
+    while (d < 4000 && !clear(d))
+        d += 8;
+    let lo = Math.max(0, d - 8);
+    while (d - lo > 0.5) {
+        const mid = (lo + d) / 2;
+        if (clear(mid))
+            d = mid;
+        else
+            lo = mid;
+    }
+    return d;
+}
