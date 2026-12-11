@@ -21,7 +21,7 @@ DeskWidget {
         })
 
     function shownIn(sample: var, size: string): var {
-        return Logic.shownProviders(sample ? sample.providers : AgentLimits.readings, root.providerIds, root.stored, size);
+        return Logic.shownProviders(sample ? sample.providers : AgentLimits.readings, root.providerIds, root.stored, size, AgentLimits.nowMs);
     }
 
     function updatedAt(sample: var): real {
