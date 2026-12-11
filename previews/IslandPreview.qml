@@ -873,19 +873,31 @@ ShellRoot {
             run: () => {
                 Moments.offerUndo();
                 Notifications.letGo();
+                preview.notify("Firefox", "Download finished", "steam-runtime.tar.zst", false);
                 preview.before = Notifications.history.length;
-                preview.clearButton(preview.sections())?.clicked();
+                preview.clearedList = preview.sections();
+                preview.clearButton(preview.clearedList)?.clicked();
             },
             wait: 1800,
             expect: "overview",
-            holds: () => preview.before > 1 && Notifications.history.length === 0 && !preview.clearButton(preview.sections()) && island.overviewRows.some(r => r.key === "external:moment:undo")
+            holds: () => preview.before > 2 && Notifications.history.length === 0 && Notifications.popups.length === 0 && preview.clearedList?.clearable === false && island.overviewRows.some(r => r.key === "external:moment:undo")
         },
         {
             name: "Undo brings every one of them back, and clear all with them",
             run: () => Notifications.undo(),
             wait: 1500,
+            expect: "overview, notifications arriving inside it",
+            holds: () => Notifications.history.length === preview.before && Notifications.popups.length === 1 && preview.sections()?.clearable === true && !!preview.clearButton(preview.sections())
+        },
+        {
+            name: "the popup Undo brought back settles into the list",
+            run: () => {
+                for (const e of [...Notifications.popups])
+                    Notifications.expire(e);
+            },
+            wait: 1500,
             expect: "overview",
-            holds: () => Notifications.history.length === preview.before && !!preview.clearButton(preview.sections())
+            holds: () => Notifications.popups.length === 0 && Notifications.history.length === preview.before
         },
         {
             name: "a click on one with nothing to open shows it big in the island",
@@ -1479,6 +1491,7 @@ ShellRoot {
     }
 
     property int shelved: 0
+    property var clearedList: null
 
     function clearButton(from: Item): var {
         for (const child of from?.children ?? []) {

@@ -8,13 +8,12 @@
           "type": "features",
           "severity": "minor",
           "text": "Clear all sits under the notifications in the open island",
-          "go": "panel notifications open"
+          "go": "panel island open"
         },
         {
           "type": "ui",
           "severity": "minor",
-          "text": "The Notifications page shows clear all even for a single card",
-          "go": "panel notifications open"
+          "text": "The Notifications page shows clear all even for a single card"
         }
       ]
     },
