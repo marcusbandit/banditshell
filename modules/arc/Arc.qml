@@ -989,7 +989,9 @@ Item {
     }
 
     function secondary(x: real, y: real): void {
+        root.settling = true;
         root.track(x, y);
+        root.settling = false;
         const item = root.itemsOf(root.hoverLevel)[root.hover];
         if (!item)
             return;
@@ -1015,7 +1017,7 @@ Item {
         if (level)
             root.moveLevel(level, level.value + notches * level.step);
         else if (item?.key === "microphone")
-            Audio.setSourceVolume(Geo.clamp(Audio.sourceVolume + notches * root.step, 0, 1));
+            Audio.setSourceVolume(Math.max(0, Audio.sourceVolume + notches * root.step));
         else
             Audio.setVolume(Audio.volume + notches * root.step);
     }
