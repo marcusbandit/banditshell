@@ -265,7 +265,7 @@ DeskWidget {
 
         property var sample: null
 
-        implicitWidth: Math.round(Appearance.font.size.small * 22) + root.pad * 2
+        implicitWidth: root.cellsWide(root.defaultCells)
         implicitHeight: mediumList.implicitHeight + root.pad * 2
 
         Providers {

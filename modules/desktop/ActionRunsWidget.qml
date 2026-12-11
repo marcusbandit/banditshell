@@ -134,6 +134,7 @@ DeskWidget {
 
     medium: Glance {
         columns: 22
+        implicitWidth: root.cellsWide(root.defaultCells)
         shownRows: 3
     }
 

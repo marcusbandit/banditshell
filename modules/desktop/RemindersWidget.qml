@@ -79,6 +79,7 @@ DeskWidget {
 
     medium: Face {
         columns: 22
+        implicitWidth: root.cellsWide(root.defaultCells)
         shownRows: 3
         textLines: 4
     }
