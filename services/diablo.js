@@ -34,16 +34,143 @@ function historyUrl(url, limit) {
     return `${trimSlash(url)}/v1/sections/diablo/messages?limit=${limit}`;
 }
 
-function chatRequest(url, text, clientId) {
+function chatRequest(url, text, clientId, persona, extra) {
+    const more = extra || {};
+    const body = {
+        text: text,
+        source: "desktop",
+        client: "launcher",
+        stream: true,
+        client_id: clientId
+    };
+    if (persona)
+        body.persona = String(persona).toLowerCase();
+    if (more.attachments && more.attachments.length)
+        body.attachments = more.attachments.slice(0, PER_MESSAGE);
+    if (more.replyTo)
+        body.reply_to = +more.replyTo;
+    if (more.edits)
+        body.edits = +more.edits;
+    if (more.regenerates)
+        body.regenerates = +more.regenerates;
     return {
         url: `${trimSlash(url)}/v1/chat`,
-        body: JSON.stringify({
-            text: text,
-            source: "desktop",
-            stream: true,
-            client_id: clientId
-        })
+        body: JSON.stringify(body)
     };
+}
+
+var PER_MESSAGE = 8;
+var FILE_BYTES = 20 * 1024 * 1024;
+var NO_WORDS = "What do you make of this?";
+var BLOCKS = ["image", "actions", "question", "notice"];
+var TYPES = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    pdf: "application/pdf",
+    txt: "text/plain",
+    md: "text/markdown",
+    json: "application/json",
+    csv: "text/csv"
+};
+
+function typeOf(name) {
+    const dot = String(name || "").lastIndexOf(".");
+    const ext = dot >= 0 ? String(name).slice(dot + 1).toLowerCase() : "";
+    return TYPES[ext] || "application/octet-stream";
+}
+
+function isImage(type) {
+    return /^image\/(png|jpe?g|webp|gif)$/.test(String(type || ""));
+}
+
+function baseName(path) {
+    const parts = String(path || "").replace(/\/+$/, "").split("/");
+    return parts[parts.length - 1] || "file";
+}
+
+function localPath(url) {
+    const raw = String(url || "");
+    if (raw.startsWith("file://"))
+        return decodeURIComponent(raw.slice(7));
+    return raw.startsWith("/") ? raw : "";
+}
+
+function uploadUrl(url, name) {
+    return `${trimSlash(url)}/v1/files?name=${encodeURIComponent(name)}`;
+}
+
+function fileUrl(url, id) {
+    return `${trimSlash(url)}/v1/files/${encodeURIComponent(id)}`;
+}
+
+function readUpload(text) {
+    const got = splitStatus(text);
+    if (got.status === 413)
+        return { state: "big" };
+    if (got.status === 400)
+        return { state: "empty" };
+    const body = got.status >= 200 && got.status < 300 ? parse(got.body) : null;
+    if (!body || typeof body.id !== "string" || !body.id)
+        return { state: "failed" };
+    return {
+        state: "ready",
+        id: body.id,
+        size: +body.size || 0,
+        type: String(body.media_type || "")
+    };
+}
+
+function hasRoom(tiles) {
+    return (tiles || []).length < PER_MESSAGE;
+}
+
+function sendable(tiles) {
+    return (tiles || []).every(t => t.state === "ready");
+}
+
+function stopRequest(url) {
+    return {
+        url: `${trimSlash(url)}/v1/turns/stop`,
+        body: JSON.stringify({ section: "diablo" })
+    };
+}
+
+function actRequest(url, act) {
+    return {
+        url: `${trimSlash(url)}/v1/act`,
+        body: JSON.stringify(Object.assign({ args: {} }, act, { section: "diablo" }))
+    };
+}
+
+function answerRequest(url, questionId, choice) {
+    return {
+        url: `${trimSlash(url)}/v1/questions/${encodeURIComponent(questionId)}/answer`,
+        body: JSON.stringify({ choices: [choice], source: "desktop" })
+    };
+}
+
+function excerptOf(text) {
+    const flat = String(text || "").replace(/\s+/g, " ").trim();
+    return flat.length > 160 ? `${flat.slice(0, 159)}…` : flat;
+}
+
+function linkTo(message) {
+    return {
+        id: String(message.id),
+        speaker: message.mine ? "You" : speakerOf(message.name),
+        excerpt: excerptOf(message.text)
+    };
+}
+
+function lastMine(messages) {
+    const list = messages || [];
+    for (let i = list.length - 1; i >= 0; i--)
+        if (list[i].mine && list[i].id)
+            return list[i];
+    return null;
 }
 
 function parse(text) {
@@ -135,25 +262,115 @@ function nameOf(persona) {
     return name ? name.charAt(0).toUpperCase() + name.slice(1) : "Diablo";
 }
 
+function speakerOf(name) {
+    return String(name || "").trim().toLowerCase() === "milim" ? "Milim" : "Diablo";
+}
+
+function dayKey(at) {
+    const d = new Date(at);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function dayLabel(at, now) {
+    const day = new Date(at);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const start = new Date(day);
+    start.setHours(0, 0, 0, 0);
+    const back = Math.round((today - start) / 86400000);
+    if (back <= 0)
+        return "Today";
+    if (back === 1)
+        return "Yesterday";
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    if (back < 7)
+        return days[day.getDay()];
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const same = day.getFullYear() === today.getFullYear();
+    return `${day.getDate()} ${months[day.getMonth()]}${same ? "" : ` ${day.getFullYear()}`}`;
+}
+
+function turns(messages, now) {
+    const out = [];
+    let lastDay = "";
+    (messages || []).forEach(m => {
+        if (!m)
+            return;
+        const who = m.mine ? "" : speakerOf(m.name);
+        const day = m.at ? dayKey(m.at) : lastDay;
+        const newDay = !!day && day !== lastDay;
+        lastDay = day || lastDay;
+        const last = out[out.length - 1];
+        if (!newDay && !m.mine && last && !last.mine && last.name === who && !!last.offline === !!m.offline) {
+            last.items.push(m);
+            return;
+        }
+        out.push({
+            key: m.id || `${m.at}`,
+            mine: !!m.mine,
+            name: who,
+            offline: !!m.offline,
+            day: newDay && now ? dayLabel(m.at, now) : "",
+            items: [m]
+        });
+    });
+    return out;
+}
+
+function otherSpeaker(name) {
+    return speakerOf(name) === "Milim" ? "Diablo" : "Milim";
+}
+
 function metaOf(meta) {
     if (meta && typeof meta === "object")
         return meta;
     return parse(meta) || {};
 }
 
+function attachmentsOf(meta) {
+    return (Array.isArray(meta.attachments) ? meta.attachments : []).filter(a => a && typeof a.id === "string").map(a => ({
+                id: a.id,
+                name: String(a.name || "file"),
+                size: +a.size || 0,
+                type: String(a.media_type || typeOf(a.name)),
+                path: ""
+            }));
+}
+
+function replyOf(meta) {
+    const r = meta.reply_to;
+    if (!r || typeof r !== "object" || r.id === undefined)
+        return null;
+    return {
+        id: String(r.id),
+        speaker: r.speaker === "user" || r.speaker === "you" ? "You" : nameOf(r.speaker || "Diablo"),
+        excerpt: excerptOf(r.excerpt)
+    };
+}
+
+function blocksOf(meta) {
+    return (Array.isArray(meta.objects) ? meta.objects : []).filter(b => b && BLOCKS.indexOf(b.kind) >= 0);
+}
+
 function readHistory(body) {
     const got = parse(body);
     const list = got && Array.isArray(got.messages) ? got.messages : [];
-    return list.filter(m => m && (m.role === "user" || m.role === "assistant") && String(m.text || "").trim()).map(m => {
+    return list.filter(m => m && (m.role === "user" || m.role === "assistant")).map(m => {
         const meta = metaOf(m.meta);
+        const files = m.role === "user" ? attachmentsOf(meta) : [];
+        const text = String(m.text || "").trim();
         return {
             id: String(m.id),
             mine: m.role === "user",
-            text: String(m.text).trim(),
-            name: m.role === "user" ? "" : nameOf(meta.persona),
-            at: +m.ts * 1000 || 0
+            text: files.length && text === NO_WORDS ? "" : text,
+            name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
+            at: +m.ts * 1000 || 0,
+            files: files,
+            replyTo: replyOf(meta),
+            blocks: m.role === "user" ? [] : blocksOf(meta),
+            gone: meta.superseded_by !== undefined && meta.superseded_by !== null
         };
-    });
+    }).filter(m => !m.gone && (m.text || m.files.length || m.blocks.length));
 }
 
 function merge(history, local) {

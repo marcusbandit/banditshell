@@ -227,6 +227,9 @@ Singleton {
         readonly property color weatherRain: root.legible("#94bfea")
         readonly property color weatherSnow: root.legible("#d3e8f5")
 
+        readonly property color speakerDiablo: root.legible("#a58bf5")
+        readonly property color speakerMilim: root.legible("#f07fae")
+
         readonly property color providerClaude: "#d97757"
         readonly property color providerAntigravity: "#8c7bd1"
 

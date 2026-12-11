@@ -15,6 +15,8 @@ Item {
     readonly property bool alphabetical: Config.values.launcher.concept === "alphabet"
 
     readonly property bool open: root.concept?.open ?? false
+    readonly property bool aside: root.concept?.aside ?? false
+    readonly property bool reading: root.open && (root.concept?.pageReads ?? false)
     readonly property var blobs: root.concept?.blobs ?? []
     readonly property bool glassBeneath: root.blobs.length > 0
     readonly property Item maskItem: root.concept?.maskItem ?? null

@@ -1,6 +1,51 @@
 {
   "entries": [
     {
+      "id": "2026-12-10-diablo-chat-look",
+      "date": "2026-12-10",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Diablo and Milim each answer in a card of their own colour",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Tab switches between messaging Diablo and Milim",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The launcher turns less see-through while you chat",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Attach pictures and files to Diablo: paste, drop, or press +",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click a message to reply, copy, edit yours, or ask again",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Stop a running reply, and use reply buttons and questions in chat",
+          "go": "panel launcher open >"
+        }
+      ],
+      "impact": {
+        "restart": false
+      }
+    },
+    {
       "id": "2026-12-09-arc-app-routing",
       "date": "2026-12-09",
       "changes": [
