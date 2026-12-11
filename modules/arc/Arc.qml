@@ -1549,32 +1549,9 @@ Item {
         readonly property real labelPhi: pill.labelAim?.phi ?? 0
         readonly property real labelReach: pill.labelAim ? Geo.labelReach(pill.labelPhi, pill.width, pill.height, root.pillObstacles, root.gap, -1) : 0
         readonly property var labelToward: Geo.along(pill.labelPhi, -1)
-        property bool settled: false
 
         x: Geo.clamp(root.width + pill.labelToward.x * pill.labelReach - pill.width + pill.height / 2, root.margin, root.width - root.border - root.margin - pill.width)
         y: Geo.clamp(root.originY + pill.labelToward.y * pill.labelReach - pill.height / 2, root.margin, root.height - root.margin - pill.height)
-
-        onVisibleChanged: {
-            pill.settled = false;
-            if (pill.visible)
-                Qt.callLater(() => pill.settled = pill.visible);
-        }
-
-        Behavior on x {
-            enabled: pill.settled
-            NumberAnimation {
-                duration: 140
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on y {
-            enabled: pill.settled
-            NumberAnimation {
-                duration: 140
-                easing.type: Easing.OutCubic
-            }
-        }
 
         visible: root.open && pill.title !== ""
         opacity: stage.opacity
