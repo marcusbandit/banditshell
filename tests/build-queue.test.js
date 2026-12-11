@@ -67,6 +67,12 @@ test("left says time left while building and when a waiting job should be done",
     assert.equal(Logic.drained(0), "");
 });
 
+test("a resting row names the app, falling back to the repo and then the branch", () => {
+    assert.equal(Logic.label({ thread: "Faster startup", project: "Example App", repo: "app", title: "feat/7-example" }), "Example App");
+    assert.equal(Logic.label({ thread: "Faster startup", project: "", repo: "app", title: "feat/7-example" }), "app");
+    assert.equal(Logic.label({ thread: "", project: "", repo: "", slug: "", title: "feat/7-example" }), "feat/7-example");
+});
+
 test("the plain mark is the project's first letter, and icon paths become file urls", () => {
     assert.equal(Logic.initial({ project: "example app", title: "x" }), "E");
     assert.equal(Logic.initial({ project: "", repo: ".dotfiles", title: "x" }), "D");

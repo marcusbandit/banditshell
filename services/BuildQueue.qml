@@ -39,7 +39,7 @@ Singleton {
     }
 
     function project(row: var): string {
-        return Logic.project(row) || Logic.name(row);
+        return Logic.label(row);
     }
 
     function initial(row: var): string {

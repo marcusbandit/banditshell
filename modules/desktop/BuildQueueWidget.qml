@@ -162,8 +162,9 @@ DeskWidget {
         readonly property int total: glance.feed.rows.count
         property int lead: 0
         readonly property int waiting: glance.total - glance.lead
+        readonly property int hiddenBuilds: Math.max(0, glance.lead - glance.shownRows)
         readonly property real markSide: probe.implicitHeight + Appearance.padding.small + 4
-        readonly property int fits: Math.max(1, Math.floor((queue.width - drain.implicitWidth - Appearance.padding.normal + Appearance.padding.hair) / (glance.markSide + Appearance.padding.hair)))
+        readonly property int fits: Math.max(1, Math.floor((queue.width - Math.max(drain.implicitWidth, reserve.implicitWidth) - Appearance.padding.normal + Appearance.padding.hair) / (glance.markSide + Appearance.padding.hair)))
         readonly property int marks: glance.waiting > glance.fits ? glance.fits - 1 : glance.waiting
 
         function recount(): void {
@@ -194,6 +195,14 @@ DeskWidget {
             function onRowsMoved(): void {
                 glance.recount();
             }
+        }
+
+        StyledText {
+            id: reserve
+
+            visible: false
+            text: BuildQueue.drained(3540)
+            font.pixelSize: Appearance.font.size.small
         }
 
         StyledText {
@@ -249,7 +258,7 @@ DeskWidget {
 
                 width: stack.width
                 height: glance.markSide
-                visible: glance.waiting > 0
+                visible: glance.waiting > 0 || glance.hiddenBuilds > 0
 
                 Row {
                     spacing: Appearance.padding.hair
@@ -288,13 +297,13 @@ DeskWidget {
                     SquircleRect {
                         width: glance.markSide
                         height: glance.markSide
-                        visible: glance.waiting > glance.marks
+                        visible: glance.hiddenBuilds + glance.waiting > glance.marks
                         radius: width * 0.3
                         color: Appearance.colour.fill
 
                         StyledText {
                             anchors.centerIn: parent
-                            text: `+${glance.waiting - glance.marks}`
+                            text: `+${glance.hiddenBuilds + glance.waiting - glance.marks}`
                             color: Appearance.colour.textDim
                             font.pixelSize: Appearance.font.size.small
                         }

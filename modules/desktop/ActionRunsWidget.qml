@@ -153,6 +153,39 @@ DeskWidget {
         readonly property var feed: glance.sample ?? ActionRuns
         readonly property int total: glance.feed.rows.count
         readonly property int extra: Math.max(0, glance.total - glance.shownRows)
+        property var picked: []
+
+        function pick(): void {
+            const rank = state => state === "running" ? 0 : state === "queued" ? 1 : 2;
+            const order = [];
+            for (let i = 0; i < glance.feed.rows.count; i++)
+                order.push({
+                    at: i,
+                    rank: rank(glance.feed.rows.get(i).state)
+                });
+            order.sort((a, b) => a.rank - b.rank || a.at - b.at);
+            glance.picked = order.slice(0, glance.shownRows).map(o => o.at);
+        }
+
+        onFeedChanged: glance.pick()
+        onShownRowsChanged: glance.pick()
+        Component.onCompleted: glance.pick()
+
+        Connections {
+            target: glance.feed.rows
+
+            function onCountChanged(): void {
+                glance.pick();
+            }
+
+            function onDataChanged(): void {
+                glance.pick();
+            }
+
+            function onRowsMoved(): void {
+                glance.pick();
+            }
+        }
 
         implicitWidth: Math.round(Appearance.font.size.small * glance.columns) + root.pad * 2
         implicitHeight: (glance.total === 0 ? quiet.implicitHeight : stack.implicitHeight) + root.pad * 2
@@ -193,7 +226,7 @@ DeskWidget {
 
                 delegate: Line {
                     width: stack.width
-                    visible: index < glance.shownRows
+                    visible: glance.picked.indexOf(index) >= 0
                 }
             }
 
