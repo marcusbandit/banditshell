@@ -18,8 +18,11 @@ Item {
     property real maxHeight: 100000
     property real contentLead: Appearance.padding.card
 
+    property bool alsoClearable: false
+
     signal chosen(var activity)
     signal lifted
+    signal clearing
 
     readonly property var sections: Sections.split(root.groups, root.holders.length)
     property var picked: null
@@ -30,8 +33,12 @@ Item {
     readonly property real barHeight: root.markSize + Appearance.padding.small * 2
     readonly property real barRoom: root.barHeight + Appearance.padding.small
     readonly property real fullHeight: list.implicitHeight
-    readonly property bool overflows: root.fullHeight > root.maxHeight + 0.5
-    readonly property real viewHeight: root.overflows ? Math.max(0, root.maxHeight - root.barRoom) : root.fullHeight
+    readonly property bool clearable: root.alsoClearable || root.groups.some(g => (g.entries ?? []).some(e => !e.leaving))
+    readonly property real footHeight: Math.max(root.barHeight, clearButton.implicitHeight)
+    readonly property real clearRoom: (root.footHeight + Appearance.padding.small) * clearShown.value
+    readonly property bool overflows: root.fullHeight + root.clearRoom > root.maxHeight + 0.5
+    readonly property real footRoom: Math.max(root.clearRoom, root.overflows ? root.barRoom : 0)
+    readonly property real viewHeight: root.overflows ? Math.max(0, root.maxHeight - root.footRoom) : root.fullHeight
     readonly property bool handling: {
         for (let i = 0; i < sectionRepeater.count; i++) {
             const section = sectionRepeater.itemAt(i);
@@ -41,7 +48,24 @@ Item {
         return false;
     }
 
-    implicitHeight: root.overflows ? root.maxHeight : root.fullHeight
+    implicitHeight: root.overflows ? root.maxHeight : root.fullHeight + root.clearRoom
+
+    function clearAll(): void {
+        root.clearing();
+        for (let i = 0; i < sectionRepeater.count; i++) {
+            const section = sectionRepeater.itemAt(i);
+            if (!section)
+                continue;
+            section.freshDeck.clearAll(null);
+            if (root.relayOpen)
+                section.relayDeck.clearAll(null);
+            else
+                for (const group of section.modelData.relayed)
+                    for (const entry of group.entries ?? [])
+                        Notifications.forget(entry);
+            section.deck.clearAll(null);
+        }
+    }
 
     function foldAll(): void {
         for (let i = 0; i < sectionRepeater.count; i++) {
@@ -574,14 +598,46 @@ Item {
         }
     }
 
+    Button {
+        id: clearButton
+
+        anchors.right: parent.right
+        anchors.rightMargin: root.contentLead
+        y: root.viewHeight + Appearance.padding.small + (root.footHeight - height) / 2
+        size: 0
+        style: "ring"
+        icon: "clear_all"
+        text: "clear all"
+        visible: clearShown.value > 0.01
+        enabled: root.clearable && !Notifications.undoable
+        opacity: clearShown.value * clearFade.value
+        onClicked: root.clearAll()
+    }
+
+    Follow {
+        id: clearShown
+
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.004
+        target: root.clearable ? 1 : 0
+    }
+
+    Follow {
+        id: clearFade
+
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.004
+        target: Notifications.undoable ? 0.3 : 1
+    }
+
     Item {
         id: bar
 
         readonly property real lit: root.below.reduce((most, p) => Math.max(most, p.shown), 0)
 
         x: Appearance.padding.small
-        y: root.viewHeight + Appearance.padding.small
-        width: root.width - Appearance.padding.small * 2
+        y: root.viewHeight + Appearance.padding.small + (root.footHeight - root.barHeight) / 2 * clearShown.value
+        width: (clearButton.visible ? clearButton.x - Appearance.padding.small : root.width - Appearance.padding.small) - bar.x
         height: root.barHeight
         visible: root.overflows && bar.lit > 0.01
         opacity: Math.min(1, bar.lit * 3)

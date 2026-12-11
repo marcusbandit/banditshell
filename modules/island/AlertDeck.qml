@@ -39,6 +39,7 @@ Item {
     property real maxHeight: 100000
 
     property bool footed: true
+    property bool footedAlone: false
 
     property bool wholeCards: false
 
@@ -275,6 +276,7 @@ Item {
     readonly property var standing: root.cards.filter(e => !e.leaving && !root.outgoing.includes(e))
     readonly property var front: root.standing[0] ?? null
     readonly property var behind: root.standing.slice(1)
+    readonly property bool footShown: root.footed && (root.behind.length > 0 || root.footedAlone && !!root.front)
 
     readonly property int markMax: 3
     readonly property var behindMarks: {
@@ -395,7 +397,7 @@ Item {
             if (slot && !slot.leaving)
                 sum += slot.cardHeight + Math.max(slot.gapTarget, slot.gapShown);
         }
-        return Math.min(sum, root.trimmed ? root.viewMax : Math.max(0, root.maxHeight - root.footerHeight)) + (root.footed && root.behind.length > 0 ? root.footerHeight : 0);
+        return Math.min(sum, root.trimmed ? root.viewMax : Math.max(0, root.maxHeight - root.footerHeight)) + (root.footShown ? root.footerHeight : 0);
     }
 
     readonly property bool handling: {
@@ -544,7 +546,7 @@ Item {
 
         speed: Appearance.animation.revealSpeed
         epsilon: 0.004
-        target: root.footed && root.behind.length > 0 ? 1 : 0
+        target: root.footShown ? 1 : 0
     }
 
     Follow {

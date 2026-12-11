@@ -1513,12 +1513,14 @@ Item {
                     arrivals: root.deckEntries.length > 0 ? deck.implicitHeight : 0
                     carried: root.stackKeys
                     carriedOpacity: 1
+                    arrivalsClearable: root.alerts.length > 0
                     opacity: Math.max(0, (overviewFade.value - 0.4) / 0.6) * presence.value * (1 - taskFade.value)
                     visible: opacity > 0.005
                     enabled: root.expanded && !root.tasking
 
                     onChosen: activity => root.choose(activity)
                     onLifted: root.close()
+                    onClearing: deck.clearAll(null)
                 }
 
                 Loader {

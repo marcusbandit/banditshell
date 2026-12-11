@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-island-clear-all",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Clear all sits under the notifications in the open island",
+          "go": "panel island open"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The Notifications page shows clear all even for a single card"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11-widgets-16-wide",
       "date": "2026-12-11",
       "changes": [

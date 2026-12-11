@@ -20,8 +20,11 @@ Item {
     property var carried: []
     property real carriedOpacity: 0
 
+    property bool arrivalsClearable: false
+
     signal chosen(var activity)
     signal lifted
+    signal clearing
 
     readonly property real pad: Appearance.padding.card
     readonly property real spotPad: Appearance.padding.small
@@ -318,10 +321,12 @@ Item {
             holders: root.holders
             contentLead: root.pad
             watched: root.watched
+            alsoClearable: root.arrivalsClearable
             maxHeight: Math.max(Appearance.font.line.small * 8, root.room - root.topInset - root.bottomInset - notices.y)
 
             onChosen: activity => root.chosen(activity)
             onLifted: root.lifted()
+            onClearing: root.clearing()
         }
     }
 }

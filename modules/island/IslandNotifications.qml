@@ -166,6 +166,8 @@ Item {
             fanned: 1
             maxHeight: root.deckRoom
             liftsAway: false
+            footedAlone: true
+            clearQuiet: Notifications.undoable
 
             onDismissed: entry => Notifications.forget(entry)
             onKept: entry => Notifications.forget(entry)
