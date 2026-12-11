@@ -23,11 +23,12 @@ Item {
     onEngagedChanged: if (!root.engaged)
         root.hide()
 
-    readonly property real unit: Appearance.sizes.rowHeight / 42
+    readonly property real size: Number.isFinite(Config.values.arc.size) ? Math.max(1, Config.values.arc.size) : 1.5
+    readonly property real unit: Appearance.sizes.rowHeight / 42 * root.size
     readonly property real ring: Math.round(176 * root.unit)
     readonly property real hole: Math.round(root.ring * 0.42)
     readonly property real gap: Math.max(3, Math.round(4 * root.unit))
-    readonly property real corner: Math.round(14 * root.unit)
+    readonly property real corner: Math.round(22 * root.unit)
     readonly property real push: Math.round(8 * root.unit)
     readonly property real ringGap: Math.round(6 * root.unit)
     readonly property real thick: Math.round(64 * root.unit)
@@ -392,6 +393,7 @@ Item {
     property real lockStart: 0
     property bool pressing: false
     property bool wandered: false
+    property bool edgePress: false
     property string gesture: ""
     property int pressedLevel: -1
     property int pressedIndex: -1
@@ -568,12 +570,67 @@ Item {
                 outer: (root.bandInner + root.bandWidth + (root.growths[i] ?? 0)) * root.spread
             }))
 
+    readonly property var pillFocus: {
+        if (root.band >= 0 && root.locked) {
+            const t = root.tracks[root.band];
+            return t ? {
+                key: `band:${root.band}`,
+                phi: Geo.valueAngle(root.levels[root.band]?.value ?? 0, t.arc)
+            } : null;
+        }
+        const list = root.slicesOf(root.hoverLevel);
+        const item = root.itemsOf(root.hoverLevel)[root.hover];
+        const width = list.length ? (list[list.length - 1].to - list[0].from) / list.length : 0;
+        return list.length && item ? {
+            key: `${root.hoverLevel}:${item.key}`,
+            phi: list[0].from + (root.hover + 0.5) * width,
+            ring: !!item.ring && !(root.path.length > root.hoverLevel && root.path[root.hoverLevel].opener === root.hover),
+            level: root.hoverLevel
+        } : null;
+    }
+
+    readonly property var pillObstacles: {
+        const out = [{
+                inner: root.hole,
+                outer: root.ring + root.push,
+                from: -root.fullSpan / 2,
+                to: root.fullSpan / 2
+            }];
+        if (root.bandsShown && root.bandArcs.length)
+            out.push({
+                inner: root.bandInner,
+                outer: root.bandInner + root.bandWidth + root.growth,
+                from: root.bandArcs[0].top,
+                to: root.bandArcs[root.bandArcs.length - 1].bottom
+            });
+        root.rings.forEach(r => {
+            if (r.slices.length)
+                out.push({
+                    inner: r.inner,
+                    outer: r.outer + root.push,
+                    from: -Math.PI / 2,
+                    to: Math.PI / 2
+                });
+        });
+        const f = root.pillFocus;
+        if (f?.ring) {
+            const next = root.boundsOf(f.level + 1);
+            out.push({
+                inner: next.inner,
+                outer: next.outer + root.push,
+                from: -Math.PI / 2,
+                to: Math.PI / 2
+            });
+        }
+        return out;
+    }
+
     readonly property bool bandsShown: root.path.length === 0 || root.appsOpen
     readonly property string bandSet: root.appsOpen ? "apps" : "top"
 
     onBandSetChanged: bandFade.value = 0
 
-    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner))).concat(root.bandsShown ? root.tracks.map((t, i) => {
+    readonly property string outline: root.wedges.map(w => Geo.wedgePath(w.cx, w.cy, -1, w.inner, w.outer, w.from, w.to, root.gap, w.corner, undefined, Appearance.rounding.power)).concat(root.cells.map(c => Geo.wedgePath(c.cx, c.cy, -1, c.inner, c.outer, c.from, c.to, root.gap, c.corner, undefined, Appearance.rounding.power))).concat(root.bandsShown ? root.tracks.map((t, i) => {
             const pieces = root.piecesOf(i);
             return `${pieces.track} ${pieces.fill}`;
         }) : []).join(" ")
@@ -608,25 +665,16 @@ Item {
     onLockedChanged: root.setFocus(root.hover >= 0 && !root.locked ? `${root.hoverLevel}:${root.hover}` : "")
 
     function hitAt(p: var): var {
-        for (let level = root.path.length; level >= 0; level--) {
-            const bounds = root.boundsOf(level);
-            if (p.r < bounds.inner)
-                continue;
-            const list = root.slicesOf(level);
-            const inset = root.gap / 2 / Math.max(1, p.r);
-            for (let i = 0; i < list.length; i++) {
-                if (p.phi < list[i].from + inset || p.phi > list[i].to - inset)
-                    continue;
-                if (p.r <= bounds.outer + root.lift(level, i))
-                    return {
-                        level: level,
-                        index: i
-                    };
-            }
-        }
+        const open = root.path.length;
+        const bounds = [root.boundsOf(0)].concat(root.rings.map(r => ({
+                    inner: r.inner,
+                    outer: r.outer
+                })));
+        const reach = open === 0 && root.bandsShown && root.levels.length > 0 ? root.bandInner - root.ring : root.ringGap / 2 + root.push;
+        const level = Geo.hitLevel(p.r, bounds, open, root.ringGap / 2, reach);
         return {
-            level: root.hoverLevel,
-            index: -1
+            level: level < 0 ? root.hoverLevel : level,
+            index: level < 0 ? -1 : Geo.sliceAt(p.phi, root.slicesOf(level))
         };
     }
     onLevelsChanged: if (root.growths.length !== root.levels.length)
@@ -767,10 +815,36 @@ Item {
         return true;
     }
 
+    property real trailX: 0
+    property real trailY: 0
+
+    function flickOut(p: var, x: real, y: real): void {
+        const dx = x - root.trailX;
+        const dy = y - root.trailY;
+        const moved = Math.hypot(dx, dy);
+        if (moved < 6 * root.unit)
+            return;
+        root.trailX = x;
+        root.trailY = y;
+        const level = root.hoverLevel;
+        const item = root.itemsOf(level)[root.hover];
+        if (root.pressing || root.locked || !item?.ring || level !== root.path.length || p.r < root.boundsOf(level).outer + root.push)
+            return;
+        const list = root.slicesOf(level);
+        const width = (list[list.length - 1].to - list[0].from) / list.length;
+        const out = Geo.along(list[0].from + (root.hover + 0.5) * width, -1);
+        if ((dx * out.x + dy * out.y) / moved < Math.cos(Geo.radians(15)))
+            return;
+        linger.stop();
+        root.closeTo(level);
+        root.openRing(item.key, root.hover);
+    }
+
     function track(x: real, y: real): void {
         if (!root.open)
             return;
         const p = root.polarOf(x, y);
+        root.flickOut(p, x, y);
         if (p.r >= root.deadZone && root.pressing)
             root.wandered = true;
         if (root.locked) {
@@ -856,6 +930,7 @@ Item {
             root.openAt(y);
         const p = root.polarOf(x, y);
         root.pressing = true;
+        root.edgePress = fromEdge;
         root.wandered = false;
         root.lockFrom = -1;
         root.committed();
@@ -892,6 +967,9 @@ Item {
         if (gesture === "band") {
             root.locked = false;
             root.band = -1;
+        } else if (gesture === "drag" && !root.wandered && !wasLocked && root.polarOf(x, y).r < root.deadZone && !root.edgePress) {
+            root.cue("cancel");
+            root.hide();
         } else if (gesture === "drag" && root.wandered) {
             if (!wasLocked && item && (item.act || item.page))
                 root.tap(item);
@@ -910,13 +988,36 @@ Item {
         root.pressedIndex = -1;
     }
 
+    function secondary(x: real, y: real): void {
+        root.settling = true;
+        root.track(x, y);
+        root.settling = false;
+        const item = root.itemsOf(root.hoverLevel)[root.hover];
+        if (!item)
+            return;
+        const page = item.page ?? root.childrenOf(item.key).find(child => child?.page)?.page;
+        if (page) {
+            root.cue("select");
+            root.pageWanted(page);
+            root.hide();
+        } else if (item.ring) {
+            root.closeTo(root.hoverLevel);
+            root.openRing(item.key, root.hover);
+        } else {
+            root.tap(item);
+        }
+    }
+
     function nudge(wheel: var): void {
         const touchpad = wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0;
         const natural = wheel.inverted || (touchpad ? Compositor.naturalScrollTouchpad : Compositor.naturalScrollMouse);
         const notches = wheel.angleDelta.y / 120 * (natural ? -1 : 1);
         const level = root.open && root.band >= 0 ? root.levels[root.band] : null;
+        const item = root.open && root.hover >= 0 ? root.itemsOf(root.hoverLevel)[root.hover] : null;
         if (level)
             root.moveLevel(level, level.value + notches * level.step);
+        else if (item?.key === "microphone")
+            Audio.setSourceVolume(Math.max(0, Audio.sourceVolume + notches * root.step));
         else
             Audio.setVolume(Audio.volume + notches * root.step);
     }
@@ -1115,7 +1216,7 @@ Item {
         FollowColour {
             id: tone
 
-            target: wedge.on ? (wedge.hovered ? Appearance.blend(Appearance.colour.chosen, Appearance.colour.onChosen, 0.12) : Appearance.colour.chosen) : wedge.hovered || wedge.opened ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+            target: wedge.on ? Appearance.withAlpha(Appearance.colour.chosen, wedge.hovered || wedge.opened ? 0.62 : 0.5) : Appearance.withAlpha(Appearance.colour.text, wedge.hovered || wedge.opened ? 0.16 : 0.07)
             speed: Appearance.animation.revealSpeed
         }
 
@@ -1125,7 +1226,7 @@ Item {
             visible: !!wedge.cell
 
             ShapePath {
-                strokeColor: wedge.on ? Appearance.withAlpha(Appearance.colour.onChosen, 0.12) : Appearance.colour.rim
+                strokeColor: Appearance.withAlpha(wedge.on ? Appearance.colour.chosen : Appearance.colour.text, wedge.hovered ? 0.45 : 0.22)
                 strokeWidth: 1
                 fillGradient: LinearGradient {
                     x1: (wedge.cell?.cx ?? 0) + wedge.inside.x * (wedge.cell?.inner ?? 0)
@@ -1135,17 +1236,17 @@ Item {
 
                     GradientStop {
                         position: 0
-                        color: Appearance.blend(tone.value, "black", 0.14)
+                        color: tone.value
                     }
 
                     GradientStop {
                         position: 1
-                        color: Appearance.blend(tone.value, "white", 0.1)
+                        color: Appearance.withAlpha(Appearance.blend(tone.value, "white", 0.25), tone.value.a + 0.04)
                     }
                 }
 
                 PathSvg {
-                    path: wedge.cell ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
+                    path: wedge.cell ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner, undefined, Appearance.rounding.power) : ""
                 }
             }
 
@@ -1155,7 +1256,7 @@ Item {
                 strokeColor: "transparent"
 
                 PathSvg {
-                    path: wedge.cell && flash.value > 0.01 ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner) : ""
+                    path: wedge.cell && flash.value > 0.01 ? Geo.wedgePath(wedge.cell.cx, wedge.cell.cy, -1, wedge.cell.inner, wedge.cell.outer, wedge.cell.from, wedge.cell.to, root.gap, wedge.cell.corner, undefined, Appearance.rounding.power) : ""
                 }
             }
         }
@@ -1163,10 +1264,10 @@ Item {
         Icon {
             x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
             y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
-            size: Math.round(Appearance.font.iconSize * wedge.iconScale)
+            size: Math.round(Appearance.font.iconSize * root.size * wedge.iconScale)
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
-            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
+            color: Appearance.colour.text
             scale: lift.value
         }
 
@@ -1176,10 +1277,10 @@ Item {
             x: (wedge.cell?.cx ?? 0) + wedge.spot.x * at - width / 2
             y: (wedge.cell?.cy ?? 0) + wedge.spot.y * at - height / 2
             visible: !!wedge.item?.ring && !wedge.opened
-            size: Math.round(Appearance.font.iconSize * 0.6)
+            size: Math.round(Appearance.font.iconSize * root.size * 0.6)
             name: "chevron_left"
             rotation: -(wedge.cell?.mid ?? 0) * 180 / Math.PI
-            color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.textDim
+            color: Appearance.colour.textDim
         }
     }
 
@@ -1327,8 +1428,8 @@ Item {
                     visible: !!band.arc
 
                     ShapePath {
-                        fillColor: band.lit ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-                        strokeColor: Appearance.colour.rim
+                        fillColor: Appearance.withAlpha(Appearance.colour.text, band.lit ? 0.16 : 0.07)
+                        strokeColor: Appearance.withAlpha(Appearance.colour.text, 0.22)
                         strokeWidth: 1
 
                         PathSvg {
@@ -1397,7 +1498,7 @@ Item {
                     x: root.centreX + band.iconDir.x * band.middle - width / 2
                     y: root.centreY + band.iconDir.y * band.middle - height / 2
                     visible: !!band.level?.mark
-                    size: Math.round(Appearance.font.iconSize * 1.35)
+                    size: Math.round(Appearance.font.iconSize * root.size * 1.35)
                     spec: band.level?.mark ?? ""
                     fallback: band.level?.icon ?? "music_note"
                     color: shown.value > 0.12 ? Appearance.colour.onChosen : Appearance.colour.text
@@ -1407,7 +1508,7 @@ Item {
                     x: root.centreX + band.iconDir.x * band.middle - width / 2
                     y: root.centreY + band.iconDir.y * band.middle - height / 2
                     visible: !band.level?.mark
-                    size: Math.round(Appearance.font.iconSize * 0.8)
+                    size: Math.round(Appearance.font.iconSize * root.size * 0.8)
                     name: band.level?.icon ?? ""
                     fill: 1
                     color: shown.value > 0.12 ? Appearance.colour.onChosen : Appearance.colour.text
@@ -1421,11 +1522,15 @@ Item {
             anchors.fill: parent
             enabled: root.open
             hoverEnabled: true
-            acceptedButtons: Qt.LeftButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: root.hover >= 0 || root.locked ? Qt.PointingHandCursor : Qt.ArrowCursor
 
             onPressed: mouse => {
                 const at = zone.mapToItem(root, mouse.x, mouse.y);
-                root.press(at.x, at.y, false);
+                if (mouse.button === Qt.RightButton)
+                    root.secondary(at.x, at.y);
+                else
+                    root.press(at.x, at.y, false);
             }
             onPositionChanged: mouse => {
                 const at = zone.mapToItem(root, mouse.x, mouse.y);
@@ -1433,6 +1538,8 @@ Item {
             }
             onCanceled: root.hide()
             onReleased: mouse => {
+                if (mouse.button !== Qt.LeftButton)
+                    return;
                 const at = zone.mapToItem(root, mouse.x, mouse.y);
                 root.release(at.x, at.y);
             }
@@ -1455,10 +1562,16 @@ Item {
         readonly property string note: pill.level ? pill.level.reading : pill.item ? pill.item.detail ?? "" : ""
 
         pill: "object"
-        width: words.implicitWidth + Appearance.padding.large * 2
+        width: words.implicitWidth + Appearance.padding.large * 2 * root.size
         height: root.pillHeight
-        x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.bandReach * 0.55 - pill.width / 2)
-        y: Math.max(root.margin, root.originY - root.reachNow * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height)
+        readonly property var labelAim: root.pillFocus
+        readonly property real labelPhi: pill.labelAim?.phi ?? 0
+        readonly property real labelReach: pill.labelAim ? Geo.labelReach(pill.labelPhi, pill.width, pill.height, root.pillObstacles, root.gap, -1) : 0
+        readonly property var labelToward: Geo.along(pill.labelPhi, -1)
+
+        x: Geo.clamp(root.width + pill.labelToward.x * pill.labelReach - pill.width + pill.height / 2, root.margin, root.width - root.border - root.margin - pill.width)
+        y: Geo.clamp(root.originY + pill.labelToward.y * pill.labelReach - pill.height / 2, root.margin, root.height - root.margin - pill.height)
+
         visible: root.open && pill.title !== ""
         opacity: stage.opacity
 
@@ -1466,14 +1579,16 @@ Item {
             id: words
 
             anchors.centerIn: parent
-            spacing: Appearance.padding.normal
+            spacing: Appearance.padding.normal * root.size
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 text: pill.title
                 color: Appearance.colour.text
             }
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 visible: pill.note !== ""
                 text: pill.note
                 color: pill.level && pill.level.unity > 0 && pill.level.value > pill.level.unity + 0.002 ? Appearance.colour.warning : Appearance.colour.textDim

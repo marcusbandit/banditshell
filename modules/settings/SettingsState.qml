@@ -343,6 +343,7 @@ Singleton {
             touchEdges: "control.touchEdges",
             arcEdge: "arc.enabled",
             arcSounds: "arc.sounds",
+            arcSize: "arc.size",
             gestureFeel: "control.pullCommit",
             autoKeyboard: "tablet.autoKeyboard",
             docked: "tablet.docked",
