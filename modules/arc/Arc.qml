@@ -23,7 +23,8 @@ Item {
     onEngagedChanged: if (!root.engaged)
         root.hide()
 
-    readonly property real unit: Appearance.sizes.rowHeight / 42
+    readonly property real size: Number.isFinite(Config.values.arc.size) ? Math.max(1, Config.values.arc.size) : 1.5
+    readonly property real unit: Appearance.sizes.rowHeight / 42 * root.size
     readonly property real ring: Math.round(176 * root.unit)
     readonly property real hole: Math.round(root.ring * 0.42)
     readonly property real gap: Math.max(3, Math.round(4 * root.unit))
@@ -1163,7 +1164,7 @@ Item {
         Icon {
             x: Math.round((wedge.cell?.cx ?? 0) + wedge.spot.x * wedge.middle - width / 2)
             y: Math.round((wedge.cell?.cy ?? 0) + wedge.spot.y * wedge.middle - height / 2)
-            size: Math.round(Appearance.font.iconSize * wedge.iconScale)
+            size: Math.round(Appearance.font.iconSize * root.size * wedge.iconScale)
             name: wedge.item?.icon ?? ""
             fill: wedge.on ? 1 : 0
             color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.text
@@ -1176,7 +1177,7 @@ Item {
             x: (wedge.cell?.cx ?? 0) + wedge.spot.x * at - width / 2
             y: (wedge.cell?.cy ?? 0) + wedge.spot.y * at - height / 2
             visible: !!wedge.item?.ring && !wedge.opened
-            size: Math.round(Appearance.font.iconSize * 0.6)
+            size: Math.round(Appearance.font.iconSize * root.size * 0.6)
             name: "chevron_left"
             rotation: -(wedge.cell?.mid ?? 0) * 180 / Math.PI
             color: wedge.on ? Appearance.colour.onChosen : Appearance.colour.textDim
@@ -1397,7 +1398,7 @@ Item {
                     x: root.centreX + band.iconDir.x * band.middle - width / 2
                     y: root.centreY + band.iconDir.y * band.middle - height / 2
                     visible: !!band.level?.mark
-                    size: Math.round(Appearance.font.iconSize * 1.35)
+                    size: Math.round(Appearance.font.iconSize * root.size * 1.35)
                     spec: band.level?.mark ?? ""
                     fallback: band.level?.icon ?? "music_note"
                     color: shown.value > 0.12 ? Appearance.colour.onChosen : Appearance.colour.text
@@ -1407,7 +1408,7 @@ Item {
                     x: root.centreX + band.iconDir.x * band.middle - width / 2
                     y: root.centreY + band.iconDir.y * band.middle - height / 2
                     visible: !band.level?.mark
-                    size: Math.round(Appearance.font.iconSize * 0.8)
+                    size: Math.round(Appearance.font.iconSize * root.size * 0.8)
                     name: band.level?.icon ?? ""
                     fill: 1
                     color: shown.value > 0.12 ? Appearance.colour.onChosen : Appearance.colour.text
@@ -1455,7 +1456,7 @@ Item {
         readonly property string note: pill.level ? pill.level.reading : pill.item ? pill.item.detail ?? "" : ""
 
         pill: "object"
-        width: words.implicitWidth + Appearance.padding.large * 2
+        width: words.implicitWidth + Appearance.padding.large * 2 * root.size
         height: root.pillHeight
         x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.bandReach * 0.55 - pill.width / 2)
         y: Math.max(root.margin, root.originY - root.reachNow * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height)
@@ -1466,14 +1467,16 @@ Item {
             id: words
 
             anchors.centerIn: parent
-            spacing: Appearance.padding.normal
+            spacing: Appearance.padding.normal * root.size
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 text: pill.title
                 color: Appearance.colour.text
             }
 
             StyledText {
+                font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 visible: pill.note !== ""
                 text: pill.note
                 color: pill.level && pill.level.unity > 0 && pill.level.value > pill.level.unity + 0.002 ? Appearance.colour.warning : Appearance.colour.textDim

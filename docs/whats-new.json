@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "2026-12-11",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The arc opens half again as big",
+          "go": "panel settings open arcSize"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Pick the arc's size in Settings",
+          "go": "panel settings open arcSize"
+        }
+      ]
+    },
+    {
       "id": "2026-12-10-diablo-chat-look",
       "date": "2026-12-10",
       "changes": [
