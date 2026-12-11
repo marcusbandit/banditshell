@@ -869,6 +869,25 @@ ShellRoot {
             holds: () => Privacy.holders.length === 0
         },
         {
+            name: "clear all at the foot of the overview sweeps every notification away",
+            run: () => {
+                Moments.offerUndo();
+                Notifications.letGo();
+                preview.before = Notifications.history.length;
+                preview.clearButton(preview.sections())?.clicked();
+            },
+            wait: 1800,
+            expect: "overview",
+            holds: () => preview.before > 1 && Notifications.history.length === 0 && !preview.clearButton(preview.sections()) && island.overviewRows.some(r => r.key === "external:moment:undo")
+        },
+        {
+            name: "Undo brings every one of them back, and clear all with them",
+            run: () => Notifications.undo(),
+            wait: 1500,
+            expect: "overview",
+            holds: () => Notifications.history.length === preview.before && !!preview.clearButton(preview.sections())
+        },
+        {
             name: "a click on one with nothing to open shows it big in the island",
             run: () => {
                 preview.remember("notify-send", "Backup finished", "412 files, 3.1 GB, nothing failed. The next run is tomorrow at 03:00, and the old snapshots from last month were pruned.");
@@ -945,7 +964,7 @@ ShellRoot {
             expect: "the notifications",
             holds: () => {
                 const shown = preview.cards(island.stage).filter(c => c.entry.appName === "Discord" && !c.entry.leaving);
-                return shown.length === 1 && shown[0].count === 2;
+                return shown.length === 1 && shown[0].count === 2 && !!preview.clearButton(island.stage);
             }
         },
         {
@@ -1460,6 +1479,17 @@ ShellRoot {
     }
 
     property int shelved: 0
+
+    function clearButton(from: Item): var {
+        for (const child of from?.children ?? []) {
+            if (child.visible && child.text === "clear all" && typeof child.clicked === "function")
+                return child;
+            const deeper = preview.clearButton(child);
+            if (deeper)
+                return deeper;
+        }
+        return null;
+    }
 
     function sections(): var {
         const find = item => {
