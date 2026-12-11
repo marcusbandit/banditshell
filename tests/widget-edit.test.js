@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, formatNote, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot };`)();
 }
 
 const Edit = load();
@@ -173,7 +173,7 @@ test("buildCommand constructs t3 thread start args for Claude and Gemini", () =>
 test("parseLaunchResult handles JSON output, plain output and failures", () => {
     assert.deepStrictEqual(
         Edit.parseLaunchResult('{"threadId":"abc","link":"https://app.t3.codes/threads/x/abc"}\n', "", 0),
-        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", error: "" }
+        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", runId: "", error: "" }
     );
     assert.deepStrictEqual(
         Edit.parseLaunchResult("", "server not running\n", 1),
@@ -404,4 +404,18 @@ test("a thread that disappears fails the job after a grace period", () => {
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 20000), job);
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 10000 + 130000).status, "failed");
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }), job);
+});
+
+test("a launch keeps the run it started, so a note sent before the first poll waits for its own run", () => {
+    const res = Edit.parseLaunchResult('{"threadId":"t1","runId":"run:1"}', "", 0);
+    assert.strictEqual(res.runId, "run:1");
+    const job = Edit.applyLaunchResult({ token: "a", status: "working", threadId: "", runId: "" }, "a", res, 5);
+    assert.strictEqual(job.runId, "run:1");
+});
+
+test("a note to a running edit carries the user's words and nothing when empty", () => {
+    assert.strictEqual(Edit.formatNote("   "), "");
+    const note = Edit.formatNote("  make the title bold \n");
+    assert.ok(note.includes("make the title bold\n"));
+    assert.ok(note.endsWith("\n"));
 });

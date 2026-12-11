@@ -426,6 +426,13 @@ function buildSendCommand(threadId) {
     return ["t3", "thread", "send", "--json", String(threadId || ""), "-"];
 }
 
+function formatNote(text) {
+    const body = String(text || "").trim();
+    if (!body)
+        return "";
+    return `One more thing from the user while you work on this widget edit:\n\n${body}\n\nFold this into the change you are making.\n`;
+}
+
 function buildSettleCommand(threadId) {
     return ["t3", "thread", "send", "--json", String(threadId || ""), "Call the T3 Code tool t3_thread_organize with {\"action\": \"settle\"} now, do nothing else, and reply \"Done\"."];
 }
@@ -589,7 +596,8 @@ function applyLaunchResult(job, token, result, now) {
     if (result?.ok && result.threadId) {
         return Object.assign({}, job, {
             threadId: result.threadId,
-            link: result.link || ""
+            link: result.link || "",
+            runId: result.runId || job.runId || ""
         });
     }
     return Object.assign({}, job, {
@@ -639,7 +647,7 @@ function parseLaunchResult(stdout, stderr, exitCode) {
     const threadId = String(data?.threadId || data?.id || "");
     if (!threadId)
         return missing;
-    return { ok: true, threadId: threadId, link: String(data?.link || ""), error: "" };
+    return { ok: true, threadId: threadId, link: String(data?.link || ""), runId: String(data?.runId || ""), error: "" };
 }
 
 function resolveRepoRoot(gitCommonDir, fallbackDir) {

@@ -367,6 +367,29 @@ Singleton {
         return true;
     }
 
+    function addNote(key: string, text: string): bool {
+        const job = root.activeJobs[key];
+        const body = Logic.formatNote(text);
+        if (!job || !job.threadId || job.status !== "working" || !body)
+            return false;
+        root.setJob(key, Object.assign({}, job, {
+            awaitingRunAfter: job.runId || ""
+        }));
+        const proc = replySender.createObject(root, {
+            command: Logic.buildSendCommand(job.threadId),
+            environment: {
+                PATH: root.toolPath
+            },
+            input: body,
+            widgetKey: key,
+            widgetLabel: job.widgetLabel,
+            token: job.token ?? "",
+            note: true
+        });
+        proc.running = true;
+        return true;
+    }
+
     function launch(job: var): void {
         const project = root.repoRoot || Quickshell.shellDir;
         const proc = launcher.createObject(root, {
@@ -627,6 +650,7 @@ Singleton {
             property string widgetKey: ""
             property string widgetLabel: ""
             property string token: ""
+            property bool note: false
 
             stdinEnabled: true
 
@@ -646,6 +670,19 @@ Singleton {
             onExited: code => {
                 if (code === 0) {
                     Qt.callLater(root.poll);
+                } else if (sendRun.note) {
+                    const res = Logic.parseLaunchResult(sendOut.text, sendErr.text, code);
+                    const cur = root.activeJobs[sendRun.widgetKey];
+                    if (cur && (cur.token || "") === sendRun.token)
+                        root.setJob(sendRun.widgetKey, Object.assign({}, cur, {
+                            awaitingRunAfter: ""
+                        }));
+                    Notify.post({
+                        summary: `Could not send the note for ${sendRun.widgetLabel}`,
+                        body: res.error,
+                        urgency: "critical",
+                        kind: "widgets"
+                    });
                 } else {
                     const res = Logic.parseLaunchResult(sendOut.text, sendErr.text, code);
                     const cur = root.activeJobs[sendRun.widgetKey];

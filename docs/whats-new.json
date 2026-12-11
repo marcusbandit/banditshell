@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-widget-edit-notes",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Clicking a working widget edit lets you add a note, not drop it"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11-widgets-16-wide",
       "date": "2026-12-11",
       "changes": [

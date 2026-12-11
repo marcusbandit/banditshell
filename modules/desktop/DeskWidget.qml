@@ -843,11 +843,9 @@ Item {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                if (editBadgeButton.status === "question") {
+                if (editBadgeButton.status === "question" || editBadgeButton.status === "working") {
                     const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
                     root.editBadgeAsked(at.x, at.y);
-                } else if (editBadgeButton.status === "working" && root.editJob?.link) {
-                    WidgetEditor.openThread(root.key);
                 } else {
                     WidgetEditor.dismissJob(root.key);
                 }
@@ -857,7 +855,7 @@ Item {
         FloatingTooltip {
             text: {
                 if (editBadgeButton.status === "working")
-                    return `${root.editJob?.targetName || "Agent"} is editing...`;
+                    return `${root.editJob?.targetName || "Agent"} is editing. Click to add a note.`;
                 if (editBadgeButton.status === "question") {
                     const count = root.editJob?.questions?.length ?? 0;
                     return count > 1 ? `${count} questions - click to answer` : "Question - click to answer";

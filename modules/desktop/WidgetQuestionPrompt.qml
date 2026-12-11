@@ -15,10 +15,11 @@ Item {
     property point anchor: Qt.point(0, 0)
 
     readonly property var job: root.widget ? WidgetEditor.activeJobs[root.widget.key] ?? null : null
-    readonly property bool open: root.widget !== null && root.job !== null && root.job.status === "question"
+    readonly property bool adding: root.job?.status === "working"
+    readonly property bool open: root.widget !== null && root.job !== null && (root.job.status === "question" || root.adding)
     readonly property bool blocking: !!(root.job?.blockingRequest)
     readonly property var questions: root.job?.questions ?? []
-    readonly property int questionCount: root.questions.length > 0 ? root.questions.length : 1
+    readonly property int questionCount: root.adding || root.questions.length === 0 ? 1 : root.questions.length
     readonly property real pad: Appearance.padding.normal
     readonly property real edge: Appearance.padding.normal
     readonly property real panelWidth: Math.min(Math.round(Appearance.font.size.small * 38), Math.max(300, root.area.width - root.edge * 2))
@@ -88,7 +89,8 @@ Item {
     function send(): void {
         if (!root.canSend || !root.widget)
             return;
-        if (WidgetEditor.answerQuestions(root.widget.key, root.combinedAnswers))
+        const sent = root.adding ? WidgetEditor.addNote(root.widget.key, root.combinedAnswers[0]) : WidgetEditor.answerQuestions(root.widget.key, root.combinedAnswers);
+        if (sent)
             root.dismiss();
     }
 
@@ -168,7 +170,7 @@ Item {
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.questions.length > 1 ? `${root.questions.length} questions` : "Question"
+                        text: root.adding ? "Editing" : root.questions.length > 1 ? `${root.questions.length} questions` : "Question"
                         color: Appearance.colour.textFaint
                         font.pixelSize: Appearance.font.size.small
                     }
@@ -266,7 +268,14 @@ Item {
                     spacing: Appearance.padding.large
 
                     Repeater {
-                        model: root.questions.length > 0 ? root.questions : [
+                        model: root.adding ? [
+                            {
+                                question: "",
+                                header: "",
+                                multiSelect: false,
+                                options: []
+                            }
+                        ] : root.questions.length > 0 ? root.questions : [
                             {
                                 question: root.job?.lastMessage || "Reply to the agent",
                                 header: "",
@@ -288,6 +297,7 @@ Item {
                             spacing: Appearance.padding.small
 
                             StyledText {
+                                visible: text !== ""
                                 width: parent.width
                                 text: root.questions.length > 1 ? `${qItem.index + 1}. ${qItem.modelData.question}` : qItem.modelData.question
                                 color: Appearance.colour.text
@@ -370,6 +380,8 @@ Item {
                                     onTextEdited: root.setTyped(qItem.index, answerInput.text)
                                     onAccepted: if (root.canSend)
                                         root.send()
+                                    Component.onCompleted: if (root.adding)
+                                        Qt.callLater(() => answerInput.forceActiveFocus())
                                     Keys.onEscapePressed: event => {
                                         root.dismiss();
                                         event.accepted = true;
@@ -381,7 +393,7 @@ Item {
                                     anchors.right: answerInput.right
                                     anchors.verticalCenter: answerInput.verticalCenter
                                     visible: answerInput.text === "" && !answerInput.inputMethodComposing
-                                    text: qItem.opts.length > 0 ? "Or type a custom answer..." : "Type your answer..."
+                                    text: root.adding ? "Add a note..." : qItem.opts.length > 0 ? "Or type a custom answer..." : "Type your answer..."
                                     color: Appearance.colour.textFaint
                                     font.pixelSize: Appearance.font.size.small
                                     elide: Text.ElideRight
@@ -418,7 +430,7 @@ Item {
                     Button {
                         visible: !root.blocking
                         icon: "arrow_upward"
-                        text: root.questions.length > 1 ? "Send answers" : "Send answer"
+                        text: root.adding ? "Send note" : root.questions.length > 1 ? "Send answers" : "Send answer"
                         style: "accent"
                         size: 0
                         interactive: root.canSend
