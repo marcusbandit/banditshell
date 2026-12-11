@@ -23,6 +23,7 @@ Column {
         })
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     function drop(at: int): void {
         const link = root.list[at];
@@ -138,6 +139,8 @@ Column {
     }
 
     Repeater {
+        id: links
+
         model: root.list
 
         delegate: Column {
@@ -147,11 +150,19 @@ Column {
             required property int index
 
             readonly property bool open: root.editing === entry.index
+            readonly property bool loose: line.loose
 
             width: root.width
 
             SettingsRowFrame {
+                id: line
+
                 width: root.width
+                card: true
+                joinedAbove: entry.index > 0 && !(links.itemAt(entry.index - 1)?.open ?? true)
+                joinedBelow: !entry.open
+                looseAbove: entry.index > 0 && (links.itemAt(entry.index - 1)?.loose ?? false)
+                looseBelow: entry.index < links.count - 1 ? (links.itemAt(entry.index + 1)?.loose ?? false) : adder.loose
                 icon: Quicklinks.takes(entry.modelData) ? "travel_explore" : "link"
                 label: entry.modelData.name
                 detail: `${Quicklinks.cleanKeyword(entry.modelData.keyword)} · ${Quicklinks.hostOf(entry.modelData.url)}`
@@ -189,7 +200,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: adder
+
         width: root.width
+        card: true
+        joinedAbove: links.count > 0 && !(links.itemAt(links.count - 1)?.open ?? true)
+        looseAbove: links.count > 0 && (links.itemAt(links.count - 1)?.loose ?? false)
         interactive: root.editing !== root.adding
         icon: "add_link"
         label: "Add a quicklink"

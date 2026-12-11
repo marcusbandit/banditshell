@@ -10,10 +10,12 @@ Column {
     property var row: ({})
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     SettingsRowFrame {
         width: root.width
         visible: !Battery.available
+        card: true
         off: true
         icon: "battery_unknown"
         label: "No battery"
@@ -21,8 +23,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: charge
+
         width: root.width
         visible: Battery.available
+        card: true
+        joinedBelow: true
+        looseBelow: health.loose
         interactive: false
         icon: Battery.icon()
         label: `${Battery.percent}% · ${Battery.state}`
@@ -31,8 +38,15 @@ Column {
     }
 
     SettingsRowFrame {
+        id: health
+
         width: root.width
         visible: Battery.available
+        card: true
+        joinedAbove: true
+        joinedBelow: true
+        looseAbove: charge.loose
+        looseBelow: power.loose
         interactive: false
         icon: "health_and_safety"
         label: "Health"
@@ -41,8 +55,13 @@ Column {
     }
 
     SettingsRowFrame {
+        id: power
+
         width: root.width
         visible: Battery.available
+        card: true
+        joinedAbove: true
+        looseAbove: health.loose
         interactive: false
         icon: "electric_bolt"
         label: Battery.flow === "in" ? "Charging at" : Battery.flow === "out" ? "Drawing" : "Power"

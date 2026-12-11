@@ -30,6 +30,7 @@ Column {
 
     SettingsRowFrame {
         width: root.width
+        card: true
         interactive: false
         icon: "radio_button_checked"
         label: "OBS"

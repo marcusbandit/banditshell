@@ -13,10 +13,6 @@ Item {
 
     readonly property bool fromWall: SettingsState.v("fromWall")
     readonly property real gap: Appearance.padding.small
-    readonly property string offNames: {
-        const names = Themes.catalogue.map(t => t.name);
-        return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    }
     readonly property real cardNeed: Math.max(names.implicitWidth, 18 * 4 + 4 * 3) + Appearance.padding.normal * 2
     readonly property bool squeezed: SettingsView.tiny || root.cellAt(3) < root.cardNeed
     readonly property int columns: root.squeezed ? 2 : 3
@@ -58,7 +54,7 @@ Item {
                 }])
 
     width: parent ? parent.width : 0
-    implicitHeight: grid.childrenRect.height + Appearance.padding.small + Appearance.padding.normal + reason.height + Appearance.padding.small
+    implicitHeight: grid.childrenRect.height + Appearance.padding.small
 
     HoverHandler {
         onHoveredChanged: if (hovered)
@@ -103,11 +99,10 @@ Item {
                 y: card.line * (card.height + root.gap)
 
                 readonly property bool on: root.picked(card.modelData)
-                readonly property bool usable: !card.modelData.wall && !root.fromWall
 
                 width: root.cell
                 height: body.implicitHeight + Appearance.padding.normal * 2
-                opacity: !card.modelData.wall && root.fromWall ? Appearance.opacity.disabled : 1
+                opacity: !card.modelData.wall && root.fromWall ? Appearance.opacity.trail : 1
 
                 SquircleRect {
                     anchors.fill: parent
@@ -160,22 +155,18 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: card.usable
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: SettingsState.set("theme", card.modelData.name)
+                    onClicked: {
+                        if (card.modelData.wall) {
+                            SettingsState.set("fromWall", true);
+                            return;
+                        }
+                        if (root.fromWall)
+                            SettingsState.set("fromWall", false);
+                        SettingsState.set("theme", card.modelData.name);
+                    }
                 }
             }
         }
-    }
-
-    StyledText {
-        id: reason
-
-        y: grid.y + grid.childrenRect.height + Appearance.padding.small
-        width: root.width
-        text: root.fromWall ? `${root.offNames} ${Themes.catalogue.length === 1 ? "is" : "are"} off while “Take it from the wallpaper” is on` : "wallpaper is off until “Take it from the wallpaper” is on"
-        color: Appearance.colour.textDim
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
     }
 }

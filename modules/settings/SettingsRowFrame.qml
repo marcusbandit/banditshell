@@ -13,6 +13,10 @@ Item {
     property color detailColour: Appearance.colour.textFaint
     property int detailLines: 1
     property bool card: false
+    property bool joinedAbove: false
+    property bool joinedBelow: false
+    property bool looseAbove: false
+    property bool looseBelow: false
     property string pending: ""
     property bool selected: false
     property bool off: false
@@ -27,10 +31,13 @@ Item {
     default property alias trailing: trail.data
 
     signal activated
+    signal asked(real x, real y)
     signal pointed
 
     readonly property bool hovered: hover.hovered
     readonly property bool hot: root.hovered && root.interactive && !root.off
+    readonly property bool pressed: press.pressed && root.interactive && !root.off
+    readonly property bool loose: root.card && (root.hot || root.pressed)
 
     readonly property real gapX: Appearance.padding.normal
     readonly property real gapY: Appearance.padding.small
@@ -65,53 +72,84 @@ Item {
         text: root.trailWidth > 0 ? root.detail : ""
     }
 
-    SquircleRect {
-        anchors.fill: parent
-        visible: root.card
-        radius: Appearance.rounding.normal
-        color: Appearance.colour.fill
-    }
-
-    SquircleRect {
-        id: plate
+    Item {
+        id: skin
 
         anchors.fill: parent
-        radius: Appearance.rounding.normal
-        color: root.notice ? Appearance.colour.fillStrong : Appearance.colour.fill
-        opacity: plateShown.value
+        anchors.leftMargin: squeeze.value
+        anchors.rightMargin: squeeze.value
 
-        Follow {
-            id: plateShown
+        Spring {
+            id: squeeze
 
-            target: root.notice || root.hot || root.selected ? 1 : 0
-            speed: Appearance.animation.revealSpeed
-            epsilon: Appearance.animation.fadeEpsilon
-            startsAtTarget: true
-        }
-    }
-
-    SquircleRect {
-        id: flash
-
-        anchors.fill: parent
-        radius: Appearance.rounding.normal
-        color: Qt.alpha(Appearance.colour.chosen, 0.22)
-        opacity: flashLevel.value
-
-        Follow {
-            id: flashLevel
-
-            target: 0
-            speed: Appearance.animation.settleSpeed
-            epsilon: Appearance.animation.fadeEpsilon
-            startsAtTarget: true
+            target: root.pressed ? Appearance.padding.hair : 0
+            stiffness: 420
+            damping: 26
+            epsilon: 0.01
         }
 
-        Timer {
-            id: flashHold
+        SettingsTile {
+            id: tile
 
-            interval: 560
-            onTriggered: flashLevel.target = 0
+            anchors.fill: parent
+            visible: root.card
+            color: Appearance.colour.tile
+            joinedTop: root.joinedAbove
+            joinedBottom: root.joinedBelow
+            looseAbove: root.looseAbove
+            looseBelow: root.looseBelow
+            loose: root.loose
+        }
+
+        SquircleRect {
+            id: plate
+
+            anchors.fill: parent
+            radius: Appearance.rounding.normal
+            topLeftRadius: root.card ? tile.topLeft : radius
+            topRightRadius: root.card ? tile.topRight : radius
+            bottomLeftRadius: root.card ? tile.bottomLeft : radius
+            bottomRightRadius: root.card ? tile.bottomRight : radius
+            color: root.notice || root.pressed ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+            opacity: plateShown.value
+
+            Follow {
+                id: plateShown
+
+                target: root.notice || root.hot || root.selected ? 1 : 0
+                speed: Appearance.animation.revealSpeed
+                epsilon: Appearance.animation.fadeEpsilon
+                startsAtTarget: true
+            }
+        }
+
+        SquircleRect {
+            id: flash
+
+            anchors.fill: parent
+            radius: Appearance.rounding.normal
+            topLeftRadius: root.card ? tile.topLeft : radius
+            topRightRadius: root.card ? tile.topRight : radius
+            bottomLeftRadius: root.card ? tile.bottomLeft : radius
+            bottomRightRadius: root.card ? tile.bottomRight : radius
+            color: Qt.alpha(Appearance.colour.chosen, 0.22)
+            opacity: flashLevel.value
+
+            Follow {
+                id: flashLevel
+
+                target: 0
+                speed: Appearance.animation.settleSpeed
+                epsilon: Appearance.animation.fadeEpsilon
+                startsAtTarget: true
+            }
+
+            Timer {
+                id: flashHold
+
+                interval: 560
+                onTriggered: flashLevel.target = 0
+            }
         }
     }
 
@@ -135,10 +173,18 @@ Item {
     }
 
     MouseArea {
+        id: press
+
         anchors.fill: parent
         enabled: !root.off && root.interactive
         cursorShape: Qt.PointingHandCursor
         onClicked: root.activated()
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: !root.off
+        onTapped: point => root.asked(point.position.x, point.position.y)
     }
 
     Item {

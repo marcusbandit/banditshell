@@ -155,6 +155,16 @@ Singleton {
         };
     }
 
+    signal menuAsked(Item host, real x, real y, var actions, int worn)
+
+    function askMenu(host: Item, actions: var, worn: int): void {
+        root.menuAsked(host, host.width, 0, actions, worn);
+    }
+
+    function askMenuAt(host: Item, x: real, y: real, actions: var, worn: int): void {
+        root.menuAsked(host, x, y, actions, worn);
+    }
+
     function openPin(type: string, id: var, title: string): void {
         root.pin = {
             type,

@@ -31,14 +31,25 @@ Column {
     }
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     Repeater {
+        id: changes
+
         model: root.items
 
         delegate: SettingsRowFrame {
+            id: change
+
             required property var modelData
+            required property int index
 
             width: root.width
+            card: true
+            joinedAbove: change.index > 0
+            joinedBelow: change.index < changes.count - 1
+            looseAbove: change.index > 0 && (changes.itemAt(change.index - 1)?.loose ?? false)
+            looseBelow: change.index < changes.count - 1 && (changes.itemAt(change.index + 1)?.loose ?? false)
             interactive: false
             icon: modelData.icon
             label: modelData.text

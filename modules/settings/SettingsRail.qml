@@ -6,14 +6,10 @@ import qs.components
 import qs.services
 import qs.modules.controls
 import "catalogue.js" as Catalogue
-import "profile.js" as Profile
 
 Item {
     id: root
 
-    property bool tiny: false
-    property bool foldable: false
-    property bool folded: false
 
     readonly property real rowHeight: Appearance.sizes.settingsRailRow
     readonly property var hits: Catalogue.search(SettingsView.query).filter(h => Catalogue.present(h.page, SettingsState) && Catalogue.present(h.group, SettingsState))
@@ -53,72 +49,14 @@ Item {
 
     function pick(i: int): void {
         root.openHit(i);
-        if (root.folded)
-            SettingsView.query = "";
         query.focus = false;
-    }
-
-    Item {
-        id: profile
-
-        width: root.width
-        height: root.tiny ? 40 : 56
-
-        SquircleRect {
-            anchors.fill: parent
-            visible: !root.tiny
-            radius: Appearance.rounding.normal
-            color: Appearance.colour.fill
-        }
-
-        SettingsAvatar {
-            id: face
-
-            x: root.tiny ? (parent.width - width) / 2 : Appearance.padding.small + 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: root.tiny ? 36 : 40
-            height: width
-        }
-
-        Column {
-            x: face.x + face.width + Appearance.padding.normal
-            width: parent.width - x - Appearance.padding.normal
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny
-            spacing: 2
-
-            StyledText {
-                width: parent.width
-                text: face.login
-                font.pixelSize: Appearance.font.size.normal
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-
-            Row {
-                spacing: Appearance.padding.small
-
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Profile.distroGlyph(SettingsState.os)
-                    font.family: Appearance.font.brand
-                    color: Appearance.colour.textDim
-                }
-
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: SettingsState.os
-                    color: Appearance.colour.textFaint
-                }
-            }
-        }
     }
 
     Item {
         id: field
 
-        y: profile.height + Appearance.padding.normal
-        width: root.tiny && !query.activeFocus ? 40 : root.width
+        y: 0
+        width: root.width
         height: 40
         z: 5
 
@@ -133,7 +71,7 @@ Item {
         Icon {
             id: glass
 
-            x: root.tiny && !query.activeFocus ? (parent.width - width) / 2 : Appearance.padding.normal
+            x: Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
             name: "search"
             color: Appearance.colour.textFaint
@@ -145,7 +83,6 @@ Item {
             x: glass.x + glass.width + Appearance.padding.small
             width: (count.visible ? count.x - Appearance.padding.small : clear.visible ? clear.x : parent.width - Appearance.padding.normal) - x
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny || activeFocus
             clip: true
 
             font.family: Appearance.font.family
@@ -212,7 +149,7 @@ Item {
 
             x: (clear.visible ? clear.x : parent.width - Appearance.padding.normal) - width - Appearance.padding.small
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny && !root.listingRecent && root.hits.length > 0
+            visible: !root.listingRecent && root.hits.length > 0
             text: `${root.hitIndex + 1} of ${root.hits.length}`
             color: Appearance.colour.textFaint
         }
@@ -222,7 +159,7 @@ Item {
 
             x: parent.width - width - (parent.height - height) / 2
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!SettingsView.query && (!root.tiny || query.activeFocus)
+            visible: !!SettingsView.query
             size: 28
             icon: "close"
             tip: "clear the search"
@@ -236,7 +173,7 @@ Item {
         x: -Appearance.padding.small
         y: field.y + field.height + Appearance.padding.normal
         width: root.width + Appearance.padding.small * 2
-        height: root.height - y - (fold.visible ? fold.height + Appearance.padding.small : 0)
+        height: root.height - y
         contentHeight: SettingsView.searching ? found.implicitHeight : tree.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -258,25 +195,59 @@ Item {
             id: plate
 
             x: Appearance.padding.small
-            y: glide.value
+            y: topEdge.value
             width: root.width
-            height: root.rowHeight
-            radius: Appearance.rounding.normal
+            height: Math.max(root.rowHeight * 0.5, bottomEdge.value - topEdge.value)
+            radius: Math.min(Appearance.rounding.large, root.rowHeight / 2)
+            cornerPower: Appearance.rounding.power
             color: Appearance.colour.chosen
             visible: !SettingsView.searching && glide.ready
         }
 
-        Follow {
+        QtObject {
             id: glide
 
             property bool ready: false
+            property bool down: true
+            property real target: tree.markY
 
-            target: tree.markY
-            speed: Appearance.animation.trackSpeed
-            onTargetChanged: if (!ready) {
-                snap();
-                ready = true;
+            function snap(): void {
+                topEdge.target = glide.target;
+                bottomEdge.target = glide.target + root.rowHeight;
+                topEdge.snap();
+                bottomEdge.snap();
             }
+
+            onTargetChanged: {
+                if (!glide.ready) {
+                    glide.snap();
+                    glide.ready = true;
+                    return;
+                }
+                glide.down = glide.target >= topEdge.target;
+                topEdge.target = glide.target;
+                bottomEdge.target = glide.target + root.rowHeight;
+                if (SettingsView.reduceMotion) {
+                    topEdge.snap();
+                    bottomEdge.snap();
+                }
+            }
+        }
+
+        Spring {
+            id: topEdge
+
+            stiffness: glide.down ? 170 : 520
+            damping: glide.down ? 22 : 34
+            epsilon: 0.1
+        }
+
+        Spring {
+            id: bottomEdge
+
+            stiffness: glide.down ? 520 : 170
+            damping: glide.down ? 34 : 22
+            epsilon: 0.1
         }
 
         Column {
@@ -342,13 +313,12 @@ Item {
                         }
 
                         SquircleRect {
-                            x: root.tiny ? 0 : Appearance.padding.normal + Appearance.font.iconSize / 2 - 1
+                            x: Appearance.padding.normal + Appearance.font.iconSize / 2 - 1
                             y: 4
                             width: 2
                             height: Math.max(0, column.implicitHeight - 8)
                             pill: "place"
                             color: Appearance.colour.fillStronger
-                            visible: !root.tiny
                             opacity: stem.value
 
                             Follow {
@@ -364,7 +334,7 @@ Item {
                         Column {
                             id: column
 
-                            x: root.tiny ? 0 : Appearance.padding.large + 4
+                            x: Appearance.padding.large + 4
                             width: parent.width - x
 
                             Repeater {
@@ -485,17 +455,6 @@ Item {
         }
     }
 
-    RailRow {
-        id: fold
-
-        y: root.height - height
-        width: root.width
-        visible: root.foldable
-        icon: root.folded ? "left_panel_open" : "left_panel_close"
-        label: "Fold this list"
-        onClicked: SettingsState.foldRail(!root.folded)
-    }
-
     component RailRow: Item {
         id: rr
 
@@ -509,7 +468,7 @@ Item {
         property real inset: Appearance.padding.normal
         property real at: -10000
 
-        readonly property real covered: glide.ready && !SettingsView.searching ? Math.max(0, 1 - Math.abs(glide.value - rr.at) / root.rowHeight) : 0
+        readonly property real covered: glide.ready && !SettingsView.searching ? Math.max(0, Math.min(bottomEdge.value, rr.at + root.rowHeight) - Math.max(topEdge.value, rr.at)) / root.rowHeight : 0
 
         signal clicked
 
@@ -525,7 +484,7 @@ Item {
         Icon {
             id: mark
 
-            x: root.tiny ? (parent.width - width) / 2 : rr.inset
+            x: rr.inset
             anchors.verticalCenter: parent.verticalCenter
             name: rr.icon
             size: Math.round(Appearance.font.iconSize * rr.iconScale)
@@ -545,7 +504,6 @@ Item {
             x: mark.x + mark.width + Appearance.padding.normal
             width: parent.width - x - Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.tiny
             text: rr.label
             elide: Text.ElideRight
             color: Appearance.blend(labelTone.value, Appearance.colour.onChosen, rr.covered)
@@ -563,11 +521,6 @@ Item {
             id: hover
         }
 
-        HoverTip {
-            host: rr
-            text: root.tiny ? rr.label : ""
-            asked: hover.hovered
-        }
 
         MouseArea {
             anchors.fill: parent

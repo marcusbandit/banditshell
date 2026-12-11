@@ -7,6 +7,15 @@ Loader {
     id: root
 
     property var row: ({})
+    property bool joinedAbove: false
+    property bool joinedBelow: false
+    property bool looseAbove: false
+    property bool looseBelow: false
+
+    readonly property bool tiled: root.row.kind !== "fact" && root.row.kind !== "w"
+    readonly property bool loose: root.item?.loose ?? false
+    readonly property bool trails: root.item?.trails ?? false
+    readonly property bool shown: root.item ? root.item.visible && root.item.height > 0 : root.tiled
 
     width: parent ? parent.width : 0
     z: !!root.row.uid && root.row.uid === SettingsView.lifted ? 1 : 0
@@ -17,6 +26,12 @@ Loader {
         item.width = Qt.binding(() => root.width);
         if (item.row !== undefined)
             item.row = Qt.binding(() => root.row);
+        if (item.joinedAbove !== undefined) {
+            item.joinedAbove = Qt.binding(() => root.joinedAbove);
+            item.joinedBelow = Qt.binding(() => root.joinedBelow);
+            item.looseAbove = Qt.binding(() => root.looseAbove);
+            item.looseBelow = Qt.binding(() => root.looseBelow);
+        }
     }
 
     Component {

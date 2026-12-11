@@ -9,6 +9,13 @@ Column {
     id: root
 
     property var row: ({})
+    property bool joinedAbove: false
+    property bool joinedBelow: false
+    property bool looseAbove: false
+    property bool looseBelow: false
+
+    readonly property bool loose: frame.loose
+    readonly property bool trails: offerFlow.visible || layerMenu.visible || choiceLayer.visible
 
     readonly property string key: root.row.k ?? ""
     readonly property string kind: root.row.kind ?? ""
@@ -73,11 +80,56 @@ Column {
         SettingsView.setOpen(root.row.uid, !root.unrolled);
     }
 
+    readonly property bool menus: root.shape === "choice" && !root.row.swatches
+
+    function ask(x: real, y: real): void {
+        if (root.held)
+            return;
+        const gone = Catalogue.val(root.row.unavailable, SettingsState) ?? [];
+        const list = root.menus || root.kind === "seg" ? root.choices.filter(o => !gone.some(u => Catalogue.same(u, o[0]))) : [];
+        const actions = list.map(o => ({
+                    icon: "radio_button_unchecked",
+                    label: String(o[1]),
+                    run: () => root.set(o[0])
+                }));
+        if (root.kind === "toggle")
+            actions.push({
+                icon: root.value ? "toggle_off" : "toggle_on",
+                label: root.value ? "Turn off" : "Turn on",
+                run: () => root.set(!root.value)
+            });
+        if (root.changed)
+            actions.push({
+                icon: "restart_alt",
+                label: "Reset to default",
+                apart: actions.length > 0,
+                run: () => {
+                    frame.pulse();
+                    SettingsState.reset(root.key);
+                }
+            });
+        if (actions.length > 0)
+            SettingsView.askMenuAt(frame, x, y, actions, list.findIndex(o => Catalogue.same(o[0], root.value)));
+    }
+
+    function openChoices(): void {
+        const gone = Catalogue.val(root.row.unavailable, SettingsState) ?? [];
+        const list = root.choices.filter(o => !gone.some(u => Catalogue.same(u, o[0])));
+        const actions = list.map(o => ({
+                    icon: "radio_button_unchecked",
+                    label: String(o[1]),
+                    run: () => root.set(o[0])
+                }));
+        SettingsView.askMenu(controls.visible && controls.width > 0 ? controls : frame, actions, list.findIndex(o => Catalogue.same(o[0], root.value)));
+    }
+
     function activate(): void {
         if (root.off || root.held)
             return;
         if (root.kind === "toggle")
             root.set(!root.value);
+        else if (root.menus)
+            root.openChoices();
         else if (root.shape === "choice" || root.hasLayer)
             root.toggleOpen();
         else if (root.kind === "text" || root.kind === "secret")
@@ -94,11 +146,16 @@ Column {
         detailColour: root.bad ? Appearance.colour.alarm : Appearance.colour.textFaint
         detailLines: root.row.lines ?? 3
         card: true
+        joinedAbove: root.joinedAbove
+        joinedBelow: root.joinedBelow && !root.trails
+        looseAbove: root.looseAbove
+        looseBelow: root.looseBelow
         pending: root.pendingText
         off: root.off
         flashStamp: root.flashing ? SettingsView.flash.at : 0
         interactive: !root.held && (root.kind === "toggle" || root.shape === "choice" || root.hasLayer)
         onActivated: root.activate()
+        onAsked: (x, y) => root.ask(x, y)
         onPointed: SettingsView.hovered = root.row
 
         Item {
@@ -252,6 +309,8 @@ Column {
     }
 
     Flow {
+        id: offerFlow
+
         width: root.width
         visible: !!root.offer && !root.off && !(places.item?.wanted ?? false)
         leftPadding: frame.padX + frame.leadWidth
@@ -282,6 +341,8 @@ Column {
     }
 
     MenuLayer {
+        id: layerMenu
+
         width: root.width
         open: root.hasLayer && root.unrolled
 
@@ -304,7 +365,7 @@ Column {
         id: choiceLayer
 
         width: root.width
-        open: root.shape === "choice" && root.unrolled
+        open: root.shape === "choice" && !root.menus && root.unrolled
 
         Repeater {
             model: root.shape === "choice" && (root.unrolled || choiceLayer.visible) ? root.choices : []
@@ -382,6 +443,7 @@ Column {
                 id: segments
 
                 visible: !root.cramped
+                connected: true
                 options: root.choices.map(o => String(o[1]))
                 swatches: root.row.swatches ? root.choices.map(o => Appearance.roleColour(String(o[0]))) : []
                 current: Math.max(0, root.choices.findIndex(o => Catalogue.same(o[0], root.value)))
@@ -464,11 +526,11 @@ Column {
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "expand_more"
-                turned: root.unrolled
+                icon: root.menus ? "chevron_right" : "expand_more"
+                turned: !root.menus && root.unrolled
                 tip: root.unrolled ? "fold" : "choose"
                 enabled: !root.off
-                onClicked: root.toggleOpen()
+                onClicked: root.activate()
             }
         }
     }

@@ -13,6 +13,7 @@ SettingsRowFrame {
     readonly property real level: Math.min(Audio.volume, root.ceiling)
 
     width: parent ? parent.width : 0
+    card: true
     icon: Audio.muted ? "volume_off" : "volume_up"
     label: "Volume"
     detail: Audio.muted ? "muted" : ""

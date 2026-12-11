@@ -12,18 +12,27 @@ Column {
     property var row: ({})
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     Repeater {
+        id: folders
+
         model: Apps.folderKeys
 
         delegate: SettingsRowFrame {
             id: folder
 
             required property string modelData
+            required property int index
 
             readonly property var apps: Apps.folderApps(folder.modelData)
 
             width: root.width
+            card: true
+            joinedAbove: folder.index > 0
+            joinedBelow: true
+            looseAbove: folder.index > 0 && (folders.itemAt(folder.index - 1)?.loose ?? false)
+            looseBelow: folder.index < folders.count - 1 ? (folders.itemAt(folder.index + 1)?.loose ?? false) : make.loose
             interactive: false
             icon: "folder"
             label: Apps.folders[folder.modelData]?.name ?? folder.modelData
@@ -44,7 +53,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: make
+
         width: root.width
+        card: true
+        joinedAbove: folders.count > 0
+        looseAbove: folders.count > 0 && (folders.itemAt(folders.count - 1)?.loose ?? false)
         interactive: false
         icon: "create_new_folder"
         label: "New folder"

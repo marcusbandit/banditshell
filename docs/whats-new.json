@@ -1,6 +1,39 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-settings",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Settings has a new look: stacked tiles, joined buttons, bigger titles",
+          "go": "panel settings open colour"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The Settings page list stays fully shown and no longer folds away",
+          "go": "panel settings open colour"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Option lists in Settings open as a menu beside the row, not below",
+          "go": "panel settings open colour"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click a Settings row to pick an option, toggle it, or reset it",
+          "go": "panel settings open colour"
+        }
+      ],
+      "impact": {
+        "restart": false
+      }
+    },
+    {
       "id": "2026-12-11-2",
       "date": "2026-12-11",
       "changes": [

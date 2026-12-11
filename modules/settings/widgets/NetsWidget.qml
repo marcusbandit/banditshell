@@ -15,6 +15,7 @@ Column {
     readonly property var list: Network.enabled && !Hotspot.active ? Network.networks : []
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     Component.onCompleted: Network.setViewing(root, true)
     Component.onDestruction: {
@@ -25,6 +26,7 @@ Column {
     SettingsRowFrame {
         width: root.width
         visible: !Network.enabled
+        card: true
         interactive: false
         label: "wi-fi is off"
         detail: "ethernet still works"
@@ -34,6 +36,7 @@ Column {
     SettingsRowFrame {
         width: root.width
         visible: Network.enabled && Hotspot.active
+        card: true
         interactive: false
         icon: "wifi_tethering"
         label: "wi-fi is running your hotspot"
@@ -98,6 +101,8 @@ Column {
     }
 
     Repeater {
+        id: nets
+
         model: ScriptModel {
             values: root.list
             objectProp: "name"
@@ -107,11 +112,17 @@ Column {
             id: net
 
             required property var modelData
+            required property int index
 
             readonly property bool on: !!net.modelData.connected
             readonly property bool secured: Network.secured(net.modelData)
 
             width: root.width
+            card: true
+            joinedAbove: net.index > 0
+            joinedBelow: net.index < nets.count - 1
+            looseAbove: net.index > 0 && (nets.itemAt(net.index - 1)?.loose ?? false)
+            looseBelow: net.index < nets.count - 1 && (nets.itemAt(net.index + 1)?.loose ?? false)
             label: net.modelData.name
             detail: net.on ? (Network.captive ? "connected · sign in" : "connected") : net.modelData.known ? "saved" : net.secured ? "" : "open"
             selected: SettingsView.pin?.type === "net" && SettingsView.pin.id === net.modelData.name

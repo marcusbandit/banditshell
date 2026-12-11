@@ -14,10 +14,12 @@ Column {
     readonly property var streams: Audio.playing.concat(Audio.recording)
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     SettingsRowFrame {
         width: root.width
         visible: root.streams.length === 0
+        card: true
         interactive: false
         icon: "music_off"
         label: "Nothing is playing"
@@ -26,17 +28,25 @@ Column {
     }
 
     Repeater {
+        id: streams
+
         model: root.streams
 
         delegate: SettingsRowFrame {
             id: app
 
             required property var modelData
+            required property int index
 
             readonly property bool listening: Audio.recording.indexOf(app.modelData) >= 0
             readonly property real level: Audio.streamVolume(app.modelData)
 
             width: root.width
+            card: true
+            joinedAbove: app.index > 0
+            joinedBelow: app.index < streams.count - 1
+            looseAbove: app.index > 0 && (streams.itemAt(app.index - 1)?.loose ?? false)
+            looseBelow: app.index < streams.count - 1 && (streams.itemAt(app.index + 1)?.loose ?? false)
             icon: app.listening ? "mic" : "graphic_eq"
             label: Audio.streamLabel(app.modelData)
             detail: Audio.streamMuted(app.modelData) ? "muted" : app.listening ? "listening" : "playing"

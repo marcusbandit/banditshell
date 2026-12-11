@@ -14,12 +14,18 @@ Column {
     readonly property string summary: [root.machine, Device.cpu, Device.memoryTotalGb ? `${Math.round(Device.memoryTotalGb)} GB` : "", Device.os, Device.kernel, Device.compositorVersion ? `Hyprland ${Device.compositorVersion}` : ""].filter(Boolean).join(", ")
 
     width: parent ? parent.width : 0
+    spacing: Appearance.stroke.line
 
     Component.onCompleted: Device.watch(true)
     Component.onDestruction: Device.watch(false)
 
     SettingsRowFrame {
+        id: build
+
         width: root.width
+        card: true
+        joinedBelow: true
+        looseBelow: machine.loose
         interactive: false
         icon: "deployed_code"
         label: `BanditShell ${SettingsState.version}`
@@ -42,7 +48,12 @@ Column {
     }
 
     SettingsRowFrame {
+        id: machine
+
         width: root.width
+        card: true
+        joinedAbove: true
+        looseAbove: build.loose
         interactive: false
         icon: "laptop"
         label: "This machine"
