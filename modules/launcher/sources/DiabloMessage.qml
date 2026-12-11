@@ -21,7 +21,7 @@ Column {
     readonly property var files: root.message.files ?? []
     readonly property var blocks: root.message.blocks ?? []
     readonly property string text: root.message.text ?? ""
-    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, words.visible ? Math.min(root.room, words.implicitWidth) : 0)
+    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, words.visible ? Math.min(root.room, measure.advanceWidth) : 0)
 
     function shown(text: string): string {
         if (root.mine)
@@ -77,10 +77,17 @@ Column {
         files: root.files
     }
 
+    TextMetrics {
+        id: measure
+
+        font: words.font
+        text: root.mine ? root.text.split("\n").reduce((a, b) => b.length > a.length ? b : a, "") : ""
+    }
+
     Text {
         id: words
 
-        width: root.mine ? Math.min(implicitWidth, root.room) : root.room
+        width: root.mine ? Math.min(Math.ceil(measure.advanceWidth) + 1, root.room) : root.room
         visible: root.text !== ""
         text: root.shown(root.text)
         textFormat: root.mine ? Text.PlainText : Text.MarkdownText
