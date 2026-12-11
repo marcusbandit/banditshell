@@ -71,6 +71,38 @@ test("a wedge path closes and stays inside its outer radius", () => {
     assert.ok(numbers.every(v => Math.abs(v) <= 171));
 });
 
+test("a wedge's straight sides sit half a gap off its slice edges, so gaps stay even", () => {
+    const d = Geo.wedgePath(0, 0, -1, 70, 170, -0.5, 0.5, 6, 20);
+    const lines = [...d.matchAll(/L (-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+    assert.strictEqual(lines.length, 2);
+    const off = (p, a) => Math.abs(p[0] * Math.sin(a) + p[1] * Math.cos(a));
+    assert.ok(Math.abs(off(lines[0], 0.5) - 3) < 0.02);
+    assert.ok(Math.abs(off(lines[1], -0.5) - 3) < 0.02);
+});
+
+const Label = new Function(`${src}\nreturn { labelReach, labelClear, along };`)();
+
+test("the label's right end sits on the button's ray, one gap clear of every arc piece", () => {
+    const sectors = [{ inner: 80, outer: 200, from: -1.5, to: 1.5 }];
+    const d = Label.labelReach(0, 160, 36, sectors, 6, -1);
+    assert.ok(Math.abs(d - (200 + 18 + 6)) < 1);
+    assert.ok(Label.labelClear(-d, 0, 160, 36, sectors, 6, -1));
+    assert.ok(!Label.labelClear(-(d - 2), 0, 160, 36, sectors, 6, -1));
+});
+
+const Hits = new Function(`${src}\nreturn { hitLevel, ringBounds };`)();
+
+test("every radius between the empty middle and the outer ring belongs to a button ring", () => {
+    const bounds = [{ inner: 70, outer: 176 }, Hits.ringBounds(1, 176, 6, 64), Hits.ringBounds(2, 176, 6, 64)];
+    assert.strictEqual(Hits.hitLevel(60, bounds, 2, 3, 11), -1);
+    assert.strictEqual(Hits.hitLevel(178, bounds, 2, 3, 11), 0);
+    assert.strictEqual(Hits.hitLevel(180, bounds, 2, 3, 11), 1);
+    assert.strictEqual(Hits.hitLevel(248, bounds, 2, 3, 11), 1);
+    assert.strictEqual(Hits.hitLevel(250, bounds, 2, 3, 11), 2);
+    assert.strictEqual(Hits.hitLevel(326, bounds, 2, 3, 11), 2);
+    assert.strictEqual(Hits.hitLevel(330, bounds, 2, 3, 11), -1);
+});
+
 const Rings = new Function(`${src}\nreturn { ringBounds, roomAt, ringCapacity, ringLayout, levelAt, radians };`)();
 
 test("each ring sits one gap outside the one it opened from", () => {
