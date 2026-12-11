@@ -12,6 +12,8 @@ Singleton {
     readonly property string configPath: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo/config.toml`
     readonly property string script: `${Quickshell.shellDir}/scripts/assistant-request.sh`
     readonly property string localScript: `${Quickshell.shellDir}/scripts/diablo-local.sh`
+    readonly property string pasteScript: `${Quickshell.shellDir}/scripts/diablo-paste.sh`
+    readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/banditshell/diablo`
     readonly property string snapshotPath: `${Quickshell.env("XDG_DATA_HOME") || `${Quickshell.env("HOME")}/.local/share`}/diablo/offline.json`
 
     property var hub: ({
@@ -25,7 +27,8 @@ Singleton {
 
     property var history: []
     property var local: []
-    readonly property var messages: Logic.merge(root.history, root.local)
+    property var withdrawn: []
+    readonly property var messages: Logic.merge(root.history, root.local).filter(m => !m.id || !root.withdrawn.includes(m.id))
     property bool loaded: false
 
     property bool waiting: false
@@ -48,25 +51,223 @@ Singleton {
         })
     property string draft: ""
     property string addressed: "Diablo"
+    property var tiles: []
+    readonly property bool tilesReady: Logic.sendable(root.tiles)
+    readonly property bool roomForFiles: Logic.hasRoom(root.tiles)
+    property var replyTo: null
+    property var editing: null
+    property var stored: ({})
+    property var fetching: ({})
+    property var picks: ({})
+    property var current: null
+    property int tileCount: 0
+
+    function attach(path: string): void {
+        if (!path || !root.roomForFiles || !root.online)
+            return;
+        root.tileCount += 1;
+        const name = Logic.baseName(path);
+        const tile = {
+            key: `t${root.tileCount}`,
+            path: path,
+            name: name,
+            type: Logic.typeOf(name),
+            state: "uploading",
+            id: ""
+        };
+        root.tiles = root.tiles.concat([tile]);
+        root.upload(tile);
+    }
+
+    function upload(tile: var): void {
+        const run = uploading.createObject(root, {
+            key: tile.key,
+            environment: {
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            },
+            command: [root.script, Logic.uploadUrl(root.hub.url, tile.name), "X-Diablo-Token: ", "upload", tile.path, `Content-Type: ${tile.type}`]
+        });
+        run.running = true;
+    }
+
+    function uploaded(key: string, text: string): void {
+        const got = Logic.readUpload(text);
+        root.tiles = root.tiles.map(t => t.key !== key ? t : Object.assign({}, t, {
+                state: got.state,
+                id: got.id || "",
+                type: got.type || t.type
+            }));
+    }
+
+    function detach(key: string): void {
+        root.tiles = root.tiles.filter(t => t.key !== key);
+    }
+
+    function again(key: string): void {
+        const tile = root.tiles.find(t => t.key === key);
+        if (!tile || tile.state !== "failed")
+            return;
+        root.tiles = root.tiles.map(t => t.key !== key ? t : Object.assign({}, t, {
+                state: "uploading"
+            }));
+        root.upload(tile);
+    }
+
+    function paste(then: var): void {
+        const run = pasting.createObject(root, {
+            then: then,
+            command: [root.pasteScript, `${root.cacheDir}/pasted`]
+        });
+        run.running = true;
+    }
+
+    function want(id: string): void {
+        if (!id || !root.online || root.stored[id] || root.fetching[id])
+            return;
+        root.fetching = Object.assign({}, root.fetching, {
+            [id]: true
+        });
+        const path = `${root.cacheDir}/files/${id}`;
+        const run = fetchingRun.createObject(root, {
+            fileId: id,
+            path: path,
+            environment: {
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            },
+            command: [root.script, Logic.fileUrl(root.hub.url, id), "X-Diablo-Token: ", "fetch", path]
+        });
+        run.running = true;
+    }
+
+    function fetched(id: string, path: string, ok: bool): void {
+        if (ok)
+            root.stored = Object.assign({}, root.stored, {
+                [id]: path
+            });
+    }
+
+    function replyWith(message: var): void {
+        if (!message?.id)
+            return;
+        root.editing = null;
+        root.replyTo = Logic.linkTo(message);
+    }
+
+    function edit(message: var): void {
+        if (!message?.id || !message.mine || root.waiting)
+            return;
+        root.replyTo = null;
+        root.editing = {
+            id: message.id,
+            text: message.text
+        };
+    }
+
+    function editLast(): bool {
+        const last = Logic.lastMine(root.messages);
+        if (!last)
+            return false;
+        root.edit(last);
+        return true;
+    }
+
+    function askAgain(message: var): void {
+        if (!message?.id || message.mine || !root.online || root.waiting)
+            return;
+        root.withdrawn = root.withdrawn.concat([message.id]);
+        root.begin("", {
+            regenerates: message.id
+        }, null);
+    }
+
+    function copy(text: string): void {
+        if (text)
+            Clipboard.copy({
+                text: text
+            });
+    }
+
+    function stop(): void {
+        if (!root.waiting)
+            return;
+        root.generation += 1;
+        root.waiting = false;
+        root.step = "";
+        if (root.current)
+            root.current.running = false;
+        root.current = null;
+        if (!root.viaLocal && root.online)
+            root.post(Logic.stopRequest(root.hub.url));
+        root.refresh();
+    }
+
+    function act(action: var): void {
+        if (!action || !root.online)
+            return;
+        root.post(Logic.actRequest(root.hub.url, action));
+    }
+
+    function answer(questionId: string, choice: int): void {
+        if (!questionId || !root.online || root.picks[questionId] !== undefined)
+            return;
+        root.picks = Object.assign({}, root.picks, {
+            [questionId]: choice
+        });
+        root.post(Logic.answerRequest(root.hub.url, questionId, choice));
+    }
+
+    function post(request: var): void {
+        const run = posting.createObject(root, {
+            body: request.body,
+            environment: {
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            },
+            command: [root.script, request.url, "X-Diablo-Token: ", "post", "Content-Type: application/json"]
+        });
+        run.running = true;
+    }
 
     function send(text: string): void {
         const said = String(text || "").trim();
-        if (!said || !root.ready || root.waiting)
+        const files = root.tiles.filter(t => t.state === "ready");
+        if ((!said && !files.length) || !root.ready || root.waiting || !root.tilesReady)
             return;
+        const extra = {
+            attachments: files.map(t => t.id),
+            replyTo: root.replyTo?.id ?? "",
+            edits: root.editing?.id ?? ""
+        };
+        if (root.editing)
+            root.withdrawn = root.withdrawn.concat(root.messages.filter(m => m.id && +m.id >= +root.editing.id).map(m => m.id));
+        const mine = {
+            id: "",
+            mine: true,
+            text: said,
+            name: "",
+            at: Date.now(),
+            files: files.map(t => ({
+                        id: t.id,
+                        name: t.name,
+                        type: t.type,
+                        path: t.path
+                    })),
+            replyTo: root.replyTo,
+            blocks: []
+        };
+        root.tiles = [];
+        root.replyTo = null;
+        root.editing = null;
+        root.begin(said, extra, mine);
+    }
+
+    function begin(said: string, extra: var, mine: var): void {
         root.generation += 1;
         root.error = "";
         root.leftover = "";
         root.status = 0;
         root.step = "";
-        root.local = root.local.concat([
-            {
-                id: "",
-                mine: true,
-                text: said,
-                name: "",
-                at: Date.now()
-            }
-        ]);
+        if (mine)
+            root.local = root.local.concat([mine]);
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
@@ -77,7 +278,7 @@ Singleton {
             root.askLocal();
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed);
+        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed, extra);
         const run = talking.createObject(root, {
             generation: root.generation,
             body: request.body,
@@ -86,6 +287,7 @@ Singleton {
             },
             command: [root.script, request.url, "X-Diablo-Token: ", "stream", "Content-Type: application/json"]
         });
+        root.current = run;
         run.running = true;
     }
 
@@ -102,6 +304,7 @@ Singleton {
             body: root.said,
             command: [root.localScript]
         });
+        root.current = run;
         run.running = true;
     }
 
@@ -146,7 +349,10 @@ Singleton {
                 text: reply.text.trim(),
                 name: Logic.nameOf(reply.persona),
                 at: Date.now(),
-                offline: root.viaLocal
+                offline: root.viaLocal,
+                files: [],
+                replyTo: null,
+                blocks: []
             }
         ]);
         root.waiting = false;
@@ -176,7 +382,7 @@ Singleton {
         historyRun.environment = {
             BANDITSHELL_ASSISTANT_KEY: root.hub.token
         };
-        historyRun.command = [root.script, Logic.historyUrl(root.hub.url, 30), "X-Diablo-Token: ", "get"];
+        historyRun.command = [root.script, Logic.historyUrl(root.hub.url, 60), "X-Diablo-Token: ", "get"];
         historyRun.running = true;
     }
 
@@ -260,6 +466,83 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: root.tookHistory(text)
+        }
+    }
+
+    Component {
+        id: uploading
+
+        Process {
+            id: up
+
+            property string key: ""
+
+            stdout: StdioCollector {
+                onStreamFinished: root.uploaded(up.key, text)
+            }
+
+            onRunningChanged: if (!up.running)
+                up.destroy(2000)
+        }
+    }
+
+    Component {
+        id: fetchingRun
+
+        Process {
+            id: down
+
+            property string fileId: ""
+            property string path: ""
+
+            onExited: code => root.fetched(down.fileId, down.path, code === 0)
+
+            onRunningChanged: if (!down.running)
+                down.destroy(2000)
+        }
+    }
+
+    Component {
+        id: pasting
+
+        Process {
+            id: paster
+
+            property var then: null
+
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const paths = text.split("\n").map(l => l.trim()).filter(Boolean);
+                    paths.forEach(p => root.attach(p));
+                    if (paster.then)
+                        paster.then(paths.length > 0);
+                }
+            }
+
+            onRunningChanged: if (!paster.running)
+                paster.destroy(2000)
+        }
+    }
+
+    Component {
+        id: posting
+
+        Process {
+            id: poster
+
+            property string body: ""
+
+            stdinEnabled: true
+
+            onStarted: {
+                poster.write(poster.body);
+                poster.stdinEnabled = false;
+            }
+
+            onExited: root.refresh()
+
+            onRunningChanged: if (!poster.running)
+                poster.destroy(2000)
         }
     }
 

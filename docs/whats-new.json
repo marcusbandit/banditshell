@@ -21,6 +21,24 @@
           "severity": "minor",
           "text": "The launcher turns less see-through while you chat",
           "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Attach pictures and files to Diablo: paste, drop, or press +",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click a message to reply, copy, edit yours, or ask again",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Stop a running reply, and use reply buttons and questions in chat",
+          "go": "panel launcher open >"
         }
       ],
       "impact": {

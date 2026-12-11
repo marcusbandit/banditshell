@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -27,7 +27,7 @@ test("readConfig finds the hub address and token in Diablo's own config", () => 
 test("chatRequest streams one line into the hub's main chat", () => {
     const request = D.chatRequest("http://100.64.0.1:8755/", "hi", "c1");
     assert.strictEqual(request.url, "http://100.64.0.1:8755/v1/chat");
-    assert.deepStrictEqual(JSON.parse(request.body), { text: "hi", source: "desktop", stream: true, client_id: "c1" });
+    assert.deepStrictEqual(JSON.parse(request.body), { text: "hi", source: "desktop", client: "launcher", stream: true, client_id: "c1" });
     assert.strictEqual(D.historyUrl("http://h/", 30), "http://h/v1/sections/diablo/messages?limit=30");
 });
 
@@ -55,10 +55,10 @@ test("readHistory keeps the conversation and names who answered", () => {
         { id: 4, role: "tool", text: "x", ts: "13" },
         { id: 5, role: "user", text: "  ", ts: "14" }
     ] });
-    assert.deepStrictEqual(D.readHistory(body), [
-        { id: "1", mine: true, text: "hi", name: "", at: 10500 },
-        { id: "2", mine: false, text: "Hello.", name: "Milim", at: 11000 },
-        { id: "3", mine: false, text: "Sir.", name: "Diablo", at: 12000 }
+    assert.deepStrictEqual(D.readHistory(body).map(m => [m.id, m.mine, m.text, m.name, m.at]), [
+        ["1", true, "hi", "", 10500],
+        ["2", false, "Hello.", "Milim", 11000],
+        ["3", false, "Sir.", "Diablo", 12000]
     ]);
     assert.deepStrictEqual(D.readHistory("oops"), []);
 });
@@ -131,7 +131,7 @@ test("replies from one speaker share a card until the speaker changes", () => {
         { id: "6", mine: true, text: "f" },
         { id: "7", mine: false, name: "Milim", text: "g" }
     ];
-    assert.deepStrictEqual(D.turns(lines).map(t => [t.name, t.lines.join("")]), [["", "a"], ["Diablo", "bc"], ["Milim", "d"], ["", "e"], ["", "f"], ["Milim", "g"]]);
+    assert.deepStrictEqual(D.turns(lines).map(t => [t.name, t.items.map(m => m.text).join("")]), [["", "a"], ["Diablo", "bc"], ["Milim", "d"], ["", "e"], ["", "f"], ["Milim", "g"]]);
 });
 
 test("Tab hands the message box to the other speaker", () => {
@@ -141,4 +141,70 @@ test("Tab hands the message box to the other speaker", () => {
 
 test("chatRequest names who the message is for", () => {
     assert.strictEqual(JSON.parse(D.chatRequest("http://h", "hi", "c1", "Milim").body).persona, "milim");
+});
+
+test("readHistory keeps attached files, the line replied to, and drops replaced lines", () => {
+    const body = JSON.stringify({ messages: [
+        { id: 1, role: "user", text: "What do you make of this?", ts: "10", meta: { attachments: [{ id: "f1", name: "shot.png", size: 9, media_type: "image/png" }], reply_to: { id: 7, speaker: "milim", excerpt: "Dinner?" } } },
+        { id: 2, role: "assistant", text: "Old.", ts: "11", meta: { superseded_by: 3 } },
+        { id: 3, role: "assistant", text: "New.", ts: "12", meta: { objects: [{ kind: "actions", items: [] }, { kind: "html" }] } }
+    ] });
+    const got = D.readHistory(body);
+    assert.deepStrictEqual(got.map(m => m.id), ["1", "3"]);
+    assert.strictEqual(got[0].text, "", "the hub's stand-in words for a picture alone stay hidden");
+    assert.deepStrictEqual(got[0].files, [{ id: "f1", name: "shot.png", size: 9, type: "image/png", path: "" }]);
+    assert.deepStrictEqual(got[0].replyTo, { id: "7", speaker: "Milim", excerpt: "Dinner?" });
+    assert.deepStrictEqual(got[1].blocks.map(b => b.kind), ["actions"]);
+});
+
+test("chatRequest carries files, a reply, an edit or an answer again", () => {
+    const body = JSON.parse(D.chatRequest("http://h", "", "c1", "", { attachments: ["a", "b"], replyTo: "7", edits: "9" }).body);
+    assert.deepStrictEqual([body.attachments, body.reply_to, body.edits, body.regenerates], [["a", "b"], 7, 9, undefined]);
+    assert.strictEqual(JSON.parse(D.chatRequest("http://h", "", "c1", "", { regenerates: "4" }).body).regenerates, 4);
+});
+
+test("readUpload reads the hub's answer to an upload", () => {
+    assert.deepStrictEqual(D.readUpload('{"id":"abc","name":"a.png","size":3,"media_type":"image/png"}\n@@status 200\n'), { state: "ready", id: "abc", size: 3, type: "image/png" });
+    assert.strictEqual(D.readUpload("too big\n@@status 413\n").state, "big");
+    assert.strictEqual(D.readUpload("\n@@status 400\n").state, "empty");
+    assert.strictEqual(D.readUpload("\n@@status 000\n").state, "failed");
+    assert.strictEqual(D.sendable([{ state: "ready" }, { state: "uploading" }]), false);
+    assert.strictEqual(D.sendable([]), true);
+    assert.strictEqual(D.hasRoom(new Array(7).fill({})), true);
+    assert.strictEqual(D.hasRoom(new Array(8).fill({})), false);
+});
+
+test("files get a type from their name and a path from a dropped url", () => {
+    assert.strictEqual(D.typeOf("A.JPG"), "image/jpeg");
+    assert.strictEqual(D.typeOf("notes"), "application/octet-stream");
+    assert.strictEqual(D.isImage("image/webp"), true);
+    assert.strictEqual(D.isImage("application/pdf"), false);
+    assert.strictEqual(D.localPath("file:///tmp/a%20b.png"), "/tmp/a b.png");
+    assert.strictEqual(D.localPath("https://example.com/x"), "");
+    assert.strictEqual(D.uploadUrl("http://h/", "a b.png"), "http://h/v1/files?name=a%20b.png");
+});
+
+test("stop, act and answer go to the hub's own endpoints", () => {
+    assert.deepStrictEqual([D.stopRequest("http://h").url, JSON.parse(D.stopRequest("http://h").body)], ["http://h/v1/turns/stop", { section: "diablo" }]);
+    assert.deepStrictEqual(JSON.parse(D.actRequest("http://h", { module: "lights", action: "dim" }).body), { args: {}, module: "lights", action: "dim", section: "diablo" });
+    assert.deepStrictEqual([D.answerRequest("http://h", "q1", 2).url, JSON.parse(D.answerRequest("http://h", "q1", 2).body)], ["http://h/v1/questions/q1/answer", { choices: [2], source: "desktop" }]);
+});
+
+test("a reply link quotes a short excerpt, and the last own line is the one to edit", () => {
+    assert.deepStrictEqual(D.linkTo({ id: 4, mine: false, name: "Milim", text: "a\n b" }), { id: "4", speaker: "Milim", excerpt: "a b" });
+    assert.strictEqual(D.linkTo({ id: 1, mine: true, text: "x".repeat(200) }).excerpt.length, 160);
+    assert.strictEqual(D.lastMine([{ id: "1", mine: true }, { id: "2", mine: false }, { id: "", mine: true }]).id, "1");
+});
+
+test("turns start a new card and a day label on a new day", () => {
+    const now = new Date(2026, 11, 10, 12).getTime();
+    const at = (d, h) => new Date(2026, 11, d, h).getTime();
+    const got = D.turns([
+        { id: "1", mine: false, name: "Diablo", text: "a", at: at(9, 9) },
+        { id: "2", mine: false, name: "Diablo", text: "b", at: at(10, 9) },
+        { id: "3", mine: false, name: "Diablo", text: "c", at: at(10, 10) }
+    ], now);
+    assert.deepStrictEqual(got.map(t => [t.day, t.items.length]), [["Yesterday", 1], ["Today", 2]]);
+    assert.strictEqual(D.dayLabel(at(4, 9), now), "Friday");
+    assert.strictEqual(D.dayLabel(new Date(2025, 0, 3).getTime(), now), "3 January 2025");
 });
