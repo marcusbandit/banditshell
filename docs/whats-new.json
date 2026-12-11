@@ -1,6 +1,28 @@
 {
   "entries": [
     {
+      "id": "2026-12-11-2",
+      "date": "2026-12-11",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The arc is clear glass with smooth corners"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The arc's label sits next to the button you point at"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Right-click an arc button to open its full page",
+          "go": "panel settings open arcEdge"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11",
       "date": "2026-12-11",
       "changes": [

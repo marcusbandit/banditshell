@@ -570,6 +570,40 @@ Item {
                 outer: (root.bandInner + root.bandWidth + (root.growths[i] ?? 0)) * root.spread
             }))
 
+    readonly property var pillAnchor: {
+        if (root.band >= 0 && root.locked) {
+            const t = root.tracks[root.band];
+            return t ? {
+                phi: Geo.valueAngle(root.shownValues[root.band] ?? 0, t.arc),
+                r: t.outer
+            } : {
+                phi: 0,
+                r: root.ring
+            };
+        }
+        const cell = root.hoverLevel === 0 ? root.wedges[root.hover] : root.cells.find(c => c.level === root.hoverLevel && c.index === root.hover);
+        if (!cell)
+            return {
+                phi: 0,
+                r: root.ring
+            };
+        let r = cell.outer;
+        for (const c of root.cells) {
+            if (c.level > root.hoverLevel && cell.mid >= c.from && cell.mid <= c.to)
+                r = Math.max(r, c.outer);
+        }
+        if (root.bandsShown) {
+            for (const t of root.tracks) {
+                if (cell.mid >= t.from && cell.mid <= t.to)
+                    r = Math.max(r, t.outer);
+            }
+        }
+        return {
+            phi: cell.mid,
+            r: r
+        };
+    }
+
     readonly property bool bandsShown: root.path.length === 0 || root.appsOpen
     readonly property string bandSet: root.appsOpen ? "apps" : "top"
 
@@ -1490,8 +1524,28 @@ Item {
         pill: "object"
         width: words.implicitWidth + Appearance.padding.large * 2 * root.size
         height: root.pillHeight
-        x: Math.min(root.width - root.border - root.margin - pill.width, root.width - root.bandReach * 0.55 - pill.width / 2)
-        y: Math.max(root.margin, root.originY - root.reachNow * Math.sin(Math.min(Math.PI / 2, root.fullSpan / 2)) - root.pillGap - pill.height)
+        readonly property var anchor: root.pillAnchor
+        readonly property var toward: Geo.along(pill.anchor.phi, -1)
+        readonly property real reach: pill.anchor.r + root.pillGap * 0.6 + Math.abs(pill.toward.x) * pill.width / 2 + Math.abs(pill.toward.y) * pill.height / 2
+
+        x: Geo.clamp(root.width + pill.toward.x * pill.reach - pill.width / 2, root.margin, root.width - root.border - root.margin - pill.width)
+        y: Geo.clamp(root.originY + pill.toward.y * pill.reach - pill.height / 2, root.margin, root.height - root.margin - pill.height)
+
+        Behavior on x {
+            enabled: pill.visible
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on y {
+            enabled: pill.visible
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
         visible: root.open && pill.title !== ""
         opacity: stage.opacity
 
