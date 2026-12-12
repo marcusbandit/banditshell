@@ -115,12 +115,13 @@ Column {
         }
 
         DiabloChart {
-            visible: root.view.chart.points.length > 0 && (root.view.chart.peak > 0 || root.view.total <= 0)
+            visible: root.view.chart.points.length > 0 && (root.view.chart.peak > 0 || root.view.total <= 0 || root.view.unplaced > 0)
             width: root.narrow ? root.width : root.width - ranking.width - Appearance.padding.card * 2
             height: root.narrow ? implicitHeight : Math.max(implicitHeight, ranking.height)
             chart: root.view.chart
             metric: root.metric
-            title: root.view.hourly ? root.tokens ? "Tokens today" : root.view.plan > 0 ? "Pay as you go today" : "Cost today" : root.tokens ? "Daily tokens" : root.view.plan > 0 ? "Daily pay as you go" : "Daily cost"
+            title: root.view.hourly ? root.tokens ? "Tokens each hour" : "Spent each hour" : root.tokens ? "Tokens each day" : "Spent each day"
+            note: root.view.unplaced > 0 ? `${Logic.exact(root.view.unplaced, root.metric)} not shown, ${root.view.hourly ? "hour" : "day"} unknown` : ""
         }
     }
 

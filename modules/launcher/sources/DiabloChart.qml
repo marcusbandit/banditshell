@@ -13,20 +13,24 @@ Item {
     property var chart: ({
             points: [],
             ticks: [],
-            bands: [],
-            peak: 0
+            lines: [],
+            peak: 0,
+            least: 0
         })
     property string metric: "cost"
     property string title: ""
+    property string note: ""
     property int pointed: -1
 
     readonly property int dot: 10
     readonly property var points: root.chart.points
     readonly property var point: root.points[root.pointed] ?? null
-    readonly property var marks: Logic.axisMarks(root.chart.peak, root.metric)
-    readonly property real ceiling: root.marks[root.marks.length - 1]?.value ?? 1
-    readonly property var bands: Logic.stackHeights(root.chart, root.ceiling, plot.height)
+    readonly property var scale: Logic.logScale(root.chart, root.metric)
+    readonly property var marks: root.scale.marks
+    readonly property var lines: Logic.plotLines(root.chart, root.scale)
+    readonly property bool dotted: root.points.length <= 31
     readonly property real gutter: Math.ceil(widest.advanceWidth) + Appearance.padding.normal
+    readonly property int every: Math.max(1, Math.ceil(widest.height * (root.scale.high - root.scale.low + 1) / Math.max(1, plot.height)))
     readonly property var ticks: Logic.ticksThatFit(root.chart.ticks, Math.floor(plot.width / (Diablo.readSize * 4)))
 
     implicitHeight: plot.y + Math.round(Diablo.totalSize * 5) + Diablo.readSize * 1.5
@@ -48,7 +52,18 @@ Item {
     }
 
     StyledText {
-        visible: root.chart.peak <= 0
+        anchors.right: parent.right
+        anchors.baseline: heading.baseline
+        width: Math.min(implicitWidth, root.width - heading.width - Appearance.padding.card)
+        elide: Text.ElideRight
+        text: root.note
+        font.family: Diablo.family
+        font.pixelSize: Appearance.font.size.small
+        color: Appearance.colour.textDim
+    }
+
+    StyledText {
+        visible: root.chart.peak <= 0 && !root.note
         anchors.centerIn: plot
         text: "Nothing yet"
         font.family: Diablo.family
@@ -71,8 +86,10 @@ Item {
                 id: mark
 
                 required property var modelData
+                required property int index
+                readonly property bool labelled: mark.index === 0 || (root.marks.length - 1 - mark.index) % root.every === 0 && mark.modelData.at * plot.height >= widest.height
 
-                y: Math.round(plot.height * (1 - mark.modelData.value / root.ceiling))
+                y: Math.round(plot.height * (1 - mark.modelData.at))
                 width: plot.width
                 height: Appearance.stroke.line
                 color: Appearance.colour.separator
@@ -81,6 +98,7 @@ Item {
                     anchors.right: parent.left
                     anchors.rightMargin: Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: mark.labelled
                     text: mark.modelData.text
                     font.family: Diablo.family
                     font.pixelSize: Appearance.font.size.small
@@ -112,51 +130,64 @@ Item {
             color: Appearance.colour.textFaint
         }
 
+        Rectangle {
+            x: plot.width * (root.points[0]?.x ?? 0)
+            y: plot.height - height / 2
+            width: plot.width * (root.points[root.points.length - 1]?.x ?? 0) - x
+            height: 2
+            color: Appearance.colour.textFaint
+        }
+
         Repeater {
-            model: root.bands
+            model: root.lines
 
             delegate: Shape {
-                id: band
+                id: line
 
                 required property var modelData
-                readonly property color tint: Diablo.tintOf(band.modelData.id)
-                readonly property var edge: root.along(band.modelData.to)
+                readonly property var spots: root.along(line.modelData.heights)
 
                 width: plot.width
                 height: plot.height
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
-                    strokeWidth: -1
-                    fillColor: Qt.alpha(band.tint, 0.22)
-
-                    PathPolyline {
-                        path: band.edge.concat(root.along(band.modelData.from).reverse())
-                    }
-                }
-
-                ShapePath {
                     strokeWidth: 2
-                    strokeColor: band.tint
+                    strokeColor: Diablo.tintOf(line.modelData.id)
                     fillColor: "transparent"
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
                     PathMultiline {
-                        paths: band.modelData.runs.map(run => run.map(i => band.edge[i]))
+                        paths: line.modelData.runs.map(run => run.map(i => line.spots[i]))
                     }
                 }
             }
         }
 
         Repeater {
-            model: root.point ? root.bands.filter(band => root.point.parts.some(p => p.id === band.id)) : []
+            model: root.dotted ? root.spent() : []
+
+            delegate: SquircleRect {
+                required property var modelData
+
+                x: plot.width * modelData.x - width / 2
+                y: plot.height * (1 - modelData.height) - height / 2
+                width: 6
+                height: 6
+                pill: "object"
+                color: Diablo.tintOf(modelData.id)
+            }
+        }
+
+        Repeater {
+            model: root.point ? root.lines.filter(line => line.values[root.pointed] > 0) : []
 
             delegate: SquircleRect {
                 required property var modelData
 
                 x: plot.width * (root.point?.x ?? 0) - width / 2
-                y: plot.height - (modelData.to[root.pointed] ?? 0) - height / 2
+                y: plot.height * (1 - (modelData.heights[root.pointed] ?? 0)) - height / 2
                 width: root.dot
                 height: root.dot
                 pill: "object"
@@ -194,24 +225,28 @@ Item {
 
             x: Appearance.padding.normal
             y: Appearance.padding.normal
-            width: Math.round(Appearance.sizes.launcherWidth * 0.24)
+            width: Math.round(Appearance.sizes.launcherWidth * 0.28)
 
             Cells {
                 width: parent.width
                 label: root.point?.name ?? ""
-                value: Logic.figure(root.point?.total ?? 0, root.metric)
+                value: Logic.exact(root.point?.total ?? 0, root.metric)
                 strong: true
             }
 
             Repeater {
-                model: (root.point?.parts ?? []).slice().sort((a, b) => b.value - a.value)
+                model: root.point ? root.lines.map(line => ({
+                            id: line.id,
+                            name: line.name,
+                            value: line.values[root.pointed] ?? 0
+                        })).sort((a, b) => b.value - a.value) : []
 
                 delegate: Cells {
                     required property var modelData
 
                     width: tip.width
                     label: modelData.name
-                    value: Logic.figure(modelData.value, root.metric)
+                    value: Logic.exact(modelData.value, root.metric)
                     tint: Diablo.tintOf(modelData.id)
                 }
             }
@@ -219,7 +254,21 @@ Item {
     }
 
     function along(heights: var): var {
-        return root.points.map((p, i) => Qt.point(plot.width * p.x, plot.height - (heights[i] ?? 0)));
+        return root.points.map((p, i) => Qt.point(plot.width * p.x, plot.height * (1 - (heights[i] ?? 0))));
+    }
+
+    function spent(): var {
+        const spots = [];
+        for (const line of root.lines)
+            line.values.forEach((value, i) => {
+                if (value > 0)
+                    spots.push({
+                        id: line.id,
+                        x: root.points[i]?.x ?? 0,
+                        height: line.heights[i]
+                    });
+            });
+        return spots;
     }
 
     function nearest(x: real): int {

@@ -1207,6 +1207,8 @@ function usageView(usage, hidden, metric) {
     const days = slotsOf(shown, "days", key);
     const hours = usage?.days === 1 ? slotsOf(shown, "hours", key) : [];
     const timed = hours.length > 0;
+    const list = timed ? "hours" : "days";
+    const unplaced = shown.reduce((sum, s) => sum + Math.max(0, (s[key] || 0) - s[list].reduce((placed, slot) => placed + (slot[key] || 0), 0)), 0);
     const today = days[days.length - 1]?.day;
     return {
         total: total,
@@ -1220,7 +1222,8 @@ function usageView(usage, hidden, metric) {
         slots: (timed ? hours : days).map(slot => Object.assign(slot, {
                 name: timed ? hourName(slot.at) : dayName(slot.day, today, days.length)
             })),
-        chart: timed ? risingChart(hours, usage.at / 1000) : dailyChart(days, today),
+        chart: timed ? hourlyChart(hours) : dailyChart(days, today),
+        unplaced: unplaced >= (key === "cost" ? 0.005 : 1) ? unplaced : 0,
         models: models.sort((a, b) => b.share - a.share || b.calls - a.calls)
     };
 }
@@ -1236,49 +1239,39 @@ function hourName(at) {
 
 function chartOf(points, ticks) {
     const sums = {};
+    const names = {};
+    let peak = 0;
+    let least = Infinity;
     for (const point of points)
-        for (const part of point.parts)
+        for (const part of point.parts) {
             sums[part.id] = (sums[part.id] || 0) + part.value;
+            names[part.id] = part.name;
+            peak = Math.max(peak, part.value);
+            least = Math.min(least, part.value);
+        }
     return {
         points: points,
         ticks: ticks,
-        bands: Object.keys(sums).sort((a, b) => sums[a] - sums[b]),
-        peak: points.reduce((most, p) => Math.max(most, p.total), 0)
+        lines: Object.keys(sums).sort((a, b) => sums[b] - sums[a]).map(id => ({
+                    id: id,
+                    name: names[id]
+                })),
+        peak: peak,
+        least: peak > 0 ? least : 0
     };
 }
 
-function risingChart(hours, now) {
+function hourlyChart(hours) {
     const start = hours[0].at;
     const sameMidnight = new Date(start * 1000).getHours() === 0;
     const at = hour => sameMidnight ? new Date(start * 1000).setHours(hour, 0, 0, 0) / 1000 : start + hour * 3600;
     const length = at(24) - start;
-    const sums = {};
-    const points = [
-        {
-            x: 0,
-            name: hourName(start),
-            parts: [],
-            total: 0
-        }
-    ];
-    hours.forEach((hour, i) => {
-        for (const p of hour.parts)
-            sums[p.id] = {
-                id: p.id,
-                name: p.name,
-                value: (sums[p.id]?.value || 0) + p.value
-            };
-        const parts = Object.keys(sums).map(id => sums[id]);
-        const last = i === hours.length - 1;
-        const end = last ? now : hour.at + 3600;
-        points.push({
-            x: (end - start) / length,
-            name: last ? "Now" : hourName(end),
-            parts: parts,
-            total: parts.reduce((sum, p) => sum + p.value, 0)
-        });
-    });
-    return chartOf(points, [0, 6, 12, 18, 24].map(hour => ({
+    return chartOf(hours.map((hour, i) => ({
+                x: (hour.at + 1800 - start) / length,
+                name: `${hourName(hour.at)} to ${i === hours.length - 1 ? "now" : hourName(hour.at + 3600)}`,
+                parts: hour.parts,
+                total: hour.total
+            })), [0, 6, 12, 18, 24].map(hour => ({
                 x: (at(hour) - start) / length,
                 text: hour === 24 && sameMidnight ? "24:00" : hourName(at(hour))
             })));
@@ -1304,58 +1297,59 @@ function ticksThatFit(ticks, room) {
     return ticks.filter((tick, i) => (ticks.length - 1 - i) % every === 0);
 }
 
-function axisStep(peak, metric) {
-    const rough = peak / 4;
-    const power = Math.pow(10, Math.floor(Math.log10(rough)));
-    const sizes = metric === "tokens" && power < 10 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
-    const step = sizes.map(n => n * power).find(n => n >= rough * 0.999999);
-    return metric === "tokens" ? Math.max(1, step) : step;
-}
+var ZERO_GAP = 0.6;
 
-function axisText(value, step, metric) {
-    if (!value)
-        return "0";
-    if (metric !== "tokens") {
-        const digits = [0, 2, 3, 4, 5].find(n => Math.abs(+step.toFixed(n) - step) < step * 1e-6) ?? 6;
-        return `$${value.toFixed(digits)}`;
-    }
+function decadeText(power, metric) {
+    const value = Math.pow(10, power);
+    if (metric !== "tokens")
+        return `$${power < 0 ? value.toFixed(Math.max(2, -power)) : value}`;
     const unit = [[1e9, "B"], [1e6, "M"], [1e3, "k"]].find(u => value >= u[0]) ?? [1, ""];
-    return `${+(value / unit[0]).toFixed(1)}${unit[1]}`;
+    return `${value / unit[0]}${unit[1]}`;
 }
 
-function axisMarks(peak, metric) {
-    if (!(peak > 0))
-        return [];
-    const step = axisStep(peak, metric);
-    const count = Math.max(1, Math.ceil(peak / step - 1e-6));
-    return Array.from({
-        length: count + 1
-    }, (_, i) => ({
-                value: i * step,
-                text: axisText(i * step, step, metric)
-            }));
+function heightOn(value, scale) {
+    return value > 0 ? (Math.log10(value) - scale.low + ZERO_GAP) / (scale.high - scale.low + ZERO_GAP) : 0;
 }
 
-var LINE_APART = 3;
-
-function stackHeights(chart, top, height) {
-    const floor = chart.points.map(() => 0);
-    const sums = chart.points.map(() => 0);
-    const idle = chart.points.map(p => p.total === 0);
-    return chart.bands.map((id, level) => {
-        const from = floor.slice();
-        const values = chart.points.map(point => point.parts.find(p => p.id === id)?.value ?? 0);
-        values.forEach((value, i) => {
-            sums[i] += value;
-            if (value > 0)
-                floor[i] = Math.min(height, Math.max(floor[i] + LINE_APART, sums[i] / top * height));
-        });
-        const last = level === chart.bands.length - 1;
+function logScale(chart, metric) {
+    if (!(chart.peak > 0))
         return {
-            id: id,
-            from: from,
-            to: floor.slice(),
-            runs: runsOf(values.length, i => values[i] > 0 || values[i + 1] > 0 || last && idle[i] && idle[i + 1])
+            low: 0,
+            high: 0,
+            marks: []
+        };
+    const low = Math.floor(Math.log10(chart.least) + 1e-9);
+    const high = Math.max(low + 1, Math.ceil(Math.log10(chart.peak) - 1e-9));
+    const scale = {
+        low: low,
+        high: high
+    };
+    const decades = Array.from({
+        length: high - low + 1
+    }, (_, i) => ({
+                value: Math.pow(10, low + i),
+                text: decadeText(low + i, metric)
+            }));
+    scale.marks = [
+        {
+            value: 0,
+            text: "0"
+        }
+    ].concat(decades).map(mark => Object.assign(mark, {
+            at: heightOn(mark.value, scale)
+        }));
+    return scale;
+}
+
+function plotLines(chart, scale) {
+    return chart.lines.map(line => {
+        const values = chart.points.map(point => point.parts.find(p => p.id === line.id)?.value ?? 0);
+        return {
+            id: line.id,
+            name: line.name,
+            values: values,
+            heights: values.map(value => heightOn(value, scale)),
+            runs: runsOf(values.length, i => values[i] > 0 || values[i + 1] > 0)
         };
     });
 }
@@ -1376,6 +1370,12 @@ function runsOf(count, joins) {
 
 function figure(value, metric) {
     return metric === "tokens" ? amount(value) : money(value);
+}
+
+function exact(value, metric) {
+    if (metric !== "tokens" && value > 0 && value < 0.01)
+        return `$${value.toFixed(1 - Math.floor(Math.log10(value)))}`;
+    return figure(value, metric);
 }
 
 function monthly(plan) {

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, axisMarks, stackHeights, ticksThatFit, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, afterDraft, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, logScale, plotLines, exact, ticksThatFit, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, afterDraft, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -566,10 +566,11 @@ const today = (service, costs) => ({ id: service, name: service, unit: "calls", 
     window: span(1, 1, costs.reduce((sum, c) => sum + (c || 0), 0)), hours: costs.map((cost, i) => ({ at: MIDNIGHT + i * 3600, cost, tokens: 0, calls: cost ? 1 : 0 })) });
 const at = (hour, services) => D.usageView(D.readUsage(JSON.stringify({ generated: MIDNIGHT + hour * 3600, services }), 1), [], "cost");
 
-test("today builds up hour by hour and stops at now", () => {
+test("today plots what each hour used, never a running total", () => {
     const view = at(2.5, [today("fish", [null, 0.5, 0.25]), today("groq", [null, null, 0.01])]);
-    assert.deepStrictEqual(view.chart.points.map(p => [p.x * 24, p.name, p.total]), [[0, "00:00", 0], [1, "01:00", 0], [2, "02:00", 0.5], [2.5, "Now", 0.76]]);
-    assert.deepStrictEqual(view.chart.bands, ["groq", "fish"]);
+    assert.deepStrictEqual(view.chart.points.map(p => [p.x * 24, p.name, p.total]), [[0.5, "00:00 to 01:00", 0], [1.5, "01:00 to 02:00", 0.5], [2.5, "02:00 to now", 0.26]]);
+    assert.deepStrictEqual(view.chart.lines.map(l => l.id), ["fish", "groq"]);
+    assert.deepStrictEqual([view.chart.peak, view.chart.least], [0.5, 0.01]);
     assert.deepStrictEqual(view.chart.ticks.map(t => t.text), ["00:00", "06:00", "12:00", "18:00", "24:00"]);
     assert.deepStrictEqual(view.slots.map(s => [s.name, s.total]), [["00:00", 0], ["01:00", 0.5], ["02:00", 0.26]]);
     assert.deepStrictEqual(at(1.5, [Object.assign(today("groq", []), { window: span(1, 1, 1) }), today("fish", [0.5, 0.25])]).slots.map(s => s.total), [0.5, 0.25]);
@@ -577,11 +578,26 @@ test("today builds up hour by hour and stops at now", () => {
     assert.deepStrictEqual(D.usageView(D.readUsage(USAGE, 1), [], "cost").chart.points.length, 2);
 });
 
+test("days plot what each day used, never a running total", () => {
+    const got = JSON.parse(USAGE);
+    got.services[1].history = [{ day: "2026-12-11", cost: 4, tokens: 0 }, { day: "2026-12-12", cost: 2, tokens: 0 }];
+    const view = D.usageView(D.readUsage(JSON.stringify(got), 7), [], "cost");
+    assert.deepStrictEqual(view.chart.points.map(p => p.total), [4, 2]);
+});
+
+test("spend with no hour or day stays in the total and out of the chart", () => {
+    const view = at(2.5, [Object.assign(today("openrouter", [null, 0.01, 0.02]), { cost_kind: "provider", provider: { today: 0.2 }, window: span(9, 9, 0.03, 0, 4) })]);
+    assert.strictEqual(view.total, 0.2);
+    assert.deepStrictEqual(view.chart.points.map(p => p.total), [0, 0.01, 0.02]);
+    assert.ok(Math.abs(view.unplaced - 0.17) < 1e-9);
+    assert.strictEqual(at(2.5, [today("fish", [null, 0.5, 0.25])]).unplaced, 0);
+});
+
 test("a hub in another time zone still gets a whole day across", () => {
     const start = MIDNIGHT - 6 * 3600;
     const far = Object.assign(today("fish", []), { hours: [{ at: start, cost: 1 }, { at: start + 3600, cost: 1 }] });
     const chart = D.usageView(D.readUsage(JSON.stringify({ generated: start + 2 * 3600, services: [far] }), 1), [], "cost").chart;
-    assert.deepStrictEqual(chart.points.map(p => p.x * 24), [0, 1, 2]);
+    assert.deepStrictEqual(chart.points.map(p => p.x * 24), [0.5, 1.5]);
     assert.deepStrictEqual(chart.ticks.map(t => [t.x, t.text]), [[0, "18:00"], [0.25, "00:00"], [0.5, "06:00"], [0.75, "12:00"], [1, "18:00"]]);
 });
 
@@ -598,24 +614,37 @@ test("a bill above what was counted goes to the one model without a price, or to
     assert.deepStrictEqual(costs([jev, other]), [["Not split by model", 0.9], ["jev", 0.1], ["other", null]]);
 });
 
-test("chart axes carry round numbers", () => {
-    const axis = (peak, metric) => D.axisMarks(peak, metric).map(m => m.text);
-    assert.deepStrictEqual(axis(0.73, "cost"), ["0", "$0.20", "$0.40", "$0.60", "$0.80"]);
-    assert.deepStrictEqual(axis(0.92, "cost"), ["0", "$0.25", "$0.50", "$0.75", "$1.00"]);
-    assert.deepStrictEqual(axis(0.1, "cost"), ["0", "$0.025", "$0.050", "$0.075", "$0.100"]);
-    assert.deepStrictEqual(axis(19, "cost"), ["0", "$5", "$10", "$15", "$20"]);
-    assert.deepStrictEqual(axis(9, "cost"), ["0", "$2.50", "$5.00", "$7.50", "$10.00"]);
-    assert.deepStrictEqual(axis(7.4e6, "tokens"), ["0", "2M", "4M", "6M", "8M"]);
-    assert.deepStrictEqual(axis(3, "tokens"), ["0", "1", "2", "3"]);
-    assert.deepStrictEqual(axis(0, "cost"), []);
+const scaleOf = (values, metric = "cost") => D.logScale({ peak: Math.max(...values), least: Math.min(...values.filter(v => v > 0)) }, metric);
+
+test("the value axis is logarithmic with a tick per decade above a zero line", () => {
+    const ticks = (values, metric) => scaleOf(values, metric).marks.map(m => m.text);
+    assert.deepStrictEqual(ticks([0.0005, 0.64]), ["0", "$0.0001", "$0.001", "$0.01", "$0.10", "$1"]);
+    assert.deepStrictEqual(ticks([0.01, 25]), ["0", "$0.01", "$0.10", "$1", "$10", "$100"]);
+    assert.deepStrictEqual(ticks([0.001, 0.001]), ["0", "$0.001", "$0.01"]);
+    assert.deepStrictEqual(ticks([12, 2.5e6], "tokens"), ["0", "10", "100", "1k", "10k", "100k", "1M", "10M"]);
+    assert.deepStrictEqual(ticks([1, 1], "tokens"), ["0", "1", "10"]);
+    assert.deepStrictEqual(D.logScale({ peak: 0, least: 0 }, "cost").marks, []);
+    const heights = scaleOf([0.01, 1]).marks.map(m => m.at);
+    assert.strictEqual(heights[0], 0);
+    assert.strictEqual(heights[heights.length - 1], 1);
+    assert.ok(heights[1] > 0);
+    assert.ok(Math.abs(heights[2] - heights[1] - (heights[3] - heights[2])) < 1e-9);
     assert.deepStrictEqual(D.ticksThatFit([1, 2, 3, 4, 5, 6, 7], 3), [1, 4, 7]);
 });
 
-test("a tiny service stays visible under a big one, and draws no line where it spent nothing", () => {
-    const point = (a, b) => ({ total: a + b, parts: [{ id: "big", value: a }, { id: "tiny", value: b }].filter(p => p.value) });
-    const bands = D.stackHeights({ bands: ["tiny", "big"], points: [point(0, 0), point(0, 0), point(5, 0), point(10, 0.001)] }, 10, 200);
-    assert.deepStrictEqual(bands.map(b => b.to), [[0, 0, 0, 3], [0, 0, 100, 200]]);
-    assert.deepStrictEqual(bands.map(b => b.runs), [[[2, 3]], [[0, 1, 2, 3]]]);
+test("each service has its own line, zero sits on the baseline and nothing is dropped", () => {
+    const point = (a, b) => ({ total: a + b, parts: [{ id: "big", name: "Big", value: a }, { id: "tiny", name: "Tiny", value: b }].filter(p => p.value) });
+    const chart = { lines: [{ id: "big", name: "Big" }, { id: "tiny", name: "Tiny" }], points: [point(0, 0), point(0, 0), point(0.64, 0), point(0, 0.0005)], peak: 0.64, least: 0.0005 };
+    const lines = D.plotLines(chart, D.logScale(chart, "cost"));
+    assert.deepStrictEqual(lines.map(l => l.values), [[0, 0, 0.64, 0], [0, 0, 0, 0.0005]]);
+    assert.deepStrictEqual(lines.map(l => l.runs), [[[1, 2, 3]], [[2, 3]]]);
+    assert.deepStrictEqual(lines.map(l => l.heights.map(h => h > 0)), [[false, false, true, false], [false, false, false, true]]);
+    assert.ok(lines[1].heights[3] > 0.2 && lines[1].heights[3] < lines[0].heights[2]);
+});
+
+test("an amount under a cent is written out on hover", () => {
+    assert.deepStrictEqual([0, 0.00013, 0.0005, 0.0027, 0.0099, 0.01, 1.5].map(v => D.exact(v, "cost")), ["$0.00", "$0.00013", "$0.00050", "$0.0027", "$0.0099", "$0.01", "$1.50"]);
+    assert.strictEqual(D.exact(61000, "tokens"), "61k");
 });
 
 test("what the usage page shows is kept, and junk falls back", () => {
