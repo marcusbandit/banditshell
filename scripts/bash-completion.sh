@@ -155,6 +155,7 @@ _bs_offer() {
     place) mapfile -t values < <(_bs_places) ;;
     index) mapfile -t values < <(_bs_live panel clipboard list | awk -F'\t' 'NF >= 1 {print $1}') ;;
     worktree) mapfile -t values < <(banditshell dev worktrees 2>/dev/null) ;;
+    widget-edit) mapfile -t values < <(banditshell dev widgets 2>/dev/null | awk '{print $1}') ;;
     file)
         compopt -o filenames 2>/dev/null
         mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY < <(compgen -f -- "$cur")

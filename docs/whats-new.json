@@ -1,23 +1,6 @@
 {
   "entries": [
     {
-      "id": "2026-12-12-diablo-heard-place",
-      "date": "2026-12-12",
-      "changes": [
-        {
-          "type": "features",
-          "severity": "minor",
-          "text": "Diablo's chat marks how far a reply was read aloud",
-          "go": "panel launcher open >"
-        },
-        {
-          "type": "bugs",
-          "severity": "minor",
-          "text": "You can write to Diablo or Milim while either one talks or works"
-        }
-      ]
-    },
-    {
       "id": "2026-12-12-diablo-recipient",
       "date": "2026-12-12",
       "changes": [
@@ -38,6 +21,39 @@
           "severity": "minor",
           "text": "Diablo's chat no longer stops scrolling to new messages",
           "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-widget-edits-save-themselves",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Right-click widget edits now apply and save themselves"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Widget edits stay on the desktop when you switch shell branches"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-diablo-heard-place",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's chat marks how far a reply was read aloud",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "You can write to Diablo or Milim while either one talks or works"
         }
       ]
     },
