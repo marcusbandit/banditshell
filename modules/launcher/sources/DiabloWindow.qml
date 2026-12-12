@@ -12,7 +12,7 @@ FloatingWindow {
 
     title: Diablo.windowTitle
     color: Appearance.colour.surfaceSolid
-    implicitWidth: Appearance.sizes.launcherWidth
+    implicitWidth: Math.round(Appearance.sizes.launcherWidth * 1.5)
     implicitHeight: Math.round(Appearance.sizes.launcherWidth * 1.2)
 
     onVisibleChanged: if (!win.visible)
@@ -39,7 +39,10 @@ FloatingWindow {
         DiabloPage {
             id: page
 
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             anchors.margins: Appearance.padding.large
             detached: true
 
@@ -48,6 +51,17 @@ FloatingWindow {
             onAsks: (item, actions, x, y) => {
                 const at = item.mapToItem(sheet, x, y);
                 sheet.popup(at.x, at.y, actions);
+            }
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: Diablo.usageOpen
+            sourceComponent: DiabloUsage {
+                onClosed: {
+                    Diablo.usageOpen = false;
+                    page.takeFocus();
+                }
             }
         }
 

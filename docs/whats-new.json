@@ -1,6 +1,63 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-own-window",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's window runs on its own and stays when the shell restarts",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-diablo-read-aloud",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Any message in Diablo's chat can be read aloud or replayed",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Chat follows each word as it is spoken",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's window has a Usage page with cost, tokens and limits",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Each message has reply and copy buttons and shows where it came from",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Chat text can be selected with the mouse, and there is a scroll bar"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every message in Diablo's chat is a tile of its own"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Chat text matches the font and size of Diablo's floating cards"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-live-words",
       "date": "2026-12-12",
       "changes": [

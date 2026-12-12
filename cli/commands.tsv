@@ -24,6 +24,15 @@ rule	launcher add * * * --subtitle,--icon,--keywords,--until,--open,--copy,--run
 rule	launcher add *
 rule	launcher remove * *
 rule	launcher expand
+verb	diablo	Diablo's chat in a window of its own, apart from the shell
+rule	diablo
+rule	diablo open *
+rule	diablo close
+rule	diablo toggle
+rule	diablo restart
+rule	diablo status
+rule	diablo try @worktree
+rule	diablo back
 verb	plugin	launcher plugins: start one, try one, install one
 rule	plugin
 rule	plugin new * --bash

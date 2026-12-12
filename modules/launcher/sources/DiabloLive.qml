@@ -32,7 +32,7 @@ Item {
     TextMetrics {
         id: longest
 
-        font.family: Appearance.font.family
+        font.family: Diablo.family
         font.pixelSize: Appearance.font.size.small
         font.weight: Font.DemiBold
         text: "Diablo"
@@ -94,6 +94,7 @@ Item {
                     anchors.leftMargin: Appearance.padding.small
                     width: Math.ceil(longest.advanceWidth)
                     text: person.live.who
+                    font.family: Diablo.family
                     font.pixelSize: Appearance.font.size.small
                     font.weight: Font.DemiBold
                     color: person.worn
@@ -106,6 +107,7 @@ Item {
                     anchors.left: who.right
                     anchors.leftMargin: Appearance.padding.normal
                     text: person.live.tool || !person.ran ? person.live.state : `${person.live.state} · ${person.ran}`
+                    font.family: Diablo.family
                     font.pixelSize: Appearance.font.size.small
                     font.features: ({
                             tnum: 1
@@ -119,6 +121,7 @@ Item {
                     anchors.right: parent.right
                     elide: Text.ElideRight
                     text: !person.live.tool ? "" : person.ran ? `${person.live.tool} · ${person.ran}` : person.live.tool
+                    font.family: Diablo.family
                     font.pixelSize: Appearance.font.size.small
                     font.features: ({
                             tnum: 1
@@ -134,11 +137,11 @@ Item {
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        visible: !root.detached
-        width: visible ? implicitWidth : 0
-        icon: "open_in_new"
-        text: "Detach"
+        icon: root.detached ? "bar_chart" : "open_in_new"
+        text: root.detached ? "Usage" : "Detach"
+        family: Diablo.family
         size: 0
-        onClicked: root.moved()
+        interactive: Diablo.movable
+        onClicked: root.detached ? Diablo.usageOpen = true : root.moved()
     }
 }

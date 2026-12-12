@@ -37,11 +37,13 @@ InkIcon 1.0 InkIcon.qml
 InkText 1.0 InkText.qml
 LimitBar 1.0 LimitBar.qml
 MenuLayer 1.0 MenuLayer.qml
+PaceBar 1.0 PaceBar.qml
 ProgressRing 1.0 ProgressRing.qml
 Pull 1.0 Pull.qml
 QrCamera 1.0 QrCamera.qml
 QrScanner 1.0 QrScanner.qml
 RevealMask 1.0 RevealMask.qml
+ScrollBar 1.0 ScrollBar.qml
 ScrollGesture 1.0 ScrollGesture.qml
 ScrollingText 1.0 ScrollingText.qml
 SearchField 1.0 SearchField.qml

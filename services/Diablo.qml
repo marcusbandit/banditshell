@@ -4,6 +4,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import qs.config
 import "diablo.js" as Logic
 
 Singleton {
@@ -63,7 +65,37 @@ Singleton {
             facts: 0
         })
     readonly property string earsPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/diablo/ears.json`
+    readonly property string presencePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/diablo/presence.json`
+    readonly property string lipsyncPath: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo/lipsync.json`
     readonly property bool watching: root.watchers > 0
+    property var voice: null
+    property real voiceDelay: 0
+    readonly property string voiceId: Logic.voiceMessage(root.voice, root.messages)
+    property string readingId: ""
+    property string readFailedId: ""
+    property string readFailed: ""
+    property var usage: null
+    property bool usageOpen: false
+    property var usageChoice: Logic.readUsageChoice("")
+    readonly property bool usageStale: !root.usage || root.usage.days !== root.usageChoice.days
+    readonly property string family: Qt.application.font.family
+    readonly property int readSize: 23
+    readonly property int nameSize: 20
+    readonly property int totalSize: 40
+
+    readonly property bool readingUsage: usageRun.running
+
+    function tintOf(id: string): color {
+        const tints = {
+            claude: Appearance.colour.providerClaude,
+            openrouter: Appearance.colour.providerOpenRouter,
+            fish: Appearance.colour.providerFish,
+            fireworks: Appearance.colour.providerFireworks,
+            groq: Appearance.colour.providerGroq,
+            cartesia: Appearance.colour.providerCartesia
+        };
+        return tints[id] ?? Appearance.colour.text;
+    }
     property var ears: null
     property var hubTurns: []
     property real hubAt: 0
@@ -81,8 +113,11 @@ Singleton {
     onStepChanged: root.stepAt = Date.now()
 
     readonly property string windowTitle: "Diablo"
-    property bool windowOpen: false
+    property bool app: false
+    property bool shown: false
+    readonly property bool windowOpen: root.app ? root.shown : ToplevelManager.toplevels.values.some(t => t.title === root.windowTitle && t.appId === "org.quickshell")
     property bool windowActive: false
+    readonly property bool movable: root.app || root.windowOpen || !root.waiting || !root.viaLocal
     property string sentTo: "Diablo"
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
 
@@ -92,21 +127,167 @@ Singleton {
         feedAgain.restart();
     }
 
-    onWindowOpenChanged: Relaunch.keep("diablo", {
-        open: root.windowOpen
-    })
-
-    Component.onCompleted: if (Relaunch.recall("diablo")?.open)
-        root.windowOpen = true
-
-    function showWindow(): void {
-        if (root.windowOpen)
-            Hypr.focusOwnWindow(root.windowTitle);
-        root.windowOpen = true;
+    function tookVoice(text: string): void {
+        const next = Logic.readVoice(text);
+        root.voice = Logic.saying(next, Date.now() / 1000) ? next : null;
+        if (root.voice)
+            voiceGone.restart();
+        if (root.readingId && next?.message === root.readingId && !next.speaking)
+            root.readingId = "";
     }
 
+    function readAloud(message: var): void {
+        if (!message?.id || !message.text)
+            return;
+        root.readFailed = "";
+        root.readingId = message.id;
+        root.askEars(Logic.readRequest(message), message.id);
+    }
+
+    function stopReading(): void {
+        root.readingId = "";
+        root.askEars(Logic.stopReadRequest(), "");
+    }
+
+    function askEars(request: var, id: string): void {
+        const run = askingEars.createObject(root, {
+            messageId: id,
+            body: request.body,
+            environment: {
+                BANDITSHELL_ASSISTANT_KEY: "1"
+            },
+            command: [root.script, request.url, "X-Diablo-Ears: ", "post", "Content-Type: application/json"]
+        });
+        run.running = true;
+    }
+
+    function earsAnswered(id: string, text: string): void {
+        if (!id || id !== root.readingId)
+            return;
+        const why = Logic.readFailure(text);
+        if (!why) {
+            readNever.restart();
+            return;
+        }
+        root.readingId = "";
+        root.readFailedId = id;
+        root.readFailed = why;
+        readForget.restart();
+    }
+
+    function showWindow(): void {
+        if (root.app) {
+            if (root.shown)
+                Hypr.focusOwnWindow(root.windowTitle);
+            root.shown = true;
+            return;
+        }
+        if (handing.running || !root.movable)
+            return;
+        handing.parcel = Logic.handoff(root);
+        handing.running = true;
+    }
+
+    function handedOver(parcel: string, ok: bool): void {
+        if (!ok) {
+            root.notify("Diablo", "The window did not open");
+            return;
+        }
+        if (parcel !== Logic.handoff(root))
+            return;
+        root.draft = "";
+        root.tiles = [];
+        root.later = [];
+        root.replyTo = null;
+        root.editing = null;
+    }
+
+    Process {
+        id: handing
+
+        property string parcel: ""
+
+        command: [`${Quickshell.shellDir}/cli/banditshell`, "diablo", "open", "-"]
+        stdinEnabled: true
+        onStarted: {
+            handing.write(handing.parcel);
+            handing.stdinEnabled = false;
+        }
+        onExited: code => {
+            handing.stdinEnabled = true;
+            root.handedOver(handing.parcel, code === 0);
+        }
+    }
+
+    function restore(): void {
+        root.unpack(draftFile.reader.text());
+        root.restored = true;
+    }
+
+    function pickUp(path: string): void {
+        if (path && path !== parcelFile.path) {
+            parcelFile.path = path;
+            root.unpack(parcelFile.text());
+        }
+        root.showWindow();
+    }
+
+    FileView {
+        id: parcelFile
+
+        blockLoading: true
+        printErrors: false
+    }
+
+    PrivateFile {
+        id: draftFile
+
+        path: root.app ? `${Config.stateDir}/diablo-draft.json` : ""
+        blocking: true
+    }
+
+    property bool restored: false
+    readonly property string unsent: root.app ? Logic.handoff(root) : ""
+
+    onUnsentChanged: if (root.restored)
+        keeping.restart()
+
+    Timer {
+        id: keeping
+
+        interval: 400
+        onTriggered: draftFile.save(root.unsent)
+    }
+
+    function unpack(text: string): void {
+        const got = Logic.readHandoff(text, root.draft);
+        root.draft = got.draft;
+        if (got.addressed)
+            root.addressed = got.addressed;
+        if (got.replyTo || got.editing) {
+            root.replyTo = got.replyTo;
+            root.editing = got.editing;
+        }
+        root.later = root.later.concat(got.files);
+        root.attachLater();
+    }
+
+    function attachLater(): void {
+        if (!root.online || !root.later.length)
+            return;
+        const files = root.later;
+        root.later = [];
+        files.forEach(path => root.attach(path));
+    }
+
+    onOnlineChanged: root.attachLater()
+
     function hideWindow(): void {
-        root.windowOpen = false;
+        root.shown = false;
+        if (keeping.running) {
+            keeping.stop();
+            draftFile.save(root.unsent);
+        }
     }
 
     function tookEvent(event: var): void {
@@ -169,6 +350,7 @@ Singleton {
     property string draft: ""
     property string addressed: "Diablo"
     property var tiles: []
+    property var later: []
     readonly property bool tilesReady: Logic.sendable(root.tiles)
     readonly property bool roomForFiles: Logic.hasRoom(root.tiles)
     property var replyTo: null
@@ -298,10 +480,38 @@ Singleton {
     }
 
     function copy(text: string): void {
-        if (text)
+        if (!text)
+            return;
+        if (!root.app) {
             Clipboard.copy({
                 text: text
             });
+            return;
+        }
+        copying.createObject(root, {
+            body: text
+        }).running = true;
+    }
+
+    Component {
+        id: copying
+
+        Process {
+            id: copier
+
+            property string body: ""
+
+            command: ["wl-copy", "-n"]
+            stdinEnabled: true
+
+            onStarted: {
+                copier.write(copier.body);
+                copier.stdinEnabled = false;
+            }
+
+            onRunningChanged: if (!copier.running)
+                copier.destroy(2000)
+        }
     }
 
     function stop(): void {
@@ -479,8 +689,13 @@ Singleton {
         root.waiting = false;
         if (!root.viaLocal)
             root.refresh();
-        if (root.watchers - (root.windowOpen && !root.windowActive ? 1 : 0) <= 0)
-            root.notify(Logic.nameOf(reply.persona), reply.text);
+        if (root.app || !root.windowOpen || root.viaLocal)
+            root.tell(Logic.nameOf(reply.persona), reply.text);
+    }
+
+    function tell(title: string, body: string): void {
+        if (root.watchers - (root.shown && !root.windowActive ? 1 : 0) <= 0)
+            root.notify(title, body);
     }
 
     function ended(generation: int): void {
@@ -495,6 +710,7 @@ Singleton {
         root.waiting = false;
         if (!root.error)
             root.error = root.viaLocal && !root.status ? "Diablo did not answer offline either" : Logic.failure(root.status, root.leftover);
+        root.tell(root.sentTo, root.error);
     }
 
     function refresh(): void {
@@ -560,6 +776,98 @@ Singleton {
         onFileChanged: reload()
         onLoaded: root.ears = Logic.readEars(text()) ?? root.ears
         onLoadFailed: root.ears = null
+    }
+
+    FileView {
+        path: root.watching ? root.presencePath : ""
+        printErrors: false
+        watchChanges: true
+
+        onFileChanged: reload()
+        onLoaded: root.tookVoice(text())
+        onLoadFailed: root.voice = null
+    }
+
+    FileView {
+        path: root.watching ? root.lipsyncPath : ""
+        printErrors: false
+        watchChanges: true
+
+        onFileChanged: reload()
+        onLoaded: root.voiceDelay = Logic.readDelay(text())
+    }
+
+    Timer {
+        id: voiceGone
+
+        interval: 5000
+        repeat: true
+        onTriggered: if (!Logic.saying(root.voice, Date.now() / 1000)) {
+            root.voice = null;
+            voiceGone.stop();
+        }
+    }
+
+    Timer {
+        id: readNever
+
+        interval: 30000
+        onTriggered: if (root.voice?.message !== root.readingId)
+            root.readingId = ""
+    }
+
+    Timer {
+        id: readForget
+
+        interval: 6000
+        onTriggered: root.readFailed = ""
+    }
+
+    Timer {
+        interval: 60000
+        repeat: true
+        triggeredOnStart: true
+        running: root.windowOpen && root.usageOpen && root.online
+        onTriggered: root.readUsage()
+    }
+
+    function readUsage(): void {
+        usageRun.running = false;
+        usageRun.days = root.usageChoice.days;
+        usageRun.running = true;
+    }
+
+    function chooseUsage(change: var): void {
+        const days = root.usageChoice.days;
+        root.usageChoice = Object.assign({}, root.usageChoice, change);
+        usageFile.save(JSON.stringify(root.usageChoice));
+        if (root.usageChoice.days !== days)
+            root.readUsage();
+    }
+
+    PrivateFile {
+        id: usageFile
+
+        path: `${Config.stateDir}/diablo-usage.json`
+        onLoaded: text => root.usageChoice = Logic.readUsageChoice(text)
+    }
+
+    Process {
+        id: usageRun
+
+        property int days: 30
+
+        environment: ({
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            })
+        command: [root.script, Logic.usageUrl(root.hub.url, usageRun.days), "X-Diablo-Token: ", "get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const got = Logic.splitStatus(text);
+                if (got.status === 200)
+                    root.usage = Logic.readUsage(got.body, usageRun.days) ?? root.usage;
+            }
+        }
     }
 
     Process {
@@ -735,6 +1043,31 @@ Singleton {
 
             onRunningChanged: if (!paster.running)
                 paster.destroy(2000)
+        }
+    }
+
+    Component {
+        id: askingEars
+
+        Process {
+            id: earsRun
+
+            property string messageId: ""
+            property string body: ""
+
+            stdinEnabled: true
+
+            onStarted: {
+                earsRun.write(earsRun.body);
+                earsRun.stdinEnabled = false;
+            }
+
+            stdout: StdioCollector {
+                onStreamFinished: root.earsAnswered(earsRun.messageId, text)
+            }
+
+            onRunningChanged: if (!earsRun.running)
+                earsRun.destroy(2000)
         }
     }
 

@@ -125,6 +125,16 @@ function paceNote(share, pace, durationMins) {
     return { kind: mins > 0 ? "ahead" : "behind", time: formatMinutes(Math.abs(mins)) };
 }
 
+function paceWords(note) {
+    if (!note)
+        return "";
+    if (note.kind === "ahead")
+        return "Take a break for " + note.time;
+    if (note.kind === "behind")
+        return "You wasted " + note.time;
+    return "Right on pace";
+}
+
 function compactEntries(providers) {
     var out = [];
     for (var i = 0; i < (providers || []).length; i++) {

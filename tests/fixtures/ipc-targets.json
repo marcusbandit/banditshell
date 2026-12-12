@@ -48,6 +48,11 @@
     "redraws(how: string): string",
     "status(): string"
   ],
+  "diablo": [
+    "close(): void",
+    "open(handed: string): void",
+    "status(): string"
+  ],
   "files": [
     "close(): string",
     "open(path: string): string",

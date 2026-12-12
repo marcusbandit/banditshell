@@ -232,6 +232,11 @@ Singleton {
 
         readonly property color providerClaude: "#d97757"
         readonly property color providerAntigravity: "#8c7bd1"
+        readonly property color providerOpenRouter: "#5b8def"
+        readonly property color providerFish: "#2f9e80"
+        readonly property color providerFireworks: "#b06ad0"
+        readonly property color providerGroq: "#b88a1e"
+        readonly property color providerCartesia: "#d4588c"
 
         readonly property color debugPress: "#ff8a3d"
         readonly property color debugHover: "#3dd6ff"

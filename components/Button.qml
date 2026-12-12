@@ -34,6 +34,7 @@ Item {
     property bool alarm: false
 
     property real zoom: 1
+    property string family: Appearance.font.family
 
     readonly property bool hovered: root.interactive && !root.keyed && pointer.containsMouse
     readonly property bool pressed: root.interactive && pointer.pressed
@@ -181,6 +182,7 @@ Item {
             visible: root.hasText
             width: visible ? Math.min(implicitWidth, root.width - root.padX * 2 - root.markSpan - root.detailSpan) : 0
             text: root.text
+            font.family: root.family
             font.pixelSize: root.labelSize
             color: root.fg
             horizontalAlignment: Text.AlignHCenter
@@ -194,6 +196,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.detailSpan > 0
             text: `\u00a0${root.detail}`
+            font.family: root.family
             font.pixelSize: root.labelSize
             color: root.fg
             opacity: 0.6
