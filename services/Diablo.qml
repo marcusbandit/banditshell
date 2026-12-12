@@ -292,7 +292,7 @@ Singleton {
         const files = root.later;
         root.later = [];
         files.forEach(file => {
-            const tile = root.attach(file.path, file.name);
+            const tile = root.attach(file.path, file.name, file.path ? "" : file.id);
             if (tile?.linked && !root.tiles.includes(tile))
                 root.draft = `${root.draft}${root.draft && !/\s$/.test(root.draft) ? " " : ""}${Images.markOf(tile.name)} `;
         });
@@ -369,7 +369,7 @@ Singleton {
     property string addressed: "Diablo"
 
     function recipient(text: string): string {
-        return Logic.recipientOf(text, root.addressed, root.offline);
+        return Logic.recipientOf(Images.unmarked(text, root.pool.filter(t => t.linked)), root.addressed, root.offline);
     }
 
     property var pool: []
@@ -381,15 +381,16 @@ Singleton {
     property var editing: null
     property var stored: ({})
     property var fetching: ({})
+    property var missing: ({})
     property var picks: ({})
     property var current: null
     property int tileCount: 0
 
-    function attach(path: string, label: string): var {
-        if (!path || !root.roomForFiles || !root.online)
+    function attach(path: string, label: string, id: string): var {
+        if (!path && !id || !root.roomForFiles || !root.online)
             return null;
         root.tileCount += 1;
-        const name = Images.labelFor(label || Logic.baseName(path), root.pool.map(t => t.name));
+        const name = Images.labelFor(label || Logic.baseName(path), root.pool.map(t => t.name).concat(label ? [] : Images.quoted(root.draft)));
         const type = Logic.typeOf(name);
         const tile = {
             key: `t${root.tileCount}`,
@@ -397,11 +398,12 @@ Singleton {
             name: name,
             type: type,
             linked: Logic.isImage(type),
-            state: "uploading",
-            id: ""
+            state: id ? "ready" : "uploading",
+            id: id
         };
         root.pool = root.pool.concat([tile]);
-        root.upload(tile);
+        if (!id)
+            root.upload(tile);
         return tile;
     }
 
@@ -469,6 +471,12 @@ Singleton {
     }
 
     function fetched(id: string, path: string, ok: bool): void {
+        root.fetching = Object.assign({}, root.fetching, {
+            [id]: false
+        });
+        root.missing = Object.assign({}, root.missing, {
+            [id]: !ok
+        });
         if (ok)
             root.stored = Object.assign({}, root.stored, {
                 [id]: path
@@ -485,8 +493,7 @@ Singleton {
     }
 
     function sourceOf(file: var): string {
-        const path = root.pathOf(file);
-        return path ? `file://${path}` : file.url ?? "";
+        return Images.urlOf(root.pathOf(file)) || (file.url ?? "");
     }
 
     function readSelection(then: var): void {
@@ -578,20 +585,35 @@ Singleton {
     function edit(message: var): void {
         if (!message?.id || !message.mine || root.waiting)
             return;
+        const loose = root.looseTiles();
         root.replyTo = null;
         root.editing = {
             id: message.id,
             text: message.text
         };
         const linked = Images.linked(message.text, message.files.filter(f => Logic.isImage(f.type)));
-        root.pool = message.files.map(f => {
+        root.pool = loose.concat(message.files.map(f => {
             root.tileCount += 1;
             return Object.assign({}, f, {
                 key: `t${root.tileCount}`,
                 linked: linked.includes(f),
+                borrowed: true,
                 state: "ready"
             });
-        });
+        }));
+    }
+
+    function looseTiles(): var {
+        return root.pool.filter(t => !t.linked && !t.borrowed);
+    }
+
+    function dropEdit(): void {
+        root.editing = null;
+        root.pool = root.looseTiles();
+    }
+
+    function rewrite(text: string): void {
+        root.draft = Images.rewritten(text, root.tiles);
     }
 
     function editLast(): bool {
@@ -700,7 +722,21 @@ Singleton {
         };
         if (root.editing)
             root.withdrawn = root.withdrawn.concat(root.messages.filter(m => m.id && +m.id >= +root.editing.id).map(m => m.id));
-        const mine = {
+        const mine = root.mineOf(said, files, root.replyTo);
+        root.replyTo = null;
+        root.editing = null;
+        root.begin(said, extra, mine, detached);
+        root.pool = [];
+    }
+
+    function say(text: string, detached: bool): void {
+        const said = text.trim();
+        if (said && root.ready)
+            root.begin(said, {}, root.mineOf(said, [], null), detached);
+    }
+
+    function mineOf(said: string, files: var, replyTo: var): var {
+        return {
             id: "",
             mine: true,
             text: said,
@@ -713,13 +749,9 @@ Singleton {
                         type: t.type,
                         path: t.path
                     })),
-            replyTo: root.replyTo,
+            replyTo: replyTo,
             blocks: []
         };
-        root.pool = [];
-        root.replyTo = null;
-        root.editing = null;
-        root.begin(said, extra, mine, detached);
     }
 
     function reached(turn: var, name: string): void {

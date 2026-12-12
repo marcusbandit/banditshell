@@ -68,7 +68,7 @@ Item {
         if (!root.canSend)
             return;
         Diablo.send(root.draft, root.detached);
-        input.clear();
+        input.show("");
         Diablo.draft = "";
         scroller.follow();
     }
@@ -130,13 +130,14 @@ Item {
             return;
         Diablo.addressed = Logic.speakerOf(name);
         const fromEnd = input.length - input.cursorPosition;
-        Diablo.draft = Logic.addressTo(input.words, name);
+        const head = Images.headOf(input.words, input.files);
+        Diablo.draft = head + Logic.addressTo(input.words.slice(head.length), name);
         root.takeFocus();
         input.cursorPosition = Math.max(0, input.length - fromEnd);
     }
 
     function switchSpeaker(): void {
-        const kept = Logic.recipientOf(Logic.addressTo(input.words, ""), "", false);
+        const kept = Logic.recipientOf(Logic.addressTo(Images.unmarked(input.words, input.files), ""), "", false);
         root.address(root.recipient !== "Milim" ? "Milim" : kept === "Milim" ? "Diablo" : "");
     }
 
@@ -200,7 +201,7 @@ Item {
     }
 
     function attachAll(paths: var): void {
-        const tiles = paths.map(path => Diablo.attach(path, "")).filter(Boolean);
+        const tiles = paths.slice(0, Logic.roomLeft(Diablo.tiles)).map(path => Diablo.attach(path, "", "")).filter(Boolean);
         input.putImages(tiles.filter(t => t.linked));
         input.forceActiveFocus();
     }
@@ -216,9 +217,7 @@ Item {
     }
 
     function removeTile(tile: var): void {
-        if (tile.linked)
-            input.unlink(tile);
-        else
+        if (!tile.linked || !input.unlink(tile))
             Diablo.detach(tile.key);
         input.forceActiveFocus();
     }
@@ -251,9 +250,8 @@ Item {
 
     function dropMode(): bool {
         if (Diablo.editing) {
-            Diablo.editing = null;
-            Diablo.pool = [];
-            input.clear();
+            Diablo.dropEdit();
+            input.show("");
             return true;
         }
         if (Diablo.replyTo) {
@@ -616,7 +614,7 @@ Item {
         anchors.bottom: footer.top
         anchors.bottomMargin: Appearance.padding.normal
         readonly property real beside: composer.width - composer.padY * 2 - attach.width - speaker.width - sendButton.width - Appearance.padding.small * 3
-        readonly property bool stacked: Diablo.tiles.length > 0 || input.words.indexOf("\n") >= 0 || input.across + 4 > composer.beside
+        readonly property bool stacked: Diablo.tiles.length > 0 || input.tall || input.across + 4 > composer.beside
         readonly property real fieldHeight: Math.ceil(input.contentHeight / input.lineCount) * Math.min(root.tallest, input.lineCount)
         readonly property real topHeight: extras.visible ? extras.height + composer.padY : 0
         readonly property real edge: composer.stacked ? composer.padY * 1.5 : composer.padY
@@ -839,6 +837,11 @@ Item {
             onClicked: sendButton.stops ? Diablo.stop() : root.send()
         }
     }
+
+    readonly property bool prompted: Prompts.activeIn(root.QsWindow.window)
+
+    onPromptedChanged: if (root.prompted)
+        viewer.active = false
 
     Loader {
         id: viewer

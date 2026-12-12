@@ -14,6 +14,8 @@ FocusScope {
     property bool copied: false
 
     readonly property var file: root.files[root.index] ?? null
+    readonly property string source: root.file ? Diablo.sourceOf(root.file) : ""
+    readonly property bool lost: shot.status === Image.Error || !root.source && (!Diablo.online || !!Diablo.missing[root.file?.id ?? ""])
     readonly property bool several: root.files.length > 1
     readonly property real pad: Appearance.padding.large
     readonly property real side: root.several ? back.width + root.pad * 2 : root.pad
@@ -99,7 +101,7 @@ FocusScope {
             decodeWidth: frame.width
             decodeHeight: frame.height
             fillMode: Image.PreserveAspectFit
-            source: root.file ? Diablo.sourceOf(root.file) : ""
+            source: root.source
             radius: Appearance.rounding.normal
 
             MouseArea {
@@ -109,7 +111,7 @@ FocusScope {
 
         DiabloDots {
             anchors.centerIn: parent
-            visible: !shot.ready && shot.status !== Image.Error
+            visible: !shot.ready && !root.lost
             running: visible
             dot: 8
             colour: Appearance.colour.text
@@ -117,7 +119,7 @@ FocusScope {
 
         Icon {
             anchors.centerIn: parent
-            visible: shot.status === Image.Error
+            visible: root.lost
             name: "broken_image"
             size: Appearance.icon.large
             color: Appearance.colour.textDim

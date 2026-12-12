@@ -137,8 +137,10 @@ Column {
 
             TapHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onTapped: if (!words.selectedText)
-                    root.typed("")
+                onTapped: point => {
+                    if (!words.selectedText && !links.childAt(point.position.x, point.position.y))
+                        root.typed("");
+                }
             }
 
             MultiPointTouchArea {

@@ -49,7 +49,7 @@ Flow {
             SquircleImage {
                 anchors.fill: parent
                 visible: shown.picture && shown.path !== ""
-                source: shown.picture && shown.path ? `file://${shown.path}` : ""
+                source: shown.picture ? Diablo.sourceOf(shown.modelData) : ""
                 radius: Appearance.rounding.normal
             }
 

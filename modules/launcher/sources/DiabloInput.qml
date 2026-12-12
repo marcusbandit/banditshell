@@ -8,14 +8,15 @@ import "../../../services/diablo-images.js" as Images
 TextEdit {
     id: root
 
-    property var files: []
+    property alias files: links.files
     property string words: ""
     property color linkColour: Appearance.colour.accent
 
     signal opened(var file)
 
     readonly property bool empty: root.length === 0
-    readonly property real across: links.across(root.words + root.preeditText)
+    readonly property bool tall: root.words.length > 2000 || root.words.includes("\n")
+    readonly property real across: root.tall ? 0 : links.across(root.words + root.preeditText)
 
     textFormat: TextEdit.RichText
     wrapMode: TextEdit.Wrap
@@ -23,13 +24,13 @@ TextEdit {
     selectByMouse: true
 
     onTextChanged: {
-        links.read();
-        root.words = links.wordsBetween(0, root.length);
+        root.words = links.read();
     }
 
     onFilesChanged: {
         const found = Images.pieces(root.words, root.files).filter(p => p.file).length;
-        if (found <= links.spots.length)
+        const keys = root.files.map(Images.keyOf);
+        if (found <= links.spots.length && links.spots.every(s => keys.includes(s.key)))
             return;
         const fromEnd = root.length - root.cursorPosition;
         root.show(root.words);
@@ -43,7 +44,7 @@ TextEdit {
 
     function show(words: string): void {
         if (!words) {
-            root.clear();
+            root.text = "";
             return;
         }
         root.text = links.markup(Images.pieces(words, root.files));
@@ -76,12 +77,14 @@ TextEdit {
             root.cursorPosition += 1;
     }
 
-    function unlink(file: var): void {
+    function unlink(file: var): bool {
         const key = Images.keyOf(file);
-        links.spots.filter(s => s.key === key).reverse().forEach(s => {
+        const found = links.spots.filter(s => s.key === key).reverse();
+        found.forEach(s => {
             const spaced = root.getText(s.at + 1, s.at + 2) === " " && (s.at === 0 || /\s/.test(root.getText(s.at - 1, s.at)));
             root.remove(s.at, s.at + (spaced ? 2 : 1));
         });
+        return found.length > 0;
     }
 
     function pasteWords(): void {
@@ -122,7 +125,6 @@ TextEdit {
         id: links
 
         words: root
-        files: root.files
         colour: root.linkColour
         onOpened: file => root.opened(file)
     }

@@ -98,7 +98,7 @@ Column {
                     else if (chip.modelData.act && typeof chip.modelData.act === "object")
                         Diablo.act(chip.modelData.act);
                     else if (chip.modelData.say && chip.modelData.send !== false)
-                        Diablo.send(String(chip.modelData.say), root.detached);
+                        Diablo.say(String(chip.modelData.say), root.detached);
                 }
             }
         }

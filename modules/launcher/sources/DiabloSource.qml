@@ -77,7 +77,7 @@ QtObject {
             return;
         const typed = Logic.messageOf(root.search.query) ?? "";
         if (typed)
-            Diablo.draft = typed;
+            Diablo.rewrite(typed);
         if (Diablo.windowOpen) {
             root.search.leave(() => Diablo.showWindow());
             return;

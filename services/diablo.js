@@ -140,8 +140,12 @@ function hasRoom(tiles) {
     return (tiles || []).length < PER_MESSAGE;
 }
 
+function roomLeft(tiles) {
+    return Math.max(0, PER_MESSAGE - (tiles || []).length);
+}
+
 function sendable(tiles) {
-    return (tiles || []).every(t => t.state === "ready");
+    return (tiles || []).length <= PER_MESSAGE && tiles.every(t => t.state === "ready");
 }
 
 function eventsUrl(url) {
@@ -977,13 +981,15 @@ function readFailure(text) {
 function handoff(from) {
     const files = from.tiles.concat(from.later || []).map(f => ({
                 path: f.path || from.stored?.[f.id] || "",
-                name: f.name
-            })).filter(f => f.path);
+                name: f.name,
+                id: f.id || ""
+            })).filter(f => f.path || f.id);
     return JSON.stringify({
         draft: from.draft,
         addressed: from.addressed,
         files: files.map(f => f.path),
         names: files.map(f => f.name),
+        ids: files.map(f => f.path ? "" : f.id),
         replyTo: from.replyTo,
         editing: from.editing
     });
@@ -996,12 +1002,14 @@ function afterDraft(draft, typed) {
 function readHandoff(text) {
     const got = parse(text) || {};
     const names = Array.isArray(got.names) ? got.names : [];
+    const ids = Array.isArray(got.ids) ? got.ids : [];
     return {
         draft: String(got.draft || ""),
         addressed: String(got.addressed || ""),
         files: (Array.isArray(got.files) ? got.files : []).map((path, i) => ({
                     path: String(path),
-                    name: String(names[i] || "")
+                    name: String(names[i] || ""),
+                    id: String(ids[i] || "")
                 })),
         replyTo: got.replyTo || null,
         editing: got.editing || null

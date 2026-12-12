@@ -43,17 +43,23 @@ Item {
 
     function wordsBetween(from: int, to: int): string {
         const plain = root.words.getText(from, to);
-        const names = {};
-        root.files.forEach(f => names[Images.keyOf(f)] = f.name);
-        return Images.written(plain, root.spotsBetween(plain, from, to), names);
+        return Images.written(plain, root.spotsBetween(plain, from, to), root.names());
     }
 
     function spotsBetween(plain: string, from: int, to: int): var {
         return plain.indexOf(Images.MARK) < 0 ? [] : Images.spots(plain, Images.keysIn(root.words.getFormattedText(from, to)));
     }
 
-    function read(): void {
-        root.spots = root.spotsBetween(root.words.getText(0, root.words.length), 0, root.words.length);
+    function read(): string {
+        const plain = root.words.getText(0, root.words.length);
+        root.spots = root.spotsBetween(plain, 0, root.words.length);
+        return Images.written(plain, root.spots, root.names());
+    }
+
+    function names(): var {
+        const names = {};
+        root.files.forEach(f => names[Images.keyOf(f)] = f.name);
+        return names;
     }
 
     FontMetrics {
