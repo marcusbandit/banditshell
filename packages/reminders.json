@@ -1,6 +1,6 @@
 {
   "name": "reminders",
-  "summary": "upcoming Diablo reminders with a live countdown",
+  "summary": "Diablo reminders, shown once they are due",
   "layer": 2,
   "owns": {
     "services": ["Reminders"],
