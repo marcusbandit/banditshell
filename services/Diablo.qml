@@ -190,7 +190,7 @@ Singleton {
         root.editing = null;
     }
 
-    function take(text: string): void {
+    function pickUp(text: string): void {
         const got = Logic.readHandoff(text, root.draft);
         root.draft = got.draft;
         if (got.addressed)

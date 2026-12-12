@@ -26,7 +26,7 @@ ShellRoot {
         target: "diablo"
 
         function open(handed: string): void {
-            Diablo.take(handed);
+            Diablo.pickUp(handed);
         }
 
         function close(): void {
