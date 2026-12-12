@@ -160,6 +160,7 @@ _bs_offer() {
     app) values=( ${(f)"$(_bs_desktop_ids)"} ) ;;
     place) values=( ${(f)"$(_bs_places)"} ) ;;
     worktree) values=( ${(f)"$(banditshell dev worktrees 2>/dev/null)"} ) ;;
+    widget-edit) values=( ${(f)"$(banditshell dev widgets 2>/dev/null | awk '{print $1}')"} ) ;;
     index)
         values=( ${(f)"$(_bs_live panel clipboard list | awk -F'\t' 'NF >= 4 {print $1 ":" $3 " " $4}')"} )
         (( $#values )) && _describe -t entries 'clipboard entry' values
