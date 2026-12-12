@@ -57,6 +57,14 @@ merge watcher let go of it. Never unlock it or `remove -f -f` it by hand: the
 shell reads its files while it runs. Merge with `gh pr merge --squash
 --delete-branch` from the main checkout, then `banditshell dev tidy`.
 
+The live folder also carries the owner's right-click widget edits that your
+branch does not have yet, as uncommitted changes that are not yours. Never
+commit, stash or discard them. `python3 scripts/widget-edits.py own <folder>`
+lists the changes that are really yours; when git refuses a pull or merge
+because of the others, run `banditshell dev widgets drop <worktree-name>`, do it,
+then `banditshell dev widgets sync <worktree-name>`. See "Editing a widget from
+the desktop" in `docs/architecture/desktop-widgets.md`.
+
 A worktree ends with its PR. Once the PR is merged, run `banditshell dev tidy`
 from the main checkout: it removes every worktree whose work is on main, with
 its local branch, and keeps anything with changes and the one you are standing

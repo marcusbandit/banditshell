@@ -10,7 +10,7 @@ fi
 CLI="${1:-$REPO/cli/banditshell}"
 TABLE_FILE="$REPO/cli/commands.tsv"
 DESCRIPTION_COLUMN=31
-SOURCES=" panel menu screen theme key file dir page layer app place index worktree command package id rule "
+SOURCES=" panel menu screen theme key file dir page layer app place index worktree widget-edit command package id rule "
 
 case "${1:-}" in
 -h | --help)

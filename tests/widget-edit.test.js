@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, startRequest, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
 }
 
 const Edit = load();
@@ -173,7 +173,7 @@ test("buildCommand constructs t3 thread start args for Claude and Gemini", () =>
 test("parseLaunchResult handles JSON output, plain output and failures", () => {
     assert.deepStrictEqual(
         Edit.parseLaunchResult('{"threadId":"abc","link":"https://app.t3.codes/threads/x/abc"}\n', "", 0),
-        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", error: "" }
+        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", editId: "", error: "" }
     );
     assert.deepStrictEqual(
         Edit.parseLaunchResult("", "server not running\n", 1),
@@ -211,9 +211,25 @@ test("a create job leaves tracking once it asks or fails, an edit job stays", ()
     assert.strictEqual(Edit.leavesTracking({ status: "failed" }), false);
 });
 
-test("resolveRepoRoot strips /.git from git common dir and falls back cleanly", () => {
-    assert.strictEqual(Edit.resolveRepoRoot("/home/you/src/shell/.git\n", "/fallback"), "/home/you/src/shell");
-    assert.strictEqual(Edit.resolveRepoRoot("", "/home/you/src/shell/"), "/home/you/src/shell");
+test("the start request leaves the folder, the check and the project for the engine to fill in", () => {
+    const job = {
+        context: { key: "clock", label: "Clock" }, promptContext: { key: "clock", label: "Clock" }, mode: "widget", feedback: "Bigger",
+        title: "Edit Clock widget: Bigger", attachments: {}, target: { provider: "claudeAgent", model: "m", effort: "high" }
+    };
+    const ask = Edit.startRequest(job, "/live/shell", {});
+    assert.deepStrictEqual(ask.command.slice(-2), ["@PROJECT@", "-"]);
+    assert.ok(ask.prompt.includes("Work only in `@EDIT_DIR@`") && ask.prompt.includes("run `@EDIT_CHECK@`"));
+    assert.ok(ask.livePrompt.includes("Edit the files directly in `/live/shell`"));
+});
+
+test("a failed edit that repairs itself stays quiet, a cancelled one does not", () => {
+    const job = { editId: "clock-1", status: "failed", error: "The edit run failed", startedAt: 1000, finishedAt: 5000 };
+    assert.strictEqual(Edit.awaitRepair(job, 6000).status, "working");
+    assert.strictEqual(Edit.awaitRepair(job, 1000 + 3600000), null);
+    const cancelled = Object.assign({}, job, { error: "The edit run was cancelled" });
+    assert.strictEqual(Edit.awaitRepair(cancelled, 6000), cancelled);
+    const direct = Object.assign({}, job, { editId: "" });
+    assert.strictEqual(Edit.awaitRepair(direct, 6000), direct);
 });
 
 test("parseQuestions extracts numbered questions with bullet options and direct fallback questions", () => {
@@ -360,8 +376,11 @@ test("create mode and blank widget prompts carry placement and cell size without
 test("every prompt applies the edit live, asks nothing and settles its thread", () => {
     const ctx = { key: "weather", label: "Weather" };
     for (const mode of ["widget", "options", "create"]) {
-        const prompt = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell" });
-        assert.ok(prompt.includes("Edit the files directly in `/live/shell`"), mode);
+        const direct = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell" });
+        assert.ok(direct.includes("Edit the files directly in `/live/shell`"), mode);
+        const prompt = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell", editDir: "/edits/1/tree", checkCommand: "check 1" });
+        assert.ok(prompt.includes("Work only in `/edits/1/tree`") && prompt.includes("run `check 1`"), mode);
+        assert.ok(!prompt.includes("/live/shell"), mode);
         assert.ok(prompt.includes("Never ask a question"), mode);
         assert.ok(prompt.includes('t3_thread_organize` with `{"action": "settle"}`'), mode);
         assert.ok(!prompt.includes("If you must ask questions"), mode);

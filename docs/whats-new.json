@@ -17,6 +17,44 @@
       ]
     },
     {
+      "id": "2026-12-12-clock-1a26b7222bd",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The long date under the time is back to its normal weight"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-clock-1a26b6df8ba",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The long date under the time is now demi-bold"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-widget-edits-save-themselves",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Right-click widget edits now apply and save themselves"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Widget edits stay on the desktop when you switch shell branches"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-heard-place",
       "date": "2026-12-12",
       "changes": [
