@@ -141,6 +141,7 @@ Item {
         text: root.detached ? "Usage" : "Detach"
         family: Diablo.family
         size: 0
+        interactive: Diablo.movable
         onClicked: root.detached ? Diablo.usageOpen = true : root.moved()
     }
 }

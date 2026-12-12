@@ -836,7 +836,7 @@ function handoff(from) {
     return JSON.stringify({
         draft: from.draft,
         addressed: from.addressed,
-        files: from.tiles.map(t => t.path),
+        files: from.tiles.map(t => t.path).concat(from.later || []),
         replyTo: from.replyTo,
         editing: from.editing
     });
@@ -897,9 +897,9 @@ var THEIR_SPAN = {
 
 function costOver(service, days) {
     const theirs = service.provider?.[THEIR_SPAN[days]];
-    if (service.cost_kind === "provider" && typeof theirs === "number")
-        return theirs;
     const cost = (service.window || service.month)?.cost;
+    if (service.cost_kind === "provider" && typeof theirs === "number" && (days === 1 || typeof cost !== "number"))
+        return theirs;
     return service.cost_kind !== "credits" && service.cost_kind !== "api value" && typeof cost === "number" ? cost : null;
 }
 

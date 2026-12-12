@@ -742,6 +742,8 @@ tidy_worktrees() {
             echo "${yellow}kept $branch, $why: locked$plain"
         elif [ "$path" = "$live" ] && ! leave_merged "$home" "$base" "$branch" "$tip" "$why"; then
             continue
+        elif diablo_runs_from "$path" && ! diablo_leave "$home" "$branch" "$why"; then
+            continue
         elif { [ "$path" = "$live" ] || ! grep -qxF -- "$path" <<<"$held" || git -C "$home" worktree unlock "$path"; } && git -C "$home" worktree remove "$path"; then
             git -C "$home" branch -qD "$branch" 2>/dev/null || true
             echo "${dim}cleared$plain $branch$dim, $magenta$why$plain"
@@ -2049,38 +2051,70 @@ diablo_pids() { list_instances | awk -F'\t' '$2 ~ /\/diablo\.qml$/ { print $1 }'
 
 diablo_ipc() { (cd "$HOME" && timeout "$IPC_LIMIT" qs ipc --pid "$1" call diablo "${@:2}" 2>/dev/null); }
 
-diablo_open() {
-    local dir pid tries handed="$1"
+diablo_shown() {
+    local pid
     pid=$(diablo_pids | head -n 1)
-    if [ -z "$pid" ]; then
-        dir=$(diablo_dir)
-        if dry; then
-            say_dry "start $dir/diablo.qml in a session of its own"
-            return 0
-        fi
-        (cd "$HOME" && shell_env && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1)
+    [ -n "$pid" ] && [[ $(diablo_ipc "$pid" status) == open=true* ]]
+}
+
+diablo_open() {
+    local lock file="" came=0
+    if dry; then
+        say_dry "show Diablo's window, started from $(diablo_dir)/diablo.qml if it is not up"
+        return 0
     fi
+    mkdir -p "$RUN_DIR"
+    exec {lock}>"$RUN_DIR/diablo.lock"
+    if flock -w 20 "$lock"; then
+        if [ -n "$1" ]; then
+            file=$(mktemp "$RUN_DIR/diablo-handoff.XXXXXX")
+            printf '%s' "$1" >"$file"
+        fi
+        diablo_raise "$lock" "$file" || came=1
+        [ -z "$file" ] || rm -f -- "$file"
+    else
+        came=1
+    fi
+    exec {lock}>&-
+    [ "$came" = 0 ] || complain "Diablo's window did not come up"
+    return "$came"
+}
+
+diablo_raise() {
+    local lock="$1" file="$2" dir pid tries started=""
     for ((tries = 0; tries < 60; tries++)); do
-        [ -n "$pid" ] || pid=$(diablo_pids | head -n 1)
-        if [ -n "$pid" ] && diablo_ipc "$pid" open "$handed" >/dev/null; then
-            return 0
+        pid=$(diablo_pids | head -n 1)
+        if [ -n "$pid" ]; then
+            ! diablo_ipc "$pid" open "$file" >/dev/null || return 0
+        elif [ -z "$started" ]; then
+            started=1
+            dir=$(diablo_dir)
+            (cd "$HOME" && shell_env && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
         fi
         sleep 0.25
     done
-    complain "Diablo's window did not come up"
     return 1
 }
 
-diablo_close() {
-    local pid tries
+diablo_hide() {
+    local pid
     for pid in $(diablo_pids); do
         if dry; then
-            say_dry "stop Diablo's window, pid $pid"
+            say_dry "close Diablo's window, pid $pid"
             continue
         fi
-        kill "$pid" 2>/dev/null || continue
-        for ((tries = 0; tries < 20; tries++)); do
+        diablo_ipc "$pid" close >/dev/null || kill "$pid" 2>/dev/null || true
+    done
+}
+
+diablo_stop() {
+    local pid tries
+    diablo_hide
+    ! dry || return 0
+    for pid in $(diablo_pids); do
+        for ((tries = 0; tries < 40; tries++)); do
             kill -0 "$pid" 2>/dev/null || break
+            [ "$tries" != 20 ] || kill "$pid" 2>/dev/null || true
             sleep 0.1
         done
     done
@@ -2089,8 +2123,23 @@ diablo_close() {
 diablo_again() {
     local was
     was=$(diablo_pids)
-    diablo_close
-    [ -z "$was" ] && [ "${1:-}" != always ] || diablo_open "{}"
+    diablo_stop
+    [ -z "$was" ] && [ "${1:-}" != always ] || diablo_open ""
+}
+
+diablo_runs_from() {
+    [ "$(head -n 1 "$DIABLO_ROOT" 2>/dev/null)" = "$1" ] || grep -qxF -- "$1/diablo.qml" <<<"$(list_instances | cut -f2)"
+}
+
+diablo_leave() {
+    local home="$1" branch="$2" why="$3"
+    if [ ! -f "$home/diablo.qml" ]; then
+        echo "${yellow}kept $branch, $why: Diablo's window runs from it, and the checkout has none yet$plain"
+        return 1
+    fi
+    echo "${dim}Diablo's window runs from $branch, so back to the checkout$plain"
+    rm -f "$DIABLO_ROOT"
+    SHELL_DIR="$home" diablo_again
 }
 
 route_diablo() {
@@ -2098,14 +2147,16 @@ route_diablo() {
     [ $# -eq 0 ] || shift
     case "$sub" in
     open)
-        if [ $# -gt 0 ]; then
+        if [ "$*" = - ]; then
+            diablo_open "$(cat)"
+        elif [ $# -gt 0 ]; then
             diablo_open "{\"draft\":$(json_quote "$*")}"
         else
-            diablo_open "${BANDITSHELL_DIABLO_HANDOFF:-{\}}"
+            diablo_open ""
         fi
         ;;
-    close) diablo_close ;;
-    toggle) if [ -n "$(diablo_pids)" ]; then diablo_close; else diablo_open "{}"; fi ;;
+    close) diablo_hide ;;
+    toggle) if diablo_shown; then diablo_hide; else diablo_open ""; fi ;;
     restart) diablo_again always ;;
     status)
         pid=$(diablo_pids | head -n 1)

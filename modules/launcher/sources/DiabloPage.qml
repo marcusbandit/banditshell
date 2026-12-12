@@ -73,12 +73,13 @@ Item {
     }
 
     function openActions(): void {
-        root.asks(footer, [
+        root.asks(footer, (Diablo.movable ? [
             {
                 icon: root.detached ? "close" : "open_in_new",
                 label: root.detached ? "Close window" : "Detach",
                 run: () => root.move()
-            },
+            }
+        ] : []).concat([
             {
                 icon: "swap_horiz",
                 label: `Talk to ${Logic.otherSpeaker(Diablo.addressed)}`,
@@ -87,7 +88,7 @@ Item {
                     root.takeFocus();
                 }
             }
-        ].concat(root.detached ? [
+        ], root.detached ? [
             {
                 icon: "bar_chart",
                 label: "Usage",
