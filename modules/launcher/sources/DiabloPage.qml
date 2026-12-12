@@ -339,7 +339,7 @@ Item {
 
                     width: chat.width
                     spacing: Appearance.padding.card
-                    bottomPadding: entry.joinedBelow ? Appearance.padding.small - chat.spacing : 0
+                    bottomPadding: entry.joinedBelow ? Appearance.padding.card - chat.spacing : 0
 
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -353,7 +353,7 @@ Item {
 
                     Item {
                         width: chat.width
-                        height: entry.modelData.mine ? bubble.height + mineActions.height + Appearance.padding.small : tile.height
+                        height: actions.y + actions.height
 
                         SquircleRect {
                             id: bubble
@@ -384,17 +384,6 @@ Item {
                             }
                         }
 
-                        DiabloActions {
-                            id: mineActions
-
-                            visible: entry.modelData.mine
-                            y: bubble.height + Appearance.padding.small
-                            width: chat.width
-                            mirrored: true
-                            message: mineMessage.message
-                            onReplies: root.replyTo(mineMessage.message)
-                        }
-
                         DiabloTile {
                             id: tile
 
@@ -417,13 +406,18 @@ Item {
                                 onTyped: text => root.typeOn(text)
                                 onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
                             }
+                        }
 
-                            DiabloActions {
-                                width: tile.room
-                                message: entry.modelData.mine ? ({}) : entry.modelData.message
-                                worn: entry.worn
-                                onReplies: root.replyTo(entry.modelData.message)
-                            }
+                        DiabloActions {
+                            id: actions
+
+                            x: entry.modelData.mine ? 0 : Appearance.padding.card
+                            y: entry.modelData.mine ? bubble.height + Appearance.padding.small : tile.height + Appearance.padding.hair
+                            width: chat.width - x
+                            mirrored: entry.modelData.mine
+                            message: entry.modelData.message
+                            worn: entry.worn
+                            onReplies: root.replyTo(entry.modelData.message)
                         }
                     }
                 }
