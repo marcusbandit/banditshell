@@ -17,11 +17,10 @@ Singleton {
     readonly property string statePath: `${Config.stateDir}/widget-edits.json`
     readonly property string draftPath: `${Config.stateDir}/widget-drafts.json`
     readonly property string statusScript: `${Quickshell.shellDir}/scripts/widget-edit-status.py`
+    readonly property string editScript: `${Quickshell.shellDir}/scripts/widget-edits.py`
     readonly property string toolPath: `${Quickshell.env("HOME")}/.local/bin:${Quickshell.env("HOME")}/.t3/bin:${Quickshell.env("PATH") ?? ""}`
 
     property string lastTarget: "claude"
-    property string repoRoot: ""
-    property var queued: []
     property var activeJobs: ({})
     property var drafts: ({})
     property bool draftsLoaded: false
@@ -42,9 +41,18 @@ Singleton {
     readonly property bool hasDoneJob: Object.keys(root.activeJobs).some(k => root.activeJobs[k]?.status === "done")
 
     Component.onCompleted: {
-        rootResolver.running = true;
+        root.runEdits(["resume"]);
         dirMaker.running = true;
         t3Finder.running = true;
+    }
+
+    function runEdits(args: var): void {
+        Quickshell.execDetached({
+            command: ["python3", "-B", root.editScript].concat(args),
+            environment: {
+                PATH: root.toolPath
+            }
+        });
     }
 
     function nextToken(): string {
@@ -287,17 +295,10 @@ Singleton {
             target: target,
             feedback: text,
             title: Logic.threadTitle(context, text, attachments?.mode),
-            prompt: Logic.buildPrompt(context, text, Object.assign({}, attachments, {
-                liveDir: Quickshell.shellDir
-            }))
+            promptContext: context,
+            attachments: attachments ?? ({})
         };
-        if (root.repoRoot) {
-            root.launch(job);
-            return true;
-        }
-        root.queued = root.queued.concat([job]);
-        if (!rootResolver.running)
-            rootResolver.running = true;
+        root.launch(job);
         return true;
     }
 
@@ -347,25 +348,19 @@ Singleton {
             target: target,
             feedback: text,
             title: title,
-            prompt: Logic.buildPrompt(ctx, text, {
+            promptContext: ctx,
+            attachments: {
                 mode: "create",
                 screenshotPath: "",
-                includeState: true,
-                liveDir: Quickshell.shellDir
-            })
+                includeState: true
+            }
         };
         Notify.post({
             summary: `Creating widget with ${target.name}`,
             body: `${target.detail} - ${Logic.shorten(text, 64)}`,
             kind: "widgets"
         });
-        if (root.repoRoot) {
-            root.launch(job);
-            return true;
-        }
-        root.queued = root.queued.concat([job]);
-        if (!rootResolver.running)
-            rootResolver.running = true;
+        root.launch(job);
         return true;
     }
 
@@ -398,13 +393,12 @@ Singleton {
     }
 
     function launch(job: var): void {
-        const project = root.repoRoot || Quickshell.shellDir;
         const proc = launcher.createObject(root, {
-            command: Logic.buildCommand(project, job.target, job.title),
+            command: ["python3", "-B", root.editScript, "start"],
             environment: {
                 PATH: root.toolPath
             },
-            input: job.prompt,
+            input: JSON.stringify(Logic.startRequest(job, Quickshell.shellDir, Logic.mender(root.targets))),
             widgetKey: job.context.key,
             widgetLabel: job.context.label,
             token: job.token,
@@ -419,13 +413,6 @@ Singleton {
             }
         });
         proc.running = true;
-    }
-
-    function flushQueue(): void {
-        const jobs = root.queued;
-        root.queued = [];
-        for (const job of jobs)
-            root.launch(job);
     }
 
     function poll(): void {
@@ -455,7 +442,12 @@ Singleton {
             const cur = next[key];
             if (!cur || !cur.threadId || !byId[cur.threadId])
                 continue;
-            const updated = Logic.resolveThreadState(cur, byId[cur.threadId], now);
+            const updated = Logic.awaitRepair(Logic.resolveThreadState(cur, byId[cur.threadId], now), now);
+            if (!updated) {
+                delete next[key];
+                changed = true;
+                continue;
+            }
             if (JSON.stringify(updated) !== JSON.stringify(cur)) {
                 next[key] = updated;
                 changed = true;
@@ -584,21 +576,6 @@ Singleton {
         id: dirMaker
 
         command: ["mkdir", "-p", root.cacheDir]
-    }
-
-    Process {
-        id: rootResolver
-
-        command: ["git", "-C", Quickshell.shellDir, "rev-parse", "--path-format=absolute", "--git-common-dir"]
-
-        stdout: StdioCollector {
-            id: rootOut
-        }
-
-        onExited: {
-            root.repoRoot = Logic.resolveRepoRoot(rootOut.text, Quickshell.shellDir);
-            root.flushQueue();
-        }
     }
 
     Process {

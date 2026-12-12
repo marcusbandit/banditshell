@@ -159,6 +159,9 @@ rule	dev back
 rule	dev tidy
 rule	dev watch
 rule	dev worktrees
+rule	dev widgets
+rule	dev widgets sync,drop @worktree
+rule	dev widgets retry @widget-edit
 rule	dev run
 rule	dev build
 rule	dev shaders
