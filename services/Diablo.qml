@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "diablo.js" as Logic
 
 Singleton {
@@ -71,6 +72,7 @@ Singleton {
     property string readFailed: ""
     property var usage: null
     property bool sidebar: true
+    property bool voiceCues: false
     readonly property string family: Qt.application.font.family
     readonly property int readSize: 23
     readonly property int nameSize: 20
@@ -116,6 +118,24 @@ Singleton {
         const kept = Relaunch.recall("diablo");
         root.sidebar = kept?.sidebar ?? true;
         root.windowOpen = !!kept?.open;
+    }
+
+    function toggleVoiceCues(): void {
+        root.voiceCues = !root.voiceCues;
+        chosen.save(JSON.stringify({
+            voiceCues: root.voiceCues
+        }));
+    }
+
+    PrivateFile {
+        id: chosen
+
+        path: `${Config.stateDir}/diablo-chat.json`
+        onLoaded: text => {
+            try {
+                root.voiceCues = JSON.parse(text).voiceCues === true;
+            } catch (e) {}
+        }
     }
 
     function tookVoice(text: string): void {
@@ -491,6 +511,7 @@ Singleton {
                 id: reply.id,
                 mine: false,
                 text: reply.text.trim(),
+                acted: (reply.acted ?? "").trim(),
                 name: Logic.nameOf(reply.persona),
                 at: Date.now(),
                 offline: root.viaLocal,
@@ -668,6 +689,8 @@ Singleton {
             onRead: line => {
                 silence.restart();
                 root.tookBusy(Logic.readEvent(line));
+                if (Logic.tellsVoice(line))
+                    root.refresh();
             }
         }
         onStarted: silence.restart()

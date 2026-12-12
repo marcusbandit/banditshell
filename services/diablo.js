@@ -254,6 +254,7 @@ function readLine(line) {
             id: String(got.done.id ?? ""),
             asked: String(got.done.user_id ?? ""),
             text: String(got.done.reply || ""),
+            acted: String(got.done.expressive || ""),
             persona: String(got.done.persona || "")
         };
     else if (typeof got.step === "string")
@@ -386,6 +387,8 @@ function readHistory(body) {
             id: String(m.id),
             mine: m.role === "user",
             text: files.length && text === NO_WORDS ? "" : text,
+            acted: m.role === "user" ? "" : String(m.expressive || "").trim(),
+            spokenBy: spokenBy(m.voice),
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
             at: +m.ts * 1000 || 0,
             files: files,
@@ -395,6 +398,44 @@ function readHistory(body) {
             gone: meta.superseded_by !== undefined && meta.superseded_by !== null
         };
     }).filter(m => !m.gone && (m.text || m.files.length || m.blocks.length));
+}
+
+var ENGINES = {
+    fish: "Fish",
+    cartesia: "Cartesia",
+    openai: "OpenAI",
+    kokoro: "Kokoro",
+    piper: "Piper"
+};
+var CUE = /<\/?(?:whisper|emphasis|soft|fast|slow|stress|forceful)>|\[[^\[\]\n]{2,30}\](?!\()/gi;
+
+function spokenBy(voice) {
+    if (!voice || !voice.engine)
+        return null;
+    const name = ENGINES[voice.engine] || String(voice.engine);
+    const named = voice.model && (voice.engine === "fish" || voice.engine === "cartesia");
+    return {
+        name: named ? `${name} ${voice.model}` : name,
+        cues: !!voice.cues
+    };
+}
+
+function wordsOf(message, acted) {
+    return acted && message.acted || message.text || "";
+}
+
+function drawnWords(message, acted) {
+    const text = message.text || "";
+    if (!acted || !message.acted)
+        return text;
+    return message.acted.replace(CUE, cue => text.includes(cue) ? cue : `\`${cue}\``);
+}
+
+function voiceParts(message, acted) {
+    if (!acted || !message.spokenBy)
+        return [];
+    const dropped = message.acted && message.acted !== message.text && !message.spokenBy.cues;
+    return [message.spokenBy.name].concat(dropped ? ["Cues not spoken"] : []);
 }
 
 function merge(history, local) {
@@ -460,6 +501,11 @@ function readEvent(line) {
     const raw = String(line || "").trim();
     const got = raw.startsWith("data:") ? parse(raw.slice(5)) : null;
     return got && got.kind === "busy" ? got : null;
+}
+
+function tellsVoice(line) {
+    const raw = String(line || "").trim();
+    return raw.startsWith("data:") && parse(raw.slice(5))?.kind === "voiced";
 }
 
 function fromOwner(origin) {
@@ -715,9 +761,10 @@ function wordsIn(text) {
 }
 
 var AHEAD = 60;
+var PAIR = /<[^A-Za-z\/]?\/?(?:whisper|emphasis|soft|fast|slow|stress|forceful)>/gi;
 
 function placeWords(plain, lines) {
-    const shown = wordsIn(plain);
+    const shown = wordsIn(String(plain).replace(PAIR, tag => " ".repeat(tag.length)));
     let at = 0;
     return (lines || []).map(line => line.text.split(/\s+/).filter(Boolean).map(token => {
             const key = wordKey(token);

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
+const D = new Function(`${src}\nreturn { wordsOf, drawnWords, voiceParts, tellsVoice, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -40,7 +40,7 @@ test("a request says which window and computer it left from", () => {
 
 test("readLine reads the hub's ndjson turn", () => {
     const done = D.readLine('{"done": {"reply": "Done, sir.", "id": 7, "user_id": 6, "persona": "milim"}}');
-    assert.deepStrictEqual(done.reply, { id: "7", asked: "6", text: "Done, sir.", persona: "milim" });
+    assert.deepStrictEqual(done.reply, { id: "7", asked: "6", text: "Done, sir.", acted: "", persona: "milim" });
     assert.strictEqual(D.readLine('{"step": "searching"}').step, "searching");
     assert.strictEqual(D.readLine('{"error": {"status": 500, "detail": "the chat failed"}}').error, "the chat failed");
     assert.strictEqual(D.readLine('{"detail": "forbidden"}').other, "forbidden");
@@ -68,6 +68,32 @@ test("readHistory keeps the conversation and names who answered", () => {
         ["3", false, "Sir.", "Diablo", 12000]
     ]);
     assert.deepStrictEqual(D.readHistory("oops"), []);
+});
+
+test("a reply shows the cues its voice was given only when they are wanted", () => {
+    const fish = { engine: "fish", model: "s3-pro", cues: true, text: "x" };
+    const [plain, acted, dropped] = D.readHistory(JSON.stringify({ messages: [
+        { id: 1, role: "assistant", text: "Hello.", ts: 1 },
+        { id: 2, role: "assistant", text: "Off, sir. See [1].", expressive: "[calm] Off, <soft>sir</soft>. See [1].", voice: fish, ts: 2 },
+        { id: 3, role: "assistant", text: "Done.", expressive: "[happy] Done.", voice: { engine: "kokoro", model: "k", cues: false, text: "Done." }, ts: 3 }
+    ] }));
+    assert.strictEqual(D.drawnWords(acted, false), "Off, sir. See [1].");
+    assert.strictEqual(D.drawnWords(acted, true), "`[calm]` Off, `<soft>`sir`</soft>`. See [1].");
+    assert.strictEqual(D.wordsOf(acted, true), "[calm] Off, <soft>sir</soft>. See [1].");
+    assert.strictEqual(D.wordsOf(acted, false), "Off, sir. See [1].");
+    assert.deepStrictEqual(D.voiceParts(acted, true), ["Fish s3-pro"]);
+    assert.deepStrictEqual(D.voiceParts(dropped, true), ["Kokoro", "Cues not spoken"]);
+    assert.deepStrictEqual(D.voiceParts(dropped, false), []);
+    assert.strictEqual(D.drawnWords(plain, true), "Hello.");
+    assert.deepStrictEqual(D.voiceParts(plain, true), []);
+    assert.strictEqual(D.tellsVoice('data: {"kind":"voiced","id":2}'), true);
+    assert.strictEqual(D.tellsVoice('data: {"kind":"busy"}'), false);
+    assert.strictEqual(D.tellsVoice(": keepalive"), false);
+});
+
+test("the spoken word is found between its cues", () => {
+    const shown = "[calm] Off, <\u200bsoft>sir<\u200b/soft>.";
+    assert.deepStrictEqual(D.placeWords(shown, [{ text: "Off, sir." }])[0].map(w => w && shown.slice(w.start, w.end)), ["Off,", "sir"]);
 });
 
 test("merge drops local messages the history already holds", () => {

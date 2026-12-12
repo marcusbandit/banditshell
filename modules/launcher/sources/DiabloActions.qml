@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.services
+import "../../../services/diablo.js" as Logic
 
 Item {
     id: root
@@ -21,7 +22,7 @@ Item {
     readonly property bool asked: !!root.message.id && Diablo.readingId === root.message.id && !root.playing
     readonly property bool saying: !!root.message.id && Diablo.voiceId === root.message.id
     readonly property string failed: Diablo.readFailedId === root.message.id ? Diablo.readFailed : ""
-    readonly property string where: (root.origin?.parts ?? []).concat(root.message.at ? [Qt.formatTime(new Date(root.message.at), "HH:mm")] : []).join(" · ")
+    readonly property string where: (root.origin?.parts ?? []).concat(root.message.at ? [Qt.formatTime(new Date(root.message.at), "HH:mm")] : []).concat(Logic.voiceParts(root.message, Diablo.voiceCues)).join(" · ")
     readonly property bool telling: !!root.origin?.rows?.length
 
     implicitHeight: bar.height + (facts.visible ? facts.height + Appearance.padding.small : 0)
@@ -69,7 +70,7 @@ Item {
                 size: 0
                 icon: root.copied ? "check" : "content_copy"
                 onClicked: {
-                    Diablo.copy(root.message.text);
+                    Diablo.copy(Logic.wordsOf(root.message, Diablo.voiceCues));
                     root.copied = true;
                     forget.restart();
                 }

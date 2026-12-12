@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-voice-cues",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Chat can show the voice cues in Diablo's and Milim's replies",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "With cues on, each reply names the voice that spoke it",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-read-aloud",
       "date": "2026-12-12",
       "changes": [
