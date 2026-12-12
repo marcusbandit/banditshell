@@ -48,6 +48,11 @@
         {
           "type": "ui",
           "severity": "minor",
+          "text": "Every message in Diablo's chat is a tile of its own"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
           "text": "Chat text matches the font and size of Diablo's floating cards"
         }
       ]

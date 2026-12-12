@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -138,7 +138,7 @@ test("replies from one speaker share a card until the speaker changes", () => {
         { id: "6", mine: true, text: "f" },
         { id: "7", mine: false, name: "Milim", text: "g" }
     ];
-    assert.deepStrictEqual(D.turns(lines).map(t => [t.name, t.items.map(m => m.text).join("")]), [["", "a"], ["Diablo", "bc"], ["Milim", "d"], ["", "e"], ["", "f"], ["Milim", "g"]]);
+    assert.deepStrictEqual(D.turns(lines).map((t, i, all) => [t.name, t.message.text, D.joined(all, i)]), [["", "a", false], ["Diablo", "b", false], ["Diablo", "c", true], ["Milim", "d", false], ["", "e", false], ["", "f", false], ["Milim", "g", false]]);
 });
 
 test("Tab hands the message box to the other speaker", () => {
@@ -211,7 +211,7 @@ test("turns start a new card and a day label on a new day", () => {
         { id: "2", mine: false, name: "Diablo", text: "b", at: at(10, 9) },
         { id: "3", mine: false, name: "Diablo", text: "c", at: at(10, 10) }
     ], now);
-    assert.deepStrictEqual(got.map(t => [t.day, t.items.length]), [["Yesterday", 1], ["Today", 2]]);
+    assert.deepStrictEqual(got.map((t, i) => [t.day, D.joined(got, i)]), [["Yesterday", false], ["Today", false], ["", true]]);
     assert.strictEqual(D.dayLabel(at(4, 9), now), "Friday");
     assert.strictEqual(D.dayLabel(new Date(2025, 0, 3).getTime(), now), "3 January 2025");
 });

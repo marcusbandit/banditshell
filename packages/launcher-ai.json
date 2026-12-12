@@ -18,6 +18,7 @@
       "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/DiabloSpoken.qml",
+      "modules/launcher/sources/DiabloTile.qml",
       "modules/launcher/sources/DiabloTiles.qml",
       "modules/launcher/sources/DiabloLimits.qml",
       "modules/launcher/sources/DiabloSpend.qml",
