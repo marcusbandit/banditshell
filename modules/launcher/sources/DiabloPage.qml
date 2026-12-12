@@ -21,6 +21,8 @@ Item {
     readonly property real textSize: Diablo.readSize
     property bool followsVoice: true
     property bool resumes: false
+    property string leftAt: ""
+    readonly property string newest: root.turns[root.turns.length - 1]?.key ?? ""
 
     signal leave(var what)
     signal launch(var what)
@@ -46,7 +48,11 @@ Item {
 
     onFollowsVoiceChanged: if (!root.followsVoice)
         root.resumes = false
-    onTurnsChanged: if (root.resumes && !Diablo.voice) {
+    onNewestChanged: root.resume()
+
+    function resume(): void {
+        if (!root.resumes || Diablo.voice || root.newest === root.leftAt)
+            return;
         root.resumes = false;
         scroller.follow();
     }
@@ -228,7 +234,10 @@ Item {
         const y = at.mapToItem(chat, 0, 0).y + chat.y;
         const margin = scroller.height * 0.2;
         if (y + top < scroller.contentY + Appearance.padding.card || y + bottom > scroller.contentY + scroller.height - margin) {
-            root.resumes = root.resumes || scroller.pinned;
+            if (scroller.pinned) {
+                root.resumes = true;
+                root.leftAt = root.newest;
+            }
             scroller.pinned = false;
             wheel.scrollTo(y + top - scroller.height * 0.35);
         }
@@ -239,6 +248,10 @@ Item {
 
         function onVoiceIdChanged(): void {
             root.followsVoice = true;
+        }
+
+        function onVoiceChanged(): void {
+            root.resume();
         }
     }
 
@@ -323,12 +336,28 @@ Item {
         clip: true
 
         property bool pinned: true
+        property bool reached: true
+        property real seenY: 0
 
         function toEnd(): void {
             if (wheel.gliding)
                 wheel.scrollTo(wheel.end());
             else
                 scroller.contentY = wheel.end();
+        }
+
+        function settle(): void {
+            if (scroller.reached || Logic.atEnd(wheel.goal, wheel.end()))
+                scroller.follow();
+            else
+                scroller.pinned = false;
+        }
+
+        onContentYChanged: {
+            if (Math.abs(scroller.contentY - scroller.seenY) < 1)
+                return;
+            scroller.seenY = scroller.contentY;
+            scroller.reached = Logic.atEnd(scroller.contentY, wheel.end());
         }
 
         function follow(): void {
@@ -344,7 +373,7 @@ Item {
             scroller.pinned = false;
             root.followsVoice = false;
         }
-        onMovementEnded: scroller.pinned = scroller.atYEnd
+        onMovementEnded: scroller.settle()
 
         WheelStep {
             id: wheel
@@ -357,7 +386,7 @@ Item {
             }
             onGoalChanged: if (wheel.gliding)
                 scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
-            onEnded: scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
+            onEnded: scroller.settle()
         }
 
         Column {
@@ -578,7 +607,7 @@ Item {
             scroller.pinned = false;
             root.followsVoice = false;
         }
-        onReleased: scroller.pinned = Logic.atEnd(scroller.contentY, wheel.end())
+        onReleased: scroller.settle()
     }
 
     Button {
