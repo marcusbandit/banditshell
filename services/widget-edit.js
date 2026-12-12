@@ -501,8 +501,48 @@ function formatAnswers(questions, answers) {
     return lines.join("\n") + "\n";
 }
 
-var WORKING_RUN_STATUSES = ["running", "queued", "starting"];
+var ENDED_RUN_STATUSES = ["completed", "failed", "error", "interrupted", "cancelled"];
 var GONE_THREAD_GRACE_MS = 120000;
+
+function draftKey(key, mode) {
+    return mode === "create" ? "create" : `${key}/${mode || "widget"}`;
+}
+
+function withDraft(drafts, key, text) {
+    const next = Object.assign({}, drafts);
+    if (String(text || "").trim())
+        next[key] = String(text);
+    else
+        delete next[key];
+    return next;
+}
+
+function returnDraft(drafts, job) {
+    const key = draftKey(job?.widgetKey, job?.mode);
+    const sent = String(job?.feedback || "").trim();
+    const typed = String(drafts?.[key] || "").trim();
+    if (!sent || typed.includes(sent))
+        return drafts;
+    return withDraft(drafts, key, typed ? `${sent}\n\n${typed}` : sent);
+}
+
+function dropSentDraft(drafts, job) {
+    const key = draftKey(job?.widgetKey, job?.mode);
+    const typed = String(drafts?.[key] || "").trim();
+    return typed && typed === String(job?.feedback || "").trim() ? withDraft(drafts, key, "") : drafts;
+}
+
+function parseDrafts(raw) {
+    const out = {};
+    try {
+        const parsed = JSON.parse(raw);
+        for (const key of Object.keys(parsed)) {
+            if (typeof parsed[key] === "string" && parsed[key].trim())
+                out[key] = parsed[key];
+        }
+    } catch (e) {}
+    return out;
+}
 
 function resolveThreadState(job, polled, now) {
     if (!job)
@@ -546,7 +586,8 @@ function resolveThreadState(job, polled, now) {
     }
     const runAt = Number(polled.runRequestedAt || 0);
     const freshRun = runId !== "" && runStatus !== "" && !(runAt > 0 && job.startedAt > 0 && runAt < job.startedAt - 2000);
-    if (!freshRun || WORKING_RUN_STATUSES.includes(runStatus)) {
+    const ended = Number(polled.runCompletedAt || 0) > 0 || ENDED_RUN_STATUSES.includes(runStatus);
+    if (!freshRun || !ended) {
         return Object.assign({}, nextBase, {
             status: "working",
             blockingRequest: false,

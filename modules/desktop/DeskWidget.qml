@@ -843,7 +843,7 @@ Item {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                if (editBadgeButton.status === "question") {
+                if (editBadgeButton.status === "question" || editBadgeButton.status === "failed") {
                     const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
                     root.editBadgeAsked(at.x, at.y);
                 } else if (editBadgeButton.status === "working" && root.editJob?.link) {
@@ -865,7 +865,7 @@ Item {
                 if (editBadgeButton.status === "done")
                     return "Edit finished";
                 if (editBadgeButton.status === "failed")
-                    return "Edit failed - click to dismiss";
+                    return "Edit failed - click to try again";
                 return "";
             }
             shown: editHover.hovered

@@ -90,7 +90,7 @@ def read_threads(path, thread_ids):
                 continue
             t_payload = parse_json(trow[0]) or {}
             latest_run = db.execute(
-                "SELECT run_id, status, ordinal, requested_at FROM orchestration_v2_projection_runs "
+                "SELECT run_id, status, ordinal, requested_at, completed_at FROM orchestration_v2_projection_runs "
                 "WHERE thread_id = ? ORDER BY ordinal DESC LIMIT 1",
                 (tid,),
             ).fetchone()
@@ -98,6 +98,7 @@ def read_threads(path, thread_ids):
             run_status = str(latest_run[1]) if latest_run else ""
             run_ordinal = int(latest_run[2]) if latest_run and latest_run[2] is not None else 0
             run_requested = epoch_ms(latest_run[3]) if latest_run else 0
+            run_completed = epoch_ms(latest_run[4]) if latest_run else 0
 
             pending_req = db.execute(
                 "SELECT runtime_request_id, kind, payload_json FROM orchestration_v2_projection_runtime_requests "
@@ -133,6 +134,7 @@ def read_threads(path, thread_ids):
                 "runStatus": run_status,
                 "runOrdinal": run_ordinal,
                 "runRequestedAt": run_requested,
+                "runCompletedAt": run_completed,
                 "blockingRequest": blocking,
                 "toolQuestions": tool_questions,
                 "lastMessage": last_text[:4000],

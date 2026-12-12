@@ -66,7 +66,18 @@ Item {
     property var stateSnapshot: null
     property bool attachState: true
 
+    readonly property string storedDraft: root.open ? WidgetEditor.draftFor(root.meta.key, root.mode) : ""
+
     signal closed
+
+    function loadDraft(): void {
+        if (!root.open || input.text === root.storedDraft)
+            return;
+        input.text = root.storedDraft;
+        input.cursorPosition = input.length;
+    }
+
+    onStoredDraftChanged: root.loadDraft()
 
     function capture(): void {
         root.captureGen += 1;
@@ -111,7 +122,6 @@ Item {
         root.shotPreview = "";
         root.shotPath = "";
         root.stateSnapshot = null;
-        input.text = "";
         root.closed();
     }
 
@@ -175,7 +185,8 @@ Item {
         root.dictatingHere = false;
         root.heardSpeech = false;
         silenceTimer.stop();
-        input.text = "";
+        input.text = WidgetEditor.draftFor(root.meta.key, root.mode);
+        input.cursorPosition = input.length;
         root.capture();
         Qt.callLater(() => input.forceActiveFocus());
     }
@@ -552,6 +563,9 @@ Item {
                         selectionColor: Qt.alpha(Appearance.colour.chosen, 0.3)
                         selectedTextColor: Appearance.colour.text
                         selectByMouse: true
+
+                        onTextChanged: if (root.open)
+                            WidgetEditor.setDraft(root.meta.key, root.mode, input.text)
 
                         onCursorRectangleChanged: {
                             if (cursorRectangle.y < scroller.contentY)

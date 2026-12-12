@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-widget-edit-prompt",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Widget edits no longer say they failed while they are starting"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Your widget edit prompt is kept if the edit fails or you close it"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-knows-where",
       "date": "2026-12-12",
       "changes": [
