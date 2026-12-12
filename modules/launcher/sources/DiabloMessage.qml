@@ -5,6 +5,7 @@ import Quickshell
 import qs.config
 import qs.components
 import qs.services
+import "../../../services/diablo.js" as Logic
 import "../../files/markdown.js" as Markdown
 
 Column {
@@ -106,7 +107,7 @@ Column {
             id: words
 
             width: root.mine ? Math.min(Math.ceil(measure.advanceWidth) + 2, root.room) : root.room
-            text: root.shown(root.text)
+            text: root.shown(Logic.drawnWords(root.message, Diablo.voiceCues))
             textFormat: root.mine ? TextEdit.PlainText : TextEdit.MarkdownText
             wrapMode: TextEdit.Wrap
             readOnly: true
@@ -152,6 +153,7 @@ Column {
             worn: root.worn
             voice: root.voice
             heard: Diablo.places[root.message.id] ?? ""
+            cues: Logic.cuesOf(root.message, Diablo.voiceCues)
             onReached: (top, bottom) => root.reached(words, top, bottom)
         }
     }

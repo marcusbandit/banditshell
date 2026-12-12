@@ -11,6 +11,7 @@ Item {
     property color worn: Appearance.colour.text
     property var voice: null
     property string heard: ""
+    property var cues: []
 
     signal reached(real top, real bottom)
 
@@ -22,13 +23,13 @@ Item {
     readonly property var stopped: {
         root.words.width;
         root.words.contentHeight;
-        return root.heard && !root.finished ? Logic.placeOf(root.words.getText(0, root.words.length), root.heard) : null;
+        return root.heard && !root.finished ? Logic.placeOf(root.words.getText(0, root.words.length), root.heard, root.cues) : null;
     }
     readonly property var shownPlace: root.voice || root.holding ? root.last : root.stopped
     readonly property var places: {
         root.words.width;
         root.words.contentHeight;
-        return root.voice ? Logic.placeWords(root.words.getText(0, root.words.length), root.voice.lines) : [];
+        return root.voice ? Logic.placeWords(root.words.getText(0, root.words.length), root.voice.lines, root.cues) : [];
     }
     readonly property var spot: root.voice ? Logic.wordNow(root.voice.lines, root.clock, root.voice.until) : null
     readonly property var place: root.spot ? root.places[root.spot.line]?.[root.spot.word] ?? null : null
@@ -46,7 +47,7 @@ Item {
             if (id !== root.card)
                 root.last = null;
         } else if (root.last) {
-            root.finished = Logic.saidAll(root.words.getText(0, root.words.length), root.last);
+            root.finished = Logic.saidAll(root.words.getText(0, root.words.length), root.last, root.cues);
             root.holding = !root.finished;
             if (root.holding)
                 hold.restart();
