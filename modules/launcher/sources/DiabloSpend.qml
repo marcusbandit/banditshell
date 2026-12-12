@@ -115,6 +115,7 @@ Column {
         }
 
         DiabloChart {
+            visible: root.view.chart.points.length > 0 && (root.view.chart.peak > 0 || root.view.total <= 0)
             width: root.narrow ? root.width : root.width - ranking.width - Appearance.padding.card * 2
             height: root.narrow ? implicitHeight : Math.max(implicitHeight, ranking.height)
             chart: root.view.chart

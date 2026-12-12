@@ -951,7 +951,7 @@ var THEIR_SPAN = {
     1: "today",
     7: "week",
     30: "month",
-    90: "total"
+    90: "month"
 };
 
 function costOver(service, days) {
@@ -1052,9 +1052,10 @@ function modelRows(service, metric) {
     if (service.flat)
         return [];
     const rest = (service.cost || 0) - service.models.reduce((sum, m) => sum + (m.cost || 0), 0);
-    const short = service.models.filter(m => m.unpriced);
-    if (rest > 0 && short.length === 1)
-        return service.models.map(m => m === short[0] ? Object.assign({}, m, {
+    const unpriced = service.models.filter(m => m.unpriced);
+    const listed = service.models.reduce((sum, m) => sum + m.calls, 0);
+    if (rest > 0 && unpriced.length === 1 && listed >= service.calls)
+        return service.models.map(m => m === unpriced[0] ? Object.assign({}, m, {
                 cost: (m.cost || 0) + rest
             }) : m);
     return rest < 0.005 ? service.models : service.models.concat([
@@ -1068,7 +1069,8 @@ function modelRows(service, metric) {
 }
 
 function slotsOf(shown, list, key) {
-    return (shown[0]?.[list] ?? []).map((slot, i) => {
+    const longest = shown.reduce((most, s) => s[list].length > most.length ? s[list] : most, []);
+    return longest.map((slot, i) => {
         const parts = shown.map(s => ({
                     id: s.id,
                     name: s.name,
@@ -1101,7 +1103,7 @@ function usageView(usage, hidden, metric) {
             });
     const days = slotsOf(shown, "days", key);
     const hours = usage?.days === 1 ? slotsOf(shown, "hours", key) : [];
-    const hourly = hours.length > 0;
+    const timed = hours.length > 0;
     const today = days[days.length - 1]?.day;
     return {
         total: total,
@@ -1111,11 +1113,11 @@ function usageView(usage, hidden, metric) {
                 share: share(s[key] || 0)
             })),
         limited: shown.filter(s => s.limits.length || s.balance || s.status === "out"),
-        hourly: hourly,
-        slots: (hourly ? hours : days).map(slot => Object.assign(slot, {
-                name: hourly ? hourName(slot.at) : dayName(slot.day, today, days.length)
+        hourly: usage?.days === 1,
+        slots: (timed ? hours : days).map(slot => Object.assign(slot, {
+                name: timed ? hourName(slot.at) : dayName(slot.day, today, days.length)
             })),
-        chart: hourly ? risingChart(hours, usage.at / 1000) : dailyChart(days, today),
+        chart: timed ? risingChart(hours, usage.at / 1000) : dailyChart(days, today),
         models: models.sort((a, b) => b.share - a.share || b.calls - a.calls)
     };
 }
@@ -1144,7 +1146,8 @@ function chartOf(points, ticks) {
 
 function risingChart(hours, now) {
     const start = hours[0].at;
-    const at = hour => new Date(start * 1000).setHours(hour, 0, 0, 0) / 1000;
+    const sameMidnight = new Date(start * 1000).getHours() === 0;
+    const at = hour => sameMidnight ? new Date(start * 1000).setHours(hour, 0, 0, 0) / 1000 : start + hour * 3600;
     const length = at(24) - start;
     const sums = {};
     const points = [
@@ -1174,7 +1177,7 @@ function risingChart(hours, now) {
     });
     return chartOf(points, [0, 6, 12, 18, 24].map(hour => ({
                 x: (at(hour) - start) / length,
-                text: `${two(hour)}:00`
+                text: hour === 24 && sameMidnight ? "24:00" : hourName(at(hour))
             })));
 }
 

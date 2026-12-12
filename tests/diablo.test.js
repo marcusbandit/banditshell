@@ -438,15 +438,15 @@ const USAGE = JSON.stringify({ generated: 1000, days: 7, services: [
 test("usage lists only what is used and takes each cost over the chosen days", () => {
     const got = D.readUsage(USAGE, 7);
     assert.deepStrictEqual(got.services.map(s => [s.id, s.cost, s.tokens]), [["claude", null, 2e6], ["fish", 6, 0], ["openrouter", 4, 1000]]);
-    assert.strictEqual(D.readUsage(USAGE, 90).services[2].cost, 12);
+    assert.strictEqual(D.readUsage(USAGE, 90).services[2].cost, 9);
     const routed = window => {
         const counted = JSON.parse(USAGE);
         counted.services[2].window = window;
         return [1, 7, 90].map(days => D.readUsage(JSON.stringify(counted), days).services[2].cost);
     };
     assert.deepStrictEqual(routed(span(50, 50, 5)), [5, 5, 5]);
-    assert.deepStrictEqual(routed(span(50, 50, 5, 0, 3)), [5, 5, 12]);
-    assert.deepStrictEqual(routed(span(50, 50, 0.1, 0, 3)), [1, 4, 12]);
+    assert.deepStrictEqual(routed(span(50, 50, 5, 0, 3)), [5, 5, 9]);
+    assert.deepStrictEqual(routed(span(50, 50, 0.1, 0, 3)), [1, 4, 9]);
     assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, left: "" }]);
     assert.strictEqual(got.services[1].limits[0].left, "$15.00");
     assert.strictEqual(got.services[2].balance, "$9.50");
@@ -480,19 +480,29 @@ test("today builds up hour by hour and stops at now", () => {
     assert.deepStrictEqual(view.chart.bands, ["groq", "fish"]);
     assert.deepStrictEqual(view.chart.ticks.map(t => t.text), ["00:00", "06:00", "12:00", "18:00", "24:00"]);
     assert.deepStrictEqual(view.slots.map(s => [s.name, s.total]), [["00:00", 0], ["01:00", 0.5], ["02:00", 0.26]]);
+    assert.deepStrictEqual(at(1.5, [Object.assign(today("groq", []), { window: span(1, 1, 1) }), today("fish", [0.5, 0.25])]).slots.map(s => s.total), [0.5, 0.25]);
     assert.strictEqual(at(0.2, [today("fish", [null])]).chart.peak, 0);
     assert.deepStrictEqual(D.usageView(D.readUsage(USAGE, 1), [], "cost").chart.points.length, 2);
 });
 
+test("a hub in another time zone still gets a whole day across", () => {
+    const start = MIDNIGHT - 6 * 3600;
+    const far = Object.assign(today("fish", []), { hours: [{ at: start, cost: 1 }, { at: start + 3600, cost: 1 }] });
+    const chart = D.usageView(D.readUsage(JSON.stringify({ generated: start + 2 * 3600, services: [far] }), 1), [], "cost").chart;
+    assert.deepStrictEqual(chart.points.map(p => p.x * 24), [0, 1, 2]);
+    assert.deepStrictEqual(chart.ticks.map(t => [t.x, t.text]), [[0, "18:00"], [0.25, "00:00"], [0.5, "06:00"], [0.75, "12:00"], [1, "18:00"]]);
+});
+
 test("a bill above what was counted goes to the one model without a price, or to a row of its own", () => {
-    const costs = models => {
+    const costs = (models, calls = 50) => {
         const got = JSON.parse(USAGE);
-        Object.assign(got.services[2], { window: span(50, 50, 0.1, 0, 9), models });
+        Object.assign(got.services[2], { window: span(calls, 50, 0.1, 0, 9), models });
         return D.usageView(D.readUsage(JSON.stringify(got), 1), ["claude", "fish"], "cost").models.map(m => [m.name, m.cost]);
     };
     const jev = { model: "jev", calls: 50, cost: 0.1, tokens: 0, unpriced: 9 };
     const other = { model: "other", calls: 1, cost: null, tokens: 0, unpriced: 1 };
     assert.deepStrictEqual(costs([jev, { model: "paid", calls: 1, cost: 0, tokens: 0, unpriced: 0 }]), [["jev", 1], ["paid", 0]]);
+    assert.deepStrictEqual(costs([jev], 60), [["Not split by model", 0.9], ["jev", 0.1]]);
     assert.deepStrictEqual(costs([jev, other]), [["Not split by model", 0.9], ["jev", 0.1], ["other", null]]);
 });
 
