@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-knows-where",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo knows which window and computer you write to him from",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12",
       "date": "2026-12-12",
       "changes": [

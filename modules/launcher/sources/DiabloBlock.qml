@@ -10,6 +10,7 @@ Column {
     id: root
 
     property var block: ({})
+    property bool detached: false
     property real textSize: Appearance.font.size.normal
     property color worn: Appearance.colour.text
 
@@ -89,11 +90,11 @@ Column {
                 paint: Qt.alpha(root.worn, root.kind === "question" && chip.index === root.block.recommended ? 0.3 : 0.16)
                 onClicked: {
                     if (root.kind === "question")
-                        Diablo.answer(String(root.block.id), chip.index);
+                        Diablo.answer(String(root.block.id), chip.index, root.detached);
                     else if (chip.modelData.act && typeof chip.modelData.act === "object")
                         Diablo.act(chip.modelData.act);
                     else if (chip.modelData.say && chip.modelData.send !== false)
-                        Diablo.send(String(chip.modelData.say));
+                        Diablo.send(String(chip.modelData.say), root.detached);
                 }
             }
         }
