@@ -231,6 +231,7 @@ DeskWidget {
         rightPadding: root.trailing ? Math.round(Appearance.font.size.hero * 0.05) : 0
         text: TimeFormat.dateText(clock.date, "headline") ?? ""
         font.pixelSize: Appearance.font.size.large
+        font.weight: Font.DemiBold
         color: Qt.alpha(tone.value, 0.72)
     }
 

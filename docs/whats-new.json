@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-clock-1a26b6df8ba",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The long date under the time is now demi-bold"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-widget-edits-save-themselves",
       "date": "2026-12-12",
       "changes": [
