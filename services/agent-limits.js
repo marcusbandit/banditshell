@@ -360,6 +360,10 @@ var BASE_WINDOWS = [
 
 var DAILY_RESET_HOUR = 5;
 var DAY_MS = 86400000;
+var DAILY_PROVIDERS = {
+    claude: true,
+    antigravity: true
+};
 
 function nextDailyResetMs(nowMs, resetHour) {
     var d = new Date(nowMs);
@@ -370,7 +374,7 @@ function nextDailyResetMs(nowMs, resetHour) {
     return reset.getTime();
 }
 
-function dailyWindowFromWeekly(weekly, nowMs) {
+function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     if (!weekly || !weekly.resetsAt)
         return null;
     var used = Number(weekly.usedPercent);
@@ -387,11 +391,13 @@ function dailyWindowFromWeekly(weekly, nowMs) {
     var remainingInSlice = allowedByToday - used;
     var remainingFrac = Math.max(0, Math.min(1, remainingInSlice / dailySlice));
     var dailyUsed = Math.round((1 - remainingFrac) * 1000) / 10;
+    var overuse = remainingInSlice < 0 ? Math.round((-remainingInSlice / dailySlice) * 10000) / 10000 : 0;
     return {
-        id: "claude-daily",
+        id: (providerId || "claude") + "-daily",
         kind: "daily",
         label: "Daily",
         usedPercent: dailyUsed,
+        overuse: overuse,
         resetsAt: new Date(nextResetMs).toISOString(),
         durationMins: 1440,
         artificial: true
@@ -400,7 +406,7 @@ function dailyWindowFromWeekly(weekly, nowMs) {
 
 function withArtificialWindows(provider, nowMs) {
     var all = (provider.primary || []).concat(provider.extra || []);
-    if (provider.id !== "claude")
+    if (!DAILY_PROVIDERS[provider.id])
         return all;
     var hasDaily = false;
     var weeklyIdx = -1;
@@ -413,7 +419,7 @@ function withArtificialWindows(provider, nowMs) {
     }
     if (hasDaily || weeklyIdx < 0)
         return all;
-    var daily = dailyWindowFromWeekly(all[weeklyIdx], nowMs);
+    var daily = dailyWindowFromWeekly(all[weeklyIdx], nowMs, provider.id);
     if (!daily)
         return all;
     var out = all.slice();

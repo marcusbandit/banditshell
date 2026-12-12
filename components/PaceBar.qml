@@ -10,10 +10,19 @@ Item {
     property string note: ""
     property bool hovered: false
     property int segments: 0
+    property real overuse: 0
 
+    readonly property int fullOverDays: Math.max(0, Math.ceil(overLevel.value) - 1)
+    readonly property real overDay: Math.max(0, overLevel.value - root.fullOverDays)
+    readonly property real overWidth: root.overDay > 0 ? Math.min(root.width, Math.max(root.height, root.width * root.overDay)) : 0
     readonly property real mark: Math.max(0, Math.min(root.width - 2, Math.round(root.width * root.pace) - 1))
 
     height: 4
+
+    function overTone(level: int): color {
+        const tones = Appearance.colour.overuse;
+        return tones[Math.max(1, Math.min(tones.length, level)) - 1];
+    }
 
     Follow {
         id: level
@@ -24,17 +33,36 @@ Item {
         startsAtTarget: true
     }
 
-    SquircleRect {
-        anchors.fill: parent
-        pill: "object"
-        color: Appearance.colour.fill
+    Follow {
+        id: overLevel
+
+        target: Math.max(0, root.overuse)
+        speed: Appearance.animation.trackSpeed
+        epsilon: 0.002
+        startsAtTarget: true
     }
 
     SquircleRect {
+        anchors.fill: parent
+        pill: "object"
+        color: root.fullOverDays > 0 ? root.overTone(root.fullOverDays) : Appearance.colour.fill
+    }
+
+    SquircleRect {
+        visible: root.overDay === 0
         width: level.value > 0 ? Math.max(root.height, root.width * level.value) : 0
         height: root.height
         pill: "object"
         color: Qt.alpha(root.tint, 0.85)
+    }
+
+    SquircleRect {
+        visible: root.overWidth > 0
+        x: root.width - width
+        width: root.overWidth
+        height: root.height
+        pill: "object"
+        color: root.overTone(root.fullOverDays + 1)
     }
 
     Repeater {
