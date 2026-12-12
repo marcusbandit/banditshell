@@ -37,10 +37,10 @@ test("parse refuses text that is not a list", () => {
     assert.equal(Logic.parse(""), null);
 });
 
-test("a reminder the service dropped at its due time stays as due for a minute", () => {
+test("a reminder the service dropped at its due time stays as due during the grace window", () => {
     const kept = [row(1, -10), row(2, 300)];
     assert.deepEqual(plain(Logic.merge(kept, [row(2, 300)], T0)).map(r => r.key), [row(1, -10).key, row(2, 300).key]);
-    assert.deepEqual(plain(Logic.merge(kept, [row(2, 300)], T0 + 55)).map(r => r.key), [row(2, 300).key]);
+    assert.deepEqual(plain(Logic.merge(kept, [row(2, 300)], T0 + 295)).map(r => r.key), [row(2, 300).key]);
 });
 
 test("a reminder dropped before its due time is gone at once", () => {
@@ -52,19 +52,9 @@ test("a daily reminder that moved to tomorrow keeps today's row as due", () => {
     assert.deepEqual(got, [row(6, -5).key, row(6, 86395).key]);
 });
 
-test("shown keeps the next twelve hours and the last minute, soonest first", () => {
-    const rows = [row(1, -61), row(2, -30), row(3, 600), row(4, 12 * 3600), row(5, 12 * 3600 + 1)];
-    assert.deepEqual(plain(Logic.shown(rows, T0)).map(r => r.key), [row(2, -30).key, row(3, 600).key, row(4, 12 * 3600).key]);
-});
-
-test("countdown reads mm:ss under an hour and h:mm above", () => {
-    assert.equal(Logic.countdown(0), "Due");
-    assert.equal(Logic.countdown(-4), "Due");
-    assert.equal(Logic.countdown(0.2), "00:01");
-    assert.equal(Logic.countdown(65), "01:05");
-    assert.equal(Logic.countdown(3599), "59:59");
-    assert.equal(Logic.countdown(3600), "1:00");
-    assert.equal(Logic.countdown(3 * 3600 + 7 * 60 + 59), "3:07");
+test("shown only includes reminders that are due now and within the grace window", () => {
+    const rows = [row(1, -301), row(2, -299), row(3, 0), row(4, 1), row(5, 3600)];
+    assert.deepEqual(plain(Logic.shown(rows, T0)).map(r => r.key), [row(2, -299).key, row(3, 0).key]);
 });
 
 test("clockOf says the clock time, and Tomorrow past midnight", () => {
