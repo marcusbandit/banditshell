@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { wordsOf, drawnWords, voiceParts, tellsVoice, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, tellsVoice, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -93,7 +93,29 @@ test("a reply shows the cues its voice was given only when they are wanted", () 
 
 test("the spoken word is found between its cues", () => {
     const shown = "[calm] Off, <\u200bsoft>sir<\u200b/soft>.";
-    assert.deepStrictEqual(D.placeWords(shown, [{ text: "Off, sir." }])[0].map(w => w && shown.slice(w.start, w.end)), ["Off,", "sir"]);
+    assert.deepStrictEqual(D.placeWords(shown, [{ text: "Off, sir." }], ["[calm]", "<soft>", "</soft>"])[0].map(w => w && shown.slice(w.start, w.end)), ["Off,", "sir"]);
+});
+
+test("a cue that repeats a word of the reply is never taken for it", () => {
+    const found = (acted, text) => {
+        const cues = D.cuesOf({ text: text, acted: acted }, true);
+        return D.placeWords(acted, [{ text: text }], cues)[0].map(w => w && [w.start, w.end]);
+    };
+    assert.deepStrictEqual(found("[happy] Happy to", "Happy to"), [[8, 13], [14, 16]]);
+    assert.deepStrictEqual(found("Well[sighing] then well", "Well then well"), [[0, 4], [14, 18], [19, 23]]);
+    assert.deepStrictEqual(found("[calm] See [note]", "See [note]"), [[7, 10], [11, 17]]);
+});
+
+test("cues that touch each other or code still read as written", () => {
+    const drawn = (acted, text) => D.drawnWords({ text: text, acted: acted }, true);
+    assert.strictEqual(drawn("[happy][break] Hi", "Hi"), "`[happy][break]` Hi");
+    assert.strictEqual(drawn("[calm]<soft>sir</soft> ok", "sir ok"), "`[calm]<soft>`sir`</soft>` ok");
+    assert.strictEqual(drawn("Run <soft>`ls`</soft> now", "Run `ls` now"), "Run <soft>`ls`</soft> now");
+});
+
+test("a voice that arrives late does not rebuild the reply", () => {
+    const said = voice => D.turns([{ id: "2", at: 1, text: "Done.", spokenBy: voice }], 0)[0].stamp;
+    assert.strictEqual(said(null), said({ name: "Fish s3-pro", cues: true }));
 });
 
 test("merge drops local messages the history already holds", () => {

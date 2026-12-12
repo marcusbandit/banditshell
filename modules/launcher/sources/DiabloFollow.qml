@@ -10,6 +10,7 @@ Item {
     required property TextEdit words
     property color worn: Appearance.colour.text
     property var voice: null
+    property var cues: []
 
     signal reached(real top, real bottom)
 
@@ -17,7 +18,7 @@ Item {
     readonly property var places: {
         root.words.width;
         root.words.contentHeight;
-        return root.voice ? Logic.placeWords(root.words.getText(0, root.words.length), root.voice.lines) : [];
+        return root.voice ? Logic.placeWords(root.words.getText(0, root.words.length), root.voice.lines, root.cues) : [];
     }
     readonly property var spot: root.voice ? Logic.wordNow(root.voice.lines, root.clock, root.voice.until) : null
     readonly property var place: root.spot ? root.places[root.spot.line]?.[root.spot.word] ?? null : null

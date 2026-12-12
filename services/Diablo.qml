@@ -689,7 +689,7 @@ Singleton {
             onRead: line => {
                 silence.restart();
                 root.tookBusy(Logic.readEvent(line));
-                if (Logic.tellsVoice(line))
+                if (!root.waiting && Logic.tellsVoice(line))
                     root.refresh();
             }
         }

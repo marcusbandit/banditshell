@@ -22,7 +22,8 @@ Item {
     readonly property bool asked: !!root.message.id && Diablo.readingId === root.message.id && !root.playing
     readonly property bool saying: !!root.message.id && Diablo.voiceId === root.message.id
     readonly property string failed: Diablo.readFailedId === root.message.id ? Diablo.readFailed : ""
-    readonly property string where: (root.origin?.parts ?? []).concat(root.message.at ? [Qt.formatTime(new Date(root.message.at), "HH:mm")] : []).concat(Logic.voiceParts(root.message, Diablo.voiceCues)).join(" · ")
+    readonly property var spoken: Diablo.voiceCues ? Logic.voiceParts(Diablo.messages.find(m => m.id === root.message.id) ?? root.message, true) : []
+    readonly property string where: (root.origin?.parts ?? []).concat(root.message.at ? [Qt.formatTime(new Date(root.message.at), "HH:mm")] : []).concat(root.spoken).join(" · ")
     readonly property bool telling: !!root.origin?.rows?.length
 
     implicitHeight: bar.height + (facts.visible ? facts.height + Appearance.padding.small : 0)

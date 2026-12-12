@@ -337,7 +337,7 @@ function turns(messages, now) {
         });
     });
     return out.map(t => Object.assign(t, {
-            stamp: JSON.stringify([t.day, t.items])
+            stamp: JSON.stringify([t.day, t.items.map(m => Object.assign({}, m, { spokenBy: null }))])
         }));
 }
 
@@ -425,10 +425,20 @@ function wordsOf(message, acted) {
 }
 
 function drawnWords(message, acted) {
-    const text = message.text || "";
     if (!acted || !message.acted)
-        return text;
-    return message.acted.replace(CUE, cue => text.includes(cue) ? cue : `\`${cue}\``);
+        return message.text || "";
+    const known = cuesOf(message, acted);
+    const marked = message.acted.replace(CUE, cue => known.includes(cue) ? `\u0001${cue}\u0002` : cue).replace(/\u0002\u0001/g, "");
+    return marked.replace(/\u0001([^\u0002]*)\u0002/g, (whole, cue, at) => {
+        const touches = marked[at - 1] === "`" || marked[at + whole.length] === "`";
+        return touches ? cue : `\`${cue}\``;
+    });
+}
+
+function cuesOf(message, acted) {
+    if (!acted || !message.acted)
+        return [];
+    return (message.acted.match(CUE) || []).filter(cue => !(message.text || "").includes(cue));
 }
 
 function voiceParts(message, acted) {
@@ -761,10 +771,16 @@ function wordsIn(text) {
 }
 
 var AHEAD = 60;
-var PAIR = /<[^A-Za-z\/]?\/?(?:whisper|emphasis|soft|fast|slow|stress|forceful)>/gi;
 
-function placeWords(plain, lines) {
-    const shown = wordsIn(String(plain).replace(PAIR, tag => " ".repeat(tag.length)));
+function without(plain, cues) {
+    return (cues || []).reduce((text, cue) => {
+        const exact = cue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/^</, "<[^A-Za-z/]?");
+        return text.replace(new RegExp(exact, "g"), found => " ".repeat(found.length));
+    }, String(plain));
+}
+
+function placeWords(plain, lines, cues) {
+    const shown = wordsIn(without(plain, cues));
     let at = 0;
     return (lines || []).map(line => line.text.split(/\s+/).filter(Boolean).map(token => {
             const key = wordKey(token);

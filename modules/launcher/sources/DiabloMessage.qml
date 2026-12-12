@@ -152,6 +152,7 @@ Column {
             words: words
             worn: root.worn
             voice: root.voice
+            cues: Logic.cuesOf(root.message, Diablo.voiceCues)
             onReached: (top, bottom) => root.reached(words, top, bottom)
         }
     }
