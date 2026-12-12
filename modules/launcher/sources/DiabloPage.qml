@@ -333,10 +333,13 @@ Item {
                     id: entry
 
                     required property var modelData
+                    required property int index
                     readonly property color worn: root.colourOf(entry.modelData.name)
+                    readonly property bool joinedBelow: Logic.joined(root.turns, entry.index + 1) || entry.index === root.turns.length - 1 && aloud.joinedAbove
 
                     width: chat.width
                     spacing: Appearance.padding.card
+                    bottomPadding: entry.joinedBelow ? Appearance.padding.small - chat.spacing : 0
 
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -350,7 +353,7 @@ Item {
 
                     Item {
                         width: chat.width
-                        height: entry.modelData.mine ? bubble.height + mineActions.height + Appearance.padding.small : card.height
+                        height: entry.modelData.mine ? bubble.height + mineActions.height + Appearance.padding.small : tile.height
 
                         SquircleRect {
                             id: bubble
@@ -374,7 +377,7 @@ Item {
                                 room: bubble.room
                                 detached: root.detached
                                 textSize: root.textSize
-                                message: entry.modelData.mine ? entry.modelData.items[0] : ({})
+                                message: entry.modelData.mine ? entry.modelData.message : ({})
                                 linkColour: root.linkColour
                                 onAsked: (at, x, y) => root.openMessage(mineMessage.message, at, x, y)
                                 onTyped: text => root.typeOn(text)
@@ -392,84 +395,34 @@ Item {
                             onReplies: root.replyTo(mineMessage.message)
                         }
 
-                        SquircleRect {
-                            id: card
+                        DiabloTile {
+                            id: tile
 
                             visible: !entry.modelData.mine
                             width: chat.width
-                            height: visible ? said.y + said.height + Appearance.padding.card : 0
-                            radius: Appearance.rounding.large * 1.2
-                            cornerPower: 4.2
-                            topLeftRadius: Appearance.rounding.small
-                            color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.04), 0.92)
-                            stroke: Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.38)
-                            strokeWidth: Appearance.stroke.line
+                            name: entry.modelData.name
+                            offline: entry.modelData.offline
+                            worn: entry.worn
+                            joinedAbove: Logic.joined(root.turns, entry.index)
+                            joinedBelow: entry.joinedBelow
 
-                            Row {
-                                id: name
-
-                                x: Appearance.padding.card
-                                y: Appearance.padding.card
-                                spacing: Appearance.padding.small
-
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.modelData.name.toUpperCase()
-                                    font.family: Diablo.family
-                                    font.pixelSize: Appearance.font.size.small
-                                    font.letterSpacing: 0.8
-                                    color: Appearance.blend(Appearance.colour.textDim, entry.worn, 0.7)
-                                }
-
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: entry.modelData.offline
-                                    text: "offline"
-                                    font.family: Diablo.family
-                                    font.pixelSize: Appearance.font.size.small
-                                    color: Appearance.colour.textFaint
-                                }
+                            DiabloMessage {
+                                room: tile.room
+                                detached: root.detached
+                                textSize: root.textSize
+                                message: entry.modelData.mine ? ({}) : entry.modelData.message
+                                worn: entry.worn
+                                linkColour: root.linkColour
+                                onAsked: (at, x, y) => root.openMessage(entry.modelData.message, at, x, y)
+                                onTyped: text => root.typeOn(text)
+                                onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
                             }
 
-                            Column {
-                                id: said
-
-                                x: Appearance.padding.card
-                                y: name.y + name.height + Appearance.padding.small
-                                width: card.width - Appearance.padding.card * 2
-                                spacing: Appearance.padding.normal
-
-                                Repeater {
-                                    model: entry.modelData.mine ? [] : entry.modelData.items
-
-                                    delegate: Column {
-                                        id: line
-
-                                        required property var modelData
-
-                                        width: said.width
-                                        spacing: Appearance.padding.small
-
-                                        DiabloMessage {
-                                            room: said.width
-                                            detached: root.detached
-                                            textSize: root.textSize
-                                            message: line.modelData
-                                            worn: entry.worn
-                                            linkColour: root.linkColour
-                                            onAsked: (at, x, y) => root.openMessage(line.modelData, at, x, y)
-                                            onTyped: text => root.typeOn(text)
-                                            onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
-                                        }
-
-                                        DiabloActions {
-                                            width: said.width
-                                            message: line.modelData
-                                            worn: entry.worn
-                                            onReplies: root.replyTo(line.modelData)
-                                        }
-                                    }
-                                }
+                            DiabloActions {
+                                width: tile.room
+                                message: entry.modelData.mine ? ({}) : entry.modelData.message
+                                worn: entry.worn
+                                onReplies: root.replyTo(entry.modelData.message)
                             }
                         }
                     }
@@ -489,39 +442,19 @@ Item {
                 }
             }
 
-            SquircleRect {
+            DiabloTile {
                 id: aloud
 
                 readonly property var voice: Diablo.voiceId ? null : Diablo.voice
-                readonly property color worn: root.colourOf(aloud.voice?.who ?? "Diablo")
 
                 visible: !!aloud.voice
                 width: chat.width
-                height: visible ? aloudText.y + aloudText.height + Appearance.padding.card : 0
-                radius: Appearance.rounding.large * 1.2
-                cornerPower: 4.2
-                topLeftRadius: Appearance.rounding.small
-                color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, aloud.worn, 0.04), 0.92)
-                stroke: Appearance.blend(Appearance.colour.surfaceSolid, aloud.worn, 0.38)
-                strokeWidth: Appearance.stroke.line
-
-                StyledText {
-                    id: aloudName
-
-                    x: Appearance.padding.card
-                    y: Appearance.padding.card
-                    text: (aloud.voice?.who ?? "").toUpperCase()
-                    font.family: Diablo.family
-                    font.letterSpacing: 0.8
-                    color: Appearance.blend(Appearance.colour.textDim, aloud.worn, 0.7)
-                }
+                name: aloud.voice?.who ?? ""
+                worn: root.colourOf(aloud.voice?.who ?? "Diablo")
+                joinedAbove: aloud.visible && !Diablo.spoken.length && root.turns[root.turns.length - 1]?.name === aloud.name
 
                 DiabloMessage {
-                    id: aloudText
-
-                    x: Appearance.padding.card
-                    y: aloudName.y + aloudName.height + Appearance.padding.small
-                    room: aloud.width - Appearance.padding.card * 2
+                    room: aloud.room
                     textSize: root.textSize
                     message: ({
                             text: aloud.voice?.text ?? ""

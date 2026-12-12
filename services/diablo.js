@@ -322,23 +322,25 @@ function turns(messages, now) {
         const day = m.at ? dayKey(m.at) : lastDay;
         const newDay = !!day && day !== lastDay;
         lastDay = day || lastDay;
-        const last = out[out.length - 1];
-        if (!newDay && !m.mine && last && !last.mine && last.name === who && !!last.offline === !!m.offline) {
-            last.items.push(m);
-            return;
-        }
         out.push({
             key: m.id || `${m.at}`,
             mine: !!m.mine,
             name: who,
             offline: !!m.offline,
             day: newDay && now ? dayLabel(m.at, now) : "",
-            items: [m]
+            newDay: newDay,
+            message: m
         });
     });
     return out.map(t => Object.assign(t, {
-            stamp: JSON.stringify([t.day, t.items.map(m => Object.assign({}, m, { spokenBy: null }))])
+            stamp: JSON.stringify([t.day, Object.assign({}, t.message, { spokenBy: null })])
         }));
+}
+
+function joined(list, index) {
+    const above = list[index - 1];
+    const here = list[index];
+    return !!above && !!here && !here.newDay && !here.mine && !above.mine && above.name === here.name && above.offline === here.offline;
 }
 
 function otherSpeaker(name) {
