@@ -62,6 +62,20 @@
 #                                bind it to a key, it selects and copies the
 #                                last few characters to read them
 #
+# diablo                         Diablo's chat in a window of its own, apart from the shell
+#   banditshell diablo           open it, or bring it to the front
+#   banditshell diablo open [<text>]
+#                                the same, with the text typed and not sent
+#   banditshell diablo close     close the window
+#   banditshell diablo toggle    open it, or close it when it is open
+#   banditshell diablo restart   close it and open it again
+#   banditshell diablo status    whether it is open, and the checkout it runs from
+#   banditshell diablo try [worktree]
+#                                run the window from a worktree and leave the shell
+#                                alone; it stays there until back, or until the
+#                                worktree is gone
+#   banditshell diablo back      run it from the shell's own checkout again
+#
 # plugin                         launcher plugins: start one, try one, install one
 #   banditshell plugin           every plugin in the plugins folder
 #   banditshell plugin new <name> [--bash]
@@ -2021,6 +2035,106 @@ plugin_install() {
     (cd "$source" && find . -mindepth 1 -maxdepth 1 ! -name .git -exec cp -r {} "$target/" \;)
     echo "installed ${target/#$HOME/\~}"
     ipc_quiet launcher reloadPlugin "$id" >/dev/null || true
+}
+
+DIABLO_ROOT="$STATE_DIR/diablo-root"
+
+diablo_dir() {
+    local dir
+    dir=$(head -n 1 "$DIABLO_ROOT" 2>/dev/null) || dir=""
+    if [ -n "$dir" ] && [ -f "$dir/diablo.qml" ]; then echo "$dir"; else echo "$SHELL_DIR"; fi
+}
+
+diablo_pids() { list_instances | awk -F'\t' '$2 ~ /\/diablo\.qml$/ { print $1 }'; }
+
+diablo_ipc() { (cd "$HOME" && timeout "$IPC_LIMIT" qs ipc --pid "$1" call diablo "${@:2}" 2>/dev/null); }
+
+diablo_open() {
+    local dir pid tries handed="$1"
+    pid=$(diablo_pids | head -n 1)
+    if [ -z "$pid" ]; then
+        dir=$(diablo_dir)
+        if dry; then
+            say_dry "start $dir/diablo.qml in a session of its own"
+            return 0
+        fi
+        (cd "$HOME" && shell_env && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1)
+    fi
+    for ((tries = 0; tries < 60; tries++)); do
+        [ -n "$pid" ] || pid=$(diablo_pids | head -n 1)
+        if [ -n "$pid" ] && diablo_ipc "$pid" open "$handed" >/dev/null; then
+            return 0
+        fi
+        sleep 0.25
+    done
+    complain "Diablo's window did not come up"
+    return 1
+}
+
+diablo_close() {
+    local pid tries
+    for pid in $(diablo_pids); do
+        if dry; then
+            say_dry "stop Diablo's window, pid $pid"
+            continue
+        fi
+        kill "$pid" 2>/dev/null || continue
+        for ((tries = 0; tries < 20; tries++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+        done
+    done
+}
+
+diablo_again() {
+    local was
+    was=$(diablo_pids)
+    diablo_close
+    [ -z "$was" ] && [ "${1:-}" != always ] || diablo_open "{}"
+}
+
+route_diablo() {
+    local sub="${1:-open}" target pid
+    [ $# -eq 0 ] || shift
+    case "$sub" in
+    open)
+        if [ $# -gt 0 ]; then
+            diablo_open "{\"draft\":$(json_quote "$*")}"
+        else
+            diablo_open "${BANDITSHELL_DIABLO_HANDOFF:-{\}}"
+        fi
+        ;;
+    close) diablo_close ;;
+    toggle) if [ -n "$(diablo_pids)" ]; then diablo_close; else diablo_open "{}"; fi ;;
+    restart) diablo_again always ;;
+    status)
+        pid=$(diablo_pids | head -n 1)
+        if [ -n "$pid" ]; then diablo_ipc "$pid" status; else echo "open=false from=$(diablo_dir)"; fi
+        ;;
+    try)
+        if [ $# -gt 0 ]; then
+            target=$(match_worktree "$1") || { complain "no single worktree matches $1"; return 1; }
+        else
+            target=$(git rev-parse --show-toplevel 2>/dev/null) || say_usage "diablo try <worktree>"
+        fi
+        [ -f "$target/diablo.qml" ] || { complain "$target has no diablo.qml"; return 1; }
+        if dry; then
+            say_dry "run Diablo's window from $target"
+            return 0
+        fi
+        mkdir -p "$STATE_DIR" && printf '%s\n' "$target" >"$DIABLO_ROOT"
+        diablo_again always
+        ;;
+    back)
+        if dry; then
+            say_dry "run Diablo's window from $SHELL_DIR"
+            return 0
+        fi
+        rm -f "$DIABLO_ROOT"
+        diablo_again
+        ;;
+    *) nope diablo "$sub" ;;
+    esac
 }
 
 route_plugin() {
@@ -5038,6 +5152,9 @@ island)
     ;;
 launcher)
     route_launcher "$@"
+    ;;
+diablo)
+    route_diablo "$@"
     ;;
 plugin)
     route_plugin "$@"

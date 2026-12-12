@@ -80,7 +80,7 @@ QML
 }
 
 mkdir -p "$work/shell" "$work/installer"
-for entry in config services components modules previews shell.qml preview.qml; do
+for entry in config services components modules previews shell.qml preview.qml diablo.qml; do
     ln -s "$root/$entry" "$work/shell/$entry"
 done
 for entry in "$root"/installer/*; do

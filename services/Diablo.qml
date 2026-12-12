@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.config
 import "diablo.js" as Logic
 
@@ -109,7 +110,9 @@ Singleton {
     onStepChanged: root.stepAt = Date.now()
 
     readonly property string windowTitle: "Diablo"
-    property bool windowOpen: false
+    property bool app: false
+    property bool shown: false
+    readonly property bool windowOpen: root.app ? root.shown : ToplevelManager.toplevels.values.some(t => t.title === root.windowTitle && t.appId === "org.quickshell")
     property bool windowActive: false
     property string sentTo: "Diablo"
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
@@ -118,22 +121,6 @@ Singleton {
         feed.running = false;
         root.forgetTurns();
         feedAgain.restart();
-    }
-
-    onWindowOpenChanged: root.keepWindow()
-    onUsageOpenChanged: root.keepWindow()
-
-    function keepWindow(): void {
-        Relaunch.keep("diablo", {
-            open: root.windowOpen,
-            usage: root.usageOpen
-        });
-    }
-
-    Component.onCompleted: {
-        const kept = Relaunch.recall("diablo");
-        root.usageOpen = !!kept?.usage;
-        root.windowOpen = !!kept?.open;
     }
 
     function tookVoice(text: string): void {
@@ -185,13 +172,40 @@ Singleton {
     }
 
     function showWindow(): void {
-        if (root.windowOpen)
-            Hypr.focusOwnWindow(root.windowTitle);
-        root.windowOpen = true;
+        if (root.app) {
+            if (root.shown)
+                Hypr.focusOwnWindow(root.windowTitle);
+            root.shown = true;
+            return;
+        }
+        Quickshell.execDetached({
+            command: [`${Quickshell.shellDir}/cli/banditshell`, "diablo", "open"],
+            environment: {
+                BANDITSHELL_DIABLO_HANDOFF: Logic.handoff(root)
+            }
+        });
+        root.draft = "";
+        root.tiles = [];
+        root.replyTo = null;
+        root.editing = null;
+    }
+
+    function take(text: string): void {
+        const got = Logic.readHandoff(text, root.draft);
+        root.draft = got.draft;
+        if (got.addressed)
+            root.addressed = got.addressed;
+        if (got.replyTo || got.editing) {
+            root.replyTo = got.replyTo;
+            root.editing = got.editing;
+        }
+        for (const path of got.files)
+            root.attach(path);
+        root.showWindow();
     }
 
     function hideWindow(): void {
-        root.windowOpen = false;
+        root.shown = false;
     }
 
     function tookBusy(event: var): void {
@@ -520,7 +534,9 @@ Singleton {
         root.waiting = false;
         if (!root.viaLocal)
             root.refresh();
-        if (root.watchers - (root.windowOpen && !root.windowActive ? 1 : 0) <= 0)
+        if (!root.app && root.windowOpen)
+            return;
+        if (root.watchers - (root.shown && !root.windowActive ? 1 : 0) <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
 

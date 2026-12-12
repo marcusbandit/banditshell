@@ -807,6 +807,28 @@ function readFailure(text) {
     return why ? why.charAt(0).toUpperCase() + why.slice(1).replace(/ \(.*\)$/, "") : "Read aloud failed";
 }
 
+function handoff(from) {
+    return JSON.stringify({
+        draft: from.draft,
+        addressed: from.addressed,
+        files: from.tiles.map(t => t.path),
+        replyTo: from.replyTo,
+        editing: from.editing
+    });
+}
+
+function readHandoff(text, draft) {
+    const got = parse(text) || {};
+    const typed = String(got.draft || "");
+    return {
+        draft: typed && draft.trim() ? `${draft.replace(/\s+$/, "")}\n${typed}` : typed || draft,
+        addressed: String(got.addressed || ""),
+        files: Array.isArray(got.files) ? got.files.map(String) : [],
+        replyTo: got.replyTo || null,
+        editing: got.editing || null
+    };
+}
+
 function usageUrl(url, days) {
     return `${trimSlash(url)}/v1/usage?days=${days}`;
 }
