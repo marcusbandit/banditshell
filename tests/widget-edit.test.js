@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, parseOpened, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
 }
 
 const Edit = load();
@@ -211,9 +211,22 @@ test("a create job leaves tracking once it asks or fails, an edit job stays", ()
     assert.strictEqual(Edit.leavesTracking({ status: "failed" }), false);
 });
 
-test("resolveRepoRoot strips /.git from git common dir and falls back cleanly", () => {
-    assert.strictEqual(Edit.resolveRepoRoot("/home/you/src/shell/.git\n", "/fallback"), "/home/you/src/shell");
-    assert.strictEqual(Edit.resolveRepoRoot("", "/home/you/src/shell/"), "/home/you/src/shell");
+test("an edit only starts in a folder of its own, or in the live one when there is no repo", () => {
+    const opened = { id: "clock-1", dir: "/edits/clock-1/tree", project: "/src/shell", check: "check clock-1" };
+    assert.deepStrictEqual(Edit.parseOpened(JSON.stringify(opened), "", 0), Object.assign({ ok: true, error: "" }, opened));
+    assert.strictEqual(Edit.parseOpened('{"direct":true}', "", 0).ok, true);
+    assert.deepStrictEqual(Edit.parseOpened("", "Traceback\nno space left\n", 1), { ok: false, error: "no space left" });
+    assert.strictEqual(Edit.parseOpened('{"id":"clock-1"}', "", 0).ok, false);
+});
+
+test("a failed edit that repairs itself stays quiet, a cancelled one does not", () => {
+    const job = { editId: "clock-1", status: "failed", error: "The edit run failed", startedAt: 1000, finishedAt: 5000 };
+    assert.strictEqual(Edit.awaitRepair(job, 6000).status, "working");
+    assert.strictEqual(Edit.awaitRepair(job, 1000 + 3600000), null);
+    const cancelled = Object.assign({}, job, { error: "The edit run was cancelled" });
+    assert.strictEqual(Edit.awaitRepair(cancelled, 6000), cancelled);
+    const direct = Object.assign({}, job, { editId: "" });
+    assert.strictEqual(Edit.awaitRepair(direct, 6000), direct);
 });
 
 test("parseQuestions extracts numbered questions with bullet options and direct fallback questions", () => {
@@ -360,8 +373,11 @@ test("create mode and blank widget prompts carry placement and cell size without
 test("every prompt applies the edit live, asks nothing and settles its thread", () => {
     const ctx = { key: "weather", label: "Weather" };
     for (const mode of ["widget", "options", "create"]) {
-        const prompt = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell" });
-        assert.ok(prompt.includes("Edit the files directly in `/live/shell`"), mode);
+        const direct = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell" });
+        assert.ok(direct.includes("Edit the files directly in `/live/shell`"), mode);
+        const prompt = Edit.buildPrompt(ctx, "Bigger", { mode, liveDir: "/live/shell", editDir: "/edits/1/tree", checkCommand: "check 1" });
+        assert.ok(prompt.includes("Work only in `/edits/1/tree`") && prompt.includes("run `check 1`"), mode);
+        assert.ok(!prompt.includes("/live/shell"), mode);
         assert.ok(prompt.includes("Never ask a question"), mode);
         assert.ok(prompt.includes('t3_thread_organize` with `{"action": "settle"}`'), mode);
         assert.ok(!prompt.includes("If you must ask questions"), mode);

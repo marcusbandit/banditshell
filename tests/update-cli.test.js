@@ -821,6 +821,36 @@ test("the worktree the shell runs from cannot be removed under it, and is let go
     assert.deepStrictEqual(runningFrom(world), [world.live]);
 });
 
+test("widget edits go wherever the shell goes, and an update that holds them finds a clean checkout", () => {
+    const { world, tried } = triedWorld();
+    const edited = advance(world, "edit", { "services/Foo.qml": "// foo edited\n", "services/Bar.qml": "// bar\n" });
+    const env = Object.assign({}, process.env, { XDG_STATE_HOME: world.state, HOME: world.home });
+    const adopted = spawnSync("python3", ["-B", path.join(ROOT, "scripts/widget-edits.py"), "adopt", edited, "Clock", tried], { encoding: "utf8", env });
+    assert.strictEqual(adopted.status, 0, adopted.stderr);
+    const foo = dir => fs.readFileSync(path.join(dir, "services/Foo.qml"), "utf8");
+    const synced = run(world, ["dev", "widgets", "sync"]);
+    assert.strictEqual(synced.status, 0, synced.err);
+    assert.strictEqual(foo(tried), "// foo edited\n");
+    assert.strictEqual(foo(world.live), "// foo v1\n");
+
+    const back = run(world, ["dev", "back"]);
+    assert.strictEqual(back.status, 0, back.err + back.out);
+    assert.strictEqual(foo(world.live), "// foo edited\n");
+    assert.ok(fs.existsSync(path.join(world.live, "services/Bar.qml")));
+    assert.strictEqual(git(tried, "status", "--porcelain"), "");
+
+    const got = applyTo(world, advance(world, "v3", { "shell.qml": "// v3\n" }));
+    assert.strictEqual(got.status, 0, got.err + got.out);
+    assert.strictEqual(git(world.live, "status", "--porcelain"), "");
+    assert.strictEqual(git(world.live, "stash", "list"), "");
+    assert.strictEqual(foo(world.live), "// foo edited\n");
+
+    const undone = run(world, ["update", "rollback"]);
+    assert.strictEqual(undone.status, 0, undone.err + undone.out);
+    assert.strictEqual(fs.readFileSync(path.join(world.live, "shell.qml"), "utf8"), "// v1\n");
+    assert.strictEqual(foo(world.live), "// foo edited\n");
+});
+
 test("dev tidy lets go of a worktree Diablo's window was tried from before it removes it", () => {
     const { world, tried } = triedWorld();
     assert.strictEqual(run(world, ["dev", "back"]).status, 0);

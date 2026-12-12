@@ -314,3 +314,27 @@ live.
   the wallpaper changes instead of following its transition.
 - The owner has notes on behaviour still to come.
 - #876 asks to pick the weather city from the widget and to give memory more room.
+
+## Editing a widget from the desktop
+
+The owner's rule (2026-12-12): a change asked for with a right click applies, merges and is done, with
+nothing to wait for. `services/WidgetEditor.qml` starts the agent; `scripts/widget-edits.py` does
+everything after that, in code rather than in the prompt.
+
+1. `begin` gives the edit a folder of its own: the newest main plus the other edits still on their way.
+   The agent works there and never in the folder the shell runs from, so one edit can never pick up
+   another thread's uncommitted lines.
+2. `follow` runs beside the agent in a systemd unit of its own. Every save that compiles is merged, three
+   ways, into the running checkout. A save that does not load never gets there.
+3. When the agent stops, the edit is merged onto the newest main, gets its What's new line, passes the
+   compile, module, lint, boot and related node tests, and goes up as a pull request that merges itself
+   once the required checks pass. One edit lands at a time.
+4. If any of that fails, the edit stays on the desktop and the same thread is told what to fix, then a
+   fresh one. Only when both fail does a notification say so.
+
+`banditshell` puts landed and pending edits into every checkout it starts, so `dev try`, `dev back`, a
+restart and an update never take one off the desktop. In a branch from before the edit they are
+uncommitted changes that belong to no one there: `dev tidy`, the merge watcher and updates do not count
+them, and switching away takes them out again. State lives in `~/.local/state/banditshell/widget-edits`.
+Someone without push access to the repository gets the same thing without the last step: the edit stays
+on their desktop and follows their updates.

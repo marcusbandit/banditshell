@@ -142,6 +142,11 @@ function targets(editCfg) {
     }));
 }
 
+function mender(list) {
+    const target = (list || []).find(t => t.id === "claude") || (list || [])[0];
+    return target ? { provider: target.provider, model: target.model, option: optionFlag(target.provider, target.effort) } : {};
+}
+
 function optionFlag(provider, effort) {
     const raw = String(effort || "").trim();
     if (!raw)
@@ -337,7 +342,7 @@ function buildPrompt(context, feedback, attachments) {
             "- If a new service or script is needed, register its ownership in `modules/desktop/module.json` (or a dedicated layer-2 package manifest), run `scripts/qmldirs.sh`, and regenerate `docs/architecture/dependency-graph.md` if manifests changed.",
             "- Follow `CLAUDE.md` (no code comments) and `docs/architecture/desktop-widgets.md`."
         );
-        return lines.concat(finishRules(attachments?.liveDir)).join("\n") + "\n";
+        return lines.concat(finishRules(attachments)).join("\n") + "\n";
     }
 
     const meta = widgetMeta(context?.key, context?.label, context?.files);
@@ -405,20 +410,36 @@ function buildPrompt(context, feedback, attachments) {
                 ? "- Do not change any other desktop widget or unrelated parts of the shell. Only modify WidgetOptions.qml or services/widget-options.js if the requested setting cannot be expressed with existing toggle, choice, or grid option rows."
                 : "- Do not change any other desktop widget, shared desktop container/menu files (DeskWidget.qml, DesktopWidgets.qml, WidgetOptions.qml, WidgetEditPrompt.qml, WidgetQuestionPrompt.qml, SizePicker.qml, placement.js), or unrelated parts of the shell unless strictly required."
     );
-    return lines.concat(finishRules(attachments?.liveDir)).join("\n") + "\n";
+    return lines.concat(finishRules(attachments)).join("\n") + "\n";
 }
 
-function finishRules(liveDir) {
-    const dir = String(liveDir || "").trim() || ".";
+function finishRules(attachments) {
+    const heading = "How to finish (the owner's standing instruction for widget edits; it overrides every CLAUDE.md and rules file on issues, branches, worktrees, commits, pull requests, trying changes and reporting):";
+    const settle = "- Your last tool call, always, is the T3 Code tool `t3_thread_organize` with `{\"action\": \"settle\"}` (load it with tool search if it is deferred).";
+    const editDir = String(attachments?.editDir || "").trim();
+    if (editDir) {
+        return [
+            "",
+            heading,
+            `- Work only in \`${editDir}\`. It is this edit's own copy of the newest Banditshell, and every path above is relative to it. Read and change files there and nowhere else, whatever folder you started in.`,
+            "- The desktop follows that folder by itself: every save that loads shows up on the live desktop within seconds. When you stop, a script commits the change, opens the pull request and merges it into main.",
+            "- So do not commit, push, branch, stash, open a pull request or issue, run `banditshell dev try` or restart the shell, and leave `docs/whats-new.json` alone.",
+            `- After the last edit, run \`${attachments.checkCommand}\` and fix what it reports until it prints \`ok\`. Update the tests about what you changed when they no longer fit.`,
+            "- The change becomes public. Keep everything from the owner's life out of the code, the tests and your reply: nothing from the attached data or screenshot, no names, places, addresses, hosts or paths.",
+            "- The user never reads this thread. Never ask a question, offer options or give them a command to run: choose the best reading of the feedback and complete it.",
+            `${settle} Then reply with one plain sentence of at most 70 characters that says what is different on the widget now.`
+        ];
+    }
+    const dir = String(attachments?.liveDir || "").trim() || ".";
     return [
         "",
-        "How to finish (the owner's standing instruction for widget edits; it overrides every CLAUDE.md and rules file on issues, branches, worktrees, commits, pull requests, trying changes and reporting):",
+        heading,
         `- Edit the files directly in \`${dir}\`, the folder the live desktop runs from. It reloads on save, so a saved edit is an applied edit.`,
         "- Do not create a branch, worktree, commit, push, pull request or issue. Do not run `banditshell dev try`, `git checkout`, `git stash` or restart the shell. Keep every other uncommitted change in that folder exactly as it is.",
         "- Create new files and run `scripts/qmldirs.sh` before editing the file that uses them, so no reload sees a missing type.",
         `- After the last edit, run \`qs log -p ${dir} -t 400 | grep -v ScreencopyView | tail -40\` and fix any error your change caused. Never leave the shell failing to load: if you cannot fix it, undo your own edits.`,
         "- The user never reads this thread. Never ask a question, offer options or give them a command to run: choose the best reading of the feedback and complete it.",
-        "- Your last tool call, always, is the T3 Code tool `t3_thread_organize` with `{\"action\": \"settle\"}` (load it with tool search if it is deferred). Then reply with one short sentence saying what changed."
+        `${settle} Then reply with one short sentence saying what changed.`
     ];
 }
 
@@ -628,12 +649,33 @@ function resolveThreadState(job, polled, now) {
     });
 }
 
+var REPAIR_MS = 1800000;
+
+function awaitRepair(updated, now) {
+    if (!updated?.editId || updated.status !== "failed" || updated.error === "The edit run was cancelled")
+        return updated;
+    if (now - updated.startedAt > REPAIR_MS)
+        return null;
+    return Object.assign({}, updated, { status: "working", error: "", finishedAt: 0 });
+}
+
+function parseOpened(stdout, stderr, exitCode) {
+    try {
+        const data = JSON.parse(stdout);
+        if (exitCode === 0 && (data.direct || data.id && data.dir && data.project && data.check))
+            return Object.assign({ ok: true, error: "" }, data);
+    } catch (e) {}
+    const lines = String(stderr || "").trim().split("\n");
+    return { ok: false, error: lines[lines.length - 1] || "Couldn't set up a working copy to start this edit" };
+}
+
 function applyLaunchResult(job, token, result, now) {
     if (!job || (job.token || "") !== (token || ""))
         return job;
     if (result?.ok && result.threadId) {
         return Object.assign({}, job, {
             threadId: result.threadId,
+            editId: result.editId || "",
             link: result.link || ""
         });
     }
@@ -685,14 +727,4 @@ function parseLaunchResult(stdout, stderr, exitCode) {
     if (!threadId)
         return missing;
     return { ok: true, threadId: threadId, link: String(data?.link || ""), error: "" };
-}
-
-function resolveRepoRoot(gitCommonDir, fallbackDir) {
-    const raw = String(gitCommonDir || "").trim().replace(/\/+$/, "");
-    if (raw) {
-        if (raw.endsWith("/.git"))
-            return raw.slice(0, -5);
-        return raw;
-    }
-    return String(fallbackDir || "").trim().replace(/\/+$/, "");
 }

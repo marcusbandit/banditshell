@@ -17,11 +17,10 @@ Singleton {
     readonly property string statePath: `${Config.stateDir}/widget-edits.json`
     readonly property string draftPath: `${Config.stateDir}/widget-drafts.json`
     readonly property string statusScript: `${Quickshell.shellDir}/scripts/widget-edit-status.py`
+    readonly property string editScript: `${Quickshell.shellDir}/scripts/widget-edits.py`
     readonly property string toolPath: `${Quickshell.env("HOME")}/.local/bin:${Quickshell.env("HOME")}/.t3/bin:${Quickshell.env("PATH") ?? ""}`
 
     property string lastTarget: "claude"
-    property string repoRoot: ""
-    property var queued: []
     property var activeJobs: ({})
     property var drafts: ({})
     property bool draftsLoaded: false
@@ -42,9 +41,18 @@ Singleton {
     readonly property bool hasDoneJob: Object.keys(root.activeJobs).some(k => root.activeJobs[k]?.status === "done")
 
     Component.onCompleted: {
-        rootResolver.running = true;
+        root.runEdits(["resume"]);
         dirMaker.running = true;
         t3Finder.running = true;
+    }
+
+    function runEdits(args: var): void {
+        Quickshell.execDetached({
+            command: ["python3", "-B", root.editScript].concat(args),
+            environment: {
+                PATH: root.toolPath
+            }
+        });
     }
 
     function nextToken(): string {
@@ -287,17 +295,10 @@ Singleton {
             target: target,
             feedback: text,
             title: Logic.threadTitle(context, text, attachments?.mode),
-            prompt: Logic.buildPrompt(context, text, Object.assign({}, attachments, {
-                liveDir: Quickshell.shellDir
-            }))
+            promptContext: context,
+            attachments: attachments ?? ({})
         };
-        if (root.repoRoot) {
-            root.launch(job);
-            return true;
-        }
-        root.queued = root.queued.concat([job]);
-        if (!rootResolver.running)
-            rootResolver.running = true;
+        root.openEdit(job);
         return true;
     }
 
@@ -347,25 +348,19 @@ Singleton {
             target: target,
             feedback: text,
             title: title,
-            prompt: Logic.buildPrompt(ctx, text, {
+            promptContext: ctx,
+            attachments: {
                 mode: "create",
                 screenshotPath: "",
-                includeState: true,
-                liveDir: Quickshell.shellDir
-            })
+                includeState: true
+            }
         };
         Notify.post({
             summary: `Creating widget with ${target.name}`,
             body: `${target.detail} - ${Logic.shorten(text, 64)}`,
             kind: "widgets"
         });
-        if (root.repoRoot) {
-            root.launch(job);
-            return true;
-        }
-        root.queued = root.queued.concat([job]);
-        if (!rootResolver.running)
-            rootResolver.running = true;
+        root.openEdit(job);
         return true;
     }
 
@@ -397,14 +392,54 @@ Singleton {
         return true;
     }
 
-    function launch(job: var): void {
-        const project = root.repoRoot || Quickshell.shellDir;
-        const proc = launcher.createObject(root, {
-            command: Logic.buildCommand(project, job.target, job.title),
+    function openEdit(job: var): void {
+        const proc = opener.createObject(root, {
+            command: ["python3", "-B", root.editScript, "begin"],
             environment: {
                 PATH: root.toolPath
             },
-            input: job.prompt,
+            input: JSON.stringify({
+                live: Quickshell.shellDir,
+                key: job.context.key,
+                label: job.context.label,
+                mode: job.mode,
+                feedback: job.feedback,
+                mender: Logic.mender(root.targets)
+            }),
+            job: job
+        });
+        proc.running = true;
+    }
+
+    function launchFailed(key: string, label: string, token: string, sent: var, create: bool, error: string): void {
+        const cur = root.activeJobs[key];
+        const updated = Logic.applyLaunchResult(cur, token, {
+            ok: false,
+            error: error
+        }, Date.now());
+        root.replaceDrafts(Logic.returnDraft(root.drafts, sent));
+        if (updated !== cur)
+            root.setJob(key, Logic.leavesTracking(updated) ? null : updated);
+        Notify.post({
+            summary: create ? "Could not create the widget" : `Could not edit ${label}`,
+            body: error,
+            urgency: "critical",
+            kind: "widgets"
+        });
+    }
+
+    function launch(job: var, opened: var): void {
+        const proc = launcher.createObject(root, {
+            command: Logic.buildCommand(opened.project || Quickshell.shellDir, job.target, job.title),
+            environment: {
+                PATH: root.toolPath
+            },
+            input: Logic.buildPrompt(job.promptContext, job.feedback, Object.assign({}, job.attachments, {
+                liveDir: Quickshell.shellDir,
+                editDir: opened.dir ?? "",
+                checkCommand: opened.check ?? ""
+            })),
+            editId: opened.id ?? "",
             widgetKey: job.context.key,
             widgetLabel: job.context.label,
             token: job.token,
@@ -419,13 +454,6 @@ Singleton {
             }
         });
         proc.running = true;
-    }
-
-    function flushQueue(): void {
-        const jobs = root.queued;
-        root.queued = [];
-        for (const job of jobs)
-            root.launch(job);
     }
 
     function poll(): void {
@@ -455,7 +483,12 @@ Singleton {
             const cur = next[key];
             if (!cur || !cur.threadId || !byId[cur.threadId])
                 continue;
-            const updated = Logic.resolveThreadState(cur, byId[cur.threadId], now);
+            const updated = Logic.awaitRepair(Logic.resolveThreadState(cur, byId[cur.threadId], now), now);
+            if (!updated) {
+                delete next[key];
+                changed = true;
+                continue;
+            }
             if (JSON.stringify(updated) !== JSON.stringify(cur)) {
                 next[key] = updated;
                 changed = true;
@@ -587,21 +620,6 @@ Singleton {
     }
 
     Process {
-        id: rootResolver
-
-        command: ["git", "-C", Quickshell.shellDir, "rev-parse", "--path-format=absolute", "--git-common-dir"]
-
-        stdout: StdioCollector {
-            id: rootOut
-        }
-
-        onExited: {
-            root.repoRoot = Logic.resolveRepoRoot(rootOut.text, Quickshell.shellDir);
-            root.flushQueue();
-        }
-    }
-
-    Process {
         id: statusPoller
 
         stdout: StdioCollector {
@@ -625,6 +643,46 @@ Singleton {
     }
 
     Component {
+        id: opener
+
+        Process {
+            id: openRun
+
+            property string input: ""
+            property var job: null
+
+            stdinEnabled: true
+
+            stdout: StdioCollector {
+                id: openOut
+            }
+
+            stderr: StdioCollector {
+                id: openErr
+            }
+
+            onStarted: {
+                openRun.write(openRun.input);
+                openRun.stdinEnabled = false;
+            }
+
+            onExited: code => {
+                const job = openRun.job;
+                const opened = Logic.parseOpened(openOut.text, openErr.text, code);
+                if (opened.ok)
+                    root.launch(job, opened);
+                else
+                    root.launchFailed(job.context.key, job.context.label, job.token, {
+                        widgetKey: job.context.key,
+                        mode: job.mode,
+                        feedback: job.feedback
+                    }, !!job.create, opened.error);
+                openRun.destroy();
+            }
+        }
+    }
+
+    Component {
         id: launcher
 
         Process {
@@ -635,6 +693,7 @@ Singleton {
             property string widgetLabel: ""
             property string token: ""
             property bool create: false
+            property string editId: ""
             property string targetName: ""
             property string targetDetail: ""
             property string shortText: ""
@@ -657,20 +716,19 @@ Singleton {
 
             onExited: code => {
                 const res = Logic.parseLaunchResult(out.text, err.text, code);
-                const cur = root.activeJobs[run.widgetKey];
-                const updated = Logic.applyLaunchResult(cur, run.token, res, Date.now());
-                root.replaceDrafts(res.ok ? Logic.dropSentDraft(root.drafts, run.sent) : Logic.returnDraft(root.drafts, run.sent));
-                if (updated !== cur)
-                    root.setJob(run.widgetKey, Logic.leavesTracking(updated) ? null : updated);
+                if (run.editId)
+                    root.runEdits(res.ok ? ["attach", run.editId, res.threadId] : ["discard", run.editId]);
                 if (res.ok) {
+                    const cur = root.activeJobs[run.widgetKey];
+                    const updated = Logic.applyLaunchResult(cur, run.token, Object.assign({
+                        editId: run.editId
+                    }, res), Date.now());
+                    root.replaceDrafts(Logic.dropSentDraft(root.drafts, run.sent));
+                    if (updated !== cur)
+                        root.setJob(run.widgetKey, updated);
                     Qt.callLater(root.poll);
                 } else {
-                    Notify.post({
-                        summary: run.create ? "Could not create the widget" : `Could not edit ${run.widgetLabel}`,
-                        body: res.error,
-                        urgency: "critical",
-                        kind: "widgets"
-                    });
+                    root.launchFailed(run.widgetKey, run.widgetLabel, run.token, run.sent, run.create, res.error);
                 }
                 run.destroy();
             }
