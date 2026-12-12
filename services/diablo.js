@@ -382,6 +382,7 @@ function readHistory(body) {
         const text = String(m.text || "").trim();
         return {
             id: String(m.id),
+            clientId: meta.client_id === undefined || meta.client_id === null ? "" : String(meta.client_id),
             mine: m.role === "user",
             text: files.length && text === NO_WORDS ? "" : text,
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
@@ -456,7 +457,24 @@ function toolText(words) {
 function readEvent(line) {
     const raw = String(line || "").trim();
     const got = raw.startsWith("data:") ? parse(raw.slice(5)) : null;
-    return got && got.kind === "busy" ? got : null;
+    return got && ["busy", "message", "live_words"].indexOf(got.kind) >= 0 ? got : null;
+}
+
+function hearWords(known, event) {
+    const id = String(event.id || "");
+    if (event.state === "gone" || !event.text)
+        return known && known.id === id ? null : known;
+    if (!id || event.section !== "diablo")
+        return known;
+    return {
+        id: id,
+        text: String(event.text),
+        lasts: (+event.ttl_s || 6) * 1000
+    };
+}
+
+function spokenOf(words, messages) {
+    return words && !(messages || []).some(m => m.clientId === words.id) ? words : null;
 }
 
 function fromOwner(origin) {

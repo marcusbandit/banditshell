@@ -41,6 +41,9 @@ Singleton {
     readonly property var messages: Logic.merge(root.history, root.local).filter(m => !m.id || !root.withdrawn.includes(m.id))
     property bool loaded: false
 
+    property var words: null
+    readonly property var spoken: Logic.spokenOf(root.words, root.history)
+
     property bool waiting: false
     property string step: ""
     property real startedAt: 0
@@ -106,6 +109,41 @@ Singleton {
         root.windowOpen = false;
     }
 
+    function tookEvent(event: var): void {
+        if (event?.kind === "busy")
+            root.tookBusy(event);
+        else if (event?.kind === "live_words")
+            root.hear(event);
+        else if (event?.kind === "message" && event.section === "diablo")
+            fresh.restart();
+    }
+
+    function hear(event: var): void {
+        root.words = Logic.hearWords(root.words, event);
+        if (!root.words)
+            return;
+        lapse.interval = root.words.lasts;
+        lapse.restart();
+    }
+
+    Timer {
+        id: lapse
+
+        onTriggered: root.words = null
+    }
+
+    Timer {
+        id: fresh
+
+        interval: 60
+        onTriggered: {
+            if (historyRun.running)
+                fresh.restart();
+            else
+                root.refresh();
+        }
+    }
+
     function tookBusy(event: var): void {
         const at = +event?.at || 0;
         if (!event || at < root.hubAt)
@@ -120,6 +158,7 @@ Singleton {
     function forgetTurns(): void {
         root.hubTurns = [];
         root.hubAt = 0;
+        root.words = null;
     }
 
     property string draft: ""
@@ -528,7 +567,7 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 silence.restart();
-                root.tookBusy(Logic.readEvent(line));
+                root.tookEvent(Logic.readEvent(line));
             }
         }
         onStarted: silence.restart()
