@@ -748,6 +748,14 @@ var SOURCES = {
     web: ["language", "Web"],
     hub: ["notifications", "Unprompted"]
 };
+var ALOUD = {
+    all: ["record_voice_over", "Spoken"],
+    part: ["record_voice_over", "Partly spoken"],
+    short: ["record_voice_over", "Summary spoken"],
+    cut: ["record_voice_over", "Cut off"],
+    none: ["voice_over_off", "Not spoken"]
+};
+var UNTOLD = ["forum", "Voice"];
 var KINDS = {
     phone: "smartphone",
     laptop: "laptop",
@@ -758,7 +766,8 @@ var KINDS = {
 function originOf(message, meta) {
     const source = String(message.source || message.channel || "");
     const mine = message.role === "user";
-    const known = SOURCES[source] || (source ? ["forum", source] : null);
+    const told = mine ? null : ALOUD[message.aloud] || (source === "voice" ? UNTOLD : null);
+    const known = told || SOURCES[source] || (source ? ["forum", source] : null);
     const from = mine && meta.origin && typeof meta.origin === "object" ? meta.origin : null;
     if (from) {
         const rows = (Array.isArray(from.rows) ? from.rows : []).concat(Array.isArray(from.attached) ? from.attached : []).filter(r => r && r.label && r.value).map(r => ({
@@ -779,7 +788,7 @@ function originOf(message, meta) {
         return null;
     const steps = mine ? [] : (Array.isArray(meta.steps) ? meta.steps : []).map(t => String(t?.tool || t?.step || "")).filter(Boolean);
     return {
-        icon: !mine && source === "voice" ? "record_voice_over" : known[0],
+        icon: known[0],
         parts: [known[1]],
         rows: steps.length ? [
             {

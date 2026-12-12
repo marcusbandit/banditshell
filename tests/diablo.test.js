@@ -464,7 +464,7 @@ test("a line says how and where it was sent", () => {
     };
     const body = JSON.stringify({ messages: [
         { id: 1, role: "user", text: "Hello", ts: 1, source: "desktop", meta: { origin } },
-        { id: 2, role: "assistant", text: "Evening", ts: 2, source: "voice", meta: { steps: [{ tool: "his tools" }, { tool: "his tools" }, { tool: "lights" }] } },
+        { id: 2, role: "assistant", text: "Evening", ts: 2, source: "voice", aloud: "all", meta: { steps: [{ tool: "his tools" }, { tool: "his tools" }, { tool: "lights" }] } },
         { id: 3, role: "user", text: "Old line", ts: 3, source: "telegram", meta: {} },
         { id: 4, role: "user", text: "Older line", ts: 4, meta: {} }
     ] });
@@ -474,6 +474,21 @@ test("a line says how and where it was sent", () => {
     assert.deepStrictEqual(got[1], { icon: "record_voice_over", parts: ["Spoken"], rows: [{ label: "Tools", value: "his tools, lights" }] });
     assert.deepStrictEqual(got[2].parts, ["Telegram"]);
     assert.strictEqual(got[3], null);
+});
+
+test("a reply is called spoken only for what was played", () => {
+    const reply = (aloud, source) => ({ id: 1, role: "assistant", text: "Evening", ts: 1, source: source || "voice", aloud, meta: {} });
+    const label = message => {
+        const origin = D.readHistory(JSON.stringify({ messages: [message] }))[0].origin;
+        return `${origin.icon} ${origin.parts}`;
+    };
+    assert.deepStrictEqual(["all", "part", "short", "cut", "none", null, undefined, "loud"].map(a => label(reply(a))), [
+        "record_voice_over Spoken", "record_voice_over Partly spoken", "record_voice_over Summary spoken",
+        "record_voice_over Cut off", "voice_over_off Not spoken", "forum Voice", "forum Voice", "forum Voice"
+    ]);
+    assert.strictEqual(label(reply("all", "desktop")), "record_voice_over Spoken");
+    assert.strictEqual(label(reply(null, "desktop")), "keyboard Written");
+    assert.strictEqual(label({ id: 1, role: "user", text: "Evening", ts: 1, source: "voice", meta: {} }), "mic Spoken");
 });
 
 test("the word being said is found in the message as it is shown", () => {
