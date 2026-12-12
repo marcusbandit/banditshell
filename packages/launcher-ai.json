@@ -6,15 +6,18 @@
     "qml": [
       "modules/launcher/AssistantCard.qml",
       "modules/launcher/sources/AskSource.qml",
+      "modules/launcher/sources/DiabloActions.qml",
       "modules/launcher/sources/DiabloBlock.qml",
       "modules/launcher/sources/DiabloDots.qml",
       "modules/launcher/sources/DiabloFace.qml",
       "modules/launcher/sources/DiabloFiles.qml",
+      "modules/launcher/sources/DiabloFollow.qml",
       "modules/launcher/sources/DiabloLive.qml",
       "modules/launcher/sources/DiabloMessage.qml",
       "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/DiabloTiles.qml",
+      "modules/launcher/sources/DiabloUsage.qml",
       "modules/launcher/sources/DiabloWindow.qml",
       "modules/launcher/sources/RewriteSource.qml",
       "modules/launcher/sources/SelectionReader.qml"

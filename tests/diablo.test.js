@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -291,4 +291,82 @@ test("modesOf names every mode that is on, normal when none is", () => {
 
 test("lasted counts in seconds, minutes and hours", () => {
     assert.deepStrictEqual([0, 900, 40000, 180000, 3900000].map(ms => D.lasted(1, 1 + ms)), ["", "", "40 s", "3 min", "1 h 5 min"]);
+});
+
+test("a line says how and where it was sent", () => {
+    const origin = {
+        client: "launcher", device: "deskbox", kind: "desktop", input: "typed",
+        rows: [{ label: "Device", value: "deskbox" }, { label: "Client", value: "Launcher" }, { label: "Input", value: "Typed" }],
+        attached: [{ kind: "lock", label: "Screen lock", value: "Unlocked" }]
+    };
+    const body = JSON.stringify({ messages: [
+        { id: 1, role: "user", text: "Hello", ts: 1, source: "desktop", meta: { origin } },
+        { id: 2, role: "assistant", text: "Evening", ts: 2, source: "voice", meta: { steps: [{ tool: "his tools" }, { tool: "his tools" }, { tool: "lights" }] } },
+        { id: 3, role: "user", text: "Old line", ts: 3, source: "telegram", meta: {} },
+        { id: 4, role: "user", text: "Older line", ts: 4, meta: {} }
+    ] });
+    const got = D.readHistory(body).map(m => m.origin);
+    assert.deepStrictEqual(got[0].parts, ["Typed", "Launcher", "deskbox"]);
+    assert.deepStrictEqual(got[0].rows[3], { label: "Screen lock", value: "Unlocked" });
+    assert.deepStrictEqual(got[1], { icon: "record_voice_over", parts: ["Spoken"], rows: [{ label: "Tools", value: "his tools, lights" }] });
+    assert.deepStrictEqual(got[2].parts, ["Telegram"]);
+    assert.strictEqual(got[3], null);
+});
+
+test("the word being said is found in the message as it is shown", () => {
+    const voice = D.readVoice(JSON.stringify({ cards: [{
+        id: "c", kind: "reply", voiced: true, persona: "diablo", spoken: "speaking", lines: ["The report is done."],
+        said: [{ text: "The report is done.", at: 100, words: [[0, 0.2], [0.2, 0.6], [0.6, 0.8], [0.8, 1.2]] }]
+    }] }));
+    const plain = "List\nThe “report” is done. Next.";
+    const spots = D.placeWords(plain, voice.lines)[0].map(w => plain.slice(w.start, w.end));
+    assert.deepStrictEqual(spots, ["The", "“report”", "is", "done."]);
+    assert.strictEqual(D.wordNow(voice.lines, 99, 0), null);
+    assert.deepStrictEqual(D.wordNow(voice.lines, 100.3, 0), { line: 0, word: 1 });
+    assert.strictEqual(D.wordNow(voice.lines, 100.3, 100.1), null);
+    assert.strictEqual(D.wordNow(voice.lines, 102, 0), null);
+    assert.strictEqual(D.saying(voice, 101), true);
+    assert.strictEqual(D.saying(voice, 200), false);
+});
+
+test("what he says aloud is matched to its message, or to none", () => {
+    const voice = { message: "", who: "Diablo", lines: [{ text: "The report is done.", at: 1, words: [] }] };
+    const messages = [
+        { id: "1", mine: false, name: "Diablo", text: "The report is done. Anything else?" },
+        { id: "2", mine: false, name: "Milim", text: "The report is done." },
+        { id: "3", mine: false, name: "Diablo", text: "Good evening." }
+    ];
+    assert.strictEqual(D.voiceMessage(voice, messages), "1");
+    assert.strictEqual(D.voiceMessage(voice, messages.slice(1)), "");
+    assert.strictEqual(D.voiceMessage(Object.assign({}, voice, { message: "9" }), messages), "9");
+});
+
+test("reading aloud asks his own voice and says why it could not", () => {
+    const request = D.readRequest({ id: "7", name: "Milim", text: "Hi." });
+    assert.strictEqual(request.url, "http://127.0.0.1:8758/v1/ears/read");
+    assert.deepStrictEqual(JSON.parse(request.body), { text: "Hi.", persona: "milim", message: "7" });
+    assert.strictEqual(D.readFailure('{"ok":true}\n@@status 200\n'), "");
+    assert.strictEqual(D.readFailure('{"why":"he is busy (listening)"}\n@@status 409\n'), "He is busy");
+    assert.strictEqual(D.readFailure("\n@@status 000\n"), "Voice is offline");
+});
+
+test("usage lists only what is used, and never bills the plan's API value", () => {
+    const span = (calls, units, cost) => ({ calls, units, cost });
+    const got = D.readUsage(JSON.stringify({ generated: 1000, free: [{ name: "Whisper" }], services: [
+        { id: "claude", name: "Claude Code", unit: "tokens", status: "ok", cost_kind: "api value", today: span(9, 2e6, 30), month: span(90, 2e7, 300),
+            limits: [{ label: "This week", used: 24, max: 100, unit: "percent", fraction: 0.24, resets_at: 1000 + 86400 * 3 }], history: [] },
+        { id: "fish", name: "Fish Audio", unit: "bytes", status: "ok", cost_kind: "estimate", today: span(417, 30550, 0.46), month: span(1355, 76622, 1.15),
+            limits: [], history_unit: "bytes", history: [{ day: "2026-12-12", value: 30550, calls: 417 }] },
+        { id: "openrouter", name: "OpenRouter", unit: "calls", status: "ok", cost_kind: "provider", provider: { today: 0.03, month: 0.25 }, today: span(454, 454, null), month: span(3335, 3335, null),
+            balance: { value: 9.39, unit: "usd" }, limits: [], history: [] },
+        { id: "groq", name: "Groq", unit: "seconds", status: "ok", cost_kind: "estimate", today: span(0, 0, null), month: span(0, 0, null), limits: [], history: [] }
+    ] }));
+    assert.deepStrictEqual(got.services.map(s => s.id), ["claude", "fish", "openrouter"]);
+    assert.strictEqual(got.today.toFixed(2), "0.49");
+    assert.deepStrictEqual([got.services[0].hero, got.services[0].heroNote, got.services[0].side], ["24%", "this week", ""]);
+    assert.strictEqual(got.services[0].limits[0].resets, "resets in 3 days");
+    assert.deepStrictEqual([got.services[1].hero, got.services[1].side, got.services[1].facts], ["$0.46", "$1.15 this month", "417 lines · 31 kB"]);
+    assert.strictEqual(got.services[2].left, "$9.39 left");
+    assert.deepStrictEqual(got.free, ["Whisper"]);
+    assert.strictEqual(D.readUsage("nope"), null);
 });

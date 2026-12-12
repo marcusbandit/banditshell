@@ -1,6 +1,46 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-read-aloud",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Any message in Diablo's chat can be read aloud or replayed",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Chat follows each word as it is spoken",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The detached window has a sidebar showing service usage and cost",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Each message has reply and copy buttons and shows where it came from",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Chat text can be selected with the mouse, and there is a scroll bar"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Chat text matches the font and size of Diablo's floating cards"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-knows-where",
       "date": "2026-12-12",
       "changes": [

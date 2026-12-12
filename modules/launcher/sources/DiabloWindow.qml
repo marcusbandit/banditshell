@@ -12,7 +12,7 @@ FloatingWindow {
 
     title: Diablo.windowTitle
     color: Appearance.colour.surfaceSolid
-    implicitWidth: Appearance.sizes.launcherWidth
+    implicitWidth: Math.round(Appearance.sizes.launcherWidth * 1.5)
     implicitHeight: Math.round(Appearance.sizes.launcherWidth * 1.2)
 
     onVisibleChanged: if (!win.visible)
@@ -39,7 +39,10 @@ FloatingWindow {
         DiabloPage {
             id: page
 
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: side.visible && !side.over ? side.left : parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             anchors.margins: Appearance.padding.large
             detached: true
 
@@ -48,6 +51,40 @@ FloatingWindow {
             onAsks: (item, actions, x, y) => {
                 const at = item.mapToItem(sheet, x, y);
                 sheet.popup(at.x, at.y, actions);
+            }
+        }
+
+        Rectangle {
+            id: side
+
+            readonly property real wish: Math.round(Appearance.sizes.launcherWidth * 0.55)
+            readonly property bool over: body.width < Appearance.sizes.launcherWidth * 0.75 + side.wish
+
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: side.over ? Math.min(body.width, side.wish) : side.wish
+            visible: Diablo.sidebar
+            color: win.color
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            Rectangle {
+                width: Appearance.stroke.line
+                height: parent.height
+                color: Appearance.colour.separator
+            }
+
+            DiabloUsage {
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.large
+                anchors.rightMargin: Appearance.padding.small
+                onClosed: {
+                    Diablo.sidebar = false;
+                    page.takeFocus();
+                }
             }
         }
 

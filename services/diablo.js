@@ -335,7 +335,9 @@ function turns(messages, now) {
             items: [m]
         });
     });
-    return out;
+    return out.map(t => Object.assign(t, {
+            stamp: JSON.stringify([t.day, t.items])
+        }));
 }
 
 function otherSpeaker(name) {
@@ -387,6 +389,7 @@ function readHistory(body) {
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
             at: +m.ts * 1000 || 0,
             files: files,
+            origin: originOf(m, meta),
             replyTo: replyOf(meta),
             blocks: m.role === "user" ? [] : blocksOf(meta),
             gone: meta.superseded_by !== undefined && meta.superseded_by !== null
@@ -600,4 +603,327 @@ var STATE_ICONS = {
 
 function stateIcon(state) {
     return STATE_ICONS[state] || "forum";
+}
+
+var SOURCES = {
+    voice: ["mic", "Spoken"],
+    desktop: ["keyboard", "Written"],
+    telegram: ["send", "Telegram"],
+    phone: ["smartphone", "Phone"],
+    fleet: ["smartphone", "App"],
+    web: ["language", "Web"],
+    hub: ["notifications", "Unprompted"]
+};
+var KINDS = {
+    phone: "smartphone",
+    laptop: "laptop",
+    tablet: "tablet",
+    server: "dns"
+};
+
+function originOf(message, meta) {
+    const source = String(message.source || message.channel || "");
+    const mine = message.role === "user";
+    const known = SOURCES[source] || (source ? ["forum", source] : null);
+    const from = mine && meta.origin && typeof meta.origin === "object" ? meta.origin : null;
+    if (from) {
+        const rows = (Array.isArray(from.rows) ? from.rows : []).concat(Array.isArray(from.attached) ? from.attached : []).filter(r => r && r.label && r.value).map(r => ({
+                    label: String(r.label),
+                    value: String(r.value)
+                }));
+        const value = label => rows.find(r => r.label === label)?.value ?? "";
+        const spoken = from.input === "voice" || from.input === "voice note";
+        const client = value("Client");
+        const parts = [from.input === "voice" ? "Spoken" : value("Input"), from.client === "ears" ? "" : client, value("Window"), value("Device") || String(from.device || "")];
+        return {
+            icon: spoken ? "mic" : KINDS[from.kind] || "keyboard",
+            parts: parts.filter((p, i) => p && parts.indexOf(p) === i),
+            rows: rows
+        };
+    }
+    if (!known)
+        return null;
+    const steps = mine ? [] : (Array.isArray(meta.steps) ? meta.steps : []).map(t => String(t?.tool || t?.step || "")).filter(Boolean);
+    return {
+        icon: !mine && source === "voice" ? "record_voice_over" : known[0],
+        parts: [known[1]],
+        rows: steps.length ? [
+            {
+                label: "Tools",
+                value: steps.filter((t, i) => steps.indexOf(t) === i).join(", ")
+            }
+        ] : []
+    };
+}
+
+function readVoice(text) {
+    const cards = parse(text)?.cards;
+    if (!Array.isArray(cards))
+        return null;
+    const card = cards.filter(c => c && c.voiced && c.kind === "reply" && Array.isArray(c.said) && c.said.length).pop();
+    if (!card)
+        return null;
+    return {
+        id: String(card.id || ""),
+        message: String(card.message || ""),
+        who: nameOf(card.persona),
+        text: (card.lines || []).join(" "),
+        lines: card.said.map(l => ({
+                    text: String(l.text || ""),
+                    at: +l.at || 0,
+                    words: Array.isArray(l.words) ? l.words : []
+                })),
+        until: +card.until || 0,
+        speaking: card.spoken === "speaking"
+    };
+}
+
+function readDelay(text) {
+    return (+parse(text)?.delay_ms || 0) / 1000;
+}
+
+function voiceEnds(voice) {
+    const last = voice?.lines[voice.lines.length - 1];
+    if (!last)
+        return 0;
+    return last.at + (last.words.length ? last.words[last.words.length - 1][1] : 0);
+}
+
+function saying(voice, now) {
+    return !!voice && voice.speaking && now < voiceEnds(voice) + 20;
+}
+
+function wordKey(word) {
+    return String(word).toLowerCase().replace(/[^0-9a-z\u00c0-\u1fff\u2c00-\u2dff\u3040-\ufeff]/g, "");
+}
+
+function wordsIn(text) {
+    const out = [];
+    const finder = /\S+/g;
+    let hit = finder.exec(text);
+    while (hit) {
+        const key = wordKey(hit[0]);
+        if (key)
+            out.push({
+                key: key,
+                start: hit.index,
+                end: hit.index + hit[0].length
+            });
+        hit = finder.exec(text);
+    }
+    return out;
+}
+
+var AHEAD = 60;
+
+function placeWords(plain, lines) {
+    const shown = wordsIn(plain);
+    let at = 0;
+    return (lines || []).map(line => line.text.split(/\s+/).filter(Boolean).map(token => {
+            const key = wordKey(token);
+            if (!key)
+                return null;
+            for (let i = at; i < Math.min(shown.length, at + AHEAD); i++) {
+                if (shown[i].key !== key)
+                    continue;
+                at = i + 1;
+                return {
+                    start: shown[i].start,
+                    end: shown[i].end
+                };
+            }
+            return null;
+        }));
+}
+
+function wordNow(lines, clock, until) {
+    if (until > 0 && clock >= until)
+        return null;
+    let line = -1;
+    (lines || []).forEach((l, i) => {
+        if (l.at <= clock)
+            line = i;
+    });
+    if (line < 0)
+        return null;
+    const words = lines[line].words;
+    let word = -1;
+    words.forEach((w, i) => {
+        if (clock - lines[line].at >= w[0])
+            word = i;
+    });
+    if (word < 0 || word === words.length - 1 && clock - lines[line].at > words[word][1])
+        return null;
+    return {
+        line: line,
+        word: word
+    };
+}
+
+function voiceMessage(voice, messages) {
+    if (!voice)
+        return "";
+    if (voice.message)
+        return voice.message;
+    const said = voice.lines.map(l => wordsIn(l.text).map(w => w.key)).reduce((a, b) => a.concat(b), []);
+    if (!said.length)
+        return "";
+    const near = (messages || []).filter(m => m.id && !m.mine && m.name === voice.who).slice(-6).reverse();
+    const found = near.find(m => {
+        const has = Object.create(null);
+        wordsIn(m.text).forEach(w => has[w.key] = true);
+        return said.filter(w => has[w]).length >= said.length * 0.8;
+    });
+    return found ? found.id : "";
+}
+
+var EARS = "http://127.0.0.1:8758/v1/ears";
+
+function readRequest(message) {
+    return {
+        url: `${EARS}/read`,
+        body: JSON.stringify({
+            text: message.text,
+            persona: speakerOf(message.name).toLowerCase(),
+            message: message.id
+        })
+    };
+}
+
+function stopReadRequest() {
+    return {
+        url: `${EARS}/read/stop`,
+        body: "{}"
+    };
+}
+
+function readFailure(text) {
+    const got = splitStatus(text);
+    if (got.status === 200)
+        return "";
+    if (!got.status)
+        return "Voice is offline";
+    const why = String(parse(got.body)?.why || "");
+    return why ? why.charAt(0).toUpperCase() + why.slice(1).replace(/ \(.*\)$/, "") : "Read aloud failed";
+}
+
+function usageUrl(url) {
+    return `${trimSlash(url)}/v1/usage`;
+}
+
+function money(value) {
+    if (value > 0 && value < 0.01)
+        return "< $0.01";
+    return `$${value.toFixed(value >= 100 ? 0 : 2)}`;
+}
+
+function amount(value) {
+    if (value >= 1e9)
+        return `${(value / 1e9).toFixed(1)}B`;
+    if (value >= 1e6)
+        return `${(value / 1e6).toFixed(value >= 1e8 ? 0 : 1)}M`;
+    if (value >= 1e4)
+        return `${Math.round(value / 1e3)}k`;
+    if (value >= 1e3)
+        return `${(value / 1e3).toFixed(1)}k`;
+    return String(Math.round(value));
+}
+
+function counted(value, unit) {
+    if (unit === "usd")
+        return money(value);
+    if (unit === "percent")
+        return `${Math.round(value)}%`;
+    if (unit === "bytes")
+        return value >= 1e6 ? `${(value / 1e6).toFixed(1)} MB` : value >= 1e3 ? `${(value / 1e3).toFixed(value >= 1e4 ? 0 : 1)} kB` : `${Math.round(value)} B`;
+    if (unit === "seconds")
+        return value >= 90 ? `${Math.round(value / 60)} min` : `${Math.round(value)} s`;
+    return `${amount(value)} ${unit}`;
+}
+
+function spent(service, span) {
+    const theirs = service.provider?.[span];
+    if (service.cost_kind === "provider" && typeof theirs === "number")
+        return theirs;
+    const cost = service[span]?.cost;
+    return service.cost_kind !== "credits" && typeof cost === "number" ? cost : null;
+}
+
+function plural(count, one) {
+    return `${amount(count)} ${one}${count === 1 ? "" : "s"}`;
+}
+
+function untilReset(at, now) {
+    const minutes = Math.max(0, Math.round((at - now) / 60));
+    if (!at)
+        return "";
+    if (minutes < 60)
+        return `resets in ${Math.max(1, minutes)} min`;
+    if (minutes < 48 * 60)
+        return `resets in ${Math.round(minutes / 60)} h`;
+    return `resets in ${Math.round(minutes / 1440)} days`;
+}
+
+var CALLS = {
+    fish: "line",
+    cartesia: "line",
+    groq: "clip",
+    claude: "turn"
+};
+
+function readUsage(body) {
+    const got = parse(body);
+    if (!got || !Array.isArray(got.services))
+        return null;
+    const now = +got.generated || Date.now() / 1000;
+    const used = got.services.filter(s => s && s.status !== "off" && (s.month?.calls > 0 || spent(s, "month") > 0 || s.out));
+    const services = used.map(s => {
+        const covered = s.cost_kind === "api value";
+        const today = spent(s, "today");
+        const month = spent(s, "month");
+        const paid = today !== null && !covered;
+        const plan = covered ? (s.limits || []).find(l => l.unit === "percent") : null;
+        const units = s.unit && s.unit !== "calls" ? counted(s.today?.units || 0, s.unit) : "";
+        return {
+            id: String(s.id),
+            name: String(s.name || s.id),
+            status: String(s.status || "ok"),
+            paid: paid,
+            today: paid ? today : 0,
+            month: paid && month !== null ? month : 0,
+            hero: plan ? `${Math.round(plan.used)}%` : paid ? money(today) : units || plural(s.today?.calls || 0, "call"),
+            heroNote: plan ? String(plan.label).toLowerCase() : "today",
+            side: paid && month !== null ? `${money(month)} this month` : "",
+            facts: [plural(s.today?.calls || 0, CALLS[s.id] || "call"), units].filter((f, i, all) => f && (paid || plan || i === 0) && all.indexOf(f) === i).join(" · "),
+            days: (s.history || []).map(d => ({
+                        day: String(d.day),
+                        value: +d.value || 0,
+                        calls: +d.calls || 0,
+                        shown: `${counted(+d.value || 0, s.history_unit)}${covered && s.history_unit === "usd" ? " API value" : ""}`
+                    })),
+            limits: (s.limits || []).filter(l => l && l.max > 0 && l.used > 0).map(l => ({
+                        label: String(l.label),
+                        fraction: Math.max(0, Math.min(1, +l.fraction || 0)),
+                        hero: l === plan,
+                        shown: l.unit === "percent" ? `${Math.round(l.used)}%` : `${counted(l.used, l.unit)} of ${counted(l.max, l.unit)}`,
+                        resets: untilReset(+l.resets_at || 0, now)
+                    })),
+            left: s.balance && typeof s.balance.value === "number" ? `${counted(s.balance.value, s.balance.unit)} left` : "",
+            model: String((s.models || []).slice().sort((a, b) => (b.calls || 0) - (a.calls || 0))[0]?.model || "")
+        };
+    });
+    const paid = services.filter(s => s.paid);
+    return {
+        today: paid.reduce((sum, s) => sum + s.today, 0),
+        month: paid.reduce((sum, s) => sum + s.month, 0),
+        services: services,
+        free: (Array.isArray(got.free) ? got.free : []).map(f => String(f?.name || "")).filter(Boolean)
+    };
+}
+
+function dayName(day, today) {
+    if (day === today)
+        return "Today";
+    const at = new Date(`${day}T12:00:00`);
+    return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][at.getDay()]} ${at.getDate()}`;
 }
