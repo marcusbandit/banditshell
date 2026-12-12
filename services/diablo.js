@@ -409,6 +409,7 @@ var ENGINES = {
     piper: "Piper"
 };
 var CUE = /<\/?(?:whisper|emphasis|soft|fast|slow|stress|forceful)>|\[[^\[\]\n]{2,30}\](?!\()/gi;
+var LEADS = /^(\u0001[^\u0002]*\u0002)[ \t]+(?=#{1,6} |```|~~~|[-*+] |\d+[.)] |[|>])/gm;
 
 function spokenBy(voice) {
     if (!voice || !voice.engine)
@@ -429,7 +430,7 @@ function drawnWords(message, acted) {
     if (!acted || !message.acted)
         return message.text || "";
     const known = cuesOf(message, acted);
-    const marked = message.acted.replace(CUE, cue => known.includes(cue) ? `\u0001${cue}\u0002` : cue).replace(/\u0002\u0001/g, "");
+    const marked = message.acted.replace(CUE, cue => known.includes(cue) ? `\u0001${cue}\u0002` : cue).replace(/\u0002\u0001/g, "").replace(LEADS, "$1\n\n");
     return marked.replace(/\u0001([^\u0002]*)\u0002/g, (whole, cue, at) => {
         const touches = marked[at - 1] === "`" || marked[at + whole.length] === "`";
         return touches ? cue : `\`${cue}\``;

@@ -108,6 +108,8 @@ test("cues that touch each other or code still read as written", () => {
     assert.strictEqual(drawn("[happy][break] Hi", "Hi"), "`[happy][break]` Hi");
     assert.strictEqual(drawn("[calm]<soft>sir</soft> ok", "sir ok"), "`[calm]<soft>`sir`</soft>` ok");
     assert.strictEqual(drawn("Run <soft>`ls`</soft> now", "Run `ls` now"), "Run <soft>`ls`</soft> now");
+    assert.strictEqual(drawn("[calm] ```bash\nls\n```", "```bash\nls\n```"), "`[calm]`\n\n```bash\nls\n```");
+    assert.strictEqual(drawn("[calm] 1. One\n2. Two", "1. One\n2. Two"), "`[calm]`\n\n1. One\n2. Two");
 });
 
 test("a voice that arrives late does not rebuild the reply", () => {
