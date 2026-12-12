@@ -395,10 +395,12 @@ function readHistory(body) {
     }).filter(m => !m.gone && (m.text || m.files.length || m.blocks.length));
 }
 
+function unstored(local, history) {
+    return local.filter(m => !history.some(h => m.id && h.id === m.id || m.clientId && h.clientId === m.clientId));
+}
+
 function merge(history, local) {
-    const known = Object.create(null);
-    history.forEach(m => known[m.id] = true);
-    return history.concat(local.filter(m => !m.id || !known[m.id])).sort((a, b) => (a.at || 0) - (b.at || 0));
+    return history.concat(unstored(local, history)).sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
 function readSnapshot(text) {
@@ -460,21 +462,24 @@ function readEvent(line) {
     return got && ["busy", "message", "live_words"].indexOf(got.kind) >= 0 ? got : null;
 }
 
-function hearWords(known, event) {
+function hearWords(known, event, now) {
     const id = String(event.id || "");
+    const at = known.findIndex(w => w.id === id);
     if (event.state === "gone" || !event.text)
-        return known && known.id === id ? null : known;
+        return known.filter(w => w.id !== id);
     if (!id || event.section !== "diablo")
         return known;
-    return {
+    const next = known.slice();
+    next.splice(at < 0 ? next.length : at, 1, {
         id: id,
         text: String(event.text),
-        lasts: (+event.ttl_s || 6) * 1000
-    };
+        until: now + (+event.ttl_s || 6) * 1000
+    });
+    return next;
 }
 
 function spokenOf(words, messages) {
-    return words && !(messages || []).some(m => m.clientId === words.id) ? words : null;
+    return words.filter(w => !(messages || []).some(m => m.clientId === w.id));
 }
 
 function fromOwner(origin) {

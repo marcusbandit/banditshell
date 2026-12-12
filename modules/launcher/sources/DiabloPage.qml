@@ -206,7 +206,7 @@ Item {
     Column {
         anchors.centerIn: scroller
         spacing: Appearance.padding.card
-        visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting && !Diablo.spoken
+        visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting && !Diablo.spoken.length
 
         DiabloFace {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -383,10 +383,17 @@ Item {
                 }
             }
 
-            DiabloSpoken {
-                width: chat.width
-                detached: root.detached
-                textSize: root.textSize
+            Repeater {
+                model: Diablo.spoken.length
+
+                DiabloSpoken {
+                    required property int index
+
+                    width: chat.width
+                    words: Diablo.spoken[index]?.text ?? ""
+                    detached: root.detached
+                    textSize: root.textSize
+                }
             }
 
             Item {
