@@ -13,6 +13,7 @@
       "modules/launcher/sources/DiabloLive.qml",
       "modules/launcher/sources/DiabloMessage.qml",
       "modules/launcher/sources/DiabloPage.qml",
+      "modules/launcher/sources/DiabloRecipient.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/DiabloSpoken.qml",
       "modules/launcher/sources/DiabloTiles.qml",

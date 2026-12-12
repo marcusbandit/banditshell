@@ -224,6 +224,7 @@ function readLine(line) {
         status: 0,
         other: "",
         delta: "",
+        persona: "",
         finished: false
     };
     const raw = String(line || "").trim();
@@ -256,6 +257,8 @@ function readLine(line) {
             text: String(got.done.reply || ""),
             persona: String(got.done.persona || "")
         };
+    else if (typeof got.persona === "string")
+        out.persona = got.persona;
     else if (typeof got.step === "string")
         out.step = got.step;
     else if (got.error)
@@ -342,6 +345,33 @@ function atEnd(goal, bottom) {
     return goal >= bottom - 2;
 }
 
+var CALLS = "(?:(?:hey|hi|hello|ok|okay|hej|yo|oi)\\W+)?";
+var NAMES = {
+    Diablo: "\\b(?:dia+blo'?s?|diabolo|dia blo|diavolo)\\b",
+    Milim: "\\b(?:m(?:i|ee|e|y)l{1,2}(?:i|y|ee)m{1,2}'?s?|m[ie] lim)\\b"
+};
+
+function namedIn(text) {
+    const said = String(text || "").replace(/^[\s"'(\[{]+/, "");
+    return SPEAKERS.find(who => new RegExp(`^${CALLS}(?:${NAMES[who]})`, "i").test(said)) || "";
+}
+
+function withoutName(text) {
+    const who = namedIn(text);
+    return who ? String(text).replace(new RegExp(`^[\\s"'(\\[{]*${CALLS}(?:${NAMES[who]})[\\s,.!:;?]*`, "i"), "") : String(text || "");
+}
+
+function recipientOf(text, addressed, offline) {
+    if (offline)
+        return "Diablo";
+    return namedIn(text) || (speakerOf(addressed) === "Milim" ? "Milim" : "");
+}
+
+function addressTo(text, name) {
+    const rest = withoutName(text);
+    return name === "Diablo" ? `Diablo, ${rest}` : rest;
+}
+
 function otherSpeaker(name) {
     return speakerOf(name) === "Milim" ? "Diablo" : "Milim";
 }
@@ -390,6 +420,7 @@ function readHistory(body) {
             mine: m.role === "user",
             text: files.length && text === NO_WORDS ? "" : text,
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
+            to: m.role === "user" && meta.persona ? speakerOf(meta.persona) : "",
             at: +m.ts * 1000 || 0,
             files: files,
             replyTo: replyOf(meta),

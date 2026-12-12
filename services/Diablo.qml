@@ -168,6 +168,11 @@ Singleton {
 
     property string draft: ""
     property string addressed: "Diablo"
+
+    function recipient(text: string): string {
+        return Logic.recipientOf(text, root.addressed, root.offline);
+    }
+
     property var tiles: []
     readonly property bool tilesReady: Logic.sendable(root.tiles)
     readonly property bool roomForFiles: Logic.hasRoom(root.tiles)
@@ -293,7 +298,8 @@ Singleton {
             return;
         root.withdrawn = root.withdrawn.concat([message.id]);
         root.begin("", {
-            regenerates: message.id
+            regenerates: message.id,
+            to: Logic.speakerOf(message.name)
         }, null, detached);
     }
 
@@ -361,6 +367,7 @@ Singleton {
             mine: true,
             text: said,
             name: "",
+            to: "",
             at: Date.now(),
             files: files.map(t => ({
                         id: t.id,
@@ -377,6 +384,15 @@ Singleton {
         root.begin(said, extra, mine, detached);
     }
 
+    function reached(name: string): void {
+        root.sentTo = name;
+        const last = root.local.length - 1;
+        if (last >= 0 && root.local[last].mine && !root.local[last].id)
+            root.local = root.local.slice(0, last).concat([Object.assign({}, root.local[last], {
+                    to: name
+                })]);
+    }
+
     function begin(said: string, extra: var, mine: var, detached: bool): void {
         root.generation += 1;
         root.error = "";
@@ -391,7 +407,7 @@ Singleton {
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
-        root.sentTo = root.addressed;
+        root.sentTo = extra.to || root.recipient(said);
         root.partial = "";
         root.viaLocal = false;
         if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
@@ -420,6 +436,7 @@ Singleton {
         root.leftover = "";
         root.partial = "";
         root.step = "offline";
+        root.reached("Diablo");
         const run = talking.createObject(root, {
             generation: root.generation,
             body: root.said,
@@ -437,6 +454,8 @@ Singleton {
             root.status = got.status;
         if (got.other)
             root.leftover += `${got.other}\n`;
+        if (got.persona)
+            root.reached(Logic.speakerOf(got.persona));
         if (got.step)
             root.step = got.step;
         if (got.step && got.step !== "thinking" && root.viaLocal)

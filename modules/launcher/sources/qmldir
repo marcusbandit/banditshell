@@ -18,6 +18,7 @@ DiabloFiles 1.0 DiabloFiles.qml
 DiabloLive 1.0 DiabloLive.qml
 DiabloMessage 1.0 DiabloMessage.qml
 DiabloPage 1.0 DiabloPage.qml
+DiabloRecipient 1.0 DiabloRecipient.qml
 DiabloSource 1.0 DiabloSource.qml
 DiabloSpoken 1.0 DiabloSpoken.qml
 DiabloTiles 1.0 DiabloTiles.qml

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, atEnd, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -321,4 +321,36 @@ test("the chat follows new messages only from its end", () => {
     assert.strictEqual(D.atEnd(798.5, 800), true);
     assert.strictEqual(D.atEnd(700, 800), false);
     assert.strictEqual(D.atEnd(0, 0), true);
+});
+
+test("a message to Milim is certain, one to Diablo may still go to either", () => {
+    assert.strictEqual(D.recipientOf("what is for dinner", "Milim", false), "Milim");
+    assert.strictEqual(D.recipientOf("what is for dinner", "Diablo", false), "");
+});
+
+test("a name that opens the message decides, however it is spelled", () => {
+    ["Diablo, the build?", "hey diablo is it done", '"Diabolo: go'].forEach(t => assert.strictEqual(D.recipientOf(t, "Milim", false), "Diablo", t));
+    ["Milim, lights off", "ok Melim dim it", "Mellim?"].forEach(t => assert.strictEqual(D.recipientOf(t, "Diablo", false), "Milim", t));
+    ["ask Milim about it", "mellem os", "diabloesque"].forEach(t => assert.strictEqual(D.recipientOf(t, "Diablo", false), "", t));
+});
+
+test("offline only Diablo answers", () => {
+    assert.strictEqual(D.recipientOf("Milim, lights off", "Milim", true), "Diablo");
+});
+
+test("choosing who to write to keeps the words and swaps the name", () => {
+    assert.strictEqual(D.addressTo("lights off", "Diablo"), "Diablo, lights off");
+    assert.strictEqual(D.addressTo("Hey Milim, lights off", "Diablo"), "Diablo, lights off");
+    assert.strictEqual(D.addressTo("Diablo, lights off", "Milim"), "lights off");
+    assert.strictEqual(D.addressTo("ask Milim", ""), "ask Milim");
+});
+
+test("the hub's word on who took a message is read and kept", () => {
+    assert.strictEqual(D.readLine('{"persona": "milim", "voice": {"id": "v"}}').persona, "milim");
+    const got = D.readHistory(JSON.stringify({ messages: [
+        { id: 1, role: "user", text: "Lights off.", ts: 1, meta: { persona: "milim" } },
+        { id: 2, role: "user", text: "Hello.", ts: 2, meta: {} },
+        { id: 3, role: "assistant", text: "Done.", ts: 3, meta: { persona: "milim" } }
+    ] }));
+    assert.deepStrictEqual(got.map(m => m.to), ["Milim", "", ""]);
 });

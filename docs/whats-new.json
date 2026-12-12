@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-recipient",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's chat shows if you write to Diablo, Milim or either",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-follows",
       "date": "2026-12-12",
       "changes": [

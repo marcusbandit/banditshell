@@ -30,7 +30,8 @@ Item {
     readonly property string draft: input.text.trim()
     readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
     readonly property var turns: Logic.turns(Diablo.messages, root.now)
-    readonly property color voice: root.colourOf(Diablo.addressed)
+    readonly property string recipient: Diablo.recipient(root.draft)
+    readonly property color voice: root.recipient ? root.colourOf(root.recipient) : Appearance.colour.text
     readonly property bool readsLong: true
     readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
@@ -79,11 +80,8 @@ Item {
             },
             {
                 icon: "swap_horiz",
-                label: `Talk to ${Logic.otherSpeaker(Diablo.addressed)}`,
-                run: () => {
-                    root.switchSpeaker();
-                    root.takeFocus();
-                }
+                label: `Talk to ${Logic.otherSpeaker(root.recipient)}`,
+                run: () => root.address(Logic.otherSpeaker(root.recipient))
             }
         ], footer.width / 2, footer.height / 2);
     }
@@ -103,8 +101,16 @@ Item {
         return true;
     }
 
+    function address(name: string): void {
+        if (Diablo.offline)
+            return;
+        Diablo.addressed = Logic.speakerOf(name);
+        Diablo.draft = Logic.addressTo(input.text, name);
+        root.takeFocus();
+    }
+
     function switchSpeaker(): void {
-        Diablo.addressed = Logic.otherSpeaker(Diablo.addressed);
+        root.address(root.recipient === "Milim" ? "" : "Milim");
     }
 
     function colourOf(name: string): color {
@@ -297,7 +303,35 @@ Item {
 
                     Item {
                         width: chat.width
-                        height: entry.modelData.mine ? bubble.height : card.height
+                        height: entry.modelData.mine ? bubble.y + bubble.height : card.height
+
+                        Row {
+                            id: sentTo
+
+                            readonly property string name: entry.modelData.mine ? entry.modelData.items[0].to : ""
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: Appearance.padding.small
+                            visible: !!sentTo.name
+                            height: visible ? implicitHeight + Appearance.padding.small : 0
+                            spacing: Appearance.padding.small
+
+                            Icon {
+                                y: Math.round((sentName.height - height) / 2)
+                                name: "arrow_forward"
+                                size: Appearance.icon.small
+                                color: sentName.color
+                            }
+
+                            StyledText {
+                                id: sentName
+
+                                text: sentTo.name.toUpperCase()
+                                font.pixelSize: Appearance.font.size.small
+                                font.letterSpacing: 0.8
+                                color: Appearance.blend(Appearance.colour.textDim, root.colourOf(sentTo.name), 0.7)
+                            }
+                        }
 
                         SquircleRect {
                             id: bubble
@@ -305,6 +339,7 @@ Item {
                             readonly property real room: chat.width * 0.84
 
                             visible: entry.modelData.mine
+                            y: sentTo.height
                             anchors.right: parent.right
                             width: mineMessage.used + Appearance.padding.normal * 2
                             height: visible ? mineMessage.height + Appearance.padding.normal * 1.25 : 0
@@ -560,20 +595,16 @@ Item {
             onClicked: root.attachFile()
         }
 
-        Button {
+        DiabloRecipient {
             id: speaker
 
             anchors.left: attach.right
             anchors.leftMargin: Appearance.padding.small
             anchors.bottom: parent.bottom
             anchors.bottomMargin: composer.padY
-            text: Diablo.addressed
-            size: 0
-            paint: Qt.alpha(root.voice, 0.18)
-            onClicked: {
-                root.switchSpeaker();
-                root.takeFocus();
-            }
+            recipient: root.recipient
+            colourOf: root.colourOf
+            onPicked: name => root.address(name)
         }
 
         Flickable {
@@ -654,7 +685,9 @@ Item {
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && !input.inputMethodComposing
-                    text: Diablo.editing ? "Edit message" : Diablo.offline ? `Message ${Diablo.addressed} offline` : `Message ${Diablo.addressed}`
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: Diablo.editing ? "Edit message" : Diablo.offline ? "Message Diablo offline" : `Message ${root.recipient}`.trim()
                     font.pixelSize: root.textSize
                     color: Appearance.colour.textFaint
                 }
@@ -670,7 +703,7 @@ Item {
             anchors.bottomMargin: composer.padY
             icon: Diablo.waiting ? "stop" : Diablo.editing ? "check" : "arrow_upward"
             style: root.canSend ? "accent" : "plate"
-            paint: root.canSend ? root.voice : undefined
+            paint: root.canSend && root.recipient ? root.voice : undefined
             size: 0
             interactive: root.canSend || Diablo.waiting
             onClicked: Diablo.waiting ? Diablo.stop() : root.send()
