@@ -25,6 +25,14 @@ Singleton {
     readonly property bool ready: root.online || root.hub.local
     readonly property string face: Logic.faceUrl(root.hub.url)
 
+    property string host: ""
+
+    FileView {
+        path: "/proc/sys/kernel/hostname"
+        printErrors: false
+        onLoaded: root.host = Logic.shortHost(text())
+    }
+
     property var history: []
     property var local: []
     property var withdrawn: []
@@ -234,13 +242,13 @@ Singleton {
         return true;
     }
 
-    function askAgain(message: var): void {
+    function askAgain(message: var, detached: bool): void {
         if (!message?.id || message.mine || !root.online || root.waiting)
             return;
         root.withdrawn = root.withdrawn.concat([message.id]);
         root.begin("", {
             regenerates: message.id
-        }, null);
+        }, null, detached);
     }
 
     function copy(text: string): void {
@@ -270,13 +278,13 @@ Singleton {
         root.post(Logic.actRequest(root.hub.url, action));
     }
 
-    function answer(questionId: string, choice: int): void {
+    function answer(questionId: string, choice: int, detached: bool): void {
         if (!questionId || !root.online || root.picks[questionId] !== undefined)
             return;
         root.picks = Object.assign({}, root.picks, {
             [questionId]: choice
         });
-        root.post(Logic.answerRequest(root.hub.url, questionId, choice));
+        root.post(Logic.answerRequest(root.hub.url, questionId, choice, Logic.sentFrom(root.host, detached)));
     }
 
     function post(request: var): void {
@@ -290,7 +298,7 @@ Singleton {
         run.running = true;
     }
 
-    function send(text: string): void {
+    function send(text: string, detached: bool): void {
         const said = String(text || "").trim();
         const files = root.tiles.filter(t => t.state === "ready");
         if ((!said && !files.length) || !root.ready || root.waiting || !root.tilesReady)
@@ -320,10 +328,10 @@ Singleton {
         root.tiles = [];
         root.replyTo = null;
         root.editing = null;
-        root.begin(said, extra, mine);
+        root.begin(said, extra, mine, detached);
     }
 
-    function begin(said: string, extra: var, mine: var): void {
+    function begin(said: string, extra: var, mine: var, detached: bool): void {
         root.generation += 1;
         root.error = "";
         root.leftover = "";
@@ -342,7 +350,7 @@ Singleton {
             root.askLocal();
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed, extra);
+        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed, extra, Logic.sentFrom(root.host, detached));
         const run = talking.createObject(root, {
             generation: root.generation,
             body: request.body,

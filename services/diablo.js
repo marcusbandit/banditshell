@@ -34,15 +34,28 @@ function historyUrl(url, limit) {
     return `${trimSlash(url)}/v1/sections/diablo/messages?limit=${limit}`;
 }
 
-function chatRequest(url, text, clientId, persona, extra) {
-    const more = extra || {};
-    const body = {
-        text: text,
+function shortHost(text) {
+    return String(text || "").trim().split(".")[0];
+}
+
+function sentFrom(host, detached) {
+    const from = {
         source: "desktop",
         client: "launcher",
+        window: detached ? "detached" : "attached"
+    };
+    if (host)
+        from.host = host;
+    return from;
+}
+
+function chatRequest(url, text, clientId, persona, extra, from) {
+    const more = extra || {};
+    const body = Object.assign({
+        text: text,
         stream: true,
         client_id: clientId
-    };
+    }, from);
     if (persona)
         body.persona = String(persona).toLowerCase();
     if (more.attachments && more.attachments.length)
@@ -153,10 +166,10 @@ function actRequest(url, act) {
     };
 }
 
-function answerRequest(url, questionId, choice) {
+function answerRequest(url, questionId, choice, from) {
     return {
         url: `${trimSlash(url)}/v1/questions/${encodeURIComponent(questionId)}/answer`,
-        body: JSON.stringify({ choices: [choice], source: "desktop" })
+        body: JSON.stringify(Object.assign({ choices: [choice] }, from))
     };
 }
 
