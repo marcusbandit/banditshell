@@ -10,11 +10,22 @@ Item {
     required property TextEdit words
     property color worn: Appearance.colour.text
     property var voice: null
+    property string heard: ""
     property var cues: []
 
     signal reached(real top, real bottom)
 
     property real clock: 0
+    property var last: null
+    property string card: ""
+    property bool finished: false
+    property bool holding: false
+    readonly property var stopped: {
+        root.words.width;
+        root.words.contentHeight;
+        return root.heard && !root.finished ? Logic.placeOf(root.words.getText(0, root.words.length), root.heard, root.cues) : null;
+    }
+    readonly property var shownPlace: root.voice || root.holding ? root.last : root.stopped
     readonly property var places: {
         root.words.width;
         root.words.contentHeight;
@@ -27,11 +38,31 @@ Item {
         root.clock = Date.now() / 1000 - Diablo.voiceDelay;
     }
 
+    function follow(): void {
+        const id = root.voice?.id ?? "";
+        if (root.voice) {
+            hold.stop();
+            root.holding = false;
+            root.finished = false;
+            if (id !== root.card)
+                root.last = null;
+        } else if (root.last) {
+            root.finished = Logic.saidAll(root.words.getText(0, root.words.length), root.last, root.cues);
+            root.holding = !root.finished;
+            if (root.holding)
+                hold.restart();
+            else
+                root.last = null;
+        }
+        root.card = id;
+    }
+
     function settle(): void {
-        if (!root.place)
+        const place = root.shownPlace;
+        if (!place)
             return;
-        const from = root.words.positionToRectangle(root.place.start);
-        const to = root.words.positionToRectangle(root.place.end);
+        const from = root.words.positionToRectangle(place.start);
+        const to = root.words.positionToRectangle(place.end);
         const y = root.words.y + from.y + from.height;
         const glides = shown.value > 0.5 && Math.abs(mark.y - y) < 1;
         mark.y = y;
@@ -41,10 +72,33 @@ Item {
             left.snap();
             reach.snap();
         }
-        root.reached(from.y, from.y + from.height);
+        depth.target = root.words.y + from.y + from.height;
+        if (edge.value < 0.5)
+            depth.snap();
+        if (root.voice)
+            root.reached(from.y, from.y + from.height);
     }
 
-    onPlaceChanged: root.settle()
+    Component.onCompleted: root.follow()
+    onVoiceChanged: root.follow()
+    onPlaceChanged: if (root.place)
+        root.last = root.place
+    onShownPlaceChanged: root.settle()
+    onHeardChanged: {
+        root.finished = false;
+        if (root.heard)
+            root.holding = false;
+    }
+
+    Timer {
+        id: hold
+
+        interval: 8000
+        onTriggered: if (Diablo.voice)
+            hold.restart();
+        else
+            root.holding = false
+    }
 
     FrameAnimation {
         running: root.visible && !!root.voice
@@ -62,8 +116,28 @@ Item {
     Follow {
         id: shown
 
-        target: root.place ? 1 : 0
+        target: root.place || !root.voice && root.shownPlace ? 1 : 0
         epsilon: 0.01
+    }
+
+    Follow {
+        id: depth
+    }
+
+    Follow {
+        id: edge
+
+        target: root.shownPlace ? 1 : 0
+        epsilon: 0.01
+    }
+
+    SquircleRect {
+        x: -Math.round((Appearance.padding.card + width) / 2)
+        width: 3
+        height: depth.value
+        pill: "object"
+        color: root.worn
+        opacity: edge.value
     }
 
     SquircleRect {

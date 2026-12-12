@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -290,7 +290,7 @@ test("followTurns times each step from when its words changed", () => {
     assert.deepStrictEqual(D.followTurns(tool, { turns: [] }, 30000), []);
 });
 
-const OWN = { waiting: false, step: "", since: 0, addressed: "Diablo" };
+const OWN = { pending: [], addressed: "Diablo" };
 const ears = (state, more) => D.readEars(JSON.stringify(Object.assign({ state: state, persona: "milim", at: 3 }, more)));
 const hub = turns => D.followTurns([], { turns: turns.map((t, i) => Object.assign({ id: i, conv: "main", origin: "spoken aloud at his desk", since: i + 1 }, t)) }, 9000);
 const brief = status => status.map(s => [s.who, s.state, s.tool].filter(Boolean).join("|"));
@@ -320,17 +320,59 @@ test("a hub that names no persona gives the turn to whoever the ears hold", () =
 });
 
 test("the launcher's own message shows on who it was sent to", () => {
-    const own = { waiting: true, step: "offline", since: 1, addressed: "Diablo" };
+    const own = { pending: [{ who: "Diablo", step: "offline", since: 1 }], addressed: "Milim" };
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|asleep"]);
 });
 
+test("lines to both are waited on at once", () => {
+    const own = { pending: [{ who: "Diablo", step: "checking mail", since: 1 }, { who: "Milim", step: "", since: 2 }], addressed: "Milim" };
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|working|Reading your mail", "Milim|thinking"]);
+});
+
+test("a reply lands beside the line it answers, whichever came back first", () => {
+    const sent = [{ mine: true, id: "", clientId: "a" }, { mine: true, id: "", clientId: "b" }];
+    const got = D.withReply(sent, "a", "7", { id: "8", mine: false });
+    assert.deepStrictEqual(got.map(m => m.id), ["7", "", "8"]);
+});
+
+const LONG_REPLY = "Is the lamp by the door off now? The oven is hot. Is the lamp by the door off now? Yes, all of it.";
+
+test("the mark sits on the last word heard, also where a sentence comes twice", () => {
+    const at = heard => {
+        const spot = D.placeOf(LONG_REPLY, heard);
+        return spot ? [LONG_REPLY.slice(spot.start, spot.end), spot.start] : null;
+    };
+    assert.deepStrictEqual(at("hot. Is the lamp"), ["lamp", LONG_REPLY.lastIndexOf("lamp")]);
+    assert.deepStrictEqual(at("Is the lamp"), ["lamp", LONG_REPLY.indexOf("lamp")]);
+    assert.strictEqual(at("nothing like that"), null);
+    assert.strictEqual(D.saidAll(LONG_REPLY, D.placeOf(LONG_REPLY, "hot. Is the lamp")), false);
+    assert.strictEqual(D.saidAll(LONG_REPLY, D.placeOf(LONG_REPLY, "Yes, all of it.")), true);
+    const cued = "[softly] The lamp [short pause] is off. [laughs warmly]";
+    const cues = ["[softly]", "[short pause]", "[laughs warmly]"];
+    const spot = D.placeOf(cued, "The lamp is", cues);
+    assert.strictEqual(cued.slice(spot.start, spot.end), "is");
+    assert.strictEqual(D.saidAll(cued, D.placeOf(cued, "lamp is off", cues), cues), true);
+});
+
+test("a sum-up said in place of the rest never moves the mark", () => {
+    const lines = [{ text: "Is the lamp by the door off now?" }, { text: "That ran long, sir, the gist is that all was fine" }, { text: "The oven is hot." }];
+    const spots = D.placeWords(LONG_REPLY, lines);
+    assert.ok(spots[1].every(s => s === null));
+    assert.strictEqual(spots[2][1].start, LONG_REPLY.indexOf("oven"));
+});
+
+test("readPlaces keeps only the replies that stopped part way", () => {
+    const body = JSON.stringify({ messages: [{ id: 1, role: "assistant", meta: { voice_place: { text: "so far" } } }, { id: 2, role: "assistant", meta: {} }, { id: 3, role: "user", meta: { voice_place: { text: "no" } } }] });
+    assert.deepStrictEqual(D.readPlaces(body), { 1: "so far" });
+});
+
 test("until the hub picks, either one may be at work", () => {
-    const own = { waiting: true, step: "", since: 1, addressed: "" };
+    const own = { pending: [{ who: "", step: "", since: 1 }], addressed: "Diablo" };
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|thinking"]);
 });
 
 test("an unnamed turn belongs to the one the launcher is waiting on", () => {
-    const own = { waiting: true, step: "", since: 1, addressed: "Diablo" };
+    const own = { pending: [{ who: "Diablo", step: "", since: 1 }], addressed: "Milim" };
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), hub([{ words: "checking mail" }]), own)), ["Diablo|working|Reading your mail", "Milim|asleep"]);
 });
 

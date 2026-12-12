@@ -492,6 +492,22 @@ function unstored(local, history) {
     return local.filter(m => !history.some(h => m.id && h.id === m.id || m.clientId && h.clientId === m.clientId));
 }
 
+function withReply(local, clientId, asked, reply) {
+    return local.map(m => m.mine && m.clientId === clientId && !m.id ? Object.assign({}, m, {
+            id: asked
+        }) : m).concat([reply]);
+}
+
+function readPlaces(body) {
+    const out = {};
+    (parse(body)?.messages || []).forEach(m => {
+        const at = m && m.role === "assistant" ? metaOf(m.meta).voice_place : null;
+        if (at && at.text)
+            out[String(m.id)] = String(at.text);
+    });
+    return out;
+}
+
 function merge(history, local) {
     return history.concat(unstored(local, history)).sort((a, b) => (a.at || 0) - (b.at || 0));
 }
@@ -552,7 +568,7 @@ function toolText(words) {
 function readEvent(line) {
     const raw = String(line || "").trim();
     const got = raw.startsWith("data:") ? parse(raw.slice(5)) : null;
-    return got && ["busy", "message", "voiced", "live_words"].indexOf(got.kind) >= 0 ? got : null;
+    return got && ["busy", "message", "voiced", "live_words", "voice_place"].indexOf(got.kind) >= 0 ? got : null;
 }
 
 function hearWords(known, event, now) {
@@ -630,13 +646,14 @@ var ENGAGED = ["listening", "thinking", "speaking", "dictating"];
 function statusOf(ears, turns, own) {
     const heard = !ears ? "idle" : ears.dictation ? "dictating" : ears.state === "waking" ? "listening" : ears.state;
     const engaged = ENGAGED.indexOf(heard) >= 0;
-    const unnamed = ears && !own.waiting ? ears.persona : own.addressed;
+    const unnamed = own.pending.length ? own.pending[0].who : ears ? ears.persona : own.addressed;
     return SPEAKERS.map(who => {
         const talking = engaged && ears.persona === who;
         const mine = turns.filter(t => (t.who || unnamed || who) === who);
         const working = mine.filter(t => !t.queued);
         const turn = working[working.length - 1] || mine[mine.length - 1] || null;
-        const waiting = own.waiting && (own.addressed || who) === who;
+        const sent = own.pending.filter(t => (t.who || who) === who).pop();
+        const waiting = !!sent;
         const hidden = !!turn && !waiting && (!turn.asked || engaged) && !talking;
         let tool = "";
         let since = 0;
@@ -644,8 +661,8 @@ function statusOf(ears, turns, own) {
             tool = toolText(turn.words);
             since = turn.since;
         } else if (waiting) {
-            tool = own.step === "offline" ? "" : toolText(own.step);
-            since = own.since;
+            tool = sent.step === "offline" ? "" : toolText(sent.step);
+            since = sent.since;
         } else if (talking && heard === "thinking") {
             tool = toolText(ears.step);
             since = ears.at;
@@ -839,11 +856,11 @@ function without(plain, cues) {
 function placeWords(plain, lines, cues) {
     const shown = wordsIn(without(plain, cues));
     let at = 0;
-    return (lines || []).map(line => line.text.split(/\s+/).filter(Boolean).map(token => {
-            const key = wordKey(token);
-            if (!key)
-                return null;
-            for (let i = at; i < Math.min(shown.length, at + AHEAD); i++) {
+    return (lines || []).map(line => {
+        const from = at;
+        const keys = line.text.split(/\s+/).filter(Boolean).map(wordKey);
+        const spots = keys.map(key => {
+            for (let i = at; key && i < Math.min(shown.length, at + AHEAD); i++) {
                 if (shown[i].key !== key)
                     continue;
                 at = i + 1;
@@ -853,7 +870,37 @@ function placeWords(plain, lines, cues) {
                 };
             }
             return null;
-        }));
+        });
+        const spoken = keys.filter(Boolean).length;
+        if (spoken < 3 || spots.filter(Boolean).length >= spoken * 0.7)
+            return spots;
+        at = from;
+        return keys.map(() => null);
+    });
+}
+
+function placeOf(plain, heard, cues) {
+    const shown = wordsIn(without(plain, cues));
+    const tail = wordsIn(heard).map(w => w.key);
+    let best = 0;
+    let found = null;
+    shown.forEach((word, i) => {
+        let same = 0;
+        while (same < tail.length && same <= i && shown[i - same].key === tail[tail.length - 1 - same])
+            same += 1;
+        if (same > best) {
+            best = same;
+            found = {
+                start: word.start,
+                end: word.end
+            };
+        }
+    });
+    return best >= Math.min(2, tail.length) ? found : null;
+}
+
+function saidAll(plain, place, cues) {
+    return wordsIn(without(plain, cues).slice(place.end)).length < 2;
 }
 
 function wordNow(lines, clock, until) {
