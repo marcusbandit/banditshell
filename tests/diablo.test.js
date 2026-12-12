@@ -486,9 +486,16 @@ test("a reply is called spoken only for what was played", () => {
         "record_voice_over Spoken", "record_voice_over Partly spoken", "record_voice_over Summary spoken",
         "record_voice_over Cut off", "voice_over_off Not spoken", "forum Voice", "forum Voice", "forum Voice"
     ]);
-    assert.strictEqual(label(reply("all", "desktop")), "record_voice_over Spoken");
+    assert.strictEqual(label(reply("cut", "telegram")), "send Telegram,Cut off");
     assert.strictEqual(label(reply(null, "desktop")), "keyboard Written");
     assert.strictEqual(label({ id: 1, role: "user", text: "Evening", ts: 1, source: "voice", meta: {} }), "mic Spoken");
+});
+
+test("a reply nobody heard names no voice", () => {
+    const voice = { engine: "fish", model: "s3-pro", cues: true };
+    const by = aloud => D.readHistory(JSON.stringify({ messages: [{ id: 1, role: "assistant", text: "Evening", ts: 1, source: "voice", aloud, voice, meta: {} }] }))[0].spokenBy;
+    assert.ok(by("cut"));
+    assert.strictEqual(by("none"), null);
 });
 
 test("the word being said is found in the message as it is shown", () => {

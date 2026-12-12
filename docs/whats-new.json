@@ -8,11 +8,6 @@
           "type": "bugs",
           "severity": "minor",
           "text": "Chat now shows which replies were spoken, cut off, or not spoken"
-        },
-        {
-          "type": "bugs",
-          "severity": "minor",
-          "text": "Requests in a row now each get their reply spoken in its own words"
         }
       ]
     },

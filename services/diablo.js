@@ -430,7 +430,7 @@ function readHistory(body) {
             mine: m.role === "user",
             text: files.length && text === NO_WORDS ? "" : text,
             acted: m.role === "user" ? "" : String(m.expressive || "").trim(),
-            spokenBy: spokenBy(m.voice),
+            spokenBy: m.aloud === "none" ? null : spokenBy(m.voice),
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
             to: m.role === "user" && meta.persona ? speakerOf(meta.persona) : "",
             at: +m.ts * 1000 || 0,
@@ -766,8 +766,9 @@ var KINDS = {
 function originOf(message, meta) {
     const source = String(message.source || message.channel || "");
     const mine = message.role === "user";
-    const told = mine ? null : ALOUD[message.aloud] || (source === "voice" ? UNTOLD : null);
-    const known = told || SOURCES[source] || (source ? ["forum", source] : null);
+    const told = mine ? null : ALOUD[message.aloud] || null;
+    const talk = !mine && source === "voice";
+    const known = talk ? told || UNTOLD : SOURCES[source] || (source ? ["forum", source] : null);
     const from = mine && meta.origin && typeof meta.origin === "object" ? meta.origin : null;
     if (from) {
         const rows = (Array.isArray(from.rows) ? from.rows : []).concat(Array.isArray(from.attached) ? from.attached : []).filter(r => r && r.label && r.value).map(r => ({
@@ -789,7 +790,7 @@ function originOf(message, meta) {
     const steps = mine ? [] : (Array.isArray(meta.steps) ? meta.steps : []).map(t => String(t?.tool || t?.step || "")).filter(Boolean);
     return {
         icon: known[0],
-        parts: [known[1]],
+        parts: told && !talk ? [known[1], told[1]] : [known[1]],
         rows: steps.length ? [
             {
                 label: "Tools",
