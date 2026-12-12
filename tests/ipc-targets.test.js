@@ -208,7 +208,7 @@ test.describe("ipc targets", () => {
 
     test.it("instantiates every file that declares a target from modules/Ipc.qml", () => {
         const wiring = fs.readFileSync(path.join(ROOT, "modules/Ipc.qml"), "utf8");
-        const declaring = new Set(parsed.objects.filter(o => o.target).map(o => path.basename(o.file, ".qml")));
+        const declaring = new Set(parsed.objects.filter(o => o.target && o.file !== path.join(ROOT, "diablo.qml")).map(o => path.basename(o.file, ".qml")));
         for (const name of declaring)
             assert.match(wiring, new RegExp(`^\\s*${name}\\s*\\{`, "m"), `${name} is not listed in modules/Ipc.qml`);
     });

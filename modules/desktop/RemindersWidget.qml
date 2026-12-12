@@ -22,7 +22,7 @@ DeskWidget {
                 text: r.text,
                 kind: r.kind,
                 due: r.due,
-                remaining: Reminders.countdown(r.due, Reminders.now)
+                clock: Reminders.clockOf(r.due, Reminders.now)
             });
         }
         return {
@@ -37,8 +37,7 @@ DeskWidget {
             "": {
                 rows: sampleReminders,
                 now: 0,
-                countdown: due => ["04:12", "2:35", "9:05"][Math.round(due)] ?? "",
-                clockOf: due => ["21:40", "Tomorrow 00:10", "Tomorrow 06:45"][Math.round(due)] ?? ""
+                clockOf: due => ["21:40", "21:35", "21:30"][Math.round(due)] ?? ""
             }
         })
 
@@ -134,9 +133,6 @@ DeskWidget {
         property var feed: Reminders
         property int textLines: 4
 
-        readonly property string remaining: reminder.feed.countdown(reminder.due, reminder.feed.now)
-        readonly property bool ringing: reminder.remaining === "Due"
-
         implicitHeight: words.y + words.implicitHeight
 
         Icon {
@@ -145,28 +141,20 @@ DeskWidget {
             y: Math.round((clock.implicitHeight - height) / 2)
             name: reminder.kind === "task" ? "task_alt" : "alarm"
             size: Appearance.icon.normal
-            color: reminder.ringing ? Appearance.colour.accent : Appearance.colour.textDim
+            color: Appearance.colour.accent
         }
 
         StyledText {
             id: clock
 
             x: bell.width + Appearance.padding.normal
-            text: reminder.remaining
-            color: reminder.ringing ? Appearance.colour.accent : Appearance.colour.text
+            text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
+            color: Appearance.colour.accent
             font.weight: Font.DemiBold
             font.pixelSize: Appearance.font.size.large
             font.features: ({
                     tnum: 1
                 })
-        }
-
-        StyledText {
-            anchors.right: parent.right
-            anchors.baseline: clock.baseline
-            text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
-            color: Appearance.colour.textDim
-            font.pixelSize: Appearance.font.size.small
         }
 
         StyledText {

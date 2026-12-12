@@ -217,6 +217,8 @@ Singleton {
         readonly property color updateFailed: root.roleColour(root.config.updates.failedColour)
         readonly property color updateReady: root.roleColour(root.config.updates.readyColour)
 
+        readonly property var overuse: ["#ef4444", "#c42828", "#961818", "#6e0f0f", "#4d0909", "#330505"]
+
         readonly property color changeNew: root.legible("#8fb8e8")
         readonly property color changeChanged: root.legible("#b9a3e3")
         readonly property color changeFixed: root.legible("#8fcfa6")
@@ -232,6 +234,11 @@ Singleton {
 
         readonly property color providerClaude: "#d97757"
         readonly property color providerAntigravity: "#8c7bd1"
+        readonly property color providerOpenRouter: "#5b8def"
+        readonly property color providerFish: "#2f9e80"
+        readonly property color providerFireworks: "#b06ad0"
+        readonly property color providerGroq: "#b88a1e"
+        readonly property color providerCartesia: "#d4588c"
 
         readonly property color debugPress: "#ff8a3d"
         readonly property color debugHover: "#3dd6ff"

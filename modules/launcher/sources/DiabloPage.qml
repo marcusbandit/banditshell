@@ -17,7 +17,9 @@ Item {
     property var view: null
     property bool detached: false
     readonly property real column: root.detached ? Math.min(root.width, Math.round(Appearance.sizes.launcherWidth * 1.15)) : root.width
-    readonly property real textSize: Math.round(Appearance.font.size.normal * (root.detached ? 0.88 : 1))
+    readonly property real textSize: Diablo.readSize
+    property bool followsVoice: true
+    property bool resumes: false
 
     signal leave(var what)
     signal launch(var what)
@@ -40,6 +42,13 @@ Item {
     readonly property bool holdsFocus: true
 
     implicitHeight: Appearance.sizes.rowHeight * 18
+
+    onFollowsVoiceChanged: if (!root.followsVoice)
+        root.resumes = false
+    onTurnsChanged: if (root.resumes && !Diablo.voice) {
+        root.resumes = false;
+        scroller.follow();
+    }
 
     Component.onCompleted: {
         Diablo.watch();
@@ -71,12 +80,13 @@ Item {
     }
 
     function openActions(): void {
-        root.asks(footer, [
+        root.asks(footer, (Diablo.movable ? [
             {
                 icon: root.detached ? "close" : "open_in_new",
                 label: root.detached ? "Close window" : "Detach",
                 run: () => root.move()
-            },
+            }
+        ] : []).concat([
             {
                 icon: "swap_horiz",
                 label: `Talk to ${Logic.otherSpeaker(Diablo.addressed)}`,
@@ -84,8 +94,22 @@ Item {
                     root.switchSpeaker();
                     root.takeFocus();
                 }
+            },
+            {
+                icon: Diablo.voiceCues ? "check_box" : "check_box_outline_blank",
+                label: "Voice cues",
+                run: () => {
+                    Diablo.toggleVoiceCues();
+                    root.takeFocus();
+                }
             }
-        ], footer.width / 2, footer.height / 2);
+        ], root.detached ? [
+            {
+                icon: "bar_chart",
+                label: "Usage",
+                run: () => Diablo.usageOpen = true
+            }
+        ] : []), footer.width / 2, footer.height / 2);
     }
 
     function claimKey(event: var): bool {
@@ -116,22 +140,34 @@ Item {
             chooser.open("Attach file", "*");
     }
 
+    function replyTo(message: var): void {
+        Diablo.replyWith(message);
+        root.takeFocus();
+    }
+
     function openMessage(message: var, at: Item, x: real, y: real): void {
         const acts = [];
         if (message.id)
             acts.push({
                 icon: "reply",
                 label: "Reply",
-                run: () => {
-                    Diablo.replyWith(message);
-                    root.takeFocus();
-                }
+                run: () => root.replyTo(message)
             });
         if (message.text)
             acts.push({
                 icon: "content_copy",
                 label: "Copy",
-                run: () => Diablo.copy(message.text)
+                run: () => Diablo.copy(Logic.wordsOf(message, Diablo.voiceCues))
+            });
+        if (message.id && message.text && !message.mine)
+            acts.push(Diablo.voice?.message === message.id ? {
+                icon: "stop",
+                label: "Stop reading",
+                run: () => Diablo.stopReading()
+            } : {
+                icon: "volume_up",
+                label: "Read aloud",
+                run: () => Diablo.readAloud(message)
             });
         if (message.id && message.mine && !Diablo.waiting)
             acts.push({
@@ -147,6 +183,32 @@ Item {
             });
         if (acts.length)
             root.asks(at, acts, x, y);
+    }
+
+    function typeOn(text: string): void {
+        root.takeFocus();
+        if (text)
+            input.insert(input.cursorPosition, text);
+    }
+
+    function keepInView(at: Item, top: real, bottom: real): void {
+        if (!root.followsVoice)
+            return;
+        const y = at.mapToItem(chat, 0, 0).y + chat.y;
+        const margin = scroller.height * 0.2;
+        if (y + top < scroller.contentY + Appearance.padding.card || y + bottom > scroller.contentY + scroller.height - margin) {
+            root.resumes = root.resumes || scroller.pinned;
+            scroller.pinned = false;
+            wheel.scrollTo(y + top - scroller.height * 0.35);
+        }
+    }
+
+    Connections {
+        target: Diablo
+
+        function onVoiceIdChanged(): void {
+            root.followsVoice = true;
+        }
     }
 
     function startEdit(message: var): void {
@@ -216,6 +278,7 @@ Item {
         StyledText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Diablo"
+            font.family: Diablo.family
             font.pixelSize: Appearance.font.size.large
             font.weight: Font.DemiBold
             color: root.colourOf("Diablo")
@@ -232,6 +295,7 @@ Item {
         anchors.bottomMargin: Appearance.padding.normal
         contentHeight: chat.implicitHeight + Appearance.padding.card * 2
         boundsBehavior: Flickable.StopAtBounds
+        acceptedButtons: Qt.NoButton
         clip: true
 
         property bool pinned: true
@@ -252,7 +316,10 @@ Item {
             scroller.toEnd()
         onHeightChanged: if (scroller.pinned)
             scroller.toEnd()
-        onMovementStarted: scroller.pinned = false
+        onMovementStarted: {
+            scroller.pinned = false;
+            root.followsVoice = false;
+        }
         onMovementEnded: scroller.pinned = scroller.atYEnd
 
         WheelStep {
@@ -260,7 +327,10 @@ Item {
 
             flick: scroller
 
-            onBegan: scroller.pinned = false
+            onBegan: {
+                scroller.pinned = false;
+                root.followsVoice = false;
+            }
             onGoalChanged: if (wheel.gliding)
                 scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
             onEnded: scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
@@ -275,21 +345,28 @@ Item {
             spacing: Appearance.padding.card * 1.5
 
             Repeater {
-                model: root.turns
+                model: ScriptModel {
+                    values: root.turns
+                    objectProp: "stamp"
+                }
 
                 delegate: Column {
                     id: entry
 
                     required property var modelData
+                    required property int index
                     readonly property color worn: root.colourOf(entry.modelData.name)
+                    readonly property bool joinedBelow: Logic.joined(root.turns, entry.index + 1) || entry.index === root.turns.length - 1 && aloud.joinedAbove
 
                     width: chat.width
                     spacing: Appearance.padding.card
+                    bottomPadding: entry.joinedBelow ? Appearance.padding.card - chat.spacing : 0
 
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: entry.modelData.day !== ""
                         text: entry.modelData.day
+                        font.family: Diablo.family
                         font.pixelSize: Appearance.font.size.small
                         font.letterSpacing: 0.8
                         color: Appearance.colour.textFaint
@@ -297,7 +374,7 @@ Item {
 
                     Item {
                         width: chat.width
-                        height: entry.modelData.mine ? bubble.height : card.height
+                        height: actions.y + actions.height
 
                         SquircleRect {
                             id: bubble
@@ -321,75 +398,47 @@ Item {
                                 room: bubble.room
                                 detached: root.detached
                                 textSize: root.textSize
-                                message: entry.modelData.mine ? entry.modelData.items[0] : ({})
+                                message: entry.modelData.mine ? entry.modelData.message : ({})
                                 linkColour: root.linkColour
                                 onAsked: (at, x, y) => root.openMessage(mineMessage.message, at, x, y)
+                                onTyped: text => root.typeOn(text)
                             }
                         }
 
-                        SquircleRect {
-                            id: card
+                        DiabloTile {
+                            id: tile
 
                             visible: !entry.modelData.mine
                             width: chat.width
-                            height: visible ? said.y + said.height + Appearance.padding.card : 0
-                            radius: Appearance.rounding.large * 1.2
-                            cornerPower: 4.2
-                            topLeftRadius: Appearance.rounding.small
-                            color: Appearance.withAlpha(Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.04), 0.92)
-                            stroke: Appearance.blend(Appearance.colour.surfaceSolid, entry.worn, 0.38)
-                            strokeWidth: Appearance.stroke.line
+                            name: entry.modelData.name
+                            offline: entry.modelData.offline
+                            worn: entry.worn
+                            joinedAbove: Logic.joined(root.turns, entry.index)
+                            joinedBelow: entry.joinedBelow
 
-                            Row {
-                                id: name
-
-                                x: Appearance.padding.card
-                                y: Appearance.padding.card
-                                spacing: Appearance.padding.small
-
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: entry.modelData.name.toUpperCase()
-                                    font.pixelSize: Appearance.font.size.small
-                                    font.letterSpacing: 0.8
-                                    color: Appearance.blend(Appearance.colour.textDim, entry.worn, 0.7)
-                                }
-
-                                StyledText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: entry.modelData.offline
-                                    text: "offline"
-                                    font.pixelSize: Appearance.font.size.small
-                                    color: Appearance.colour.textFaint
-                                }
+                            DiabloMessage {
+                                room: tile.room
+                                detached: root.detached
+                                textSize: root.textSize
+                                message: entry.modelData.mine ? ({}) : entry.modelData.message
+                                worn: entry.worn
+                                linkColour: root.linkColour
+                                onAsked: (at, x, y) => root.openMessage(entry.modelData.message, at, x, y)
+                                onTyped: text => root.typeOn(text)
+                                onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
                             }
+                        }
 
-                            Column {
-                                id: said
+                        DiabloActions {
+                            id: actions
 
-                                x: Appearance.padding.card
-                                y: name.y + name.height + Appearance.padding.small
-                                width: card.width - Appearance.padding.card * 2
-                                spacing: Appearance.padding.normal
-
-                                Repeater {
-                                    model: entry.modelData.mine ? [] : entry.modelData.items
-
-                                    delegate: DiabloMessage {
-                                        id: line
-
-                                        required property var modelData
-
-                                        room: said.width
-                                        detached: root.detached
-                                        textSize: root.textSize
-                                        message: line.modelData
-                                        worn: entry.worn
-                                        linkColour: root.linkColour
-                                        onAsked: (at, x, y) => root.openMessage(line.modelData, at, x, y)
-                                    }
-                                }
-                            }
+                            x: entry.modelData.mine ? 0 : Appearance.padding.card
+                            y: entry.modelData.mine ? bubble.height + Appearance.padding.small : tile.height + Appearance.padding.hair
+                            width: chat.width - x
+                            mirrored: entry.modelData.mine
+                            message: entry.modelData.message
+                            worn: entry.worn
+                            onReplies: root.replyTo(entry.modelData.message)
                         }
                     }
                 }
@@ -405,6 +454,30 @@ Item {
                     words: Diablo.spoken[index]?.text ?? ""
                     detached: root.detached
                     textSize: root.textSize
+                }
+            }
+
+            DiabloTile {
+                id: aloud
+
+                readonly property var voice: Diablo.voiceId ? null : Diablo.voice
+
+                visible: !!aloud.voice
+                width: chat.width
+                name: aloud.voice?.who ?? ""
+                worn: root.colourOf(aloud.voice?.who ?? "Diablo")
+                joinedAbove: aloud.visible && !Diablo.spoken.length && root.turns[root.turns.length - 1]?.name === aloud.name
+
+                DiabloMessage {
+                    room: aloud.room
+                    textSize: root.textSize
+                    message: ({
+                            text: aloud.voice?.text ?? ""
+                        })
+                    worn: aloud.worn
+                    voice: aloud.voice
+                    onTyped: text => root.typeOn(text)
+                    onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
                 }
             }
 
@@ -430,6 +503,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: chat.width - Appearance.padding.card * 2
                     text: Diablo.error
+                    font.family: Diablo.family
                     font.pixelSize: Appearance.font.size.normal
                     color: Appearance.colour.alarm
                     wrapMode: Text.Wrap
@@ -438,11 +512,24 @@ Item {
         }
     }
 
+    ScrollBar {
+        anchors.right: scroller.right
+        anchors.top: scroller.top
+        anchors.bottom: scroller.bottom
+        flick: scroller
+        onGrabbed: {
+            wheel.stop();
+            scroller.pinned = false;
+            root.followsVoice = false;
+        }
+        onReleased: scroller.pinned = Logic.atEnd(scroller.contentY, wheel.end())
+    }
+
     Button {
         anchors.right: live.right
         anchors.bottom: scroller.bottom
         anchors.bottomMargin: Appearance.padding.normal
-        visible: !scroller.pinned && scroller.contentHeight > scroller.height
+        visible: !scroller.pinned && scroller.contentY < scroller.contentHeight - scroller.height - 2
         icon: "arrow_downward"
         size: 0
         onClicked: scroller.follow()
@@ -514,6 +601,7 @@ Item {
                     anchors.rightMargin: Appearance.padding.small
                     anchors.verticalCenter: parent.verticalCenter
                     text: Diablo.editing ? "Editing" : `${Diablo.replyTo?.speaker ?? ""}: ${Diablo.replyTo?.excerpt ?? ""}`
+                    font.family: Diablo.family
                     elide: Text.ElideRight
                     font.pixelSize: Appearance.font.size.small
                     color: Appearance.colour.textDim
@@ -569,6 +657,7 @@ Item {
             anchors.bottomMargin: composer.padY
             text: Diablo.addressed
             size: 0
+            family: Diablo.family
             paint: Qt.alpha(root.voice, 0.18)
             onClicked: {
                 root.switchSpeaker();
@@ -606,7 +695,7 @@ Item {
                 verticalAlignment: TextEdit.AlignVCenter
                 wrapMode: TextEdit.Wrap
                 text: Diablo.draft
-                font.family: Appearance.font.family
+                font.family: Diablo.family
                 font.pixelSize: root.textSize
                 renderType: Text.NativeRendering
                 color: Appearance.colour.text
@@ -655,6 +744,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && !input.inputMethodComposing
                     text: Diablo.editing ? "Edit message" : Diablo.offline ? `Message ${Diablo.addressed} offline` : `Message ${Diablo.addressed}`
+                    font.family: Diablo.family
                     font.pixelSize: root.textSize
                     color: Appearance.colour.textFaint
                 }
@@ -683,6 +773,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.column
+        family: Diablo.family
         icon: Diablo.offline ? "cloud_off" : Diablo.modes[0].icon
         title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : Diablo.modes.map(m => m.label).join(" · ")
         primary: root.canSend ? "Send" : ""

@@ -1,7 +1,6 @@
 .pragma library
 
-const HORIZON = 12 * 3600;
-const GRACE = 60;
+const GRACE = 5 * 60;
 
 function parse(text) {
     let list;
@@ -43,18 +42,7 @@ function merge(kept, fresh, now) {
 }
 
 function shown(rows, now) {
-    return (rows || []).filter(row => now - row.due < GRACE && row.due - now <= HORIZON);
-}
-
-function countdown(left) {
-    if (left <= 0)
-        return "Due";
-    const s = Math.ceil(left);
-    const pad = n => String(n).padStart(2, "0");
-    if (s < 3600)
-        return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-    const m = Math.floor(s / 60);
-    return `${Math.floor(m / 60)}:${pad(m % 60)}`;
+    return (rows || []).filter(row => row.due <= now && now - row.due < GRACE);
 }
 
 function clockOf(due, now) {

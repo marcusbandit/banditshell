@@ -10,6 +10,7 @@ Item {
     property string title: ""
     property string note: ""
     property string primary: ""
+    property string family: Appearance.font.family
 
     signal primed
     signal asked
@@ -44,6 +45,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, parent.width - x)
             text: root.note || root.title
+            font.family: root.family
             font.pixelSize: Appearance.font.size.small
             color: root.note ? Appearance.colour.text : Appearance.colour.textDim
             elide: Text.ElideRight
@@ -78,6 +80,7 @@ Item {
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.primary
+                font.family: root.family
                 font.pixelSize: Appearance.font.size.small
                 color: primeHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
             }
@@ -112,6 +115,7 @@ Item {
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Actions"
+                font.family: root.family
                 font.pixelSize: Appearance.font.size.small
                 color: askHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
             }

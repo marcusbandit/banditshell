@@ -5,6 +5,7 @@ import Quickshell
 import qs.config
 import qs.components
 import qs.services
+import "../../../services/diablo.js" as Logic
 import "../../files/markdown.js" as Markdown
 
 Column {
@@ -17,13 +18,22 @@ Column {
     property color worn: Appearance.colour.text
     property string linkColour: ""
 
+    property var voice: !!root.message.id && Diablo.voiceId === root.message.id ? Diablo.voice : null
+
     signal asked(Item at, real x, real y)
+    signal typed(string text)
+    signal reached(Item at, real top, real bottom)
 
     readonly property bool mine: !!root.message.mine
     readonly property var files: root.message.files ?? []
     readonly property var blocks: root.message.blocks ?? []
     readonly property string text: root.message.text ?? ""
-    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, words.visible ? Math.min(root.room, measure.advanceWidth) : 0)
+    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, root.text ? Math.min(root.room, measure.advanceWidth) : 0)
+
+    function follow(link: string): void {
+        if (/^(https?|mailto):/i.test(link))
+            Quickshell.execDetached(["xdg-open", link]);
+    }
 
     function shown(text: string): string {
         if (root.mine)
@@ -52,6 +62,7 @@ Column {
             x: Appearance.padding.normal
             y: Appearance.padding.small
             text: (root.message.replyTo?.speaker ?? "").toUpperCase()
+            font.family: Diablo.family
             font.pixelSize: Appearance.font.size.small
             font.letterSpacing: 0.8
             color: Appearance.blend(Appearance.colour.textDim, quote.tone, 0.7)
@@ -67,6 +78,7 @@ Column {
             elide: Text.ElideRight
             maximumLineCount: 2
             wrapMode: Text.Wrap
+            font.family: Diablo.family
             font.pixelSize: Appearance.font.size.small
             color: Appearance.colour.textDim
         }
@@ -86,27 +98,62 @@ Column {
         text: root.mine ? root.text.split("\n").reduce((a, b) => b.length > a.length ? b : a, "") : ""
     }
 
-    Text {
-        id: words
-
-        width: root.mine ? Math.min(Math.ceil(measure.advanceWidth) + 1, root.room) : root.room
+    Item {
+        width: words.width
+        height: words.height
         visible: root.text !== ""
-        text: root.shown(root.text)
-        textFormat: root.mine ? Text.PlainText : Text.MarkdownText
-        wrapMode: Text.Wrap
-        font.family: Appearance.font.family
-        font.pixelSize: root.textSize
-        lineHeight: 1.15
-        renderType: Text.NativeRendering
-        color: Appearance.colour.text
 
-        onLinkActivated: link => {
-            if (/^(https?|mailto):/i.test(link))
-                Quickshell.execDetached(["xdg-open", link]);
+        TextEdit {
+            id: words
+
+            width: root.mine ? Math.min(Math.ceil(measure.advanceWidth) + 2, root.room) : root.room
+            text: root.shown(Logic.drawnWords(root.message, Diablo.voiceCues))
+            textFormat: root.mine ? TextEdit.PlainText : TextEdit.MarkdownText
+            wrapMode: TextEdit.Wrap
+            readOnly: true
+            selectByMouse: true
+            font.family: Diablo.family
+            font.pixelSize: root.textSize
+            renderType: Text.NativeRendering
+            color: Appearance.colour.text
+            selectionColor: Qt.alpha(root.worn, 0.4)
+            selectedTextColor: Appearance.colour.text
+
+            onLinkActivated: link => root.follow(link)
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape || event.text >= " " && event.text !== "\x7f" && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
+                    words.deselect();
+                    root.typed(event.key === Qt.Key_Escape ? "" : event.text);
+                    event.accepted = true;
+                }
+            }
+
+            HoverHandler {
+                cursorShape: words.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+            }
+
+            TapHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onTapped: if (!words.selectedText)
+                    root.typed("")
+            }
+
+            MultiPointTouchArea {
+                anchors.fill: parent
+                mouseEnabled: false
+                maximumTouchPoints: 1
+                onReleased: points => root.follow(words.linkAt(points[0].x, points[0].y))
+            }
         }
 
-        HoverHandler {
-            cursorShape: words.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+        DiabloFollow {
+            anchors.fill: parent
+            words: words
+            worn: root.worn
+            voice: root.voice
+            cues: Logic.cuesOf(root.message, Diablo.voiceCues)
+            onReached: (top, bottom) => root.reached(words, top, bottom)
         }
     }
 
