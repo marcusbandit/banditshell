@@ -105,12 +105,15 @@ Item {
         if (Diablo.offline)
             return;
         Diablo.addressed = Logic.speakerOf(name);
+        const fromEnd = input.length - input.cursorPosition;
         Diablo.draft = Logic.addressTo(input.text, name);
         root.takeFocus();
+        input.cursorPosition = Math.max(0, input.length - fromEnd);
     }
 
     function switchSpeaker(): void {
-        root.address(root.recipient === "Milim" ? "" : "Milim");
+        const kept = Logic.recipientOf(Logic.addressTo(input.text, ""), "", false);
+        root.address(root.recipient !== "Milim" ? "Milim" : kept === "Milim" ? "Diablo" : "");
     }
 
     function colourOf(name: string): color {

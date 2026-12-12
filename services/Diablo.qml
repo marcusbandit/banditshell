@@ -84,6 +84,7 @@ Singleton {
     property bool windowOpen: false
     property bool windowActive: false
     property string sentTo: "Diablo"
+    property string asking: ""
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
 
     onHubKeyChanged: {
@@ -386,11 +387,9 @@ Singleton {
 
     function reached(name: string): void {
         root.sentTo = name;
-        const last = root.local.length - 1;
-        if (last >= 0 && root.local[last].mine && !root.local[last].id)
-            root.local = root.local.slice(0, last).concat([Object.assign({}, root.local[last], {
-                    to: name
-                })]);
+        root.local = root.local.map(m => m.mine && m.clientId === root.asking ? Object.assign({}, m, {
+                to: name
+            }) : m);
     }
 
     function begin(said: string, extra: var, mine: var, detached: bool): void {
@@ -400,6 +399,7 @@ Singleton {
         root.status = 0;
         root.step = "";
         const clientId = `banditshell-${Date.now()}`;
+        root.asking = clientId;
         if (mine)
             root.local = root.local.concat([Object.assign({}, mine, {
                     clientId: clientId

@@ -345,7 +345,7 @@ function atEnd(goal, bottom) {
     return goal >= bottom - 2;
 }
 
-var CALLS = "(?:(?:hey|hi|hello|ok|okay|hej|yo|oi)\\W+)?";
+var GREETING = "(?:(?:hey|hi|hello|ok|okay|hej|yo|oi)\\W+)?";
 var NAMES = {
     Diablo: "\\b(?:dia+blo'?s?|diabolo|dia blo|diavolo)\\b",
     Milim: "\\b(?:m(?:i|ee|e|y)l{1,2}(?:i|y|ee)m{1,2}'?s?|m[ie] lim)\\b"
@@ -353,12 +353,12 @@ var NAMES = {
 
 function namedIn(text) {
     const said = String(text || "").replace(/^[\s"'(\[{]+/, "");
-    return SPEAKERS.find(who => new RegExp(`^${CALLS}(?:${NAMES[who]})`, "i").test(said)) || "";
+    return SPEAKERS.find(who => new RegExp(`^${GREETING}(?:${NAMES[who]})`, "i").test(said)) || "";
 }
 
 function withoutName(text) {
     const who = namedIn(text);
-    return who ? String(text).replace(new RegExp(`^[\\s"'(\\[{]*${CALLS}(?:${NAMES[who]})[\\s,.!:;?]*`, "i"), "") : String(text || "");
+    return who ? String(text).replace(new RegExp(`^[\\s"'(\\[{]*${GREETING}(?:${NAMES[who]})\\s*(?:[,.!:;?]+\\s*|$)`, "i"), "") : String(text || "");
 }
 
 function recipientOf(text, addressed, offline) {
@@ -369,7 +369,8 @@ function recipientOf(text, addressed, offline) {
 
 function addressTo(text, name) {
     const rest = withoutName(text);
-    return name === "Diablo" ? `Diablo, ${rest}` : rest;
+    const taken = namedIn(rest);
+    return name === "Diablo" || name && taken && taken !== name ? `${name}, ${rest}` : rest;
 }
 
 function otherSpeaker(name) {
@@ -575,10 +576,10 @@ function statusOf(ears, turns, own) {
     const unnamed = ears && !own.waiting ? ears.persona : own.addressed;
     return SPEAKERS.map(who => {
         const talking = engaged && ears.persona === who;
-        const mine = turns.filter(t => (t.who || unnamed) === who);
+        const mine = turns.filter(t => (t.who || unnamed || who) === who);
         const working = mine.filter(t => !t.queued);
         const turn = working[working.length - 1] || mine[mine.length - 1] || null;
-        const waiting = own.waiting && own.addressed === who;
+        const waiting = own.waiting && (own.addressed || who) === who;
         const hidden = !!turn && !waiting && (!turn.asked || engaged) && !talking;
         let tool = "";
         let since = 0;

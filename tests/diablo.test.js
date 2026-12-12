@@ -276,6 +276,11 @@ test("the launcher's own message shows on who it was sent to", () => {
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|asleep"]);
 });
 
+test("until the hub picks, either one may be at work", () => {
+    const own = { waiting: true, step: "", since: 1, addressed: "" };
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|thinking"]);
+});
+
 test("an unnamed turn belongs to the one the launcher is waiting on", () => {
     const own = { waiting: true, step: "", since: 1, addressed: "Diablo" };
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), hub([{ words: "checking mail" }]), own)), ["Diablo|working|Reading your mail", "Milim|asleep"]);
@@ -341,6 +346,9 @@ test("offline only Diablo answers", () => {
 test("choosing who to write to keeps the words and swaps the name", () => {
     assert.strictEqual(D.addressTo("lights off", "Diablo"), "Diablo, lights off");
     assert.strictEqual(D.addressTo("Hey Milim, lights off", "Diablo"), "Diablo, lights off");
+    assert.strictEqual(D.addressTo("Milim and Diablo disagree", "Diablo"), "Diablo, Milim and Diablo disagree");
+    assert.strictEqual(D.addressTo("Diablo's voice is too loud", "Milim"), "Milim, Diablo's voice is too loud");
+    assert.strictEqual(D.addressTo("Milim, Diablo's voice is too loud", ""), "Diablo's voice is too loud");
     assert.strictEqual(D.addressTo("Diablo, lights off", "Milim"), "lights off");
     assert.strictEqual(D.addressTo("ask Milim", ""), "ask Milim");
 });
