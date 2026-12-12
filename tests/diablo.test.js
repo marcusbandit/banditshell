@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, liveOf, lasted };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -235,25 +235,46 @@ test("followTurns times each step from when its words changed", () => {
     assert.deepStrictEqual(D.followTurns(tool, { turns: [] }, 30000), []);
 });
 
-test("a turn waiting behind another does not take the live line", () => {
-    const own = { waiting: false, step: "", since: 0, addressed: "Diablo" };
-    const turns = D.followTurns([], { turns: [{ id: 1, conv: "a", words: "reading files", since: 1 }, { id: 2, conv: "a", words: "thinking", since: 2 }] }, 9000);
-    assert.strictEqual(D.liveOf(null, turns, own).tool, "Reading files");
+const OWN = { waiting: false, step: "", since: 0, addressed: "Diablo" };
+const ears = (state, more) => D.readEars(JSON.stringify(Object.assign({ state: state, persona: "milim", at: 3 }, more)));
+const hub = turns => D.followTurns([], { turns: turns.map((t, i) => Object.assign({ id: i, conv: "main", origin: "spoken aloud at his desk", since: i + 1 }, t)) }, 9000);
+const brief = status => status.map(s => [s.who, s.state, s.tool].filter(Boolean).join("|"));
+
+test("a turn waiting behind the same speaker's does not take the line", () => {
+    const turns = hub([{ words: "reading files", persona: "diablo" }, { words: "thinking", persona: "diablo" }]);
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), turns, OWN)), ["Diablo|working|Reading files", "Milim|asleep"]);
 });
 
-test("liveOf joins the ears, the hub and the launcher's own turn", () => {
-    const own = { waiting: false, step: "", since: 0, addressed: "Diablo" };
-    const ears = state => D.readEars(JSON.stringify({ state: state, persona: "milim", at: 3 }));
-    const busy = [{ key: "1", words: "searching the web", since: 4000, queued: false }];
-    const brief = live => [live.who, live.state, live.tool];
-    assert.deepStrictEqual(brief(D.liveOf(ears("listening"), [], own)), ["Milim", "listening", ""]);
-    assert.deepStrictEqual(brief(D.liveOf(ears("waking"), [], own)), ["Milim", "listening", ""]);
-    assert.deepStrictEqual(brief(D.liveOf(ears("thinking"), busy, own)), ["Milim", "thinking", "Searching the web"]);
-    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), busy, own)), ["Milim", "working", "Searching the web"]);
-    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), [], own)), ["Milim", "asleep", ""]);
-    assert.deepStrictEqual(brief(D.liveOf(null, [], own)), ["Diablo", "idle", ""]);
-    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), [], { waiting: true, step: "offline", since: 1, addressed: "Diablo" })), ["Diablo", "thinking", ""]);
+test("both speakers always have a state", () => {
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], OWN)), ["Diablo|asleep", "Milim|asleep"]);
+    assert.deepStrictEqual(brief(D.statusOf(ears("waking"), [], OWN)), ["Diablo|asleep", "Milim|listening"]);
+    assert.deepStrictEqual(brief(D.statusOf(ears("deaf"), [], OWN)), ["Diablo|deaf", "Milim|deaf"]);
+    assert.deepStrictEqual(brief(D.statusOf(null, [], OWN)), ["Diablo|idle", "Milim|idle"]);
     assert.strictEqual(D.readEars("{half"), null);
+});
+
+test("the one you are not talking to works in the background", () => {
+    const turns = hub([{ words: "editing files", persona: "diablo" }, { words: "checking mail", persona: "milim" }]);
+    assert.deepStrictEqual(brief(D.statusOf(ears("thinking"), turns, OWN)), ["Diablo|working in the background|Editing files", "Milim|thinking|Reading your mail"]);
+    const watcher = hub([{ words: "thinking", persona: "diablo", origin: "a T3 watcher" }]);
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), watcher, OWN)), ["Diablo|working in the background", "Milim|asleep"]);
+});
+
+test("a hub that names no persona gives the turn to whoever the ears hold", () => {
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), hub([{ words: "thinking" }]), OWN)), ["Diablo|asleep", "Milim|thinking"]);
+});
+
+test("the launcher's own message shows on who it was sent to", () => {
+    const own = { waiting: true, step: "offline", since: 1, addressed: "Diablo" };
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|asleep"]);
+});
+
+test("modesOf names every mode that is on, normal when none is", () => {
+    const names = modes => modes.map(m => m.label);
+    assert.deepStrictEqual(names(D.modesOf(null, false)), ["Normal mode"]);
+    assert.deepStrictEqual(names(D.modesOf(ears("listening", { loop: true }), true)), ["Coach mode", "Speech control"]);
+    assert.strictEqual(D.settingOn('{"key": "japanese.coach", "value": "on"}'), true);
+    assert.strictEqual(D.settingOn('{"key": "japanese.coach", "value": null}'), false);
 });
 
 test("lasted counts in seconds, minutes and hours", () => {

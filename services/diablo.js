@@ -446,17 +446,25 @@ function readEvent(line) {
     return got && got.kind === "busy" ? got : null;
 }
 
+function fromOwner(origin) {
+    const said = String(origin || "").toLowerCase();
+    return said.startsWith("telegram") || said.startsWith("spoken aloud") || /\bapp\b/.test(said);
+}
+
 function followTurns(known, event, now) {
     const rows = [];
     (Array.isArray(event.turns) ? event.turns : []).filter(t => t && typeof t === "object").sort((a, b) => (+a.since || 0) - (+b.since || 0)).forEach(t => {
         const key = String(t.id !== undefined ? t.id : `${t.origin}:${t.since}`);
         const words = String(t.words || "thinking");
+        const who = t.persona ? speakerOf(t.persona) : "";
         const old = known.find(k => k.key === key);
-        const behind = rows.some(r => r.conv === t.conv);
+        const behind = rows.some(r => r.conv === t.conv && r.who === who);
         if (!old)
             rows.push({
                 key: key,
                 conv: t.conv,
+                who: who,
+                asked: fromOwner(t.origin),
                 words: words,
                 since: words === "thinking" ? Math.min(now, +t.since * 1000 || now) : now,
                 queued: behind
@@ -480,37 +488,81 @@ function readEars(text) {
     return {
         state: String(got.state || "asleep"),
         dictation: !!got.dictation,
+        control: !!got.loop,
         step: String(got.step || ""),
-        persona: nameOf(got.persona),
+        persona: speakerOf(got.persona),
         at: +got.at * 1000 || 0
     };
 }
 
-function liveOf(ears, turns, own) {
-    const heard = !ears ? "" : ears.dictation ? "dictating" : ears.state === "waking" ? "listening" : ears.state;
-    const talking = !!heard && heard !== "asleep" && heard !== "off";
-    const working = turns.filter(t => !t.queued);
-    const turn = working[working.length - 1] || turns[turns.length - 1] || null;
-    let tool = "";
-    let since = 0;
-    if (turn) {
-        tool = toolText(turn.words);
-        since = turn.since;
-    } else if (own.waiting) {
-        tool = own.step === "offline" ? "" : toolText(own.step);
-        since = own.since;
-    } else if (heard === "thinking") {
-        tool = toolText(ears.step);
-        since = ears.at;
-    }
-    const busy = !!turn || own.waiting;
-    return {
-        who: own.waiting && !talking ? own.addressed : ears ? ears.persona : own.addressed,
-        state: talking ? heard : busy ? tool ? "working" : "thinking" : heard || "idle",
-        busy: busy || heard === "thinking",
-        tool: tool,
-        since: since
-    };
+var SPEAKERS = ["Diablo", "Milim"];
+var ENGAGED = ["listening", "thinking", "speaking", "dictating"];
+
+function statusOf(ears, turns, own) {
+    const heard = !ears ? "idle" : ears.dictation ? "dictating" : ears.state === "waking" ? "listening" : ears.state;
+    const engaged = ENGAGED.indexOf(heard) >= 0;
+    const unnamed = ears ? ears.persona : own.addressed;
+    return SPEAKERS.map(who => {
+        const talking = engaged && ears.persona === who;
+        const mine = turns.filter(t => (t.who || unnamed) === who);
+        const working = mine.filter(t => !t.queued);
+        const turn = working[working.length - 1] || mine[mine.length - 1] || null;
+        const waiting = own.waiting && own.addressed === who;
+        const hidden = !!turn && !waiting && (!turn.asked || engaged) && !talking;
+        let tool = "";
+        let since = 0;
+        if (turn) {
+            tool = toolText(turn.words);
+            since = turn.since;
+        } else if (waiting) {
+            tool = own.step === "offline" ? "" : toolText(own.step);
+            since = own.since;
+        } else if (talking && heard === "thinking") {
+            tool = toolText(ears.step);
+            since = ears.at;
+        }
+        const busy = !!turn || waiting || talking && heard === "thinking";
+        return {
+            who: who,
+            state: talking ? heard : hidden ? "working in the background" : busy ? tool ? "working" : "thinking" : engaged ? "asleep" : heard,
+            busy: busy,
+            tool: tool,
+            since: since
+        };
+    });
+}
+
+function modesOf(ears, coaching) {
+    const on = [];
+    if (coaching)
+        on.push({
+            icon: "school",
+            label: "Coach mode"
+        });
+    if (ears?.control)
+        on.push({
+            icon: "record_voice_over",
+            label: "Speech control"
+        });
+    if (ears?.dictation)
+        on.push({
+            icon: "keyboard_voice",
+            label: "Dictation"
+        });
+    return on.length ? on : [
+        {
+            icon: "forum",
+            label: "Normal mode"
+        }
+    ];
+}
+
+function settingUrl(url, key) {
+    return `${trimSlash(url)}/v1/settings/${encodeURIComponent(key)}`;
+}
+
+function settingOn(body) {
+    return ["on", "1", "true", "yes"].indexOf(String(parse(body)?.value ?? "").trim().toLowerCase()) >= 0;
 }
 
 function lasted(since, now) {

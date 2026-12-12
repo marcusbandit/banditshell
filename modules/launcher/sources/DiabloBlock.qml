@@ -10,6 +10,7 @@ Column {
     id: root
 
     property var block: ({})
+    property real textSize: Appearance.font.size.normal
     property color worn: Appearance.colour.text
 
     readonly property string kind: String(root.block?.kind ?? "")
@@ -56,7 +57,7 @@ Column {
         visible: text !== ""
         text: root.kind === "image" ? String(root.block.caption ?? "") : root.kind === "notice" ? String(root.block.title ?? "") : root.kind === "question" ? String(root.block.question ?? "") : ""
         wrapMode: Text.Wrap
-        font.pixelSize: root.kind === "question" ? Appearance.font.size.normal : Appearance.font.size.small
+        font.pixelSize: root.kind === "question" ? root.textSize : Appearance.font.size.small
         color: root.kind === "question" ? Appearance.colour.text : Appearance.colour.textDim
     }
 
@@ -65,7 +66,7 @@ Column {
         visible: root.kind === "notice" && text !== ""
         text: root.kind === "notice" ? String(root.block.text ?? "") : ""
         wrapMode: Text.Wrap
-        font.pixelSize: Appearance.font.size.normal
+        font.pixelSize: root.textSize
         color: root.block?.tone === "fail" ? Appearance.colour.alarm : Appearance.colour.textDim
     }
 

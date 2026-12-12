@@ -16,6 +16,8 @@ Item {
     property string selection: ""
     property var view: null
     property bool detached: false
+    readonly property real column: root.detached ? Math.min(root.width, Math.round(Appearance.sizes.launcherWidth * 1.15)) : root.width
+    readonly property real textSize: Math.round(Appearance.font.size.normal * (root.detached ? 0.88 : 1))
 
     signal leave(var what)
     signal launch(var what)
@@ -73,7 +75,7 @@ Item {
         root.asks(footer, [
             {
                 icon: root.detached ? "close" : "open_in_new",
-                label: root.detached ? "Close window" : "Open in a window",
+                label: root.detached ? "Close window" : "Detach",
                 run: () => root.move()
             },
             {
@@ -255,9 +257,9 @@ Item {
         Column {
             id: chat
 
-            x: Appearance.padding.normal
+            x: Math.round((scroller.width - chat.width) / 2)
             y: Appearance.padding.card
-            width: scroller.width - Appearance.padding.normal * 2
+            width: root.column - Appearance.padding.normal * 2
             spacing: Appearance.padding.card * 1.5
 
             Repeater {
@@ -305,6 +307,7 @@ Item {
                                 x: Appearance.padding.normal
                                 y: Appearance.padding.normal * 0.625
                                 room: bubble.room
+                                textSize: root.textSize
                                 message: entry.modelData.mine ? entry.modelData.items[0] : ({})
                                 linkColour: root.linkColour
                                 onAsked: (at, x, y) => root.openMessage(mineMessage.message, at, x, y)
@@ -365,6 +368,7 @@ Item {
                                         required property var modelData
 
                                         room: said.width
+                                        textSize: root.textSize
                                         message: line.modelData
                                         worn: entry.worn
                                         linkColour: root.linkColour
@@ -408,8 +412,7 @@ Item {
     }
 
     Button {
-        anchors.right: scroller.right
-        anchors.rightMargin: Appearance.padding.normal
+        anchors.right: live.right
         anchors.bottom: scroller.bottom
         anchors.bottomMargin: Appearance.padding.normal
         visible: !scroller.pinned && scroller.contentHeight > scroller.height
@@ -424,12 +427,11 @@ Item {
     DiabloLive {
         id: live
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Appearance.padding.normal
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column - Appearance.padding.normal * 2
         anchors.bottom: composer.top
         anchors.bottomMargin: Appearance.padding.normal
-        worn: root.colourOf(Diablo.live.who)
+        colourOf: root.colourOf
         detached: root.detached
         onMoved: root.move()
     }
@@ -440,8 +442,8 @@ Item {
         readonly property real padY: Appearance.padding.normal * 0.75
         readonly property real inset: Appearance.padding.normal
 
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column
         anchors.bottom: footer.top
         anchors.bottomMargin: Appearance.padding.normal
         readonly property real fieldHeight: Math.max(sendButton.height + composer.padY * 2, Math.min(root.lineHeight * root.tallest, input.contentHeight) + composer.padY * 2)
@@ -581,7 +583,7 @@ Item {
                 wrapMode: TextEdit.Wrap
                 text: Diablo.draft
                 font.family: Appearance.font.family
-                font.pixelSize: Appearance.font.size.normal
+                font.pixelSize: root.textSize
                 renderType: Text.NativeRendering
                 color: Appearance.colour.text
                 selectionColor: Qt.alpha(root.voice, 0.35)
@@ -629,7 +631,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && !input.inputMethodComposing
                     text: Diablo.editing ? "Edit message" : Diablo.offline ? `Message ${Diablo.addressed} offline` : `Message ${Diablo.addressed}`
-                    font.pixelSize: Appearance.font.size.normal
+                    font.pixelSize: root.textSize
                     color: Appearance.colour.textFaint
                 }
             }
@@ -655,9 +657,10 @@ Item {
         id: footer
 
         anchors.bottom: parent.bottom
-        width: root.width
-        icon: Diablo.offline ? "cloud_off" : "forum"
-        title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : "Diablo"
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column
+        icon: Diablo.offline ? "cloud_off" : Diablo.modes[0].icon
+        title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : Diablo.modes.map(m => m.label).join(" · ")
         primary: root.canSend ? "Send" : ""
         onPrimed: root.send()
         onAsked: root.openActions()

@@ -12,6 +12,7 @@ Column {
 
     property var message: ({})
     property real room: 0
+    property real textSize: Appearance.font.size.normal
     property color worn: Appearance.colour.text
     property string linkColour: ""
 
@@ -93,7 +94,7 @@ Column {
         textFormat: root.mine ? Text.PlainText : Text.MarkdownText
         wrapMode: Text.Wrap
         font.family: Appearance.font.family
-        font.pixelSize: Appearance.font.size.normal
+        font.pixelSize: root.textSize
         lineHeight: 1.15
         renderType: Text.NativeRendering
         color: Appearance.colour.text
@@ -115,6 +116,7 @@ Column {
             required property var modelData
 
             width: root.room
+            textSize: root.textSize
             block: modelData
             worn: root.worn
         }

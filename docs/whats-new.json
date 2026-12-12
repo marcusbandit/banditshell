@@ -7,7 +7,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "Diablo now shows his status, active tool, and how long it has run",
+          "text": "Diablo and Milim show their status, active tool and mode in the chat",
           "go": "panel launcher open >"
         },
         {

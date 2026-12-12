@@ -55,12 +55,15 @@ Singleton {
     property var hubTurns: []
     property real hubAt: 0
     property real stepAt: 0
-    readonly property var live: Logic.liveOf(root.ears, root.hubTurns, {
+    readonly property var speakers: Logic.statusOf(root.ears, root.hubTurns, {
         waiting: root.waiting,
         step: root.step,
         since: Math.max(root.startedAt, root.stepAt),
         addressed: root.addressed
     })
+
+    property bool coaching: false
+    readonly property var modes: Logic.modesOf(root.ears, root.coaching)
 
     onStepChanged: root.stepAt = Date.now()
 
@@ -89,7 +92,10 @@ Singleton {
         if (!event || at < root.hubAt)
             return;
         root.hubAt = at;
+        const before = root.hubTurns.length;
         root.hubTurns = Logic.followTurns(root.hubTurns, event, Date.now());
+        if (root.hubTurns.length < before)
+            coachRun.running = true;
     }
 
     function forgetTurns(): void {
@@ -532,7 +538,26 @@ Singleton {
         repeat: true
         triggeredOnStart: true
         running: feed.running
-        onTriggered: busyRun.running = true
+        onTriggered: {
+            busyRun.running = true;
+            coachRun.running = true;
+        }
+    }
+
+    Process {
+        id: coachRun
+
+        environment: ({
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            })
+        command: [root.script, Logic.settingUrl(root.hub.url, "japanese.coach"), "X-Diablo-Token: ", "get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const got = Logic.splitStatus(text);
+                if (got.status === 200)
+                    root.coaching = Logic.settingOn(got.body);
+            }
+        }
     }
 
     Process {
