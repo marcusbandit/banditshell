@@ -28,6 +28,8 @@ Singleton {
     property string host: ""
 
     FileView {
+        id: hostFile
+
         path: "/proc/sys/kernel/hostname"
         printErrors: false
         onLoaded: root.host = Logic.shortHost(text())
@@ -475,6 +477,7 @@ Singleton {
 
     function watch(): void {
         root.watchers += 1;
+        hostFile.reload();
         if (!root.online)
             root.loaded = true;
         root.refresh();
