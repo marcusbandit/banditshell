@@ -170,7 +170,7 @@ PanelWindow {
                 icon: "delete",
                 label: "Remove widget",
                 run: () => {
-                    WidgetEditor.dismissJob(w.key);
+                    WidgetEditor.forgetWidget(w.key);
                     DesktopLayout.removeBlank(w.key);
                 }
             });
@@ -689,6 +689,16 @@ PanelWindow {
     function openQuestions(w: Item, x: real, y: real): void {
         sheet.close();
         win.editingWidget = null;
+        const job = WidgetEditor.jobFor(w.key);
+        if (job?.status === "failed") {
+            WidgetEditor.dismissJob(w.key);
+            win.questionWidget = null;
+            win.editMode = job.mode || "widget";
+            win.editPreGrab = null;
+            win.editAt = Qt.point(x, y);
+            win.editingWidget = w;
+            return;
+        }
         win.questionAt = Qt.point(x, y);
         win.questionWidget = w;
     }

@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
 }
 
 const Edit = load();
@@ -390,13 +390,14 @@ test("a fresh thread with no run yet stays working", () => {
 
 test("every other end state of a run fails the job", () => {
     const job = { threadId: "t1", status: "working", startedAt: 10000 };
-    for (const runStatus of ["interrupted", "cancelled", "something-new"]) {
+    for (const runStatus of ["interrupted", "cancelled"]) {
         const ended = Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: runStatus, runRequestedAt: 10500, lastMessage: "" });
         assert.strictEqual(ended.status, "failed", runStatus);
         assert.ok(ended.error.includes(runStatus), runStatus);
     }
-    for (const runStatus of ["running", "queued", "starting"])
-        assert.strictEqual(Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: runStatus }).status, "working", runStatus);
+    for (const runStatus of ["running", "queued", "starting", "preparing", "something-new"])
+        assert.strictEqual(Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: runStatus, runCompletedAt: 0 }).status, "working", runStatus);
+    assert.strictEqual(Edit.resolveThreadState(job, { found: true, runId: "run:1", runStatus: "something-new", runCompletedAt: 11000 }).status, "failed");
 });
 
 test("a thread that disappears fails the job after a grace period", () => {
@@ -404,4 +405,24 @@ test("a thread that disappears fails the job after a grace period", () => {
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 20000), job);
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }, 10000 + 130000).status, "failed");
     assert.strictEqual(Edit.resolveThreadState(job, { found: false }), job);
+});
+
+test("a prompt is kept until its edit starts and comes back when the edit fails", () => {
+    const job = { widgetKey: "weather", mode: "options", feedback: "Make it bigger" };
+    const typed = Edit.withDraft({}, "weather/options", "Make it bigger ");
+    assert.deepStrictEqual(Edit.dropSentDraft(typed, job), {});
+    assert.deepStrictEqual(Edit.returnDraft({}, job), { "weather/options": "Make it bigger" });
+    assert.strictEqual(Edit.returnDraft(typed, job), typed);
+    const newer = { "weather/options": "And bold" };
+    assert.strictEqual(Edit.dropSentDraft(newer, job), newer);
+    assert.deepStrictEqual(Edit.returnDraft(newer, job), { "weather/options": "Make it bigger\n\nAnd bold" });
+    assert.deepStrictEqual(Edit.returnDraft({ "weather/options": "Make it bigger than the clock" }, job), { "weather/options": "Make it bigger\n\nMake it bigger than the clock" });
+    assert.deepStrictEqual(Edit.forgetDrafts({ "blank-1/widget": "A", "blank-1/options": "B", "blank-2/widget": "C" }, "blank-1"), { "blank-2/widget": "C" });
+    assert.deepStrictEqual(Edit.returnDraft({}, { widgetKey: "__create__1", mode: "create", feedback: "A timer" }), { create: "A timer" });
+});
+
+test("saved prompts survive a round trip and a damaged file", () => {
+    assert.deepStrictEqual(Edit.parseDrafts('{"clock/widget":"Bold","x":3,"y":" "}'), { "clock/widget": "Bold" });
+    for (const raw of ["", "{", "null", "[]"])
+        assert.deepStrictEqual(Edit.parseDrafts(raw), {});
 });
