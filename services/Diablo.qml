@@ -42,21 +42,15 @@ Singleton {
     property var withdrawn: []
     readonly property var messages: Logic.merge(root.history, root.local).filter(m => !m.id || !root.withdrawn.includes(m.id))
     property bool loaded: false
+    property var places: ({})
 
     property var words: []
     readonly property var spoken: Logic.spokenOf(root.words, root.history)
 
-    property bool waiting: false
-    property string step: ""
-    property real startedAt: 0
+    property var pending: []
+    readonly property bool waiting: root.pending.length > 0
     property string error: ""
-    property string leftover: ""
-    property int status: 0
-    property int generation: 0
     property int watchers: 0
-    property string said: ""
-    property string partial: ""
-    property bool viaLocal: false
     property real offlineUntil: 0
     property bool away: false
     readonly property bool offline: root.away || !root.online && root.hub.local
@@ -99,25 +93,23 @@ Singleton {
     property var ears: null
     property var hubTurns: []
     property real hubAt: 0
-    property real stepAt: 0
     readonly property var speakers: Logic.statusOf(root.ears, root.hubTurns, {
-        waiting: root.waiting,
-        step: root.step,
-        since: Math.max(root.startedAt, root.stepAt),
-        addressed: root.waiting ? root.sentTo : root.addressed
+        pending: root.pending.map(t => ({
+                    who: t.who,
+                    step: t.step,
+                    since: t.since
+                })),
+        addressed: root.addressed
     })
 
     property bool coaching: false
     readonly property var modes: Logic.modesOf(root.ears, root.coaching)
-
-    onStepChanged: root.stepAt = Date.now()
 
     readonly property string windowTitle: "Diablo"
     property bool app: false
     property bool shown: false
     readonly property bool windowOpen: root.app ? root.shown : ToplevelManager.toplevels.values.some(t => t.title === root.windowTitle && t.appId === "org.quickshell")
     property bool windowActive: false
-    property string sentTo: "Diablo"
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
 
     onHubKeyChanged: {
@@ -216,7 +208,7 @@ Singleton {
             root.tookBusy(event);
         else if (event?.kind === "live_words")
             root.hear(event);
-        else if (event?.kind === "message" && event.section === "diablo")
+        else if ((event?.kind === "message" || event?.kind === "voice_place") && event.section === "diablo")
             fresh.restart();
     }
 
@@ -409,13 +401,14 @@ Singleton {
     function stop(): void {
         if (!root.waiting)
             return;
-        root.generation += 1;
-        root.waiting = false;
-        root.step = "";
-        if (root.current)
-            root.current.running = false;
-        root.current = null;
-        if (!root.viaLocal && root.online)
+        const stopped = root.pending;
+        root.pending = [];
+        stopped.forEach(turn => {
+            if (turn.run)
+                turn.run.running = false;
+            turn.destroy(2000);
+        });
+        if (stopped.some(turn => !turn.viaLocal) && root.online)
             root.post(Logic.stopRequest(root.hub.url));
         root.refresh();
     }
@@ -449,7 +442,7 @@ Singleton {
     function send(text: string, detached: bool): void {
         const said = String(text || "").trim();
         const files = root.tiles.filter(t => t.state === "ready");
-        if ((!said && !files.length) || !root.ready || root.waiting || !root.tilesReady)
+        if ((!said && !files.length) || !root.ready || !root.tilesReady)
             return;
         const extra = {
             attachments: files.map(t => t.id),
@@ -480,106 +473,95 @@ Singleton {
     }
 
     function begin(said: string, extra: var, mine: var, detached: bool): void {
-        root.generation += 1;
         root.error = "";
-        root.leftover = "";
-        root.status = 0;
-        root.step = "";
-        const clientId = `banditshell-${Date.now()}`;
+        const turn = turning.createObject(root, {
+            said: said,
+            who: root.addressed,
+            clientId: `banditshell-${Date.now()}`
+        });
         if (mine)
             root.local = root.local.concat([Object.assign({}, mine, {
-                    clientId: clientId
+                    clientId: turn.clientId
                 })]);
-        root.waiting = true;
-        root.startedAt = Date.now();
-        root.said = said;
-        root.sentTo = root.addressed;
-        root.partial = "";
-        root.viaLocal = false;
+        root.pending = root.pending.concat([turn]);
         if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
             root.away = root.online;
-            root.askLocal();
+            root.askLocal(turn);
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, clientId, root.addressed, extra, Logic.sentFrom(root.host, detached));
-        const run = talking.createObject(root, {
-            generation: root.generation,
+        const request = Logic.chatRequest(root.hub.url, said, turn.clientId, turn.who, extra, Logic.sentFrom(root.host, detached));
+        turn.run = talking.createObject(root, {
+            turn: turn,
             body: request.body,
             environment: {
                 BANDITSHELL_ASSISTANT_KEY: root.hub.token
             },
             command: [root.script, request.url, "X-Diablo-Token: ", "stream", "Content-Type: application/json"]
         });
-        root.current = run;
-        run.running = true;
+        turn.run.running = true;
     }
 
-    function askLocal(): void {
-        root.generation += 1;
-        root.viaLocal = true;
-        root.status = 0;
-        root.error = "";
-        root.leftover = "";
-        root.partial = "";
-        root.step = "offline";
-        const run = talking.createObject(root, {
-            generation: root.generation,
-            body: root.said,
+    function askLocal(turn: var): void {
+        turn.viaLocal = true;
+        turn.status = 0;
+        turn.error = "";
+        turn.leftover = "";
+        turn.partial = "";
+        turn.step = "offline";
+        turn.run = talking.createObject(root, {
+            turn: turn,
+            body: turn.said,
             command: [root.localScript]
         });
-        root.current = run;
-        run.running = true;
+        turn.run.running = true;
     }
 
-    function take(line: string, generation: int): void {
-        if (generation !== root.generation || !root.waiting)
+    function settled(turn: var): void {
+        root.pending = root.pending.filter(t => t !== turn);
+        turn.destroy(2000);
+    }
+
+    function take(line: string, turn: var, run: var): void {
+        if (!root.pending.includes(turn) || turn.run !== run)
             return;
         const got = Logic.readLine(line);
         if (got.status)
-            root.status = got.status;
+            turn.status = got.status;
         if (got.other)
-            root.leftover += `${got.other}\n`;
+            turn.leftover += `${got.other}\n`;
         if (got.step)
-            root.step = got.step;
-        if (got.step && got.step !== "thinking" && root.viaLocal)
-            root.partial = "";
+            turn.step = got.step;
+        if (got.step && got.step !== "thinking" && turn.viaLocal)
+            turn.partial = "";
         if (got.error)
-            root.error = got.error;
+            turn.error = got.error;
         if (got.delta)
-            root.partial += got.delta;
+            turn.partial += got.delta;
         if (got.reply)
-            root.answered(got.reply);
-        if (got.finished && !root.error && root.partial.trim())
-            root.answered({
+            root.answered(turn, got.reply);
+        else if (got.finished && !turn.error && turn.partial.trim())
+            root.answered(turn, {
                 id: "",
                 asked: "",
-                text: root.partial,
+                text: turn.partial,
                 persona: ""
             });
     }
 
-    function answered(reply: var): void {
-        const sent = root.local.slice();
-        const last = sent.length - 1;
-        if (last >= 0 && sent[last].mine && !sent[last].id)
-            sent[last] = Object.assign({}, sent[last], {
-                id: reply.asked
-            });
-        root.local = sent.concat([
-            {
-                id: reply.id,
-                mine: false,
-                text: reply.text.trim(),
-                name: Logic.nameOf(reply.persona),
-                at: Date.now(),
-                offline: root.viaLocal,
-                files: [],
-                replyTo: null,
-                blocks: []
-            }
-        ]);
-        root.waiting = false;
-        if (!root.viaLocal)
+    function answered(turn: var, reply: var): void {
+        root.local = Logic.withReply(root.local, turn.clientId, reply.asked, {
+            id: reply.id,
+            mine: false,
+            text: reply.text.trim(),
+            name: Logic.nameOf(reply.persona),
+            at: Date.now(),
+            offline: turn.viaLocal,
+            files: [],
+            replyTo: null,
+            blocks: []
+        });
+        root.settled(turn);
+        if (!turn.viaLocal)
             root.refresh();
         if (!root.app && root.windowOpen)
             return;
@@ -587,18 +569,17 @@ Singleton {
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
 
-    function ended(generation: int): void {
-        if (generation !== root.generation || !root.waiting)
+    function ended(turn: var, run: var): void {
+        if (!root.pending.includes(turn) || turn.run !== run)
             return;
-        if (!root.viaLocal && Logic.fallsBack(root.status, root.error, root.hub.local)) {
+        if (!turn.viaLocal && Logic.fallsBack(turn.status, turn.error, root.hub.local)) {
             root.offlineUntil = Date.now() + 60000;
             root.away = true;
-            root.askLocal();
+            root.askLocal(turn);
             return;
         }
-        root.waiting = false;
-        if (!root.error)
-            root.error = root.viaLocal && !root.status ? "Diablo did not answer offline either" : Logic.failure(root.status, root.leftover);
+        root.error = turn.error || (turn.viaLocal && !turn.status ? "Diablo did not answer offline either" : Logic.failure(turn.status, turn.leftover));
+        root.settled(turn);
     }
 
     function refresh(): void {
@@ -622,6 +603,9 @@ Singleton {
         const next = Logic.readHistory(got.body);
         if (JSON.stringify(next) !== JSON.stringify(root.history))
             root.history = next;
+        const places = Logic.readPlaces(got.body);
+        if (JSON.stringify(places) !== JSON.stringify(root.places))
+            root.places = places;
         root.local = Logic.unstored(root.local, root.history);
         root.loaded = true;
     }
@@ -843,7 +827,7 @@ Singleton {
     Timer {
         interval: 4000
         repeat: true
-        running: root.watchers > 0 && root.online && !root.waiting
+        running: root.watchers > 0 && root.online
         onTriggered: root.refresh()
     }
 
@@ -982,12 +966,34 @@ Singleton {
     }
 
     Component {
+        id: turning
+
+        QtObject {
+            id: turn
+
+            property string said: ""
+            property string who: ""
+            property string clientId: ""
+            property bool viaLocal: false
+            property int status: 0
+            property string step: ""
+            property string error: ""
+            property string partial: ""
+            property string leftover: ""
+            property real since: Date.now()
+            property var run: null
+
+            onStepChanged: turn.since = Date.now()
+        }
+    }
+
+    Component {
         id: talking
 
         Process {
             id: run
 
-            property int generation: 0
+            property var turn: null
             property string body: ""
 
             stdinEnabled: true
@@ -998,10 +1004,10 @@ Singleton {
             }
 
             stdout: SplitParser {
-                onRead: line => root.take(line, run.generation)
+                onRead: line => root.take(line, run.turn, run)
             }
 
-            onExited: root.ended(run.generation)
+            onExited: root.ended(run.turn, run)
 
             onRunningChanged: if (!run.running)
                 run.destroy(2000)

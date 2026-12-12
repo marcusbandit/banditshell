@@ -53,7 +53,7 @@ Item {
         input.cursorPosition = input.length;
     }
 
-    readonly property bool canSend: (!!root.draft || Diablo.tiles.length > 0) && !Diablo.waiting && Diablo.tilesReady
+    readonly property bool canSend: (!!root.draft || Diablo.tiles.length > 0) && Diablo.tilesReady
 
     function send(): void {
         if (!root.canSend)
@@ -453,7 +453,7 @@ Item {
             }
 
             Item {
-                visible: !!Diablo.error && !Diablo.waiting
+                visible: !!Diablo.error
                 width: chat.width
                 height: failed.implicitHeight + Appearance.padding.card * 2
 
@@ -728,16 +728,18 @@ Item {
         Button {
             id: sendButton
 
+            readonly property bool stops: Diablo.waiting && !root.canSend
+
             anchors.right: parent.right
             anchors.rightMargin: composer.padY
             anchors.bottom: parent.bottom
             anchors.bottomMargin: composer.padY
-            icon: Diablo.waiting ? "stop" : Diablo.editing ? "check" : "arrow_upward"
+            icon: sendButton.stops ? "stop" : Diablo.editing ? "check" : "arrow_upward"
             style: root.canSend ? "accent" : "plate"
             paint: root.canSend ? root.voice : undefined
             size: 0
             interactive: root.canSend || Diablo.waiting
-            onClicked: Diablo.waiting ? Diablo.stop() : root.send()
+            onClicked: sendButton.stops ? Diablo.stop() : root.send()
         }
     }
 

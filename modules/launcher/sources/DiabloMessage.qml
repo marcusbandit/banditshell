@@ -151,6 +151,7 @@ Column {
             words: words
             worn: root.worn
             voice: root.voice
+            heard: Diablo.places[root.message.id] ?? ""
             onReached: (top, bottom) => root.reached(words, top, bottom)
         }
     }
