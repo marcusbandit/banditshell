@@ -821,12 +821,29 @@ test("the worktree the shell runs from cannot be removed under it, and is let go
     assert.deepStrictEqual(runningFrom(world), [world.live]);
 });
 
+function adoptEdit(world, commit) {
+    const env = Object.assign({}, process.env, { XDG_STATE_HOME: world.state, HOME: world.home });
+    const got = spawnSync("python3", ["-B", path.join(ROOT, "scripts/widget-edits.py"), "adopt", commit, "Clock", world.live], { encoding: "utf8", env });
+    assert.strictEqual(got.status, 0, got.stderr);
+}
+
+test("a widget edit the shell cannot start with is left out, and only one shell runs", () => {
+    const { world, tried } = triedWorld();
+    adoptEdit(world, advance(world, "edit", { NOLOAD: "" }));
+    const got = run(world, ["dev", "back"]);
+    assert.strictEqual(got.status, 0, got.err + got.out);
+    assert.match(got.err, /Couldn't load the widget edits in live/);
+    assert.strictEqual(pids(world).length, 1);
+    assert.deepStrictEqual(runningFrom(world), [world.live]);
+    const again = run(world, ["dev", "try", "feat/1-thing"]);
+    assert.strictEqual(again.status, 0, again.err + again.out);
+    assert.ok(!fs.existsSync(path.join(world.live, "NOLOAD")) && !fs.existsSync(path.join(tried, "NOLOAD")));
+});
+
 test("widget edits go wherever the shell goes, and an update that holds them finds a clean checkout", () => {
     const { world, tried } = triedWorld();
     const edited = advance(world, "edit", { "services/Foo.qml": "// foo edited\n", "services/Bar.qml": "// bar\n" });
-    const env = Object.assign({}, process.env, { XDG_STATE_HOME: world.state, HOME: world.home });
-    const adopted = spawnSync("python3", ["-B", path.join(ROOT, "scripts/widget-edits.py"), "adopt", edited, "Clock", tried], { encoding: "utf8", env });
-    assert.strictEqual(adopted.status, 0, adopted.stderr);
+    adoptEdit(world, edited);
     const foo = dir => fs.readFileSync(path.join(dir, "services/Foo.qml"), "utf8");
     const synced = run(world, ["dev", "widgets", "sync"]);
     assert.strictEqual(synced.status, 0, synced.err);

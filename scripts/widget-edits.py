@@ -29,7 +29,7 @@ ENDED = {"completed", "failed", "error", "interrupted", "cancelled"}
 PASSED_ON = ("PATH", "SSH_AUTH_SOCK", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "BANDITSHELL_WIDGET_EDITS")
 TICK = float(os.environ.get("BANDITSHELL_WIDGET_TICK") or 0.7)
 LINGER = float(os.environ.get("BANDITSHELL_WIDGET_LINGER") or 1800)
-MERGE_WAIT = 1500
+MERGE_WAIT = 5400
 REFUSALS = 20
 STUMBLES = 40
 REST = float(os.environ.get("BANDITSHELL_WIDGET_REST") or 30)
@@ -46,6 +46,10 @@ class Offline(Exception):
 
 
 class Refused(Offline):
+    pass
+
+
+class Stalled(Refused):
     pass
 
 
@@ -215,7 +219,6 @@ def refuse(folder):
     want, _ = overlay(head)
     if want != head:
         write_json(ROOT / "loads" / f"{tree_of(want)}.json", "the shell did not start with it")
-    return sync(folder)
 
 
 def compile_trouble(folder):
@@ -419,7 +422,7 @@ def sync(folder, drop=False, force=False):
                 print(f"{path}: {why}", file=sys.stderr)
         for target in gone:
             target.unlink(missing_ok=True)
-        now_carried = {p: after.get(p, ("", None))[1] for p in paths if after.get(p, ("", None))[1] != before.get(p, ("", None))[1]}
+        now_carried = {p: after.get(p, ("", None))[1] for p in paths if after.get(p) != before.get(p)}
         if now_carried:
             write_json(git_dir / RECORD, now_carried)
         else:
@@ -610,6 +613,9 @@ def attach(edit_id, thread):
 
 
 def resume():
+    for old in ROOT.glob("starting-*"):
+        if time.time() - old.stat().st_mtime > 3600:
+            old.unlink(missing_ok=True)
     for edit in all_edits():
         if edit["stage"] == "stuck" or not (EDITS / edit["id"] / "tree").exists():
             continue
@@ -738,6 +744,8 @@ def may_push():
     done = gh("api", f"repos/{slug}", "--jq", ".permissions.push // false", check=False)
     if done.returncode == 0:
         return done.stdout.strip() == "true"
+    if "rate limit" in done.stderr.lower():
+        raise Offline(done.stderr[-800:])
     if done.returncode in (4, 127) or re.search(r"HTTP 40[134]", done.stderr):
         return False
     raise Offline(done.stderr[-800:])
@@ -759,6 +767,7 @@ class Follower:
         self.fault = ""
         self.lived_in = None
         self.unshown = False
+        self.held = None
         Path(f"{self.index}.lock").unlink(missing_ok=True)
 
     def say(self, text):
@@ -794,6 +803,8 @@ class Follower:
             if self.lived_in and self.edit["snap"]:
                 self.show()
             self.lived_in = live
+        elif self.unshown and self.held:
+            self.present()
         elif self.unshown:
             self.show()
         tree = self.tree()
@@ -808,6 +819,7 @@ class Follower:
     def judge(self, tree):
         self.fault = ""
         if tree == tree_of(self.edit["work"]):
+            self.held = None
             if self.edit["snap"]:
                 self.put(snap="")
                 self.show()
@@ -821,11 +833,18 @@ class Follower:
         if not loads(tree):
             self.fault = f"the shell does not load:\n{read_json(ROOT / 'loads' / f'{tree}.json', '')}"
             return
-        before = self.edit["base"], self.edit["snap"]
+        self.held = self.held or (self.edit["base"], self.edit["snap"])
         self.put(base=self.edit["work"], snap=commit_of(tree, [self.edit["work"]]))
+        self.present()
+
+    def present(self):
         trouble = self.show()
+        if self.unshown:
+            self.say("waiting to show it")
+            return
+        before, self.held = self.held, None
         if not trouble:
-            self.say("waiting to show it" if self.unshown else "shown on the desktop")
+            self.say("shown on the desktop")
             return
         mine = self.edit["base"], self.edit["snap"]
         self.put(base=before[0], snap=before[1])
@@ -838,6 +857,7 @@ class Follower:
         self.say("the live shell refused it, went back")
 
     def judge_again(self):
+        self.judged = ""
         tree = self.tree()
         (ROOT / "loads" / f"{tree}.json").unlink(missing_ok=True)
         self.judge(tree)
@@ -860,15 +880,28 @@ class Follower:
                 if self.step():
                     return
                 stumbles = 0
-            except (Failed, Offline, OSError) as why:
-                stumbles += 1
+            except (Failed, Offline, OSError, KeyError, ValueError) as why:
+                if self.edit["stage"] != "dropped" or not isinstance(why, Offline):
+                    stumbles += 1
                 self.say(f"stumbled: {why}")
                 if stumbles >= STUMBLES:
                     self.give_up()
                     return
             time.sleep(min(REST, TICK * (stumbles + 1)))
 
+    def drop(self):
+        if self.edit["snap"] or self.unshown:
+            self.put(snap="")
+            self.show()
+        if self.unshown:
+            return False
+        self.withdraw()
+        discard(self.edit["id"])
+        return True
+
     def step(self):
+        if self.edit["stage"] == "dropped":
+            return self.drop()
         self.mirror()
         state = self.thread()
         if state is None:
@@ -883,17 +916,16 @@ class Follower:
             self.mirror()
         if fresh and self.settled():
             self.active = time.time()
-            self.put(handled=run_id)
-            self.finish(state)
+            before = self.edit["handled"]
+            self.edit["handled"] = run_id
+            try:
+                self.finish(state)
+            except Exception:
+                self.put(handled=before)
+                raise
         elif self.edit["stage"] == "landing" and self.settled():
             self.finish(state)
         if self.edit["stage"] == "stuck":
-            return True
-        if self.edit["stage"] == "dropped":
-            if screen_locked():
-                return False
-            self.withdraw()
-            discard(self.edit["id"])
             return True
         if time.time() - self.active > LINGER:
             if self.edit["stage"] == "kept":
@@ -903,7 +935,7 @@ class Follower:
                 discard(self.edit["id"])
                 return True
             self.active = time.time()
-            self.finish({"runStatus": "completed"})
+            self.finish(state if run_id else {"runStatus": "completed"})
         return False
 
     def finish(self, state):
@@ -930,9 +962,7 @@ class Follower:
             self.mend(str(why))
 
     def aim(self, line):
-        self.put(stage="landing", line=line, goal=[self.edit["base"], self.edit["snap"]])
-        for name, rev in zip(("goal-base", "goal-snap"), self.edit["goal"]):
-            git("update-ref", f"refs/edits/{self.edit['id']}/{name}", rev)
+        aim(self.edit, line)
 
     def land(self):
         refused = 0
@@ -942,7 +972,7 @@ class Follower:
                     try:
                         return self.land_now()
                     except Offline as why:
-                        refused = refused + 1 if isinstance(why, Refused) else 0
+                        refused = refused + (REFUSALS / 2 if isinstance(why, Stalled) else 1) if isinstance(why, Refused) else 0
                         self.say(f"trying again: {why}")
                         if refused >= REFUSALS:
                             return self.give_up()
@@ -954,7 +984,6 @@ class Follower:
         if merged:
             self.landed(merged)
             return
-        fetch()
         if not may_push():
             self.say("no push access, so the edit stays on this machine")
             self.put(stage="kept")
@@ -1024,12 +1053,13 @@ class Follower:
 
     def publish(self, commit, line):
         branch = f"feat/widget-{round_id(self.edit)}"
+        self.put(tip=commit)
         pushed = run(["git", "--git-dir", STORE, "push", "--quiet", "origin", f"{commit}:refs/heads/{branch}"], check=False, timeout=180)
         if pushed.returncode:
             if "leakguard" in pushed.stderr.lower():
                 raise Mend(f"the push was blocked because the change holds private data. Take it out of the code and out of your closing sentence:\n{pushed.stderr[-1500:]}")
             raise Refused(pushed.stderr[-800:])
-        self.put(tip=commit, sent=self.edit["goal"])
+        self.put(sent=self.edit["goal"])
         if not self.edit.get("pr"):
             open_now = gh("pr", "list", "--repo", slug_of_origin(), "--head", branch, "--state", "open", "--json", "number", "--jq", ".[0].number // empty").stdout.strip()
             if open_now:
@@ -1094,7 +1124,7 @@ class Follower:
             if listed and all(c["bucket"] in ("pass", "skipping") for c in listed):
                 gh(*ask, check=False)
             self.pause(10 * TICK)
-        raise Refused("the checks on GitHub did not finish")
+        raise Stalled("the checks on GitHub did not finish")
 
     def lay_out(self, commit, tree):
         git_in(self.folder, "checkout", "-q", "-f", "--detach", commit)
@@ -1104,12 +1134,15 @@ class Follower:
         self.seen = self.judged = ""
 
     def landed(self, commit, base="", snap=""):
+        remove_folder(self.gate)
         fetch()
         sent = self.edit["sent"][1]
         remember_landed(round_id(self.edit), self.edit["label"], commit, base or git("rev-parse", f"{commit}^1"), snap or commit)
-        now = commit_of(self.tree(), [sent])
-        tree = merge(sent, commit, now, favour=True)[0]
-        remove_folder(self.gate)
+        self.held = None
+        mine = ""
+        while mine != self.tree():
+            mine = self.tree()
+            tree = merge(sent, commit, commit_of(mine, [sent]), favour=True)[0]
         self.lay_out(commit, tree)
         left = commit_of(tree, [commit]) if tree != tree_of(commit) and loads(tree) else ""
         self.put(stage="landed", round=self.edit["round"] + 1, mends=0, pr=0, tip="", base=commit, snap=left)
@@ -1159,6 +1192,13 @@ class Follower:
         return "\n".join(lines) + "\n"
 
 
+def aim(edit, line):
+    edit.update(stage="landing", line=line, goal=[edit["base"], edit["snap"]])
+    for name, rev in zip(("goal-base", "goal-snap"), edit["goal"]):
+        git("update-ref", f"refs/edits/{edit['id']}/{name}", rev)
+    save_edit(edit)
+
+
 def follow(edit_id):
     with locked(f"follow-{edit_id}", wait=False) as mine:
         if not mine or not load_edit(edit_id):
@@ -1171,8 +1211,10 @@ def retry(edit_id):
     edit = load_edit(edit_id)
     if not edit:
         raise Failed(f"no widget edit called {edit_id}")
-    edit.update(stage="landing", mends=0)
-    save_edit(edit)
+    if not edit["snap"]:
+        raise Failed(f"{edit_id} never loaded, so there is nothing to send")
+    edit["mends"] = 0
+    aim(edit, edit.get("line") or said_in_short("", edit["label"]))
     spawn(edit_id)
 
 
@@ -1219,10 +1261,12 @@ def main(argv):
             retry(*rest)
         elif verb == "adopt":
             adopt(*rest)
-        elif verb in ("sync", "drop", "refuse"):
-            wrote, left, _ = refuse(rest[0]) if verb == "refuse" else sync(rest[0], drop=verb == "drop", force=verb == "drop")
+        elif verb == "refuse":
+            refuse(rest[0])
+        elif verb in ("sync", "drop"):
+            wrote, left, _ = sync(rest[0], drop=verb == "drop", force=verb == "drop")
             for label in left:
-                print(f"{label}: this branch is too far from main to show it")
+                print(f"{label}: left out, the shell does not load with it in this branch")
             if wrote and verb == "sync":
                 print(f"brought widget edits along: {len(wrote)} file{'s' if len(wrote) > 1 else ''}")
         elif verb == "own":

@@ -1244,12 +1244,10 @@ launch() {
     bring_edits "$1"
     launch_files "$1" && return 0
     [ "$HEALTH_LOST" = 0 ] && carries_edits "$1" || return 1
-    widget_edits refuse "$1" >&2 || leave_edits "$1"
-    launch_files "$1" && return 0
-    carries_edits "$1" || return 1
     leave_edits "$1"
+    launch_files "$1" || return 1
+    widget_edits refuse "$1" >&2 || true
     complain "Couldn't load the widget edits in ${1##*/}, so the shell is starting without them"
-    launch_files "$1"
 }
 
 launch_files() {
