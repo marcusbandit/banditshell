@@ -41,6 +41,9 @@ Singleton {
     readonly property var messages: Logic.merge(root.history, root.local).filter(m => !m.id || !root.withdrawn.includes(m.id))
     property bool loaded: false
 
+    property var words: []
+    readonly property var spoken: Logic.spokenOf(root.words, root.history)
+
     property bool waiting: false
     property string step: ""
     property real startedAt: 0
@@ -106,6 +109,46 @@ Singleton {
         root.windowOpen = false;
     }
 
+    function tookEvent(event: var): void {
+        if (event?.kind === "busy")
+            root.tookBusy(event);
+        else if (event?.kind === "live_words")
+            root.hear(event);
+        else if (event?.kind === "message" && event.section === "diablo")
+            fresh.restart();
+    }
+
+    function hear(event: var): void {
+        root.words = Logic.hearWords(root.words, event, Date.now());
+        root.keepWords();
+    }
+
+    function keepWords(): void {
+        const now = Date.now();
+        if (root.words.some(w => w.until <= now))
+            root.words = root.words.filter(w => w.until > now);
+        lapse.interval = Math.max(1, Math.min(...root.words.map(w => w.until - now), 60000));
+        lapse.running = root.words.length > 0;
+    }
+
+    Timer {
+        id: lapse
+
+        onTriggered: root.keepWords()
+    }
+
+    Timer {
+        id: fresh
+
+        interval: 60
+        onTriggered: {
+            if (historyRun.running)
+                fresh.restart();
+            else
+                root.refresh();
+        }
+    }
+
     function tookBusy(event: var): void {
         const at = +event?.at || 0;
         if (!event || at < root.hubAt)
@@ -120,6 +163,7 @@ Singleton {
     function forgetTurns(): void {
         root.hubTurns = [];
         root.hubAt = 0;
+        root.words = [];
     }
 
     property string draft: ""
@@ -339,8 +383,11 @@ Singleton {
         root.leftover = "";
         root.status = 0;
         root.step = "";
+        const clientId = `banditshell-${Date.now()}`;
         if (mine)
-            root.local = root.local.concat([mine]);
+            root.local = root.local.concat([Object.assign({}, mine, {
+                    clientId: clientId
+                })]);
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
@@ -352,7 +399,7 @@ Singleton {
             root.askLocal();
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed, extra, Logic.sentFrom(root.host, detached));
+        const request = Logic.chatRequest(root.hub.url, said, clientId, root.addressed, extra, Logic.sentFrom(root.host, detached));
         const run = talking.createObject(root, {
             generation: root.generation,
             body: request.body,
@@ -471,7 +518,7 @@ Singleton {
         const next = Logic.readHistory(got.body);
         if (JSON.stringify(next) !== JSON.stringify(root.history))
             root.history = next;
-        root.local = root.local.filter(m => !m.id || !root.history.some(h => h.id === m.id));
+        root.local = Logic.unstored(root.local, root.history);
         root.loaded = true;
     }
 
@@ -528,7 +575,7 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 silence.restart();
-                root.tookBusy(Logic.readEvent(line));
+                root.tookEvent(Logic.readEvent(line));
             }
         }
         onStarted: silence.restart()
