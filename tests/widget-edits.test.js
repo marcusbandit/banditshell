@@ -27,7 +27,7 @@ else if (args[1] === "create") {
     console.log("https://github.com/you/shell/pull/" + state.pulls.length);
 } else {
     const pull = state.pulls[args[2] - 1];
-    if (args[1] === "merge" && pull.state === "OPEN" && !state.hold) {
+    if (args[1] === "merge" && pull.state === "OPEN" && (!state.hold || process.env.GH_FORCE)) {
         const tree = git("merge-tree", "--write-tree", "main", pull.head);
         pull.merged = git("commit-tree", tree, "-p", "main", "-m", after("--subject") + "\\n\\n" + after("--body"));
         git("update-ref", "refs/heads/main", pull.merged);
@@ -97,7 +97,7 @@ function makeWorld(t, push = true) {
     t.after(() => {
         for (const child of world.children)
             child.kill("SIGKILL");
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     });
     return world;
 
@@ -141,7 +141,7 @@ function github(world, changes) {
 }
 
 function ghMerge(world) {
-    const got = spawnSync("gh", ["pr", "merge", "1", "--subject", "merged", "--body", "late"], { encoding: "utf8", env: world.env });
+    const got = spawnSync("gh", ["pr", "merge", "1", "--subject", "merged", "--body", "late"], { encoding: "utf8", env: Object.assign({ GH_FORCE: "1" }, world.env) });
     assert.strictEqual(got.status, 0, got.stderr);
 }
 
@@ -260,8 +260,7 @@ test("a save that does not load never reaches the desktop or main, and two faile
     assert.doesNotMatch(calls(world), /notify/);
     edit.ends("run-2");
     await until("second repair", edit, () => /t3 thread start .*Finish the clock widget edit/.test(calls(world)));
-    const { thread } = edit.state();
-    assert.strictEqual(thread, "fresh");
+    await until("followed the fresh thread", edit, () => edit.state().thread === "fresh");
     const got = spawnSync("python3", ["-c", RUNS, path.join(world.root, ".t3/userdata/statev2.sqlite"), "fresh", "run-3", "failed", ""], { encoding: "utf8" });
     assert.strictEqual(got.status, 0, got.stderr);
     await until("told", edit, () => calls(world).includes("notify") && edit.state().stage === "stuck");
@@ -321,7 +320,6 @@ test("an edit whose pull request merges while nothing follows it stays on an old
     edit.ends("run-1");
     await until("pull request", edit, () => edit.state().pr === 1);
     await edit.kill();
-    github(world, { hold: false });
     ghMerge(world);
     edit.follow();
     await until("landed", edit, () => edit.state().stage === "landed");
@@ -338,8 +336,8 @@ test("a repair survives the first version merging late", async t => {
     write(edit.dir, FACE, face({ 20: "first" }));
     edit.ends("run-1");
     await until("repair", edit, () => calls(world).includes("the node check fails on GitHub"));
-    github(world, { hold: false, red: false });
     ghMerge(world);
+    github(world, { hold: false, red: false });
     write(edit.dir, FACE, face({ 20: "repaired" }));
     edit.ends("run-2");
     await until("repair landed", edit, () => onMain(world, FACE) === face({ 20: "repaired" }));
