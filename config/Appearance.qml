@@ -217,6 +217,8 @@ Singleton {
         readonly property color updateFailed: root.roleColour(root.config.updates.failedColour)
         readonly property color updateReady: root.roleColour(root.config.updates.readyColour)
 
+        readonly property var overuse: ["#ef4444", "#c42828", "#961818", "#6e0f0f", "#4d0909", "#330505"]
+
         readonly property color changeNew: root.legible("#8fb8e8")
         readonly property color changeChanged: root.legible("#b9a3e3")
         readonly property color changeFixed: root.legible("#8fcfa6")
