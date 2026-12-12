@@ -13,6 +13,7 @@ DefinitionSense 1.0 DefinitionSense.qml
 DevSource 1.0 DevSource.qml
 DiabloActions 1.0 DiabloActions.qml
 DiabloBlock 1.0 DiabloBlock.qml
+DiabloChart 1.0 DiabloChart.qml
 DiabloDots 1.0 DiabloDots.qml
 DiabloFace 1.0 DiabloFace.qml
 DiabloFiles 1.0 DiabloFiles.qml

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, axisMarks, stackHeights, ticksThatFit, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -421,16 +421,16 @@ test("reading aloud asks his own voice and says why it could not", () => {
     assert.strictEqual(D.readFailure("\n@@status 000\n"), "Voice is offline");
 });
 
-const span = (calls, units, cost, tokens = 0) => ({ calls, units, cost, tokens_in: tokens, tokens_out: 0 });
+const span = (calls, units, cost, tokens = 0, unpriced = 0) => ({ calls, units, cost, tokens_in: tokens, tokens_out: 0, unpriced });
 const USAGE = JSON.stringify({ generated: 1000, days: 7, services: [
-    { id: "claude", name: "Claude Code", unit: "tokens", status: "ok", cost_kind: "api value", plan_month: 90, window: span(90, 2e6, 30),
+    { id: "claude", name: "Claude Code", unit: "tokens", status: "ok", cost_kind: "api value", plan_month: 90, window: span(90, 2e7, 30, 2e6),
         limits: [{ label: "This week", used: 24, max: 100, unit: "percent", fraction: 0.24, resets_at: 1000 + 86400 * 3 }],
         history: [{ day: "2026-12-11", cost: 10, tokens: 5e5 }, { day: "2026-12-12", cost: 20, tokens: 15e5 }],
         models: [{ model: "opus", calls: 90, cost: 30, tokens: 2e6 }] },
     { id: "fish", name: "Fish Audio", unit: "bytes", status: "ok", cost_kind: "estimate", window: span(40, 3e4, 6),
         limits: [{ label: "Credit used", used: 5, max: 20, unit: "usd", fraction: 0.25, resets_at: null, renews: true }],
         history: [{ day: "2026-12-11", cost: null, tokens: 0 }, { day: "2026-12-12", cost: 6, tokens: 0 }], models: [{ model: "s2", calls: 40, cost: null, tokens: 0 }] },
-    { id: "openrouter", name: "OpenRouter", unit: "calls", status: "ok", cost_kind: "provider", provider: { today: 1, week: 4, month: 9, total: 12 }, window: span(50, 50, null, 1000),
+    { id: "openrouter", name: "OpenRouter", unit: "calls", status: "ok", cost_kind: "provider", provider: { today: 1, week: 4, month: 9, total: 12 }, window: span(50, 50, null, 1000, 50),
         balance: { value: 9.5, unit: "usd" }, limits: [], history: [], models: [] },
     { id: "groq", name: "Groq", unit: "seconds", status: "ok", cost_kind: "estimate", window: span(0, 0, null), limits: [], history: [], models: [] }
 ] });
@@ -439,9 +439,14 @@ test("usage lists only what is used and takes each cost over the chosen days", (
     const got = D.readUsage(USAGE, 7);
     assert.deepStrictEqual(got.services.map(s => [s.id, s.cost, s.tokens]), [["claude", null, 2e6], ["fish", 6, 0], ["openrouter", 4, 1000]]);
     assert.strictEqual(D.readUsage(USAGE, 90).services[2].cost, 12);
-    const counted = JSON.parse(USAGE);
-    counted.services[2].window.cost = 5;
-    assert.deepStrictEqual([1, 7, 90].map(days => D.readUsage(JSON.stringify(counted), days).services[2].cost), [1, 5, 5]);
+    const routed = window => {
+        const counted = JSON.parse(USAGE);
+        counted.services[2].window = window;
+        return [1, 7, 90].map(days => D.readUsage(JSON.stringify(counted), days).services[2].cost);
+    };
+    assert.deepStrictEqual(routed(span(50, 50, 5)), [5, 5, 5]);
+    assert.deepStrictEqual(routed(span(50, 50, 5, 0, 3)), [5, 5, 12]);
+    assert.deepStrictEqual(routed(span(50, 50, 0.1, 0, 3)), [1, 4, 12]);
     assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, left: "" }]);
     assert.strictEqual(got.services[1].limits[0].left, "$15.00");
     assert.strictEqual(got.services[2].balance, "$9.50");
@@ -452,9 +457,9 @@ test("usage lists only what is used and takes each cost over the chosen days", (
 test("the usage page totals what is shown and never bills the plan's API value", () => {
     const all = D.usageView(D.readUsage(USAGE, 7), [], "cost");
     assert.deepStrictEqual([all.total, all.plan, all.calls], [10, 90, 180]);
-    assert.deepStrictEqual(all.days.map(d => d.total), [0, 6]);
-    assert.strictEqual(all.peak, 6);
-    assert.deepStrictEqual(all.models.map(m => [m.name, m.cost]), [["s2", 6]]);
+    assert.deepStrictEqual(all.chart.points.map(p => [p.x, p.name, p.total]), [[0, "Fri 11", 0], [1, "Today", 6]]);
+    assert.strictEqual(all.chart.peak, 6);
+    assert.deepStrictEqual(all.models.map(m => [m.name, m.cost]), [["s2", 6], ["Not split by model", 4]]);
     const less = D.usageView(D.readUsage(USAGE, 7), ["claude"], "cost");
     assert.deepStrictEqual([less.total, less.plan, less.services.map(s => s.id)], [10, 0, ["fish", "openrouter"]]);
     const tokens = D.usageView(D.readUsage(USAGE, 7), [], "tokens");
@@ -462,6 +467,53 @@ test("the usage page totals what is shown and never bills the plan's API value",
     assert.strictEqual(tokens.models[0].cost, null);
     assert.deepStrictEqual([D.monthly(90), D.monthly(17.5), D.monthly(0)], ["$90 a month", "$17.50 a month", "Subscription"]);
     assert.strictEqual(D.usageView(null, [], "cost").total, 0);
+});
+
+const MIDNIGHT = new Date(2026, 11, 12).getTime() / 1000;
+const today = (service, costs) => ({ id: service, name: service, unit: "calls", status: "ok", cost_kind: "estimate", limits: [], history: [{ day: "2026-12-12", cost: 1, tokens: 0 }], models: [],
+    window: span(1, 1, costs.reduce((sum, c) => sum + (c || 0), 0)), hours: costs.map((cost, i) => ({ at: MIDNIGHT + i * 3600, cost, tokens: 0, calls: cost ? 1 : 0 })) });
+const at = (hour, services) => D.usageView(D.readUsage(JSON.stringify({ generated: MIDNIGHT + hour * 3600, services }), 1), [], "cost");
+
+test("today builds up hour by hour and stops at now", () => {
+    const view = at(2.5, [today("fish", [null, 0.5, 0.25]), today("groq", [null, null, 0.01])]);
+    assert.deepStrictEqual(view.chart.points.map(p => [p.x * 24, p.name, p.total]), [[0, "00:00", 0], [1, "01:00", 0], [2, "02:00", 0.5], [2.5, "Now", 0.76]]);
+    assert.deepStrictEqual(view.chart.bands, ["groq", "fish"]);
+    assert.deepStrictEqual(view.chart.ticks.map(t => t.text), ["00:00", "06:00", "12:00", "18:00", "24:00"]);
+    assert.deepStrictEqual(view.slots.map(s => [s.name, s.total]), [["00:00", 0], ["01:00", 0.5], ["02:00", 0.26]]);
+    assert.strictEqual(at(0.2, [today("fish", [null])]).chart.peak, 0);
+    assert.deepStrictEqual(D.usageView(D.readUsage(USAGE, 1), [], "cost").chart.points.length, 2);
+});
+
+test("a bill above what was counted goes to the one model without a price, or to a row of its own", () => {
+    const costs = models => {
+        const got = JSON.parse(USAGE);
+        Object.assign(got.services[2], { window: span(50, 50, 0.1, 0, 9), models });
+        return D.usageView(D.readUsage(JSON.stringify(got), 1), ["claude", "fish"], "cost").models.map(m => [m.name, m.cost]);
+    };
+    const jev = { model: "jev", calls: 50, cost: 0.1, tokens: 0, unpriced: 9 };
+    const other = { model: "other", calls: 1, cost: null, tokens: 0, unpriced: 1 };
+    assert.deepStrictEqual(costs([jev, { model: "paid", calls: 1, cost: 0, tokens: 0, unpriced: 0 }]), [["jev", 1], ["paid", 0]]);
+    assert.deepStrictEqual(costs([jev, other]), [["Not split by model", 0.9], ["jev", 0.1], ["other", null]]);
+});
+
+test("chart axes carry round numbers", () => {
+    const axis = (peak, metric) => D.axisMarks(peak, metric).map(m => m.text);
+    assert.deepStrictEqual(axis(0.73, "cost"), ["0", "$0.20", "$0.40", "$0.60", "$0.80"]);
+    assert.deepStrictEqual(axis(0.92, "cost"), ["0", "$0.25", "$0.50", "$0.75", "$1.00"]);
+    assert.deepStrictEqual(axis(0.1, "cost"), ["0", "$0.025", "$0.050", "$0.075", "$0.100"]);
+    assert.deepStrictEqual(axis(19, "cost"), ["0", "$5", "$10", "$15", "$20"]);
+    assert.deepStrictEqual(axis(9, "cost"), ["0", "$2.50", "$5.00", "$7.50", "$10.00"]);
+    assert.deepStrictEqual(axis(7.4e6, "tokens"), ["0", "2M", "4M", "6M", "8M"]);
+    assert.deepStrictEqual(axis(3, "tokens"), ["0", "1", "2", "3"]);
+    assert.deepStrictEqual(axis(0, "cost"), []);
+    assert.deepStrictEqual(D.ticksThatFit([1, 2, 3, 4, 5, 6, 7], 3), [1, 4, 7]);
+});
+
+test("a tiny service stays visible under a big one, and draws no line where it spent nothing", () => {
+    const point = (a, b) => ({ total: a + b, parts: [{ id: "big", value: a }, { id: "tiny", value: b }].filter(p => p.value) });
+    const bands = D.stackHeights({ bands: ["tiny", "big"], points: [point(0, 0), point(0, 0), point(5, 0), point(10, 0.001)] }, 10, 200);
+    assert.deepStrictEqual(bands.map(b => b.to), [[0, 0, 0, 3], [0, 0, 100, 200]]);
+    assert.deepStrictEqual(bands.map(b => b.runs), [[[2, 3]], [[0, 1, 2, 3]]]);
 });
 
 test("what the usage page shows is kept, and junk falls back", () => {

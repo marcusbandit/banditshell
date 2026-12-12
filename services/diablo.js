@@ -955,15 +955,18 @@ var THEIR_SPAN = {
 };
 
 function costOver(service, days) {
-    const theirs = service.provider?.[THEIR_SPAN[days]];
-    const cost = (service.window || service.month)?.cost;
-    if (service.cost_kind === "provider" && typeof theirs === "number" && (days === 1 || typeof cost !== "number"))
-        return theirs;
-    return service.cost_kind !== "credits" && service.cost_kind !== "api value" && typeof cost === "number" ? cost : null;
+    if (service.cost_kind === "credits" || service.cost_kind === "api value")
+        return null;
+    const span = service.window || service.month;
+    const ours = typeof span?.cost === "number" ? span.cost : null;
+    const theirs = service.cost_kind === "provider" ? service.provider?.[THEIR_SPAN[days]] : null;
+    if (typeof theirs !== "number" || ours !== null && span.unpriced === 0)
+        return ours;
+    return Math.max(ours ?? 0, theirs);
 }
 
-function tokensIn(span, unit) {
-    return unit === "tokens" ? +span?.units || 0 : (+span?.tokens_in || 0) + (+span?.tokens_out || 0);
+function tokensIn(span) {
+    return (+span?.tokens_in || 0) + (+span?.tokens_out || 0);
 }
 
 function plural(count, one) {
@@ -984,6 +987,13 @@ var CALLS = {
     groq: "clip",
     claude: "turn"
 };
+
+function spentIn(slot, flat) {
+    return {
+        cost: !flat && typeof slot.cost === "number" ? slot.cost : 0,
+        tokens: +slot.tokens || 0
+    };
+}
 
 function readUsage(body, days) {
     const got = parse(body);
@@ -1009,21 +1019,23 @@ function readUsage(body, days) {
             flat: flat,
             plan: flat ? +s.plan_month || 0 : 0,
             cost: costOver(s, days),
-            tokens: tokensIn(span, s.unit),
+            tokens: tokensIn(span),
             calls: +span.calls || 0,
             counts: plural(+span.calls || 0, CALLS[s.id] || "call"),
             limits: limits,
             balance: balance,
-            days: (s.history || []).map(d => ({
-                        day: String(d.day),
-                        cost: !flat && typeof d.cost === "number" ? d.cost : 0,
-                        tokens: +d.tokens || 0
-                    })),
+            days: (s.history || []).map(d => Object.assign(spentIn(d, flat), {
+                    day: String(d.day)
+                })),
+            hours: (s.hours || []).map(h => Object.assign(spentIn(h, flat), {
+                    at: +h.at
+                })),
             models: (s.models || []).map(m => ({
                         name: String(m.model || ""),
                         cost: !flat && typeof m.cost === "number" ? m.cost : null,
                         tokens: +m.tokens || 0,
-                        calls: +m.calls || 0
+                        calls: +m.calls || 0,
+                        unpriced: m.unpriced !== 0
                     }))
         };
     }).filter(s => s.calls > 0 || s.cost > 0 || s.limits.length || s.status === "out");
@@ -1034,39 +1046,63 @@ function readUsage(body, days) {
     };
 }
 
+function modelRows(service, metric) {
+    if (metric === "tokens")
+        return service.models.filter(m => m.tokens);
+    if (service.flat)
+        return [];
+    const rest = (service.cost || 0) - service.models.reduce((sum, m) => sum + (m.cost || 0), 0);
+    const short = service.models.filter(m => m.unpriced);
+    if (rest > 0 && short.length === 1)
+        return service.models.map(m => m === short[0] ? Object.assign({}, m, {
+                cost: (m.cost || 0) + rest
+            }) : m);
+    return rest < 0.005 ? service.models : service.models.concat([
+        {
+            name: "Not split by model",
+            cost: rest,
+            tokens: 0,
+            calls: 0
+        }
+    ]);
+}
+
+function slotsOf(shown, list, key) {
+    return (shown[0]?.[list] ?? []).map((slot, i) => {
+        const parts = shown.map(s => ({
+                    id: s.id,
+                    name: s.name,
+                    value: s[list][i]?.[key] || 0
+                })).filter(p => p.value > 0);
+        return {
+            day: slot.day,
+            at: slot.at,
+            parts: parts,
+            total: parts.reduce((sum, p) => sum + p.value, 0)
+        };
+    });
+}
+
 function usageView(usage, hidden, metric) {
     const key = metric === "tokens" ? "tokens" : "cost";
     const shown = (usage?.services ?? []).filter(s => hidden.indexOf(s.id) < 0);
     const total = shown.reduce((sum, s) => sum + (s[key] || 0), 0);
     const share = value => total > 0 ? value / total : 0;
-    const days = (shown[0]?.days ?? []).map((d, i) => {
-        const parts = shown.map(s => ({
-                    id: s.id,
-                    name: s.name,
-                    value: s.days[i]?.[key] || 0
-                })).filter(p => p.value > 0);
-        return {
-            day: d.day,
-            parts: parts,
-            total: parts.reduce((sum, p) => sum + p.value, 0)
-        };
-    });
     const models = [];
-    for (const s of shown.filter(s => key === "tokens" || !s.flat))
-        for (const m of s.models) {
-            const alone = s.models.length === 1;
-            const cost = m.cost === null && alone ? s.cost : m.cost;
-            if (key === "tokens" && !m.tokens)
-                continue;
+    for (const s of shown)
+        for (const m of modelRows(s, key))
             models.push({
                 id: s.id,
                 name: m.name,
-                cost: cost,
+                cost: m.cost,
                 tokens: m.tokens,
                 calls: m.calls,
-                share: share((key === "cost" ? cost : m.tokens) || 0)
+                share: share((key === "cost" ? m.cost : m.tokens) || 0)
             });
-        }
+    const days = slotsOf(shown, "days", key);
+    const hours = usage?.days === 1 ? slotsOf(shown, "hours", key) : [];
+    const hourly = hours.length > 0;
+    const today = days[days.length - 1]?.day;
     return {
         total: total,
         calls: shown.reduce((sum, s) => sum + s.calls, 0),
@@ -1075,10 +1111,161 @@ function usageView(usage, hidden, metric) {
                 share: share(s[key] || 0)
             })),
         limited: shown.filter(s => s.limits.length || s.balance || s.status === "out"),
-        days: days,
-        peak: days.reduce((most, d) => Math.max(most, d.total), 0),
+        hourly: hourly,
+        slots: (hourly ? hours : days).map(slot => Object.assign(slot, {
+                name: hourly ? hourName(slot.at) : dayName(slot.day, today, days.length)
+            })),
+        chart: hourly ? risingChart(hours, usage.at / 1000) : dailyChart(days, today),
         models: models.sort((a, b) => b.share - a.share || b.calls - a.calls)
     };
+}
+
+function two(value) {
+    return String(value).padStart(2, "0");
+}
+
+function hourName(at) {
+    const when = new Date(at * 1000);
+    return `${two(when.getHours())}:${two(when.getMinutes())}`;
+}
+
+function chartOf(points, ticks) {
+    const sums = {};
+    for (const point of points)
+        for (const part of point.parts)
+            sums[part.id] = (sums[part.id] || 0) + part.value;
+    return {
+        points: points,
+        ticks: ticks,
+        bands: Object.keys(sums).sort((a, b) => sums[a] - sums[b]),
+        peak: points.reduce((most, p) => Math.max(most, p.total), 0)
+    };
+}
+
+function risingChart(hours, now) {
+    const start = hours[0].at;
+    const at = hour => new Date(start * 1000).setHours(hour, 0, 0, 0) / 1000;
+    const length = at(24) - start;
+    const sums = {};
+    const points = [
+        {
+            x: 0,
+            name: hourName(start),
+            parts: [],
+            total: 0
+        }
+    ];
+    hours.forEach((hour, i) => {
+        for (const p of hour.parts)
+            sums[p.id] = {
+                id: p.id,
+                name: p.name,
+                value: (sums[p.id]?.value || 0) + p.value
+            };
+        const parts = Object.keys(sums).map(id => sums[id]);
+        const last = i === hours.length - 1;
+        const end = last ? now : hour.at + 3600;
+        points.push({
+            x: (end - start) / length,
+            name: last ? "Now" : hourName(end),
+            parts: parts,
+            total: parts.reduce((sum, p) => sum + p.value, 0)
+        });
+    });
+    return chartOf(points, [0, 6, 12, 18, 24].map(hour => ({
+                x: (at(hour) - start) / length,
+                text: `${two(hour)}:00`
+            })));
+}
+
+function dailyChart(days, today) {
+    if (days.length < 2)
+        return chartOf([], []);
+    const points = days.map((day, i) => ({
+                x: i / (days.length - 1),
+                name: dayName(day.day, today, days.length),
+                parts: day.parts,
+                total: day.total
+            }));
+    return chartOf(points, points.map(p => ({
+                x: p.x,
+                text: p.name
+            })));
+}
+
+function ticksThatFit(ticks, room) {
+    const every = Math.ceil(ticks.length / Math.max(1, room));
+    return ticks.filter((tick, i) => (ticks.length - 1 - i) % every === 0);
+}
+
+function axisStep(peak, metric) {
+    const rough = peak / 4;
+    const power = Math.pow(10, Math.floor(Math.log10(rough)));
+    const sizes = metric === "tokens" && power < 10 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+    const step = sizes.map(n => n * power).find(n => n >= rough * 0.999999);
+    return metric === "tokens" ? Math.max(1, step) : step;
+}
+
+function axisText(value, step, metric) {
+    if (!value)
+        return "0";
+    if (metric !== "tokens") {
+        const digits = [0, 2, 3, 4, 5].find(n => Math.abs(+step.toFixed(n) - step) < step * 1e-6) ?? 6;
+        return `$${value.toFixed(digits)}`;
+    }
+    const unit = [[1e9, "B"], [1e6, "M"], [1e3, "k"]].find(u => value >= u[0]) ?? [1, ""];
+    return `${+(value / unit[0]).toFixed(1)}${unit[1]}`;
+}
+
+function axisMarks(peak, metric) {
+    if (!(peak > 0))
+        return [];
+    const step = axisStep(peak, metric);
+    const count = Math.max(1, Math.ceil(peak / step - 1e-6));
+    return Array.from({
+        length: count + 1
+    }, (_, i) => ({
+                value: i * step,
+                text: axisText(i * step, step, metric)
+            }));
+}
+
+var LINE_APART = 3;
+
+function stackHeights(chart, top, height) {
+    const floor = chart.points.map(() => 0);
+    const sums = chart.points.map(() => 0);
+    const idle = chart.points.map(p => p.total === 0);
+    return chart.bands.map((id, level) => {
+        const from = floor.slice();
+        const values = chart.points.map(point => point.parts.find(p => p.id === id)?.value ?? 0);
+        values.forEach((value, i) => {
+            sums[i] += value;
+            if (value > 0)
+                floor[i] = Math.min(height, Math.max(floor[i] + LINE_APART, sums[i] / top * height));
+        });
+        const last = level === chart.bands.length - 1;
+        return {
+            id: id,
+            from: from,
+            to: floor.slice(),
+            runs: runsOf(values.length, i => values[i] > 0 || values[i + 1] > 0 || last && idle[i] && idle[i + 1])
+        };
+    });
+}
+
+function runsOf(count, joins) {
+    const runs = [];
+    for (let i = 0; i + 1 < count; i++) {
+        if (!joins(i))
+            continue;
+        const run = runs[runs.length - 1];
+        if (run && run[run.length - 1] === i)
+            run.push(i + 1);
+        else
+            runs.push([i, i + 1]);
+    }
+    return runs;
 }
 
 function figure(value, metric) {
