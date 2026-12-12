@@ -77,7 +77,7 @@ QtObject {
             return;
         const typed = Logic.messageOf(root.search.query) ?? "";
         if (typed)
-            Diablo.draft = Diablo.windowOpen && Diablo.draft.trim() ? `${Diablo.draft.trimEnd()}\n${typed}` : typed;
+            Diablo.draft = Diablo.windowOpen && Diablo.draft.trim() ? `${Diablo.draft.replace(/\s+$/, "")}\n${typed}` : typed;
         if (Diablo.windowOpen) {
             root.search.leave(() => Diablo.showWindow());
             return;
