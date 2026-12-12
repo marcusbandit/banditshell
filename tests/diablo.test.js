@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, afterDraft, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -563,9 +563,13 @@ test("what the usage page shows is kept, and junk falls back", () => {
 });
 
 test("the launcher hands its draft over without wiping what the window holds", () => {
-    const from = { draft: "two", addressed: "Milim", tiles: [{ path: "/tmp/a b.png", state: "ready" }], replyTo: { id: "4" }, editing: null };
-    assert.deepStrictEqual(D.readHandoff(D.handoff(from), "one \n"), { draft: "one\ntwo", addressed: "Milim", files: ["/tmp/a b.png"], replyTo: { id: "4" }, editing: null });
-    assert.deepStrictEqual(D.readHandoff("{}", "kept"), { draft: "kept", addressed: "", files: [], replyTo: null, editing: null });
-    assert.strictEqual(D.readHandoff("junk", "").draft, "");
-    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, later: ["/tmp/c.png"] }), "").files, ["/tmp/a b.png", "/tmp/c.png"]);
+    const from = { draft: "two", addressed: "Milim", tiles: [{ path: "/tmp/a b.png", name: "shot.png", state: "ready" }], replyTo: { id: "4" }, editing: null };
+    assert.deepStrictEqual(D.readHandoff(D.handoff(from)), { draft: "two", addressed: "Milim", files: [{ path: "/tmp/a b.png", name: "shot.png" }], replyTo: { id: "4" }, editing: null });
+    assert.strictEqual(D.afterDraft("one \n", "two"), "one\ntwo");
+    assert.strictEqual(D.afterDraft("kept", ""), "kept");
+    assert.deepStrictEqual(D.readHandoff("{}"), { draft: "", addressed: "", files: [], replyTo: null, editing: null });
+    assert.strictEqual(D.readHandoff("junk").draft, "");
+    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, later: [{ path: "/tmp/c.png", name: "c.png" }] })).files.map(f => f.path), ["/tmp/a b.png", "/tmp/c.png"]);
+    assert.deepStrictEqual(D.readHandoff('{"files":["/tmp/old.png"]}').files, [{ path: "/tmp/old.png", name: "" }]);
+    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, tiles: [{ path: "", id: "f1", name: "x.png" }, { path: "", id: "f2", name: "y.png" }], stored: { f1: "/cache/f1" } })).files, [{ path: "/cache/f1", name: "x.png" }]);
 });

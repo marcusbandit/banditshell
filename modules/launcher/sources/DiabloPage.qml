@@ -7,6 +7,7 @@ import qs.components
 import qs.services
 import qs.modules.controls
 import "../../../services/diablo.js" as Logic
+import "../../../services/diablo-images.js" as Images
 
 Item {
     id: root
@@ -29,13 +30,12 @@ Item {
     signal cleared
     signal escaped
 
-    readonly property string draft: input.text.trim()
+    readonly property string draft: input.words.trim()
     readonly property real face: Math.round(Appearance.sizes.launcherIcon * 1.1)
     readonly property var turns: Logic.turns(Diablo.messages, root.now)
     readonly property string recipient: Diablo.recipient(root.draft)
     readonly property color voice: root.recipient ? root.colourOf(root.recipient) : Appearance.colour.text
     readonly property bool readsLong: true
-    readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
     readonly property string linkColour: String(Appearance.colour.accent)
     property real now: Date.now()
@@ -130,13 +130,13 @@ Item {
             return;
         Diablo.addressed = Logic.speakerOf(name);
         const fromEnd = input.length - input.cursorPosition;
-        Diablo.draft = Logic.addressTo(input.text, name);
+        Diablo.draft = Logic.addressTo(input.words, name);
         root.takeFocus();
         input.cursorPosition = Math.max(0, input.length - fromEnd);
     }
 
     function switchSpeaker(): void {
-        const kept = Logic.recipientOf(Logic.addressTo(input.text, ""), "", false);
+        const kept = Logic.recipientOf(Logic.addressTo(input.words, ""), "", false);
         root.address(root.recipient !== "Milim" ? "Milim" : kept === "Milim" ? "Diablo" : "");
     }
 
@@ -196,8 +196,31 @@ Item {
 
     function typeOn(text: string): void {
         root.takeFocus();
-        if (text)
-            input.insert(input.cursorPosition, text);
+        input.putWords(text);
+    }
+
+    function attachAll(paths: var): void {
+        const tiles = paths.map(path => Diablo.attach(path, "")).filter(Boolean);
+        input.putImages(tiles.filter(t => t.linked));
+        input.forceActiveFocus();
+    }
+
+    function showImages(files: var, file: var): void {
+        viewer.files = files;
+        viewer.index = Math.max(0, files.findIndex(f => Images.keyOf(f) === Images.keyOf(file)));
+        viewer.active = true;
+    }
+
+    function viewTile(tile: var): void {
+        root.showImages(Diablo.tiles.filter(t => Logic.isImage(t.type)), tile);
+    }
+
+    function removeTile(tile: var): void {
+        if (tile.linked)
+            input.unlink(tile);
+        else
+            Diablo.detach(tile.key);
+        input.forceActiveFocus();
     }
 
     function keepInView(at: Item, top: real, bottom: real): void {
@@ -229,6 +252,7 @@ Item {
     function dropMode(): bool {
         if (Diablo.editing) {
             Diablo.editing = null;
+            Diablo.pool = [];
             input.clear();
             return true;
         }
@@ -243,10 +267,7 @@ Item {
         id: chooser
 
         holder: root
-        onPicked: path => {
-            Diablo.attach(path);
-            root.takeFocus();
-        }
+        onPicked: path => root.attachAll([path])
         onCancelled: root.takeFocus()
     }
 
@@ -256,11 +277,7 @@ Item {
         anchors.fill: parent
         keys: ["text/uri-list"]
         onDropped: drop => {
-            (drop.urls ?? []).forEach(url => {
-                const path = Logic.localPath(String(url));
-                if (path)
-                    Diablo.attach(path);
-            });
+            root.attachAll((drop.urls ?? []).map(url => Logic.localPath(String(url))).filter(Boolean));
             drop.accept();
         }
     }
@@ -441,6 +458,7 @@ Item {
                                 linkColour: root.linkColour
                                 onAsked: (at, x, y) => root.openMessage(mineMessage.message, at, x, y)
                                 onTyped: text => root.typeOn(text)
+                                onViewed: (files, file) => root.showImages(files, file)
                             }
                         }
 
@@ -465,6 +483,7 @@ Item {
                                 onAsked: (at, x, y) => root.openMessage(entry.modelData.message, at, x, y)
                                 onTyped: text => root.typeOn(text)
                                 onReached: (at, top, bottom) => root.keepInView(at, top, bottom)
+                                onViewed: (files, file) => root.showImages(files, file)
                             }
                         }
 
@@ -596,10 +615,14 @@ Item {
         width: root.column
         anchors.bottom: footer.top
         anchors.bottomMargin: Appearance.padding.normal
-        readonly property real fieldHeight: Math.max(sendButton.height + composer.padY * 2, Math.min(root.lineHeight * root.tallest, input.contentHeight) + composer.padY * 2)
+        readonly property real beside: composer.width - composer.padY * 2 - attach.width - speaker.width - sendButton.width - Appearance.padding.small * 3
+        readonly property bool stacked: Diablo.tiles.length > 0 || input.words.indexOf("\n") >= 0 || input.across + 4 > composer.beside
+        readonly property real fieldHeight: Math.ceil(input.contentHeight / input.lineCount) * Math.min(root.tallest, input.lineCount)
         readonly property real topHeight: extras.visible ? extras.height + composer.padY : 0
+        readonly property real edge: composer.stacked ? composer.padY * 1.5 : composer.padY
+        readonly property real buttonsHeight: sendButton.height + composer.edge
 
-        height: composer.fieldHeight + composer.topHeight
+        height: composer.topHeight + composer.edge + (composer.stacked ? composer.fieldHeight + Appearance.padding.normal + composer.buttonsHeight : Math.max(composer.buttonsHeight, composer.fieldHeight + composer.padY))
 
         SquircleRect {
             anchors.fill: parent
@@ -662,6 +685,8 @@ Item {
 
             DiabloTiles {
                 width: extras.width
+                onOpened: tile => root.viewTile(tile)
+                onRemoved: tile => root.removeTile(tile)
             }
         }
 
@@ -678,9 +703,9 @@ Item {
             id: attach
 
             anchors.left: parent.left
-            anchors.leftMargin: composer.padY
+            anchors.leftMargin: composer.edge
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: composer.padY
+            anchors.bottomMargin: composer.edge
             icon: "add"
             size: 0
             interactive: Diablo.online && Diablo.roomForFiles
@@ -693,7 +718,7 @@ Item {
             anchors.left: attach.right
             anchors.leftMargin: Appearance.padding.small
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: composer.padY
+            anchors.bottomMargin: composer.edge
             recipient: root.recipient
             colourOf: root.colourOf
             onPicked: name => root.address(name)
@@ -702,49 +727,57 @@ Item {
         Flickable {
             id: field
 
-            anchors.left: speaker.right
-            anchors.leftMargin: Appearance.padding.small
-            anchors.right: sendButton.left
-            anchors.rightMargin: Appearance.padding.small
-            anchors.top: parent.top
-            anchors.topMargin: composer.padY + composer.topHeight
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: composer.padY
+            x: composer.stacked ? extras.x : speaker.x + speaker.width + Appearance.padding.small
+            y: composer.topHeight + composer.edge
+            width: composer.stacked ? extras.width : composer.beside
+            height: composer.height - y - (composer.stacked ? Appearance.padding.normal + composer.buttonsHeight : composer.padY)
             clip: true
             contentWidth: width
             contentHeight: input.contentHeight
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
             interactive: input.contentHeight > field.height
+            onHeightChanged: field.reveal()
+
+            function reveal(): void {
+                const at = input.cursorRectangle;
+                if (at.y < field.contentY)
+                    field.contentY = at.y;
+                else if (at.y + at.height > field.contentY + field.height)
+                    field.contentY = at.y + at.height - field.height;
+            }
 
             WheelStep {
                 flick: field
             }
 
-            TextEdit {
+            DiabloInput {
                 id: input
 
                 width: field.width
                 height: Math.max(field.height, contentHeight)
                 verticalAlignment: TextEdit.AlignVCenter
-                wrapMode: TextEdit.Wrap
-                text: Diablo.draft
+                files: Diablo.pool.filter(t => t.linked)
                 font.family: Diablo.family
                 font.pixelSize: root.textSize
-                renderType: Text.NativeRendering
                 color: Appearance.colour.text
                 selectionColor: Qt.alpha(root.voice, 0.35)
                 selectedTextColor: Appearance.colour.text
-                selectByMouse: true
+                linkColour: root.linkColour
 
-                onTextChanged: Diablo.draft = input.text
+                Component.onCompleted: input.load(Diablo.draft)
+                onWordsChanged: Diablo.draft = input.words
+                onOpened: tile => root.viewTile(tile)
 
-                onCursorRectangleChanged: {
-                    if (cursorRectangle.y < field.contentY)
-                        field.contentY = cursorRectangle.y;
-                    else if (cursorRectangle.y + cursorRectangle.height > field.contentY + field.height)
-                        field.contentY = cursorRectangle.y + cursorRectangle.height - field.height;
+                Connections {
+                    target: Diablo
+
+                    function onDraftChanged(): void {
+                        input.load(Diablo.draft);
+                    }
                 }
+
+                onCursorRectangleChanged: field.reveal()
 
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
@@ -755,12 +788,14 @@ Item {
                         root.openActions();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier) && Diablo.online) {
-                        Diablo.paste(found => {
-                            if (!found)
-                                input.paste();
-                        });
+                        Diablo.paste(paths => paths.length ? root.attachAll(paths) : input.pasteWords());
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Up && input.text === "" && !Diablo.waiting) {
+                    } else if (event.matches(StandardKey.Paste)) {
+                        input.pasteWords();
+                        event.accepted = true;
+                    } else if (input.claims(event)) {
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up && input.empty && !Diablo.waiting) {
                         const last = Logic.lastMine(Diablo.messages);
                         if (last)
                             root.startEdit(last);
@@ -776,7 +811,7 @@ Item {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: input.text === "" && !input.inputMethodComposing
+                    visible: input.empty && !input.inputMethodComposing
                     width: parent.width
                     elide: Text.ElideRight
                     text: Diablo.editing ? "Edit message" : Diablo.offline ? "Message Diablo offline" : `Message ${root.recipient}`.trim()
@@ -793,15 +828,35 @@ Item {
             readonly property bool stops: Diablo.waiting && !root.canSend
 
             anchors.right: parent.right
-            anchors.rightMargin: composer.padY
+            anchors.rightMargin: composer.edge
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: composer.padY
+            anchors.bottomMargin: composer.edge
             icon: sendButton.stops ? "stop" : Diablo.editing ? "check" : "arrow_upward"
             style: root.canSend ? "accent" : "plate"
             paint: root.canSend && root.recipient ? root.voice : undefined
             size: 0
             interactive: root.canSend || Diablo.waiting
             onClicked: sendButton.stops ? Diablo.stop() : root.send()
+        }
+    }
+
+    Loader {
+        id: viewer
+
+        property var files: []
+        property int index: 0
+
+        parent: root.Window.contentItem
+        anchors.fill: parent
+        z: 1000
+        active: false
+        sourceComponent: DiabloViewer {
+            files: viewer.files
+            index: viewer.index
+            onClosed: {
+                viewer.active = false;
+                input.forceActiveFocus();
+            }
         }
     }
 

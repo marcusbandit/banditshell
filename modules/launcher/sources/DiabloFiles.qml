@@ -18,9 +18,7 @@ Flow {
     readonly property real tile: Math.round(Appearance.sizes.launcherIcon * 2.6)
     readonly property real used: root.childrenRect.width
 
-    function pathOf(file: var): string {
-        return file.path || Diablo.stored[file.id] || "";
-    }
+    signal opened(var file)
 
     width: root.room
     visible: root.files.length > 0
@@ -34,13 +32,12 @@ Flow {
 
             required property var modelData
             readonly property bool picture: Logic.isImage(shown.modelData.type)
-            readonly property string path: root.pathOf(shown.modelData)
+            readonly property string path: Diablo.pathOf(shown.modelData)
 
             width: shown.picture ? (root.single ? Math.min(root.room, root.tile * 3.4) : root.tile * 1.4) : Math.min(root.room, chip.implicitWidth)
             height: shown.picture ? (root.single ? Math.round(shown.width * 0.75) : root.tile * 1.4) : chip.height
 
-            Component.onCompleted: if (!shown.modelData.path)
-                Diablo.want(shown.modelData.id)
+            Component.onCompleted: Diablo.wantFile(shown.modelData)
 
             SquircleRect {
                 anchors.fill: parent
@@ -71,9 +68,8 @@ Flow {
             MouseArea {
                 anchors.fill: parent
                 visible: shown.picture
-                cursorShape: shown.path ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: if (shown.path)
-                    Quickshell.execDetached(["xdg-open", shown.path])
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.opened(shown.modelData)
             }
         }
     }

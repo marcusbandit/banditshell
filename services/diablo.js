@@ -975,22 +975,34 @@ function readFailure(text) {
 }
 
 function handoff(from) {
+    const files = from.tiles.concat(from.later || []).map(f => ({
+                path: f.path || from.stored?.[f.id] || "",
+                name: f.name
+            })).filter(f => f.path);
     return JSON.stringify({
         draft: from.draft,
         addressed: from.addressed,
-        files: from.tiles.map(t => t.path).concat(from.later || []),
+        files: files.map(f => f.path),
+        names: files.map(f => f.name),
         replyTo: from.replyTo,
         editing: from.editing
     });
 }
 
-function readHandoff(text, draft) {
+function afterDraft(draft, typed) {
+    return typed && draft.trim() ? `${draft.replace(/\s+$/, "")}\n${typed}` : typed || draft;
+}
+
+function readHandoff(text) {
     const got = parse(text) || {};
-    const typed = String(got.draft || "");
+    const names = Array.isArray(got.names) ? got.names : [];
     return {
-        draft: typed && draft.trim() ? `${draft.replace(/\s+$/, "")}\n${typed}` : typed || draft,
+        draft: String(got.draft || ""),
         addressed: String(got.addressed || ""),
-        files: Array.isArray(got.files) ? got.files.map(String) : [],
+        files: (Array.isArray(got.files) ? got.files : []).map((path, i) => ({
+                    path: String(path),
+                    name: String(names[i] || "")
+                })),
         replyTo: got.replyTo || null,
         editing: got.editing || null
     };

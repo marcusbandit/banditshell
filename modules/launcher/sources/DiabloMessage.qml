@@ -6,6 +6,7 @@ import qs.config
 import qs.components
 import qs.services
 import "../../../services/diablo.js" as Logic
+import "../../../services/diablo-images.js" as Images
 import "../../files/markdown.js" as Markdown
 
 Column {
@@ -23,12 +24,15 @@ Column {
     signal asked(Item at, real x, real y)
     signal typed(string text)
     signal reached(Item at, real top, real bottom)
+    signal viewed(var files, var file)
 
     readonly property bool mine: !!root.message.mine
-    readonly property var files: root.message.files ?? []
+    readonly property var files: Images.ordered(root.message.files ?? [], root.message.text)
+    readonly property var pictures: root.files.filter(f => Logic.isImage(f.type)).concat(root.blocks.map(Images.ofBlock).filter((f, i) => root.blocks[i].kind === "image"))
+    readonly property bool linked: Images.linked(root.text, links.files).length > 0
     readonly property var blocks: root.message.blocks ?? []
     readonly property string text: root.message.text ?? ""
-    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, root.text ? Math.min(root.room, measure.advanceWidth) : 0)
+    readonly property real used: Math.max(quote.visible ? quote.width : 0, sent.visible ? sent.used : 0, root.text ? words.width : 0)
 
     function follow(link: string): void {
         if (/^(https?|mailto):/i.test(link))
@@ -89,13 +93,7 @@ Column {
 
         room: root.room
         files: root.files
-    }
-
-    TextMetrics {
-        id: measure
-
-        font: words.font
-        text: root.mine ? root.text.split("\n").reduce((a, b) => b.length > a.length ? b : a, "") : ""
+        onOpened: file => root.viewed(root.pictures, file)
     }
 
     Item {
@@ -106,9 +104,9 @@ Column {
         TextEdit {
             id: words
 
-            width: root.mine ? Math.min(Math.ceil(measure.advanceWidth) + 2, root.room) : root.room
-            text: root.shown(Logic.drawnWords(root.message, Diablo.voiceCues))
-            textFormat: root.mine ? TextEdit.PlainText : TextEdit.MarkdownText
+            width: root.mine ? Math.min(Math.ceil(links.across(root.text)) + 2, root.room) : root.room
+            text: root.linked ? links.markup(Images.pieces(root.text, links.files)) : root.shown(Logic.drawnWords(root.message, Diablo.voiceCues))
+            textFormat: root.linked ? TextEdit.RichText : root.mine ? TextEdit.PlainText : TextEdit.MarkdownText
             wrapMode: TextEdit.Wrap
             readOnly: true
             selectByMouse: true
@@ -120,9 +118,13 @@ Column {
             selectedTextColor: Appearance.colour.text
 
             onLinkActivated: link => root.follow(link)
+            onTextChanged: links.read()
 
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Escape || event.text >= " " && event.text !== "\x7f" && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
+                if (root.linked && words.selectedText && event.matches(StandardKey.Copy)) {
+                    Diablo.copy(links.wordsBetween(words.selectionStart, words.selectionEnd));
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Escape || event.text >= " " && event.text !== "\x7f" && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
                     words.deselect();
                     root.typed(event.key === Qt.Key_Escape ? "" : event.text);
                     event.accepted = true;
@@ -145,6 +147,15 @@ Column {
                 maximumTouchPoints: 1
                 onReleased: points => root.follow(words.linkAt(points[0].x, points[0].y))
             }
+
+            DiabloImageLinks {
+                id: links
+
+                words: words
+                files: root.mine ? root.files.filter(f => Logic.isImage(f.type)) : []
+                colour: root.linkColour || Appearance.colour.accent
+                onOpened: file => root.viewed(root.pictures, file)
+            }
         }
 
         DiabloFollow {
@@ -163,12 +174,14 @@ Column {
 
         delegate: DiabloBlock {
             required property var modelData
+            required property int index
 
             width: root.room
             textSize: root.textSize
             block: modelData
             detached: root.detached
             worn: root.worn
+            onViewed: root.viewed(root.pictures, Images.ofBlock(modelData, index))
         }
     }
 
