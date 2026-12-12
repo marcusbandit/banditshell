@@ -28,16 +28,6 @@ DeskWidget {
         return sample ? sample.fetchedAt : Logic.oldestReading(Logic.pickReadings(AgentLimits.readings, root.providerIds));
     }
 
-    function paceWords(note: var): string {
-        if (!note)
-            return "";
-        if (note.kind === "ahead")
-            return `Take a break for ${note.time}`;
-        if (note.kind === "behind")
-            return `You wasted ${note.time}`;
-        return "Right on pace";
-    }
-
     function tightest(windows: var): var {
         let best = null;
         for (const w of windows ?? []) {
@@ -475,51 +465,11 @@ DeskWidget {
         color: AgentLimits.colorFor(owner)
     }
 
-    component Bar: Item {
-        id: bar
-
+    component Bar: PaceBar {
         property string owner: ""
-        property real share: 0
-        property real pace: -1
         property int durationMins: 0
-        property bool hovered: false
 
-        height: 4
-
-        Follow {
-            id: level
-
-            target: Math.max(0, Math.min(1, bar.share))
-            speed: Appearance.animation.trackSpeed
-            epsilon: 0.002
-            startsAtTarget: true
-        }
-
-        SquircleRect {
-            anchors.fill: parent
-            pill: "object"
-            color: Appearance.colour.fill
-        }
-
-        SquircleRect {
-            width: level.value > 0 ? Math.max(bar.height, bar.width * level.value) : 0
-            height: bar.height
-            pill: "object"
-            color: Qt.alpha(AgentLimits.colorFor(bar.owner), 0.85)
-        }
-
-        Rectangle {
-            visible: bar.pace >= 0 && bar.pace <= 1
-            x: Math.max(0, Math.min(bar.width - width, Math.round(bar.width * bar.pace) - 1))
-            y: -2
-            width: 2
-            height: bar.height + 4
-            color: Appearance.colour.text
-        }
-
-        FloatingTooltip {
-            text: root.paceWords(AgentLimits.paceNote(bar.share, bar.pace, bar.durationMins))
-            shown: bar.hovered
-        }
+        tint: AgentLimits.colorFor(owner)
+        note: Logic.paceWords(AgentLimits.paceNote(share, pace, durationMins))
     }
 }

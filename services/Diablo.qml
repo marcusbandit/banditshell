@@ -74,8 +74,6 @@ Singleton {
     readonly property string family: Qt.application.font.family
     readonly property int readSize: 23
     readonly property int nameSize: 20
-    readonly property int heroSize: 29
-    readonly property int totalSize: 34
     property var ears: null
     property var hubTurns: []
     property real hubAt: 0

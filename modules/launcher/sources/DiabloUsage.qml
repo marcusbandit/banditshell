@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.services
+import "../../../services/agent-limits.js" as Limits
 import "../../../services/diablo.js" as Logic
 
 Item {
@@ -13,6 +14,14 @@ Item {
     readonly property real pad: Appearance.padding.card
 
     signal closed
+
+    function tintOf(service: var): color {
+        if (service.status === "out")
+            return Appearance.colour.alarm;
+        if (service.status !== "ok")
+            return Appearance.colour.warning;
+        return service.id === "claude" ? Appearance.colour.providerClaude : Appearance.colour.text;
+    }
 
     Flickable {
         id: scroller
@@ -59,217 +68,161 @@ Item {
                 }
             }
 
-            Row {
+            Column {
                 visible: !!root.usage
                 width: parent.width
+                spacing: Appearance.padding.hair
 
-                Repeater {
-                    model: root.usage ? [
-                        {
-                            label: "Spent today",
-                            value: Logic.money(root.usage.today)
-                        },
-                        {
-                            label: "Spent this month",
-                            value: Logic.money(root.usage.month)
-                        }
-                    ] : []
+                Line {
+                    width: parent.width
+                    label: "Spent today"
+                    value: Logic.money(root.usage?.today ?? 0)
+                }
 
-                    delegate: Column {
-                        id: total
-
-                        required property var modelData
-
-                        width: list.width / 2
-
-                        StyledText {
-                            text: total.modelData.value
-                            font.family: Diablo.family
-                            font.pixelSize: Diablo.totalSize
-                            font.weight: Font.DemiBold
-                        }
-
-                        StyledText {
-                            text: total.modelData.label
-                            font.family: Diablo.family
-                            color: Appearance.colour.textDim
-                        }
-                    }
+                Line {
+                    width: parent.width
+                    label: "Spent this month"
+                    value: Logic.money(root.usage?.month ?? 0)
                 }
             }
 
             Repeater {
                 model: root.usage?.services ?? []
 
-                delegate: SquircleRect {
-                    id: card
+                delegate: Column {
+                    id: service
 
                     required property var modelData
                     property int pointed: -1
-                    readonly property var days: card.modelData.days
-                    readonly property real most: card.days.reduce((best, d) => Math.max(best, d.value), 0)
-                    readonly property var day: card.days[card.pointed] ?? null
+                    readonly property color tint: root.tintOf(service.modelData)
+                    readonly property var days: service.modelData.days
+                    readonly property real most: service.days.reduce((best, d) => Math.max(best, d.value), 0)
+                    readonly property var day: service.days[service.pointed] ?? null
 
                     width: list.width
-                    height: inner.height + root.pad * 2
-                    radius: Appearance.rounding.large
-                    cornerPower: 4.2
-                    color: Appearance.colour.fill
+                    topPadding: Appearance.padding.normal
+                    spacing: Appearance.padding.normal
 
-                    Column {
-                        id: inner
+                    Item {
+                        width: parent.width
+                        height: name.implicitHeight
 
-                        x: root.pad
-                        y: root.pad
-                        width: parent.width - root.pad * 2
-                        spacing: Appearance.padding.normal
-
-                        Item {
-                            width: parent.width
-                            height: name.implicitHeight
-
-                            StyledText {
-                                id: name
-
-                                text: card.modelData.name
-                                font.family: Diablo.family
-                                font.pixelSize: Diablo.nameSize
-                                font.weight: Font.DemiBold
-                            }
-
-                            Row {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: Appearance.padding.small
-                                visible: card.modelData.status !== "ok"
-
-                                Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: card.modelData.status === "out" ? "error" : "warning"
-                                    size: Appearance.icon.small
-                                    color: card.modelData.status === "out" ? Appearance.colour.alarm : Appearance.colour.warning
-                                }
-
-                                StyledText {
-                                    text: card.modelData.status === "out" ? "Used up" : "Nearly used up"
-                                    font.family: Diablo.family
-                                    color: card.modelData.status === "out" ? Appearance.colour.alarm : Appearance.colour.warning
-                                }
-                            }
-                        }
-
-                        Item {
-                            width: parent.width
-                            height: hero.implicitHeight
-
-                            StyledText {
-                                id: hero
-
-                                text: card.modelData.hero
-                                font.family: Diablo.family
-                                font.pixelSize: Diablo.heroSize
-                                font.weight: Font.DemiBold
-                            }
-
-                            StyledText {
-                                anchors.left: hero.right
-                                anchors.leftMargin: Appearance.padding.small
-                                anchors.baseline: hero.baseline
-                                text: card.modelData.heroNote
-                                font.family: Diablo.family
-                                color: Appearance.colour.textDim
-                            }
-
-                            StyledText {
-                                anchors.right: parent.right
-                                anchors.baseline: hero.baseline
-                                text: card.modelData.side || card.modelData.left
-                                font.family: Diablo.family
-                                color: Appearance.colour.textDim
-                            }
-                        }
-
-                        Repeater {
-                            model: card.modelData.limits
-
-                            delegate: Column {
-                                id: limit
-
-                                required property var modelData
-
-                                width: inner.width
-                                spacing: Appearance.padding.small
-
-                                SquircleRect {
-                                    width: parent.width
-                                    height: 8
-                                    pill: "object"
-                                    color: Appearance.colour.fillStrong
-
-                                    SquircleRect {
-                                        width: Math.max(8, parent.width * limit.modelData.fraction)
-                                        height: parent.height
-                                        pill: "object"
-                                        color: limit.modelData.fraction >= 0.95 ? Appearance.colour.alarm : limit.modelData.fraction >= 0.8 ? Appearance.colour.warning : Appearance.colour.accent
-                                    }
-                                }
-
-                                StyledText {
-                                    width: parent.width
-                                    text: limit.modelData.hero && limit.modelData.resets ? limit.modelData.resets.replace("resets", "Resets") : [`${limit.modelData.label}: ${limit.modelData.shown}`, limit.modelData.resets].filter(Boolean).join(", ")
-                                    font.family: Diablo.family
-                                    wrapMode: Text.Wrap
-                                    color: Appearance.colour.textDim
-                                }
-                            }
-                        }
-
-                        Item {
-                            id: chart
-
-                            readonly property real step: card.days.length ? width / card.days.length : 0
-
-                            visible: card.most > 0
-                            width: parent.width
-                            height: Math.round(Diablo.readSize * 2)
-
-                            Repeater {
-                                model: card.days
-
-                                delegate: SquircleRect {
-                                    id: column
-
-                                    required property var modelData
-                                    required property int index
-
-                                    x: column.index * chart.step
-                                    y: chart.height - height
-                                    width: Math.max(2, Math.min(24, chart.step - 4))
-                                    height: column.modelData.value > 0 ? Math.max(4, chart.height * column.modelData.value / card.most) : 2
-                                    radius: 0
-                                    topLeftRadius: Math.min(4, height / 2)
-                                    topRightRadius: Math.min(4, height / 2)
-                                    color: column.modelData.value <= 0 ? Appearance.colour.fillStrong : card.pointed === column.index ? Appearance.colour.text : Appearance.colour.accent
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.topMargin: -Appearance.padding.normal
-                                hoverEnabled: true
-                                acceptedButtons: Qt.NoButton
-                                onPositionChanged: mouse => card.pointed = Math.max(0, Math.min(card.days.length - 1, Math.floor(mouse.x / chart.step)))
-                                onExited: card.pointed = -1
-                            }
+                        SquircleRect {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(Appearance.padding.small * 0.75)
+                            height: width
+                            pill: "object"
+                            color: service.tint
                         }
 
                         StyledText {
-                            width: parent.width
-                            visible: text !== ""
-                            text: card.day ? `${Logic.dayName(card.day.day, card.days[card.days.length - 1].day)}: ${card.day.shown}` : [card.modelData.facts, card.modelData.side ? card.modelData.left : ""].filter(Boolean).join(" · ")
+                            id: name
+
+                            x: Appearance.padding.normal
+                            text: service.modelData.name
                             font.family: Diablo.family
-                            elide: Text.ElideRight
-                            color: card.day ? Appearance.colour.text : Appearance.colour.textDim
+                            font.pixelSize: Diablo.nameSize
+                            font.weight: Font.DemiBold
+                        }
+
+                        StyledText {
+                            anchors.right: parent.right
+                            anchors.baseline: name.baseline
+                            visible: service.modelData.status !== "ok"
+                            text: service.modelData.status === "out" ? "Used up" : "Nearly used up"
+                            font.family: Diablo.family
+                            color: service.tint
+                        }
+                    }
+
+                    Repeater {
+                        model: service.modelData.limits
+
+                        delegate: Column {
+                            id: limit
+
+                            required property var modelData
+                            readonly property real pace: Limits.paceFraction(limit.modelData.resetsAt, limit.modelData.durationMins, root.usage.at)
+
+                            width: service.width
+                            spacing: Appearance.padding.hair
+
+                            HoverHandler {
+                                id: limitHover
+                            }
+
+                            Line {
+                                width: parent.width
+                                label: limit.modelData.label
+                                value: `${Math.round(limit.modelData.share * 100)}%`
+                                note: limit.modelData.note || Limits.formatReset(limit.modelData.resetsAt, root.usage.at)
+                            }
+
+                            PaceBar {
+                                width: parent.width
+                                tint: service.tint
+                                share: limit.modelData.share
+                                pace: limit.pace
+                                note: Limits.paceWords(Limits.paceNote(limit.modelData.share, limit.pace, limit.modelData.durationMins))
+                                hovered: limitHover.hovered
+                            }
+                        }
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: Appearance.padding.hair
+
+                        Repeater {
+                            model: service.modelData.rows
+
+                            delegate: Line {
+                                required property var modelData
+                                required property int index
+                                readonly property var day: index === 0 ? service.day : null
+
+                                width: service.width
+                                label: day ? Logic.dayName(day.day, service.days[service.days.length - 1].day) : modelData.label
+                                value: day ? day.shown : modelData.value
+                                note: day ? day.note : modelData.note
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: chart
+
+                        readonly property real step: service.days.length ? (width + 3) / service.days.length : 0
+
+                        visible: service.most > 0
+                        width: parent.width
+                        height: Diablo.nameSize
+
+                        Repeater {
+                            model: service.days
+
+                            delegate: SquircleRect {
+                                id: column
+
+                                required property var modelData
+                                required property int index
+
+                                x: column.index * chart.step
+                                y: chart.height - height
+                                width: Math.max(2, chart.step - 3)
+                                height: column.modelData.value > 0 ? Math.max(4, chart.height * column.modelData.value / service.most) : 2
+                                radius: Math.min(2, height / 2)
+                                color: column.modelData.value <= 0 ? Appearance.colour.fill : Qt.alpha(service.tint, service.pointed === column.index ? 1 : 0.5)
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.topMargin: -Appearance.padding.normal
+                            hoverEnabled: true
+                            acceptedButtons: Qt.NoButton
+                            onPositionChanged: mouse => service.pointed = Math.max(0, Math.min(service.days.length - 1, Math.floor(mouse.x / chart.step)))
+                            onExited: service.pointed = -1
                         }
                     }
                 }
@@ -301,5 +254,44 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         flick: scroller
+    }
+
+    component Line: Item {
+        id: line
+
+        property string label: ""
+        property string value: ""
+        property string note: ""
+
+        height: amount.implicitHeight
+
+        StyledText {
+            anchors.baseline: amount.baseline
+            width: amount.x - Appearance.padding.normal
+            text: line.label
+            elide: Text.ElideRight
+            font.family: Diablo.family
+            color: Appearance.colour.textDim
+        }
+
+        StyledText {
+            id: amount
+
+            anchors.right: extra.left
+            anchors.rightMargin: line.note ? Appearance.padding.normal : 0
+            text: line.value
+            font.family: Diablo.family
+            font.weight: Font.DemiBold
+        }
+
+        StyledText {
+            id: extra
+
+            anchors.right: parent.right
+            anchors.baseline: amount.baseline
+            text: line.note
+            font.family: Diablo.family
+            color: Appearance.colour.textFaint
+        }
     }
 }

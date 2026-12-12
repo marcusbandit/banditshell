@@ -853,15 +853,12 @@ function plural(count, one) {
     return `${amount(count)} ${one}${count === 1 ? "" : "s"}`;
 }
 
-function untilReset(at, now) {
-    const minutes = Math.max(0, Math.round((at - now) / 60));
-    if (!at)
-        return "";
-    if (minutes < 60)
-        return `resets in ${Math.max(1, minutes)} min`;
-    if (minutes < 48 * 60)
-        return `resets in ${Math.round(minutes / 60)} h`;
-    return `resets in ${Math.round(minutes / 1440)} days`;
+function spanOf(label) {
+    const said = String(label || "").toLowerCase();
+    const hours = /(\d+)[ -]?h/.exec(said);
+    if (hours)
+        return +hours[1] * 60;
+    return said.includes("week") ? 10080 : /today|day|daily/.test(said) ? 1440 : 0;
 }
 
 var CALLS = {
@@ -882,8 +879,34 @@ function readUsage(body) {
         const today = spent(s, "today");
         const month = spent(s, "month");
         const paid = today !== null && !covered;
-        const plan = covered ? (s.limits || []).find(l => l.unit === "percent") : null;
         const units = s.unit && s.unit !== "calls" ? counted(s.today?.units || 0, s.unit) : "";
+        const calls = plural(s.today?.calls || 0, CALLS[s.id] || "call");
+        const limits = (s.limits || []).filter(l => l && l.max > 0 && l.used > 0).map(l => ({
+                    label: String(l.label).replace(/ used$/i, ""),
+                    share: Math.max(0, Math.min(1, 1 - (+l.fraction || 0))),
+                    resetsAt: l.resets_at ? new Date(l.resets_at * 1000).toISOString() : "",
+                    durationMins: l.resets_at ? spanOf(l.label) : 0,
+                    note: l.unit === "percent" ? "" : counted(Math.max(0, l.max - l.used), l.unit)
+                }));
+        const rows = [
+            {
+                label: "Today",
+                value: paid ? money(today) : calls,
+                note: paid ? calls : units
+            }
+        ];
+        if (paid && month !== null)
+            rows.push({
+                label: "This month",
+                value: money(month),
+                note: ""
+            });
+        if (s.balance && typeof s.balance.value === "number" && !limits.some(l => l.note))
+            rows.push({
+                label: "Credit left",
+                value: counted(s.balance.value, s.balance.unit),
+                note: ""
+            });
         return {
             id: String(s.id),
             name: String(s.name || s.id),
@@ -891,29 +914,19 @@ function readUsage(body) {
             paid: paid,
             today: paid ? today : 0,
             month: paid && month !== null ? month : 0,
-            hero: plan ? `${Math.round(plan.used)}%` : paid ? money(today) : units || plural(s.today?.calls || 0, "call"),
-            heroNote: plan ? String(plan.label).toLowerCase() : "today",
-            side: paid && month !== null ? `${money(month)} this month` : "",
-            facts: [plural(s.today?.calls || 0, CALLS[s.id] || "call"), units].filter((f, i, all) => f && (paid || plan || i === 0) && all.indexOf(f) === i).join(" · "),
+            limits: limits,
+            rows: rows,
             days: (s.history || []).map(d => ({
                         day: String(d.day),
                         value: +d.value || 0,
-                        calls: +d.calls || 0,
-                        shown: `${counted(+d.value || 0, s.history_unit)}${covered && s.history_unit === "usd" ? " API value" : ""}`
-                    })),
-            limits: (s.limits || []).filter(l => l && l.max > 0 && l.used > 0).map(l => ({
-                        label: String(l.label),
-                        fraction: Math.max(0, Math.min(1, +l.fraction || 0)),
-                        hero: l === plan,
-                        shown: l.unit === "percent" ? `${Math.round(l.used)}%` : `${counted(l.used, l.unit)} of ${counted(l.max, l.unit)}`,
-                        resets: untilReset(+l.resets_at || 0, now)
-                    })),
-            left: s.balance && typeof s.balance.value === "number" ? `${counted(s.balance.value, s.balance.unit)} left` : "",
-            model: String((s.models || []).slice().sort((a, b) => (b.calls || 0) - (a.calls || 0))[0]?.model || "")
+                        shown: counted(+d.value || 0, s.history_unit),
+                        note: covered && s.history_unit === "usd" ? "API value" : ""
+                    }))
         };
     });
     const paid = services.filter(s => s.paid);
     return {
+        at: now * 1000,
         today: paid.reduce((sum, s) => sum + s.today, 0),
         month: paid.reduce((sum, s) => sum + s.month, 0),
         services: services,

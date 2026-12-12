@@ -28,7 +28,7 @@
     "tests": ["tests/assistant.test.js", "tests/diablo.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "launcher", "clipboard", "files"],
+    "packages": ["core", "compositor", "launcher", "clipboard", "files", "agent-limits"],
     "optional": []
   },
   "provides": {

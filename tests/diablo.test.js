@@ -363,10 +363,10 @@ test("usage lists only what is used, and never bills the plan's API value", () =
     ] }));
     assert.deepStrictEqual(got.services.map(s => s.id), ["claude", "fish", "openrouter"]);
     assert.strictEqual(got.today.toFixed(2), "0.49");
-    assert.deepStrictEqual([got.services[0].hero, got.services[0].heroNote, got.services[0].side], ["24%", "this week", ""]);
-    assert.strictEqual(got.services[0].limits[0].resets, "resets in 3 days");
-    assert.deepStrictEqual([got.services[1].hero, got.services[1].side, got.services[1].facts], ["$0.46", "$1.15 this month", "417 lines · 31 kB"]);
-    assert.strictEqual(got.services[2].left, "$9.39 left");
+    assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, note: "" }]);
+    assert.deepStrictEqual(got.services[0].rows, [{ label: "Today", value: "9 turns", note: "2.0M tokens" }]);
+    assert.deepStrictEqual(got.services[1].rows, [{ label: "Today", value: "$0.46", note: "417 lines" }, { label: "This month", value: "$1.15", note: "" }]);
+    assert.deepStrictEqual(got.services[2].rows[2], { label: "Credit left", value: "$9.39", note: "" });
     assert.deepStrictEqual(got.free, ["Whisper"]);
     assert.strictEqual(D.readUsage("nope"), null);
 });
