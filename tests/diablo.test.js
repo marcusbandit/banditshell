@@ -269,6 +269,11 @@ test("the launcher's own message shows on who it was sent to", () => {
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|asleep"]);
 });
 
+test("an unnamed turn belongs to the one the launcher is waiting on", () => {
+    const own = { waiting: true, step: "", since: 1, addressed: "Diablo" };
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), hub([{ words: "checking mail" }]), own)), ["Diablo|working|Reading your mail", "Milim|asleep"]);
+});
+
 test("modesOf names every mode that is on, normal when none is", () => {
     const names = modes => modes.map(m => m.label);
     assert.deepStrictEqual(names(D.modesOf(null, false)), ["Normal mode"]);

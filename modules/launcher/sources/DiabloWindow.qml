@@ -18,26 +18,45 @@ FloatingWindow {
     onVisibleChanged: if (!win.visible)
         Qt.callLater(Diablo.hideWindow)
 
-    DiabloPage {
-        id: page
+    Item {
+        id: body
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        detached: true
+        focus: true
 
-        Component.onCompleted: Qt.callLater(page.takeFocus)
-        onBack: Diablo.hideWindow()
-        onAsks: (item, actions, x, y) => {
-            const at = item.mapToItem(sheet, x, y);
-            sheet.popup(at.x, at.y, actions);
+        readonly property bool active: body.Window.active
+
+        onActiveChanged: Diablo.windowActive = body.active
+        Component.onDestruction: Diablo.windowActive = false
+
+        Keys.onPressed: event => {
+            if (!sheet.open)
+                return;
+            sheet.key(event);
+            event.accepted = true;
         }
-    }
 
-    ActionSheet {
-        id: sheet
+        DiabloPage {
+            id: page
 
-        anchors.fill: parent
-        z: 10
-        onClosed: page.takeFocus()
+            anchors.fill: parent
+            anchors.margins: Appearance.padding.large
+            detached: true
+
+            Component.onCompleted: Qt.callLater(page.takeFocus)
+            onBack: Diablo.hideWindow()
+            onAsks: (item, actions, x, y) => {
+                const at = item.mapToItem(sheet, x, y);
+                sheet.popup(at.x, at.y, actions);
+            }
+        }
+
+        ActionSheet {
+            id: sheet
+
+            anchors.fill: parent
+            z: 10
+            onClosed: page.takeFocus()
+        }
     }
 }

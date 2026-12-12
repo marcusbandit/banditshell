@@ -152,7 +152,7 @@ Item {
 
     function startEdit(message: var): void {
         Diablo.edit(message);
-        input.text = message.text;
+        Diablo.draft = message.text;
         root.takeFocus();
     }
 

@@ -501,7 +501,7 @@ var ENGAGED = ["listening", "thinking", "speaking", "dictating"];
 function statusOf(ears, turns, own) {
     const heard = !ears ? "idle" : ears.dictation ? "dictating" : ears.state === "waking" ? "listening" : ears.state;
     const engaged = ENGAGED.indexOf(heard) >= 0;
-    const unnamed = ears ? ears.persona : own.addressed;
+    const unnamed = ears && !own.waiting ? ears.persona : own.addressed;
     return SPEAKERS.map(who => {
         const talking = engaged && ears.persona === who;
         const mine = turns.filter(t => (t.who || unnamed) === who);

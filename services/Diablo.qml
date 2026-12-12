@@ -59,7 +59,7 @@ Singleton {
         waiting: root.waiting,
         step: root.step,
         since: Math.max(root.startedAt, root.stepAt),
-        addressed: root.addressed
+        addressed: root.waiting ? root.sentTo : root.addressed
     })
 
     property bool coaching: false
@@ -69,6 +69,15 @@ Singleton {
 
     readonly property string windowTitle: "Diablo"
     property bool windowOpen: false
+    property bool windowActive: false
+    property string sentTo: "Diablo"
+    readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
+
+    onHubKeyChanged: {
+        feed.running = false;
+        root.forgetTurns();
+        feedAgain.restart();
+    }
 
     onWindowOpenChanged: Relaunch.keep("diablo", {
         open: root.windowOpen
@@ -79,7 +88,7 @@ Singleton {
 
     function showWindow(): void {
         if (root.windowOpen)
-            Hypr.focusTitle(root.windowTitle);
+            Hypr.focusOwnWindow(root.windowTitle);
         root.windowOpen = true;
     }
 
@@ -325,6 +334,7 @@ Singleton {
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
+        root.sentTo = root.addressed;
         root.partial = "";
         root.viaLocal = false;
         if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
@@ -412,7 +422,7 @@ Singleton {
         root.waiting = false;
         if (!root.viaLocal)
             root.refresh();
-        if (root.watchers <= 0)
+        if (root.watchers - (root.windowOpen && !root.windowActive ? 1 : 0) <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
 

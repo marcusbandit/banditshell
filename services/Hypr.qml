@@ -272,8 +272,9 @@ Singleton {
             root.send(`hl.dsp.focus({ window = "address:${addr}" })`, `focuswindow address:${addr}`);
     }
 
-    function focusTitle(title: string): void {
-        root.focusAddress(root.windowAddress(Hyprland.toplevels.values.find(t => t.title === title)?.address));
+    function focusOwnWindow(title: string): void {
+        const own = Hyprland.toplevels.values.find(t => t.title === title && (root.classOf(t) || t.wayland?.appId) === "org.quickshell");
+        root.focusAddress(root.windowAddress(own?.address));
     }
 
     function restoreFocus(addr: string): void {
