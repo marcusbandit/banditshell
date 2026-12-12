@@ -821,6 +821,22 @@ test("the worktree the shell runs from cannot be removed under it, and is let go
     assert.deepStrictEqual(runningFrom(world), [world.live]);
 });
 
+test("dev tidy lets go of a worktree Diablo's window was tried from before it removes it", () => {
+    const { world, tried } = triedWorld();
+    assert.strictEqual(run(world, ["dev", "back"]).status, 0);
+    const root = path.join(world.state, "banditshell/diablo-root");
+    fs.mkdirSync(path.dirname(root), { recursive: true });
+    fs.writeFileSync(root, `${tried}\n`);
+    const kept = run(world, ["dev", "tidy"]);
+    assert.match(kept.out, /kept feat\/1-thing, .*: Diablo's window runs from it/);
+    assert.ok(fs.existsSync(tried));
+    fs.writeFileSync(path.join(world.live, "diablo.qml"), "");
+    const got = run(world, ["dev", "tidy"]);
+    assert.strictEqual(got.status, 0, got.err + got.out);
+    assert.strictEqual(fs.existsSync(tried), false);
+    assert.strictEqual(fs.existsSync(root), false);
+});
+
 test("a hand lock on a worktree still keeps it from dev tidy", () => {
     const { world, tried } = triedWorld();
     assert.strictEqual(run(world, ["dev", "back"]).status, 0);

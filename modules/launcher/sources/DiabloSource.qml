@@ -67,7 +67,7 @@ QtObject {
             icon: "open_in_new",
             label: "Open Diablo in a window",
             words: "diablo chat window detach pop out",
-            hidden: !Diablo.ready,
+            hidden: !Diablo.ready || !Diablo.movable,
             run: () => Diablo.showWindow()
         }
     ]

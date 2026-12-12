@@ -39,6 +39,7 @@
       "tests/bind-shortcuts.test.js",
       "tests/boot-check.test.js",
       "tests/cli-plumbing.test.js",
+      "tests/diablo-cli.test.js",
       "tests/frame-reserve.test.js",
       "tests/helpers-current.test.js",
       "tests/lock-command.test.js",

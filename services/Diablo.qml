@@ -110,6 +110,7 @@ Singleton {
     property bool shown: false
     readonly property bool windowOpen: root.app ? root.shown : ToplevelManager.toplevels.values.some(t => t.title === root.windowTitle && t.appId === "org.quickshell")
     property bool windowActive: false
+    readonly property bool movable: root.app || root.windowOpen || !root.pending.some(turn => turn.viaLocal)
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
 
     onHubKeyChanged: {
@@ -173,19 +174,84 @@ Singleton {
             root.shown = true;
             return;
         }
-        Quickshell.execDetached({
-            command: [`${Quickshell.shellDir}/cli/banditshell`, "diablo", "open"],
-            environment: {
-                BANDITSHELL_DIABLO_HANDOFF: Logic.handoff(root)
-            }
-        });
+        if (handing.running || !root.movable)
+            return;
+        handing.parcel = Logic.handoff(root);
+        handing.running = true;
+    }
+
+    function handedOver(parcel: string, ok: bool): void {
+        if (!ok) {
+            root.notify("Diablo", "The window did not open");
+            return;
+        }
+        if (parcel !== Logic.handoff(root))
+            return;
         root.draft = "";
         root.tiles = [];
+        root.later = [];
         root.replyTo = null;
         root.editing = null;
     }
 
-    function pickUp(text: string): void {
+    Process {
+        id: handing
+
+        property string parcel: ""
+
+        command: [`${Quickshell.shellDir}/cli/banditshell`, "diablo", "open", "-"]
+        stdinEnabled: true
+        onStarted: {
+            handing.write(handing.parcel);
+            handing.stdinEnabled = false;
+        }
+        onExited: code => {
+            handing.stdinEnabled = true;
+            root.handedOver(handing.parcel, code === 0);
+        }
+    }
+
+    function restore(): void {
+        root.unpack(draftFile.reader.text());
+        root.restored = true;
+    }
+
+    function pickUp(path: string): void {
+        if (path && path !== parcelFile.path) {
+            parcelFile.path = path;
+            root.unpack(parcelFile.text());
+        }
+        root.showWindow();
+    }
+
+    FileView {
+        id: parcelFile
+
+        blockLoading: true
+        printErrors: false
+    }
+
+    PrivateFile {
+        id: draftFile
+
+        path: root.app ? `${Config.stateDir}/diablo-draft.json` : ""
+        blocking: true
+    }
+
+    property bool restored: false
+    readonly property string unsent: root.app ? Logic.handoff(root) : ""
+
+    onUnsentChanged: if (root.restored)
+        keeping.restart()
+
+    Timer {
+        id: keeping
+
+        interval: 400
+        onTriggered: draftFile.save(root.unsent)
+    }
+
+    function unpack(text: string): void {
         const got = Logic.readHandoff(text, root.draft);
         root.draft = got.draft;
         if (got.addressed)
@@ -194,13 +260,26 @@ Singleton {
             root.replyTo = got.replyTo;
             root.editing = got.editing;
         }
-        for (const path of got.files)
-            root.attach(path);
-        root.showWindow();
+        root.later = root.later.concat(got.files);
+        root.attachLater();
     }
+
+    function attachLater(): void {
+        if (!root.online || !root.later.length)
+            return;
+        const files = root.later;
+        root.later = [];
+        files.forEach(path => root.attach(path));
+    }
+
+    onOnlineChanged: root.attachLater()
 
     function hideWindow(): void {
         root.shown = false;
+        if (keeping.running) {
+            keeping.stop();
+            draftFile.save(root.unsent);
+        }
     }
 
     function tookEvent(event: var): void {
@@ -263,6 +342,7 @@ Singleton {
     property string draft: ""
     property string addressed: "Diablo"
     property var tiles: []
+    property var later: []
     readonly property bool tilesReady: Logic.sendable(root.tiles)
     readonly property bool roomForFiles: Logic.hasRoom(root.tiles)
     property var replyTo: null
@@ -392,10 +472,38 @@ Singleton {
     }
 
     function copy(text: string): void {
-        if (text)
+        if (!text)
+            return;
+        if (!root.app) {
             Clipboard.copy({
                 text: text
             });
+            return;
+        }
+        copying.createObject(root, {
+            body: text
+        }).running = true;
+    }
+
+    Component {
+        id: copying
+
+        Process {
+            id: copier
+
+            property string body: ""
+
+            command: ["wl-copy", "-n"]
+            stdinEnabled: true
+
+            onStarted: {
+                copier.write(copier.body);
+                copier.stdinEnabled = false;
+            }
+
+            onRunningChanged: if (!copier.running)
+                copier.destroy(2000)
+        }
     }
 
     function stop(): void {
@@ -563,10 +671,13 @@ Singleton {
         root.settled(turn);
         if (!turn.viaLocal)
             root.refresh();
-        if (!root.app && root.windowOpen)
-            return;
+        if (root.app || !root.windowOpen || turn.viaLocal)
+            root.tell(Logic.nameOf(reply.persona), reply.text);
+    }
+
+    function tell(title: string, body: string): void {
         if (root.watchers - (root.shown && !root.windowActive ? 1 : 0) <= 0)
-            root.notify(Logic.nameOf(reply.persona), reply.text);
+            root.notify(title, body);
     }
 
     function ended(turn: var, run: var): void {
@@ -580,6 +691,7 @@ Singleton {
         }
         root.error = turn.error || (turn.viaLocal && !turn.status ? "Diablo did not answer offline either" : Logic.failure(turn.status, turn.leftover));
         root.settled(turn);
+        root.tell(turn.who, root.error);
     }
 
     function refresh(): void {

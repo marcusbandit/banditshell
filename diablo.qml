@@ -8,6 +8,7 @@ import qs.services
 ShellRoot {
     Component.onCompleted: {
         Diablo.app = true;
+        Diablo.restore();
         Diablo.shown = true;
     }
 

@@ -428,6 +428,9 @@ test("usage lists only what is used and takes each cost over the chosen days", (
     const got = D.readUsage(USAGE, 7);
     assert.deepStrictEqual(got.services.map(s => [s.id, s.cost, s.tokens]), [["claude", null, 2e6], ["fish", 6, 0], ["openrouter", 4, 1000]]);
     assert.strictEqual(D.readUsage(USAGE, 90).services[2].cost, 12);
+    const counted = JSON.parse(USAGE);
+    counted.services[2].window.cost = 5;
+    assert.deepStrictEqual([1, 7, 90].map(days => D.readUsage(JSON.stringify(counted), days).services[2].cost), [1, 5, 5]);
     assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, left: "" }]);
     assert.strictEqual(got.services[1].limits[0].left, "$15.00");
     assert.strictEqual(got.services[2].balance, "$9.50");
@@ -464,4 +467,5 @@ test("the launcher hands its draft over without wiping what the window holds", (
     assert.deepStrictEqual(D.readHandoff(D.handoff(from), "one \n"), { draft: "one\ntwo", addressed: "Milim", files: ["/tmp/a b.png"], replyTo: { id: "4" }, editing: null });
     assert.deepStrictEqual(D.readHandoff("{}", "kept"), { draft: "kept", addressed: "", files: [], replyTo: null, editing: null });
     assert.strictEqual(D.readHandoff("junk", "").draft, "");
+    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, later: ["/tmp/c.png"] }), "").files, ["/tmp/a b.png", "/tmp/c.png"]);
 });
