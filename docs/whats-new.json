@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-usage-charts",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Usage draws today hour by hour and longer spans day by day"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Usage rows add up to what each service really cost"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-clock-1a26b7222bd",
       "date": "2026-12-12",
       "changes": [
