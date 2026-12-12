@@ -441,6 +441,9 @@ test("choosing who to write to keeps the words and swaps the name", () => {
     assert.strictEqual(D.addressTo("Milim, Diablo's voice is too loud", ""), "Diablo's voice is too loud");
     assert.strictEqual(D.addressTo("Diablo, lights off", "Milim"), "lights off");
     assert.strictEqual(D.addressTo("ask Milim", ""), "ask Milim");
+    assert.strictEqual(D.addressTo("Diablo.qml crashes on start", "Milim"), "Milim, Diablo.qml crashes on start");
+    assert.strictEqual(D.addressTo("Milim, Diablo.qml crashes on start", "Diablo"), "Diablo, Diablo.qml crashes on start");
+    assert.strictEqual(D.addressTo('"Milim, go" was ignored', "Diablo"), 'Diablo, "Milim, go" was ignored');
 });
 
 test("the hub's word on who took a message is read and kept", () => {

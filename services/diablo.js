@@ -367,7 +367,7 @@ function namedIn(text) {
 
 function withoutName(text) {
     const who = namedIn(text);
-    return who ? String(text).replace(new RegExp(`^[\\s"'(\\[{]*${GREETING}(?:${NAMES[who]})\\s*(?:[,.!:;?]+\\s*|$)`, "i"), "") : String(text || "");
+    return who ? String(text).replace(new RegExp(`^\\s*${GREETING}(?:${NAMES[who]})\\s*(?:[,!?;]+\\s*|[,.!:;?]+(?:\\s+|$)|$)`, "i"), "") : String(text || "");
 }
 
 function recipientOf(text, addressed, offline) {

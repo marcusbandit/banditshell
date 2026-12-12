@@ -11,6 +11,7 @@ WheelHandler {
     property bool gliding: false
     property bool touching: false
     property bool latched: false
+    property bool nudged: false
 
     signal began
     signal ended
@@ -29,6 +30,7 @@ WheelHandler {
     }
 
     function scrollTo(y: real): void {
+        root.nudged = false;
         root.flick.cancelFlick();
         if (!root.gliding)
             root.glide.value = root.flick.contentY;
@@ -71,9 +73,10 @@ WheelHandler {
                 event.accepted = false;
                 return;
             }
-            if (!root.gliding)
+            if (!root.gliding || !root.nudged)
                 root.began();
             root.scrollTo(to);
+            root.nudged = true;
             return;
         }
         const to = root.bound(root.flick.contentY - event.pixelDelta.y);

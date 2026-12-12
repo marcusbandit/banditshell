@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-stays-put",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Diablo's chat stays where you read it after a reply is read aloud"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Switching between Diablo and Milim no longer removes your words"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-image-links",
       "date": "2026-12-12",
       "changes": [
