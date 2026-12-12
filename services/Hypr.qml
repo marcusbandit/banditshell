@@ -272,6 +272,10 @@ Singleton {
             root.send(`hl.dsp.focus({ window = "address:${addr}" })`, `focuswindow address:${addr}`);
     }
 
+    function focusTitle(title: string): void {
+        root.focusAddress(root.windowAddress(Hyprland.toplevels.values.find(t => t.title === title)?.address));
+    }
+
     function restoreFocus(addr: string): void {
         if (addr && root.onScreen(addr))
             root.send(`(function() local p = hl.get_cursor_pos() hl.dispatch(hl.dsp.focus({ window = "address:${addr}" })) return hl.dsp.cursor.move({ x = p.x, y = p.y }) end)()`, `focuswindow address:${addr}`);

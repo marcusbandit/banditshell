@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "2026-12-12",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo now shows his status, active tool, and how long it has run",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo chat can now open in its own window outside the launcher",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-11-island-clear-all",
       "date": "2026-12-11",
       "changes": [

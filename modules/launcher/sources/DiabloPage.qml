@@ -15,6 +15,7 @@ Item {
     property string query: ""
     property string selection: ""
     property var view: null
+    property bool detached: false
 
     signal leave(var what)
     signal launch(var what)
@@ -32,7 +33,6 @@ Item {
     readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
     readonly property string linkColour: String(Appearance.colour.accent)
-    property int waited: 0
     property real now: Date.now()
 
     readonly property bool holdsFocus: true
@@ -62,9 +62,38 @@ Item {
         scroller.toEnd();
     }
 
+    function move(): void {
+        if (root.detached)
+            root.back();
+        else
+            root.leave(() => Diablo.showWindow());
+    }
+
+    function openActions(): void {
+        root.asks(footer, [
+            {
+                icon: root.detached ? "close" : "open_in_new",
+                label: root.detached ? "Close window" : "Open in a window",
+                run: () => root.move()
+            },
+            {
+                icon: "swap_horiz",
+                label: `Talk to ${Logic.otherSpeaker(Diablo.addressed)}`,
+                run: () => {
+                    root.switchSpeaker();
+                    root.takeFocus();
+                }
+            }
+        ], footer.width / 2, footer.height / 2);
+    }
+
     function claimKey(event: var): bool {
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchSpeaker();
+            return true;
+        }
+        if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) {
+            root.openActions();
             return true;
         }
         if (!Logic.sends(event.key, event.modifiers))
@@ -165,14 +194,6 @@ Item {
     }
 
     Timer {
-        interval: 1000
-        repeat: true
-        running: Diablo.waiting
-        onRunningChanged: root.waited = 0
-        onTriggered: root.waited += 1
-    }
-
-    Timer {
         interval: 30000
         repeat: true
         running: Diablo.offline
@@ -206,7 +227,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: composer.top
+        anchors.bottom: live.top
         anchors.bottomMargin: Appearance.padding.normal
         contentHeight: chat.implicitHeight + Appearance.padding.card * 2
         boundsBehavior: Flickable.StopAtBounds
@@ -357,31 +378,6 @@ Item {
             }
 
             Item {
-                width: chat.width
-                height: Math.max(dots.height, working.implicitHeight)
-                visible: Diablo.waiting
-
-                DiabloDots {
-                    id: dots
-
-                    x: Appearance.padding.normal
-                    anchors.verticalCenter: parent.verticalCenter
-                    colour: Appearance.colour.textDim
-                    running: Diablo.waiting
-                }
-
-                StyledText {
-                    id: working
-
-                    x: dots.x + dots.width + Appearance.padding.normal
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Logic.waitText(root.waited, Diablo.step)
-                    font.pixelSize: Appearance.font.size.normal
-                    color: Appearance.colour.textFaint
-                }
-            }
-
-            Item {
                 visible: !!Diablo.error && !Diablo.waiting
                 width: chat.width
                 height: failed.implicitHeight + Appearance.padding.card * 2
@@ -423,6 +419,19 @@ Item {
             scroller.pinned = true;
             scroller.toEnd();
         }
+    }
+
+    DiabloLive {
+        id: live
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Appearance.padding.normal
+        anchors.bottom: composer.top
+        anchors.bottomMargin: Appearance.padding.normal
+        worn: root.colourOf(Diablo.live.who)
+        detached: root.detached
+        onMoved: root.move()
     }
 
     Item {
@@ -593,6 +602,9 @@ Item {
                         if (!root.dropMode())
                             root.escaped();
                         event.accepted = true;
+                    } else if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) {
+                        root.openActions();
+                        event.accepted = true;
                     } else if (event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier) && Diablo.online) {
                         Diablo.paste(found => {
                             if (!found)
@@ -648,5 +660,6 @@ Item {
         title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : "Diablo"
         primary: root.canSend ? "Send" : ""
         onPrimed: root.send()
+        onAsked: root.openActions()
     }
 }

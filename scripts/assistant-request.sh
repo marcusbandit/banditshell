@@ -3,8 +3,9 @@ set -u
 
 case "${1:-}" in
 -h | --help | "")
-    echo "usage: assistant-request.sh <url> <auth-prefix> <get|post|stream> [header...]"
+    echo "usage: assistant-request.sh <url> <auth-prefix> <get|follow|post|stream> [header...]"
     echo "       assistant-request.sh <url> <auth-prefix> <upload|fetch> <file> [header...]"
+    echo "  follow keeps a get open for an event stream;"
     echo "  the body comes on stdin for post and stream; upload sends <file> and"
     echo "  fetch saves into it, skipping one already there; the key comes from"
     echo "  BANDITSHELL_ASSISTANT_KEY and is handed to curl on a file descriptor,"

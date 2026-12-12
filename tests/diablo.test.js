@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, liveOf, lasted };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -207,4 +207,55 @@ test("turns start a new card and a day label on a new day", () => {
     assert.deepStrictEqual(got.map(t => [t.day, t.items.length]), [["Yesterday", 1], ["Today", 2]]);
     assert.strictEqual(D.dayLabel(at(4, 9), now), "Friday");
     assert.strictEqual(D.dayLabel(new Date(2025, 0, 3).getTime(), now), "3 January 2025");
+});
+
+test("toolText says a hub step the way the orb does", () => {
+    assert.strictEqual(D.toolText("checking mail"), "Reading your mail");
+    assert.strictEqual(D.toolText("searching the web"), "Searching the web");
+    assert.strictEqual(D.toolText("on examplebox"), "Working on examplebox");
+    assert.strictEqual(D.toolText("the camera"), "Checking the camera");
+    assert.strictEqual(D.toolText("thinking"), "");
+});
+
+test("readEvent keeps only busy events from the stream", () => {
+    assert.strictEqual(D.readEvent('data: {"kind": "busy", "turns": [], "at": 5}').at, 5);
+    assert.strictEqual(D.readEvent('\ndata: {"kind": "busy", "turns": [], "at": 6}').at, 6);
+    assert.strictEqual(D.readEvent('data: {"kind": "task"}'), null);
+    assert.strictEqual(D.readEvent(": ping"), null);
+    assert.strictEqual(D.readEvent("data: {broken"), null);
+});
+
+test("followTurns times each step from when its words changed", () => {
+    const first = D.followTurns([], { turns: [{ id: 1, conv: "a", words: "thinking", since: 10 }] }, 12000);
+    assert.strictEqual(first[0].since, 10000);
+    const same = D.followTurns(first, { turns: [{ id: 1, conv: "a", words: "thinking", since: 10 }] }, 15000);
+    assert.strictEqual(same[0].since, 10000);
+    const tool = D.followTurns(same, { turns: [{ id: 1, conv: "a", words: "checking mail", since: 10 }] }, 20000);
+    assert.strictEqual(tool[0].since, 20000);
+    assert.deepStrictEqual(D.followTurns(tool, { turns: [] }, 30000), []);
+});
+
+test("a turn waiting behind another does not take the live line", () => {
+    const own = { waiting: false, step: "", since: 0, addressed: "Diablo" };
+    const turns = D.followTurns([], { turns: [{ id: 1, conv: "a", words: "reading files", since: 1 }, { id: 2, conv: "a", words: "thinking", since: 2 }] }, 9000);
+    assert.strictEqual(D.liveOf(null, turns, own).tool, "Reading files");
+});
+
+test("liveOf joins the ears, the hub and the launcher's own turn", () => {
+    const own = { waiting: false, step: "", since: 0, addressed: "Diablo" };
+    const ears = state => D.readEars(JSON.stringify({ state: state, persona: "milim", at: 3 }));
+    const busy = [{ key: "1", words: "searching the web", since: 4000, queued: false }];
+    const brief = live => [live.who, live.state, live.tool];
+    assert.deepStrictEqual(brief(D.liveOf(ears("listening"), [], own)), ["Milim", "listening", ""]);
+    assert.deepStrictEqual(brief(D.liveOf(ears("waking"), [], own)), ["Milim", "listening", ""]);
+    assert.deepStrictEqual(brief(D.liveOf(ears("thinking"), busy, own)), ["Milim", "thinking", "Searching the web"]);
+    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), busy, own)), ["Milim", "working", "Searching the web"]);
+    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), [], own)), ["Milim", "asleep", ""]);
+    assert.deepStrictEqual(brief(D.liveOf(null, [], own)), ["Diablo", "idle", ""]);
+    assert.deepStrictEqual(brief(D.liveOf(ears("asleep"), [], { waiting: true, step: "offline", since: 1, addressed: "Diablo" })), ["Diablo", "thinking", ""]);
+    assert.strictEqual(D.readEars("{half"), null);
+});
+
+test("lasted counts in seconds, minutes and hours", () => {
+    assert.deepStrictEqual([0, 900, 40000, 180000, 3900000].map(ms => D.lasted(1, 1 + ms)), ["", "", "40 s", "3 min", "1 h 5 min"]);
 });

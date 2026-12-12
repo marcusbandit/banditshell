@@ -46,6 +46,11 @@ ShellRoot {
 
     MixerWindow {}
 
+    LazyLoader {
+        active: Diablo.windowOpen
+        source: Qt.resolvedUrl("modules/launcher/sources/DiabloWindow.qml")
+    }
+
     PickerState {
         id: picker
     }

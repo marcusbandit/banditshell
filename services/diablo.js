@@ -131,6 +131,14 @@ function sendable(tiles) {
     return (tiles || []).every(t => t.state === "ready");
 }
 
+function eventsUrl(url) {
+    return `${trimSlash(url)}/v1/events?ping=10`;
+}
+
+function busyUrl(url) {
+    return `${trimSlash(url)}/v1/busy`;
+}
+
 function stopRequest(url) {
     return {
         url: `${trimSlash(url)}/v1/turns/stop`,
@@ -379,11 +387,6 @@ function merge(history, local) {
     return history.concat(local.filter(m => !m.id || !known[m.id])).sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
-function waitText(seconds, step) {
-    const said = step ? step : "thinking";
-    return seconds > 0 ? `${said} · ${seconds} s` : said;
-}
-
 function readSnapshot(text) {
     const got = parse(text);
     if (!got || typeof got !== "object" || !String(got.prompt || "").trim())
@@ -413,4 +416,123 @@ function freshness(made, now) {
 
 function sends(key, modifiers) {
     return (key === 0x01000004 || key === 0x01000005) && !(modifiers & 0x02000000);
+}
+
+var TOOLS = {
+    "thinking": "",
+    "checking mail": "Reading your mail",
+    "reading the web": "Reading a page",
+    "looking through files": "Browsing files",
+    "the lights": "Adjusting the lights",
+    "checking reminders": "Checking your reminders",
+    "writing the vault": "Writing to the vault"
+};
+var HOSTS = [["launching on ", "Starting on "], ["T3 on ", "Running T3 on "], ["on ", "Working on "]];
+
+function toolText(words) {
+    const flat = String(words || "").replace(/\s+/g, " ").trim();
+    if (!flat)
+        return "";
+    if (Object.prototype.hasOwnProperty.call(TOOLS, flat))
+        return TOOLS[flat];
+    const host = HOSTS.find(h => flat.startsWith(h[0]));
+    const said = host ? host[1] + flat.slice(host[0].length) : /^\S+ing(\s|$)/.test(flat) ? flat : `Checking ${flat}`;
+    return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+function readEvent(line) {
+    const raw = String(line || "").trim();
+    const got = raw.startsWith("data:") ? parse(raw.slice(5)) : null;
+    return got && got.kind === "busy" ? got : null;
+}
+
+function followTurns(known, event, now) {
+    const rows = [];
+    (Array.isArray(event.turns) ? event.turns : []).filter(t => t && typeof t === "object").sort((a, b) => (+a.since || 0) - (+b.since || 0)).forEach(t => {
+        const key = String(t.id !== undefined ? t.id : `${t.origin}:${t.since}`);
+        const words = String(t.words || "thinking");
+        const old = known.find(k => k.key === key);
+        const behind = rows.some(r => r.conv === t.conv);
+        if (!old)
+            rows.push({
+                key: key,
+                conv: t.conv,
+                words: words,
+                since: words === "thinking" ? Math.min(now, +t.since * 1000 || now) : now,
+                queued: behind
+            });
+        else if (old.words !== words || old.queued && !behind)
+            rows.push(Object.assign({}, old, {
+                words: words,
+                since: now,
+                queued: false
+            }));
+        else
+            rows.push(old);
+    });
+    return rows;
+}
+
+function readEars(text) {
+    const got = parse(text);
+    if (!got || typeof got !== "object")
+        return null;
+    return {
+        state: String(got.state || "asleep"),
+        dictation: !!got.dictation,
+        step: String(got.step || ""),
+        persona: nameOf(got.persona),
+        at: +got.at * 1000 || 0
+    };
+}
+
+function liveOf(ears, turns, own) {
+    const heard = !ears ? "" : ears.dictation ? "dictating" : ears.state === "waking" ? "listening" : ears.state;
+    const talking = !!heard && heard !== "asleep" && heard !== "off";
+    const working = turns.filter(t => !t.queued);
+    const turn = working[working.length - 1] || turns[turns.length - 1] || null;
+    let tool = "";
+    let since = 0;
+    if (turn) {
+        tool = toolText(turn.words);
+        since = turn.since;
+    } else if (own.waiting) {
+        tool = own.step === "offline" ? "" : toolText(own.step);
+        since = own.since;
+    } else if (heard === "thinking") {
+        tool = toolText(ears.step);
+        since = ears.at;
+    }
+    const busy = !!turn || own.waiting;
+    return {
+        who: own.waiting && !talking ? own.addressed : ears ? ears.persona : own.addressed,
+        state: talking ? heard : busy ? tool ? "working" : "thinking" : heard || "idle",
+        busy: busy || heard === "thinking",
+        tool: tool,
+        since: since
+    };
+}
+
+function lasted(since, now) {
+    const seconds = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
+    if (seconds < 1)
+        return "";
+    if (seconds < 60)
+        return `${seconds} s`;
+    const minutes = Math.floor(seconds / 60);
+    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+var STATE_ICONS = {
+    listening: "mic",
+    dictating: "mic",
+    speaking: "graphic_eq",
+    asleep: "bedtime",
+    off: "mic_off",
+    deaf: "mic_off",
+    untrained: "mic_off"
+};
+
+function stateIcon(state) {
+    return STATE_ICONS[state] || "forum";
 }

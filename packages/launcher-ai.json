@@ -10,10 +10,12 @@
       "modules/launcher/sources/DiabloDots.qml",
       "modules/launcher/sources/DiabloFace.qml",
       "modules/launcher/sources/DiabloFiles.qml",
+      "modules/launcher/sources/DiabloLive.qml",
       "modules/launcher/sources/DiabloMessage.qml",
       "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/DiabloTiles.qml",
+      "modules/launcher/sources/DiabloWindow.qml",
       "modules/launcher/sources/RewriteSource.qml",
       "modules/launcher/sources/SelectionReader.qml"
     ],
@@ -27,7 +29,7 @@
     "optional": []
   },
   "provides": {
-    "singletons": [],
+    "singletons": ["Diablo"],
     "ipc": []
   },
   "config": {

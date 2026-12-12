@@ -61,6 +61,14 @@ QtObject {
             hidden: !Diablo.ready,
             stay: true,
             run: () => root.openPage()
+        },
+        {
+            id: "diablowindow",
+            icon: "open_in_new",
+            label: "Open Diablo in a window",
+            words: "diablo chat window detach pop out",
+            hidden: !Diablo.ready,
+            run: () => Diablo.showWindow()
         }
     ]
 
@@ -70,6 +78,10 @@ QtObject {
         const typed = Logic.messageOf(root.search.query) ?? "";
         if (typed)
             Diablo.draft = typed;
+        if (Diablo.windowOpen) {
+            root.search.leave(() => Diablo.showWindow());
+            return;
+        }
         root.search.present({
             component: root.page,
             name: "diablo",
