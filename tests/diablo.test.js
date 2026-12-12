@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -291,6 +291,29 @@ test("modesOf names every mode that is on, normal when none is", () => {
 
 test("lasted counts in seconds, minutes and hours", () => {
     assert.deepStrictEqual([0, 900, 40000, 180000, 3900000].map(ms => D.lasted(1, 1 + ms)), ["", "", "40 s", "3 min", "1 h 5 min"]);
+});
+
+test("his words grow in one bubble until the same line is in the chat", () => {
+    const said = (text, more) => Object.assign({ kind: "live_words", id: "ears-1", text: text, section: "diablo", state: "live", ttl_s: 6 }, more);
+    const event = D.readEvent(`data: ${JSON.stringify(said("turn on"))}`);
+    let words = D.hearWords([], event, 1000);
+    assert.deepStrictEqual(words, [{ id: "ears-1", text: "turn on", until: 7000 }]);
+    words = D.hearWords(words, said("Turn on the lamp.", { state: "final", ttl_s: 20 }), 2000);
+    assert.deepStrictEqual(words, [{ id: "ears-1", text: "Turn on the lamp.", until: 22000 }]);
+    assert.deepStrictEqual(D.spokenOf(words, [{ clientId: "ears-0" }, { clientId: "" }]), words);
+    const stored = D.readHistory(JSON.stringify({ messages: [{ id: 4, role: "user", text: "Turn on the lamp.", ts: 1, meta: { client_id: "ears-1" } }] }));
+    assert.deepStrictEqual(D.spokenOf(words, stored), []);
+    assert.deepStrictEqual(D.hearWords(words, said("", { id: "ears-9", state: "gone" }), 2500), words);
+    assert.strictEqual(D.hearWords(words, said("水を", { id: "ears-9", section: "practice" }), 2500), words);
+    const two = D.hearWords(words, said("and the fan", { id: "ears-2" }), 3000);
+    assert.deepStrictEqual(two.map(w => w.id), ["ears-1", "ears-2"]);
+    assert.deepStrictEqual(D.hearWords(two, said("", { id: "ears-2", state: "gone" }), 3100), words);
+});
+
+test("a typed line gives way to its stored copy while the reply is still on its way", () => {
+    const stored = [{ id: "42", clientId: "banditshell-1", at: 5 }];
+    assert.deepStrictEqual(D.merge(stored, [{ id: "", clientId: "banditshell-1", at: 4 }]), stored);
+    assert.strictEqual(D.unstored([{ id: "", clientId: "banditshell-2" }, { id: "" }], stored).length, 2);
 });
 
 test("a line says how and where it was sent", () => {

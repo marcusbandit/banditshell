@@ -53,6 +53,18 @@
       ]
     },
     {
+      "id": "2026-12-12-diablo-live-words",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's chat shows your words as you say them",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-widget-edit-prompt",
       "date": "2026-12-12",
       "changes": [

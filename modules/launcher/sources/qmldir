@@ -23,6 +23,7 @@ DiabloMessage 1.0 DiabloMessage.qml
 DiabloPage 1.0 DiabloPage.qml
 DiabloSource 1.0 DiabloSource.qml
 DiabloSpend 1.0 DiabloSpend.qml
+DiabloSpoken 1.0 DiabloSpoken.qml
 DiabloTiles 1.0 DiabloTiles.qml
 DiabloUsage 1.0 DiabloUsage.qml
 DiabloWindow 1.0 DiabloWindow.qml
