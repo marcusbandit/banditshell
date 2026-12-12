@@ -87,6 +87,14 @@ Item {
                     root.switchSpeaker();
                     root.takeFocus();
                 }
+            },
+            {
+                icon: Diablo.voiceCues ? "check_box" : "check_box_outline_blank",
+                label: "Voice cues",
+                run: () => {
+                    Diablo.toggleVoiceCues();
+                    root.takeFocus();
+                }
             }
         ], root.detached ? [
             {
@@ -142,7 +150,7 @@ Item {
             acts.push({
                 icon: "content_copy",
                 label: "Copy",
-                run: () => Diablo.copy(message.text)
+                run: () => Diablo.copy(Logic.wordsOf(message, Diablo.voiceCues))
             });
         if (message.id && message.text && !message.mine)
             acts.push(Diablo.voice?.message === message.id ? {

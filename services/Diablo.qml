@@ -78,6 +78,7 @@ Singleton {
     property bool usageOpen: false
     property var usageChoice: Logic.readUsageChoice("")
     readonly property bool usageStale: !root.usage || root.usage.days !== root.usageChoice.days
+    property bool voiceCues: false
     readonly property string family: Qt.application.font.family
     readonly property int readSize: 23
     readonly property int nameSize: 20
@@ -125,6 +126,25 @@ Singleton {
         feed.running = false;
         root.forgetTurns();
         feedAgain.restart();
+    }
+
+    function toggleVoiceCues(): void {
+        root.voiceCues = !root.voiceCues;
+        chosen.save(JSON.stringify({
+            voiceCues: root.voiceCues
+        }));
+    }
+
+    PrivateFile {
+        id: chosen
+
+        path: `${Config.stateDir}/diablo-chat.json`
+        watched: true
+        onLoaded: text => {
+            try {
+                root.voiceCues = JSON.parse(text).voiceCues === true;
+            } catch (e) {}
+        }
     }
 
     function tookVoice(text: string): void {
@@ -295,7 +315,7 @@ Singleton {
             root.tookBusy(event);
         else if (event?.kind === "live_words")
             root.hear(event);
-        else if (event?.kind === "message" && event.section === "diablo")
+        else if (["message", "voiced"].includes(event?.kind) && event.section === "diablo")
             fresh.restart();
     }
 
@@ -678,6 +698,7 @@ Singleton {
                 id: reply.id,
                 mine: false,
                 text: reply.text.trim(),
+                acted: (reply.acted ?? "").trim(),
                 name: Logic.nameOf(reply.persona),
                 at: Date.now(),
                 offline: root.viaLocal,

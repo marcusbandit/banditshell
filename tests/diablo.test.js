@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -40,7 +40,7 @@ test("a request says which window and computer it left from", () => {
 
 test("readLine reads the hub's ndjson turn", () => {
     const done = D.readLine('{"done": {"reply": "Done, sir.", "id": 7, "user_id": 6, "persona": "milim"}}');
-    assert.deepStrictEqual(done.reply, { id: "7", asked: "6", text: "Done, sir.", persona: "milim" });
+    assert.deepStrictEqual(done.reply, { id: "7", asked: "6", text: "Done, sir.", acted: "", persona: "milim" });
     assert.strictEqual(D.readLine('{"step": "searching"}').step, "searching");
     assert.strictEqual(D.readLine('{"error": {"status": 500, "detail": "the chat failed"}}').error, "the chat failed");
     assert.strictEqual(D.readLine('{"detail": "forbidden"}').other, "forbidden");
@@ -68,6 +68,53 @@ test("readHistory keeps the conversation and names who answered", () => {
         ["3", false, "Sir.", "Diablo", 12000]
     ]);
     assert.deepStrictEqual(D.readHistory("oops"), []);
+});
+
+test("a reply shows the cues its voice was given only when they are wanted", () => {
+    const fish = { engine: "fish", model: "s3-pro", cues: true, text: "x" };
+    const [plain, acted, dropped] = D.readHistory(JSON.stringify({ messages: [
+        { id: 1, role: "assistant", text: "Hello.", ts: 1 },
+        { id: 2, role: "assistant", text: "Off, sir. See [1].", expressive: "[calm] Off, <soft>sir</soft>. See [1].", voice: fish, ts: 2 },
+        { id: 3, role: "assistant", text: "Done.", expressive: "[happy] Done.", voice: { engine: "kokoro", model: "k", cues: false, text: "Done." }, ts: 3 }
+    ] }));
+    assert.strictEqual(D.drawnWords(acted, false), "Off, sir. See [1].");
+    assert.strictEqual(D.drawnWords(acted, true), "`[calm]` Off, `<soft>`sir`</soft>`. See [1].");
+    assert.strictEqual(D.wordsOf(acted, true), "[calm] Off, <soft>sir</soft>. See [1].");
+    assert.strictEqual(D.wordsOf(acted, false), "Off, sir. See [1].");
+    assert.deepStrictEqual(D.voiceParts(acted, true), ["Fish s3-pro"]);
+    assert.deepStrictEqual(D.voiceParts(dropped, true), ["Kokoro", "Cues not spoken"]);
+    assert.deepStrictEqual(D.voiceParts(dropped, false), []);
+    assert.strictEqual(D.drawnWords(plain, true), "Hello.");
+    assert.deepStrictEqual(D.voiceParts(plain, true), []);
+});
+
+test("the spoken word is found between its cues", () => {
+    const shown = "[calm] Off, <\u200bsoft>sir<\u200b/soft>.";
+    assert.deepStrictEqual(D.placeWords(shown, [{ text: "Off, sir." }], ["[calm]", "<soft>", "</soft>"])[0].map(w => w && shown.slice(w.start, w.end)), ["Off,", "sir"]);
+});
+
+test("a cue that repeats a word of the reply is never taken for it", () => {
+    const found = (acted, text) => {
+        const cues = D.cuesOf({ text: text, acted: acted }, true);
+        return D.placeWords(acted, [{ text: text }], cues)[0].map(w => w && [w.start, w.end]);
+    };
+    assert.deepStrictEqual(found("[happy] Happy to", "Happy to"), [[8, 13], [14, 16]]);
+    assert.deepStrictEqual(found("Well[sighing] then well", "Well then well"), [[0, 4], [14, 18], [19, 23]]);
+    assert.deepStrictEqual(found("[calm] See [note]", "See [note]"), [[7, 10], [11, 17]]);
+});
+
+test("cues that touch each other or code still read as written", () => {
+    const drawn = (acted, text) => D.drawnWords({ text: text, acted: acted }, true);
+    assert.strictEqual(drawn("[happy][break] Hi", "Hi"), "`[happy][break]` Hi");
+    assert.strictEqual(drawn("[calm]<soft>sir</soft> ok", "sir ok"), "`[calm]<soft>`sir`</soft>` ok");
+    assert.strictEqual(drawn("Run <soft>`ls`</soft> now", "Run `ls` now"), "Run <soft>`ls`</soft> now");
+    assert.strictEqual(drawn("[calm] ```bash\nls\n```", "```bash\nls\n```"), "`[calm]`\n\n```bash\nls\n```");
+    assert.strictEqual(drawn("[calm] 1. One\n2. Two", "1. One\n2. Two"), "`[calm]`\n\n1. One\n2. Two");
+});
+
+test("a voice that arrives late does not rebuild the reply", () => {
+    const said = voice => D.turns([{ id: "2", at: 1, text: "Done.", spokenBy: voice }], 0)[0].stamp;
+    assert.strictEqual(said(null), said({ name: "Fish s3-pro", cues: true }));
 });
 
 test("merge drops local messages the history already holds", () => {
@@ -224,9 +271,10 @@ test("toolText says a hub step the way the orb does", () => {
     assert.strictEqual(D.toolText("thinking"), "");
 });
 
-test("readEvent keeps only busy events from the stream", () => {
+test("readEvent keeps only the events the chat follows", () => {
     assert.strictEqual(D.readEvent('data: {"kind": "busy", "turns": [], "at": 5}').at, 5);
     assert.strictEqual(D.readEvent('\ndata: {"kind": "busy", "turns": [], "at": 6}').at, 6);
+    assert.strictEqual(D.readEvent('data: {"kind": "voiced", "section": "diablo", "id": 2}').kind, "voiced");
     assert.strictEqual(D.readEvent('data: {"kind": "task"}'), null);
     assert.strictEqual(D.readEvent(": ping"), null);
     assert.strictEqual(D.readEvent("data: {broken"), null);

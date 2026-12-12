@@ -254,6 +254,7 @@ function readLine(line) {
             id: String(got.done.id ?? ""),
             asked: String(got.done.user_id ?? ""),
             text: String(got.done.reply || ""),
+            acted: String(got.done.expressive || ""),
             persona: String(got.done.persona || "")
         };
     else if (typeof got.step === "string")
@@ -332,7 +333,7 @@ function turns(messages, now) {
         });
     });
     return out.map(t => Object.assign(t, {
-            stamp: JSON.stringify([t.day, t.message])
+            stamp: JSON.stringify([t.day, Object.assign({}, t.message, { spokenBy: null })])
         }));
 }
 
@@ -389,6 +390,8 @@ function readHistory(body) {
             clientId: meta.client_id === undefined || meta.client_id === null ? "" : String(meta.client_id),
             mine: m.role === "user",
             text: files.length && text === NO_WORDS ? "" : text,
+            acted: m.role === "user" ? "" : String(m.expressive || "").trim(),
+            spokenBy: spokenBy(m.voice),
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
             at: +m.ts * 1000 || 0,
             files: files,
@@ -398,6 +401,55 @@ function readHistory(body) {
             gone: meta.superseded_by !== undefined && meta.superseded_by !== null
         };
     }).filter(m => !m.gone && (m.text || m.files.length || m.blocks.length));
+}
+
+var ENGINES = {
+    fish: "Fish",
+    cartesia: "Cartesia",
+    openai: "OpenAI",
+    kokoro: "Kokoro",
+    piper: "Piper"
+};
+var CUE = /<\/?(?:whisper|emphasis|soft|fast|slow|stress|forceful)>|\[[^\[\]\n]{2,30}\](?!\()/gi;
+var LEADS = /^(\u0001[^\u0002]*\u0002)[ \t]+(?=#{1,6} |```|~~~|[-*+] |\d+[.)] |[|>])/gm;
+
+function spokenBy(voice) {
+    if (!voice || !voice.engine)
+        return null;
+    const name = ENGINES[voice.engine] || String(voice.engine);
+    const named = voice.model && (voice.engine === "fish" || voice.engine === "cartesia");
+    return {
+        name: named ? `${name} ${voice.model}` : name,
+        cues: !!voice.cues
+    };
+}
+
+function wordsOf(message, acted) {
+    return acted && message.acted || message.text || "";
+}
+
+function drawnWords(message, acted) {
+    if (!acted || !message.acted)
+        return message.text || "";
+    const known = cuesOf(message, acted);
+    const marked = message.acted.replace(CUE, cue => known.includes(cue) ? `\u0001${cue}\u0002` : cue).replace(/\u0002\u0001/g, "").replace(LEADS, "$1\n\n");
+    return marked.replace(/\u0001([^\u0002]*)\u0002/g, (whole, cue, at) => {
+        const touches = marked[at - 1] === "`" || marked[at + whole.length] === "`";
+        return touches ? cue : `\`${cue}\``;
+    });
+}
+
+function cuesOf(message, acted) {
+    if (!acted || !message.acted)
+        return [];
+    return (message.acted.match(CUE) || []).filter(cue => !(message.text || "").includes(cue));
+}
+
+function voiceParts(message, acted) {
+    if (!acted || !message.spokenBy)
+        return [];
+    const dropped = message.acted && message.acted !== message.text && !message.spokenBy.cues;
+    return [message.spokenBy.name].concat(dropped ? ["Cues not spoken"] : []);
 }
 
 function unstored(local, history) {
@@ -464,7 +516,7 @@ function toolText(words) {
 function readEvent(line) {
     const raw = String(line || "").trim();
     const got = raw.startsWith("data:") ? parse(raw.slice(5)) : null;
-    return got && ["busy", "message", "live_words"].indexOf(got.kind) >= 0 ? got : null;
+    return got && ["busy", "message", "voiced", "live_words"].indexOf(got.kind) >= 0 ? got : null;
 }
 
 function hearWords(known, event, now) {
@@ -741,8 +793,15 @@ function wordsIn(text) {
 
 var AHEAD = 60;
 
-function placeWords(plain, lines) {
-    const shown = wordsIn(plain);
+function without(plain, cues) {
+    return (cues || []).reduce((text, cue) => {
+        const exact = cue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/^</, "<[^A-Za-z/]?");
+        return text.replace(new RegExp(exact, "g"), found => " ".repeat(found.length));
+    }, String(plain));
+}
+
+function placeWords(plain, lines, cues) {
+    const shown = wordsIn(without(plain, cues));
     let at = 0;
     return (lines || []).map(line => line.text.split(/\s+/).filter(Boolean).map(token => {
             const key = wordKey(token);
