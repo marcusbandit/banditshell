@@ -12,6 +12,7 @@ Column {
 
     property var message: ({})
     property real room: 0
+    property bool detached: false
     property real textSize: Appearance.font.size.normal
     property color worn: Appearance.colour.text
     property string linkColour: ""
@@ -118,6 +119,7 @@ Column {
             width: root.room
             textSize: root.textSize
             block: modelData
+            detached: root.detached
             worn: root.worn
         }
     }

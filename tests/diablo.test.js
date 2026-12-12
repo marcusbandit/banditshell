@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
+const D = new Function(`${src}\nreturn { messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -25,10 +25,17 @@ test("readConfig finds the hub address and token in Diablo's own config", () => 
 });
 
 test("chatRequest streams one line into the hub's main chat", () => {
-    const request = D.chatRequest("http://100.64.0.1:8755/", "hi", "c1");
+    const request = D.chatRequest("http://100.64.0.1:8755/", "hi", "c1", "", null, D.sentFrom("lapbox", false));
     assert.strictEqual(request.url, "http://100.64.0.1:8755/v1/chat");
-    assert.deepStrictEqual(JSON.parse(request.body), { text: "hi", source: "desktop", client: "launcher", stream: true, client_id: "c1" });
+    assert.deepStrictEqual(JSON.parse(request.body), { text: "hi", source: "desktop", client: "launcher", window: "attached", host: "lapbox", stream: true, client_id: "c1" });
     assert.strictEqual(D.historyUrl("http://h/", 30), "http://h/v1/sections/diablo/messages?limit=30");
+});
+
+test("a request says which window and computer it left from", () => {
+    assert.deepStrictEqual(D.sentFrom("lapbox", true), { source: "desktop", client: "launcher", window: "detached", host: "lapbox" });
+    assert.deepStrictEqual(D.sentFrom("", false), { source: "desktop", client: "launcher", window: "attached" });
+    assert.strictEqual(D.shortHost("lapbox.example.com\n"), "lapbox");
+    assert.strictEqual(D.shortHost(undefined), "");
 });
 
 test("readLine reads the hub's ndjson turn", () => {
@@ -187,7 +194,7 @@ test("files get a type from their name and a path from a dropped url", () => {
 test("stop, act and answer go to the hub's own endpoints", () => {
     assert.deepStrictEqual([D.stopRequest("http://h").url, JSON.parse(D.stopRequest("http://h").body)], ["http://h/v1/turns/stop", { section: "diablo" }]);
     assert.deepStrictEqual(JSON.parse(D.actRequest("http://h", { module: "lights", action: "dim" }).body), { args: {}, module: "lights", action: "dim", section: "diablo" });
-    assert.deepStrictEqual([D.answerRequest("http://h", "q1", 2).url, JSON.parse(D.answerRequest("http://h", "q1", 2).body)], ["http://h/v1/questions/q1/answer", { choices: [2], source: "desktop" }]);
+    assert.deepStrictEqual([D.answerRequest("http://h", "q1", 2).url, JSON.parse(D.answerRequest("http://h", "q1", 2, D.sentFrom("lapbox", true)).body)], ["http://h/v1/questions/q1/answer", { choices: [2], source: "desktop", client: "launcher", window: "detached", host: "lapbox" }]);
 });
 
 test("a reply link quotes a short excerpt, and the last own line is the one to edit", () => {

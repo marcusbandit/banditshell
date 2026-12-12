@@ -57,7 +57,7 @@ Item {
     function send(): void {
         if (!root.canSend)
             return;
-        Diablo.send(root.draft);
+        Diablo.send(root.draft, root.detached);
         input.clear();
         Diablo.draft = "";
         scroller.pinned = true;
@@ -144,7 +144,7 @@ Item {
             acts.push({
                 icon: "refresh",
                 label: "Ask again",
-                run: () => Diablo.askAgain(message)
+                run: () => Diablo.askAgain(message, root.detached)
             });
         if (acts.length)
             root.asks(at, acts, x, y);
@@ -307,6 +307,7 @@ Item {
                                 x: Appearance.padding.normal
                                 y: Appearance.padding.normal * 0.625
                                 room: bubble.room
+                                detached: root.detached
                                 textSize: root.textSize
                                 message: entry.modelData.mine ? entry.modelData.items[0] : ({})
                                 linkColour: root.linkColour
@@ -368,6 +369,7 @@ Item {
                                         required property var modelData
 
                                         room: said.width
+                                        detached: root.detached
                                         textSize: root.textSize
                                         message: line.modelData
                                         worn: entry.worn
