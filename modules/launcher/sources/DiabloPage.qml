@@ -95,7 +95,13 @@ Item {
                     root.takeFocus();
                 }
             }
-        ], footer.width / 2, footer.height / 2);
+        ].concat(root.detached ? [
+            {
+                icon: "bar_chart",
+                label: "Usage",
+                run: () => Diablo.usageOpen = true
+            }
+        ] : []), footer.width / 2, footer.height / 2);
     }
 
     function claimKey(event: var): bool {
@@ -252,7 +258,7 @@ Item {
     Column {
         anchors.centerIn: scroller
         spacing: Appearance.padding.card
-        visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting
+        visible: Diablo.loaded && !Diablo.messages.length && !Diablo.waiting && !Diablo.spoken.length
 
         DiabloFace {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -467,6 +473,19 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            Repeater {
+                model: Diablo.spoken.length
+
+                DiabloSpoken {
+                    required property int index
+
+                    width: chat.width
+                    words: Diablo.spoken[index]?.text ?? ""
+                    detached: root.detached
+                    textSize: root.textSize
                 }
             }
 

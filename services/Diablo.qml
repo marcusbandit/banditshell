@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.config
 import "diablo.js" as Logic
 
@@ -42,6 +43,9 @@ Singleton {
     readonly property var messages: Logic.merge(root.history, root.local).filter(m => !m.id || !root.withdrawn.includes(m.id))
     property bool loaded: false
 
+    property var words: []
+    readonly property var spoken: Logic.spokenOf(root.words, root.history)
+
     property bool waiting: false
     property string step: ""
     property real startedAt: 0
@@ -71,11 +75,28 @@ Singleton {
     property string readFailedId: ""
     property string readFailed: ""
     property var usage: null
-    property bool sidebar: true
+    property bool usageOpen: false
+    property var usageChoice: Logic.readUsageChoice("")
+    readonly property bool usageStale: !root.usage || root.usage.days !== root.usageChoice.days
     property bool voiceCues: false
     readonly property string family: Qt.application.font.family
     readonly property int readSize: 23
     readonly property int nameSize: 20
+    readonly property int totalSize: 40
+
+    readonly property bool readingUsage: usageRun.running
+
+    function tintOf(id: string): color {
+        const tints = {
+            claude: Appearance.colour.providerClaude,
+            openrouter: Appearance.colour.providerOpenRouter,
+            fish: Appearance.colour.providerFish,
+            fireworks: Appearance.colour.providerFireworks,
+            groq: Appearance.colour.providerGroq,
+            cartesia: Appearance.colour.providerCartesia
+        };
+        return tints[id] ?? Appearance.colour.text;
+    }
     property var ears: null
     property var hubTurns: []
     property real hubAt: 0
@@ -93,7 +114,9 @@ Singleton {
     onStepChanged: root.stepAt = Date.now()
 
     readonly property string windowTitle: "Diablo"
-    property bool windowOpen: false
+    property bool app: false
+    property bool shown: false
+    readonly property bool windowOpen: root.app ? root.shown : ToplevelManager.toplevels.values.some(t => t.title === root.windowTitle && t.appId === "org.quickshell")
     property bool windowActive: false
     property string sentTo: "Diablo"
     readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
@@ -102,22 +125,6 @@ Singleton {
         feed.running = false;
         root.forgetTurns();
         feedAgain.restart();
-    }
-
-    onWindowOpenChanged: root.keepWindow()
-    onSidebarChanged: root.keepWindow()
-
-    function keepWindow(): void {
-        Relaunch.keep("diablo", {
-            open: root.windowOpen,
-            sidebar: root.sidebar
-        });
-    }
-
-    Component.onCompleted: {
-        const kept = Relaunch.recall("diablo");
-        root.sidebar = kept?.sidebar ?? true;
-        root.windowOpen = !!kept?.open;
     }
 
     function toggleVoiceCues(): void {
@@ -131,6 +138,7 @@ Singleton {
         id: chosen
 
         path: `${Config.stateDir}/diablo-chat.json`
+        watched: true
         onLoaded: text => {
             try {
                 root.voiceCues = JSON.parse(text).voiceCues === true;
@@ -187,13 +195,80 @@ Singleton {
     }
 
     function showWindow(): void {
-        if (root.windowOpen)
-            Hypr.focusOwnWindow(root.windowTitle);
-        root.windowOpen = true;
+        if (root.app) {
+            if (root.shown)
+                Hypr.focusOwnWindow(root.windowTitle);
+            root.shown = true;
+            return;
+        }
+        Quickshell.execDetached({
+            command: [`${Quickshell.shellDir}/cli/banditshell`, "diablo", "open"],
+            environment: {
+                BANDITSHELL_DIABLO_HANDOFF: Logic.handoff(root)
+            }
+        });
+        root.draft = "";
+        root.tiles = [];
+        root.replyTo = null;
+        root.editing = null;
+    }
+
+    function pickUp(text: string): void {
+        const got = Logic.readHandoff(text, root.draft);
+        root.draft = got.draft;
+        if (got.addressed)
+            root.addressed = got.addressed;
+        if (got.replyTo || got.editing) {
+            root.replyTo = got.replyTo;
+            root.editing = got.editing;
+        }
+        for (const path of got.files)
+            root.attach(path);
+        root.showWindow();
     }
 
     function hideWindow(): void {
-        root.windowOpen = false;
+        root.shown = false;
+    }
+
+    function tookEvent(event: var): void {
+        if (event?.kind === "busy")
+            root.tookBusy(event);
+        else if (event?.kind === "live_words")
+            root.hear(event);
+        else if (["message", "voiced"].includes(event?.kind) && event.section === "diablo")
+            fresh.restart();
+    }
+
+    function hear(event: var): void {
+        root.words = Logic.hearWords(root.words, event, Date.now());
+        root.keepWords();
+    }
+
+    function keepWords(): void {
+        const now = Date.now();
+        if (root.words.some(w => w.until <= now))
+            root.words = root.words.filter(w => w.until > now);
+        lapse.interval = Math.max(1, Math.min(...root.words.map(w => w.until - now), 60000));
+        lapse.running = root.words.length > 0;
+    }
+
+    Timer {
+        id: lapse
+
+        onTriggered: root.keepWords()
+    }
+
+    Timer {
+        id: fresh
+
+        interval: 60
+        onTriggered: {
+            if (historyRun.running)
+                fresh.restart();
+            else
+                root.refresh();
+        }
     }
 
     function tookBusy(event: var): void {
@@ -210,6 +285,7 @@ Singleton {
     function forgetTurns(): void {
         root.hubTurns = [];
         root.hubAt = 0;
+        root.words = [];
     }
 
     property string draft: ""
@@ -429,8 +505,11 @@ Singleton {
         root.leftover = "";
         root.status = 0;
         root.step = "";
+        const clientId = `banditshell-${Date.now()}`;
         if (mine)
-            root.local = root.local.concat([mine]);
+            root.local = root.local.concat([Object.assign({}, mine, {
+                    clientId: clientId
+                })]);
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
@@ -442,7 +521,7 @@ Singleton {
             root.askLocal();
             return;
         }
-        const request = Logic.chatRequest(root.hub.url, said, `banditshell-${Date.now()}`, root.addressed, extra, Logic.sentFrom(root.host, detached));
+        const request = Logic.chatRequest(root.hub.url, said, clientId, root.addressed, extra, Logic.sentFrom(root.host, detached));
         const run = talking.createObject(root, {
             generation: root.generation,
             body: request.body,
@@ -523,7 +602,9 @@ Singleton {
         root.waiting = false;
         if (!root.viaLocal)
             root.refresh();
-        if (root.watchers - (root.windowOpen && !root.windowActive ? 1 : 0) <= 0)
+        if (!root.app && root.windowOpen)
+            return;
+        if (root.watchers - (root.shown && !root.windowActive ? 1 : 0) <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
 
@@ -562,7 +643,7 @@ Singleton {
         const next = Logic.readHistory(got.body);
         if (JSON.stringify(next) !== JSON.stringify(root.history))
             root.history = next;
-        root.local = root.local.filter(m => !m.id || !root.history.some(h => h.id === m.id));
+        root.local = Logic.unstored(root.local, root.history);
         root.loaded = true;
     }
 
@@ -655,22 +736,45 @@ Singleton {
         interval: 60000
         repeat: true
         triggeredOnStart: true
-        running: root.windowOpen && root.sidebar && root.online
-        onTriggered: usageRun.running = true
+        running: root.windowOpen && root.usageOpen && root.online
+        onTriggered: root.readUsage()
+    }
+
+    function readUsage(): void {
+        usageRun.running = false;
+        usageRun.days = root.usageChoice.days;
+        usageRun.running = true;
+    }
+
+    function chooseUsage(change: var): void {
+        const days = root.usageChoice.days;
+        root.usageChoice = Object.assign({}, root.usageChoice, change);
+        usageFile.save(JSON.stringify(root.usageChoice));
+        if (root.usageChoice.days !== days)
+            root.readUsage();
+    }
+
+    PrivateFile {
+        id: usageFile
+
+        path: `${Config.stateDir}/diablo-usage.json`
+        onLoaded: text => root.usageChoice = Logic.readUsageChoice(text)
     }
 
     Process {
         id: usageRun
 
+        property int days: 30
+
         environment: ({
                 BANDITSHELL_ASSISTANT_KEY: root.hub.token
             })
-        command: [root.script, Logic.usageUrl(root.hub.url), "X-Diablo-Token: ", "get"]
+        command: [root.script, Logic.usageUrl(root.hub.url, usageRun.days), "X-Diablo-Token: ", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const got = Logic.splitStatus(text);
                 if (got.status === 200)
-                    root.usage = Logic.readUsage(got.body) ?? root.usage;
+                    root.usage = Logic.readUsage(got.body, usageRun.days) ?? root.usage;
             }
         }
     }
@@ -688,9 +792,7 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 silence.restart();
-                root.tookBusy(Logic.readEvent(line));
-                if (!root.waiting && Logic.tellsVoice(line))
-                    root.refresh();
+                root.tookEvent(Logic.readEvent(line));
             }
         }
         onStarted: silence.restart()

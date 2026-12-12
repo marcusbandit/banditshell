@@ -243,6 +243,7 @@ DeskWidget {
                         share: brief.worst?.left ?? 0
                         pace: brief.worst ? AgentLimits.paceFraction(brief.worst.window.resetsAt, brief.worst.window.durationMins) : -1
                         durationMins: brief.worst?.window.durationMins ?? 0
+                        segments: brief.worst && Logic.windowKind(brief.worst.window) === "weekly" ? 7 : 0
                         hovered: briefHover.hovered
                     }
                 }
@@ -452,6 +453,7 @@ DeskWidget {
             share: line.share
             pace: AgentLimits.paceFraction(line.window.resetsAt, line.window.durationMins)
             durationMins: line.window.durationMins ?? 0
+            segments: Logic.windowKind(line.window) === "weekly" ? 7 : 0
             hovered: lineHover.hovered
         }
     }

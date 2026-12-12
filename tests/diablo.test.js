@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, tellsVoice, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, readRequest, readFailure, readUsage, usageView, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -86,9 +86,6 @@ test("a reply shows the cues its voice was given only when they are wanted", () 
     assert.deepStrictEqual(D.voiceParts(dropped, false), []);
     assert.strictEqual(D.drawnWords(plain, true), "Hello.");
     assert.deepStrictEqual(D.voiceParts(plain, true), []);
-    assert.strictEqual(D.tellsVoice('data: {"kind":"voiced","id":2}'), true);
-    assert.strictEqual(D.tellsVoice('data: {"kind":"busy"}'), false);
-    assert.strictEqual(D.tellsVoice(": keepalive"), false);
 });
 
 test("the spoken word is found between its cues", () => {
@@ -272,9 +269,10 @@ test("toolText says a hub step the way the orb does", () => {
     assert.strictEqual(D.toolText("thinking"), "");
 });
 
-test("readEvent keeps only busy events from the stream", () => {
+test("readEvent keeps only the events the chat follows", () => {
     assert.strictEqual(D.readEvent('data: {"kind": "busy", "turns": [], "at": 5}').at, 5);
     assert.strictEqual(D.readEvent('\ndata: {"kind": "busy", "turns": [], "at": 6}').at, 6);
+    assert.strictEqual(D.readEvent('data: {"kind": "voiced", "section": "diablo", "id": 2}').kind, "voiced");
     assert.strictEqual(D.readEvent('data: {"kind": "task"}'), null);
     assert.strictEqual(D.readEvent(": ping"), null);
     assert.strictEqual(D.readEvent("data: {broken"), null);
@@ -341,6 +339,29 @@ test("lasted counts in seconds, minutes and hours", () => {
     assert.deepStrictEqual([0, 900, 40000, 180000, 3900000].map(ms => D.lasted(1, 1 + ms)), ["", "", "40 s", "3 min", "1 h 5 min"]);
 });
 
+test("his words grow in one bubble until the same line is in the chat", () => {
+    const said = (text, more) => Object.assign({ kind: "live_words", id: "ears-1", text: text, section: "diablo", state: "live", ttl_s: 6 }, more);
+    const event = D.readEvent(`data: ${JSON.stringify(said("turn on"))}`);
+    let words = D.hearWords([], event, 1000);
+    assert.deepStrictEqual(words, [{ id: "ears-1", text: "turn on", until: 7000 }]);
+    words = D.hearWords(words, said("Turn on the lamp.", { state: "final", ttl_s: 20 }), 2000);
+    assert.deepStrictEqual(words, [{ id: "ears-1", text: "Turn on the lamp.", until: 22000 }]);
+    assert.deepStrictEqual(D.spokenOf(words, [{ clientId: "ears-0" }, { clientId: "" }]), words);
+    const stored = D.readHistory(JSON.stringify({ messages: [{ id: 4, role: "user", text: "Turn on the lamp.", ts: 1, meta: { client_id: "ears-1" } }] }));
+    assert.deepStrictEqual(D.spokenOf(words, stored), []);
+    assert.deepStrictEqual(D.hearWords(words, said("", { id: "ears-9", state: "gone" }), 2500), words);
+    assert.strictEqual(D.hearWords(words, said("水を", { id: "ears-9", section: "practice" }), 2500), words);
+    const two = D.hearWords(words, said("and the fan", { id: "ears-2" }), 3000);
+    assert.deepStrictEqual(two.map(w => w.id), ["ears-1", "ears-2"]);
+    assert.deepStrictEqual(D.hearWords(two, said("", { id: "ears-2", state: "gone" }), 3100), words);
+});
+
+test("a typed line gives way to its stored copy while the reply is still on its way", () => {
+    const stored = [{ id: "42", clientId: "banditshell-1", at: 5 }];
+    assert.deepStrictEqual(D.merge(stored, [{ id: "", clientId: "banditshell-1", at: 4 }]), stored);
+    assert.strictEqual(D.unstored([{ id: "", clientId: "banditshell-2" }, { id: "" }], stored).length, 2);
+});
+
 test("a line says how and where it was sent", () => {
     const origin = {
         client: "launcher", device: "deskbox", kind: "desktop", input: "typed",
@@ -398,23 +419,58 @@ test("reading aloud asks his own voice and says why it could not", () => {
     assert.strictEqual(D.readFailure("\n@@status 000\n"), "Voice is offline");
 });
 
-test("usage lists only what is used, and never bills the plan's API value", () => {
-    const span = (calls, units, cost) => ({ calls, units, cost });
-    const got = D.readUsage(JSON.stringify({ generated: 1000, free: [{ name: "Whisper" }], services: [
-        { id: "claude", name: "Claude Code", unit: "tokens", status: "ok", cost_kind: "api value", today: span(9, 2e6, 30), month: span(90, 2e7, 300),
-            limits: [{ label: "This week", used: 24, max: 100, unit: "percent", fraction: 0.24, resets_at: 1000 + 86400 * 3 }], history: [] },
-        { id: "fish", name: "Fish Audio", unit: "bytes", status: "ok", cost_kind: "estimate", today: span(417, 30550, 0.46), month: span(1355, 76622, 1.15),
-            limits: [], history_unit: "bytes", history: [{ day: "2026-12-12", value: 30550, calls: 417 }] },
-        { id: "openrouter", name: "OpenRouter", unit: "calls", status: "ok", cost_kind: "provider", provider: { today: 0.03, month: 0.25 }, today: span(454, 454, null), month: span(3335, 3335, null),
-            balance: { value: 9.39, unit: "usd" }, limits: [], history: [] },
-        { id: "groq", name: "Groq", unit: "seconds", status: "ok", cost_kind: "estimate", today: span(0, 0, null), month: span(0, 0, null), limits: [], history: [] }
-    ] }));
-    assert.deepStrictEqual(got.services.map(s => s.id), ["claude", "fish", "openrouter"]);
-    assert.strictEqual(got.today.toFixed(2), "0.49");
-    assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, note: "" }]);
-    assert.deepStrictEqual(got.services[0].rows, [{ label: "Today", value: "9 turns", note: "2.0M tokens" }]);
-    assert.deepStrictEqual(got.services[1].rows, [{ label: "Today", value: "$0.46", note: "417 lines" }, { label: "This month", value: "$1.15", note: "" }]);
-    assert.deepStrictEqual(got.services[2].rows[2], { label: "Credit left", value: "$9.39", note: "" });
-    assert.deepStrictEqual(got.free, ["Whisper"]);
-    assert.strictEqual(D.readUsage("nope"), null);
+const span = (calls, units, cost, tokens = 0) => ({ calls, units, cost, tokens_in: tokens, tokens_out: 0 });
+const USAGE = JSON.stringify({ generated: 1000, days: 7, services: [
+    { id: "claude", name: "Claude Code", unit: "tokens", status: "ok", cost_kind: "api value", plan_month: 90, window: span(90, 2e6, 30),
+        limits: [{ label: "This week", used: 24, max: 100, unit: "percent", fraction: 0.24, resets_at: 1000 + 86400 * 3 }],
+        history: [{ day: "2026-12-11", cost: 10, tokens: 5e5 }, { day: "2026-12-12", cost: 20, tokens: 15e5 }],
+        models: [{ model: "opus", calls: 90, cost: 30, tokens: 2e6 }] },
+    { id: "fish", name: "Fish Audio", unit: "bytes", status: "ok", cost_kind: "estimate", window: span(40, 3e4, 6),
+        limits: [{ label: "Credit used", used: 5, max: 20, unit: "usd", fraction: 0.25, resets_at: null, renews: true }],
+        history: [{ day: "2026-12-11", cost: null, tokens: 0 }, { day: "2026-12-12", cost: 6, tokens: 0 }], models: [{ model: "s2", calls: 40, cost: null, tokens: 0 }] },
+    { id: "openrouter", name: "OpenRouter", unit: "calls", status: "ok", cost_kind: "provider", provider: { today: 1, week: 4, month: 9, total: 12 }, window: span(50, 50, null, 1000),
+        balance: { value: 9.5, unit: "usd" }, limits: [], history: [], models: [] },
+    { id: "groq", name: "Groq", unit: "seconds", status: "ok", cost_kind: "estimate", window: span(0, 0, null), limits: [], history: [], models: [] }
+] });
+
+test("usage lists only what is used and takes each cost over the chosen days", () => {
+    const got = D.readUsage(USAGE, 7);
+    assert.deepStrictEqual(got.services.map(s => [s.id, s.cost, s.tokens]), [["claude", null, 2e6], ["fish", 6, 0], ["openrouter", 4, 1000]]);
+    assert.strictEqual(D.readUsage(USAGE, 90).services[2].cost, 12);
+    assert.deepStrictEqual(got.services[0].limits, [{ label: "This week", share: 0.76, resetsAt: new Date((1000 + 86400 * 3) * 1000).toISOString(), durationMins: 10080, left: "" }]);
+    assert.strictEqual(got.services[1].limits[0].left, "$15.00");
+    assert.strictEqual(got.services[2].balance, "$9.50");
+    assert.strictEqual(D.readUsage("nope", 7), null);
+    assert.strictEqual(D.usageUrl("http://hub/", 30), "http://hub/v1/usage?days=30");
+});
+
+test("the usage page totals what is shown and never bills the plan's API value", () => {
+    const all = D.usageView(D.readUsage(USAGE, 7), [], "cost");
+    assert.deepStrictEqual([all.total, all.plan, all.calls], [10, 90, 180]);
+    assert.deepStrictEqual(all.days.map(d => d.total), [0, 6]);
+    assert.strictEqual(all.peak, 6);
+    assert.deepStrictEqual(all.models.map(m => [m.name, m.cost]), [["s2", 6]]);
+    const less = D.usageView(D.readUsage(USAGE, 7), ["claude"], "cost");
+    assert.deepStrictEqual([less.total, less.plan, less.services.map(s => s.id)], [10, 0, ["fish", "openrouter"]]);
+    const tokens = D.usageView(D.readUsage(USAGE, 7), [], "tokens");
+    assert.strictEqual(tokens.total, 2001000);
+    assert.strictEqual(tokens.models[0].cost, null);
+    assert.deepStrictEqual([D.monthly(90), D.monthly(17.5), D.monthly(0)], ["$90 a month", "$17.50 a month", "Subscription"]);
+    assert.strictEqual(D.usageView(null, [], "cost").total, 0);
+});
+
+test("what the usage page shows is kept, and junk falls back", () => {
+    assert.deepStrictEqual(D.readUsageChoice('{"metric":"cost","days":7,"hidden":["fish"]}'), { metric: "cost", days: 7, hidden: ["fish"] });
+    assert.deepStrictEqual(D.readUsageChoice('{"metric":"x","days":8}'), { metric: "limits", days: 30, hidden: [] });
+    assert.deepStrictEqual(D.toggled(["a", "b"], "a"), ["b"]);
+    const services = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
+    assert.deepStrictEqual([[], ["a"], ["a", "b"], ["a", "b", "c"]].map(h => D.filterLabel(services, h)), ["All services", "2 services", "C", "No services"]);
+    assert.strictEqual(D.shareText(0.004), "< 1%");
+});
+
+test("the launcher hands its draft over without wiping what the window holds", () => {
+    const from = { draft: "two", addressed: "Milim", tiles: [{ path: "/tmp/a b.png", state: "ready" }], replyTo: { id: "4" }, editing: null };
+    assert.deepStrictEqual(D.readHandoff(D.handoff(from), "one \n"), { draft: "one\ntwo", addressed: "Milim", files: ["/tmp/a b.png"], replyTo: { id: "4" }, editing: null });
+    assert.deepStrictEqual(D.readHandoff("{}", "kept"), { draft: "kept", addressed: "", files: [], replyTo: null, editing: null });
+    assert.strictEqual(D.readHandoff("junk", "").draft, "");
 });

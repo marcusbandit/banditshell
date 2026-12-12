@@ -137,12 +137,10 @@ Item {
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        visible: !root.detached || !Diablo.sidebar
-        width: visible ? implicitWidth : 0
         icon: root.detached ? "bar_chart" : "open_in_new"
         text: root.detached ? "Usage" : "Detach"
         family: Diablo.family
         size: 0
-        onClicked: root.detached ? Diablo.sidebar = true : root.moved()
+        onClicked: root.detached ? Diablo.usageOpen = true : root.moved()
     }
 }

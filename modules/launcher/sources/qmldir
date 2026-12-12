@@ -17,10 +17,13 @@ DiabloDots 1.0 DiabloDots.qml
 DiabloFace 1.0 DiabloFace.qml
 DiabloFiles 1.0 DiabloFiles.qml
 DiabloFollow 1.0 DiabloFollow.qml
+DiabloLimits 1.0 DiabloLimits.qml
 DiabloLive 1.0 DiabloLive.qml
 DiabloMessage 1.0 DiabloMessage.qml
 DiabloPage 1.0 DiabloPage.qml
 DiabloSource 1.0 DiabloSource.qml
+DiabloSpend 1.0 DiabloSpend.qml
+DiabloSpoken 1.0 DiabloSpoken.qml
 DiabloTiles 1.0 DiabloTiles.qml
 DiabloUsage 1.0 DiabloUsage.qml
 DiabloWindow 1.0 DiabloWindow.qml

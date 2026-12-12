@@ -6,6 +6,7 @@ QtObject {
     id: root
 
     property string path: ""
+    property bool watched: false
 
     signal loaded(string text)
 
@@ -21,6 +22,8 @@ QtObject {
     property FileView reader: FileView {
         path: root.path
         printErrors: false
+        watchChanges: root.watched
+        onFileChanged: root.reader.reload()
         onLoaded: root.loaded(root.reader.text())
     }
 

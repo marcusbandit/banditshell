@@ -19,6 +19,18 @@
       ]
     },
     {
+      "id": "2026-12-12-diablo-own-window",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's window runs on its own and stays when the shell restarts",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-read-aloud",
       "date": "2026-12-12",
       "changes": [
@@ -37,7 +49,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "The detached window has a sidebar showing service usage and cost",
+          "text": "Diablo's window has a Usage page with cost, tokens and limits",
           "go": "panel launcher open >"
         },
         {
@@ -55,6 +67,34 @@
           "type": "ui",
           "severity": "minor",
           "text": "Chat text matches the font and size of Diablo's floating cards"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-diablo-live-words",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's chat shows your words as you say them",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-widget-edit-prompt",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Widget edits no longer say they failed while they are starting"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Your widget edit prompt is kept if the edit fails or you close it"
         }
       ]
     },

@@ -4,6 +4,7 @@
   "layer": 4,
   "owns": {
     "qml": [
+      "diablo.qml",
       "modules/launcher/AssistantCard.qml",
       "modules/launcher/sources/AskSource.qml",
       "modules/launcher/sources/DiabloActions.qml",
@@ -16,7 +17,10 @@
       "modules/launcher/sources/DiabloMessage.qml",
       "modules/launcher/sources/DiabloPage.qml",
       "modules/launcher/sources/DiabloSource.qml",
+      "modules/launcher/sources/DiabloSpoken.qml",
       "modules/launcher/sources/DiabloTiles.qml",
+      "modules/launcher/sources/DiabloLimits.qml",
+      "modules/launcher/sources/DiabloSpend.qml",
       "modules/launcher/sources/DiabloUsage.qml",
       "modules/launcher/sources/DiabloWindow.qml",
       "modules/launcher/sources/RewriteSource.qml",
@@ -33,7 +37,7 @@
   },
   "provides": {
     "singletons": ["Diablo"],
-    "ipc": []
+    "ipc": ["diablo"]
   },
   "config": {
     "namespace": ["launcher.ai"],
