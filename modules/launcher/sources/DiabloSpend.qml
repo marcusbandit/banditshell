@@ -120,7 +120,8 @@ Column {
             height: root.narrow ? implicitHeight : Math.max(implicitHeight, ranking.height)
             chart: root.view.chart
             metric: root.metric
-            title: root.view.hourly ? root.tokens ? "Tokens today" : root.view.plan > 0 ? "Pay as you go today" : "Cost today" : root.tokens ? "Daily tokens" : root.view.plan > 0 ? "Daily pay as you go" : "Daily cost"
+            title: root.view.hourly ? root.tokens ? "Tokens each hour" : "Spent each hour" : root.tokens ? "Tokens each day" : "Spent each day"
+            note: root.view.unplaced > 0 ? `${Logic.exact(root.view.unplaced, root.metric)} not shown, ${root.view.hourly ? "hour" : "day"} unknown` : ""
         }
     }
 

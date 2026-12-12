@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-usage-per-slot",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Usage shows what each hour or day used, never a running total"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Small costs stay readable next to big ones on the Usage chart"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-stays-put",
       "date": "2026-12-12",
       "changes": [
