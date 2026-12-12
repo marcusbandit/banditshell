@@ -16,12 +16,16 @@ WheelHandler {
     signal ended
 
     readonly property real top: root.flick.originY - root.flick.topMargin
-    readonly property real bottom: Math.max(root.top, root.flick.originY + root.flick.contentHeight + root.flick.bottomMargin - root.flick.height)
+    readonly property real bottom: root.end()
 
     readonly property real goal: root.gliding ? root.glide.target : root.flick.contentY
 
+    function end(): real {
+        return Math.max(root.top, root.flick.originY + root.flick.contentHeight + root.flick.bottomMargin - root.flick.height);
+    }
+
     function bound(y: real): real {
-        return Math.max(root.top, Math.min(y, root.bottom));
+        return Math.max(root.top, Math.min(y, root.end()));
     }
 
     function scrollTo(y: real): void {
@@ -30,6 +34,8 @@ WheelHandler {
             root.glide.value = root.flick.contentY;
         root.glide.target = root.bound(y);
         root.gliding = !root.glide.settled;
+        if (!root.gliding)
+            root.ended();
     }
 
     function stop(): void {

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.config
 import qs.components
 import qs.services
@@ -13,6 +12,8 @@ Column {
     property bool detached: false
     property real textSize: Appearance.font.size.normal
     property color worn: Appearance.colour.text
+
+    signal viewed
 
     readonly property string kind: String(root.block?.kind ?? "")
     readonly property string picture: root.kind === "image" ? (root.block.file ? (Diablo.stored[root.block.file] ?? "") : "") : ""
@@ -49,7 +50,7 @@ Column {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached(["xdg-open", root.picture || root.pictureUrl])
+            onClicked: root.viewed()
         }
     }
 
@@ -97,7 +98,7 @@ Column {
                     else if (chip.modelData.act && typeof chip.modelData.act === "object")
                         Diablo.act(chip.modelData.act);
                     else if (chip.modelData.say && chip.modelData.send !== false)
-                        Diablo.send(String(chip.modelData.say), root.detached);
+                        Diablo.say(String(chip.modelData.say), root.detached);
                 }
             }
         }

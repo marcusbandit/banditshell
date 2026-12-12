@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.config
 import qs.components
 import qs.services
@@ -11,11 +12,17 @@ Flow {
 
     readonly property real tile: Math.round(Appearance.sizes.launcherIcon * 3.4)
 
+    signal opened(var tile)
+    signal removed(var tile)
+
     visible: Diablo.tiles.length > 0
     spacing: Appearance.padding.small
 
     Repeater {
-        model: Diablo.tiles
+        model: ScriptModel {
+            values: Diablo.tiles
+            objectProp: "key"
+        }
 
         delegate: Item {
             id: tile
@@ -40,7 +47,7 @@ Flow {
                 anchors.fill: parent
                 visible: tile.picture
                 opacity: tile.modelData.state === "ready" ? 1 : 0.45
-                source: tile.picture ? `file://${tile.modelData.path}` : ""
+                source: tile.picture ? Diablo.sourceOf(tile.modelData) : ""
                 radius: Appearance.rounding.normal
                 power: 4.2
             }
@@ -78,8 +85,13 @@ Flow {
 
             MouseArea {
                 anchors.fill: parent
-                cursorShape: tile.modelData.state === "failed" ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: Diablo.again(tile.modelData.key)
+                cursorShape: tile.modelData.state === "failed" || tile.picture ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: {
+                    if (tile.modelData.state === "failed")
+                        Diablo.again(tile.modelData.key);
+                    else if (tile.picture)
+                        root.opened(tile.modelData);
+                }
             }
 
             SquircleRect {
@@ -104,7 +116,7 @@ Flow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Diablo.detach(tile.modelData.key)
+                    onClicked: root.removed(tile.modelData)
                 }
             }
         }

@@ -1,6 +1,30 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-image-links",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Images pasted in Diablo's chat become links in the text",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Clicking a chat image or its link opens it large with the full path",
+          "go": "panel launcher open >"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Long messages use the full width of Diablo's chat input box",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-usage-charts",
       "date": "2026-12-12",
       "changes": [
@@ -68,6 +92,30 @@
           "type": "bugs",
           "severity": "minor",
           "text": "You can write to Diablo or Milim while either one talks or works"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-diablo-recipient",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Diablo's chat shows if you write to Diablo, Milim or either",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-diablo-follows",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Diablo's chat no longer stops scrolling to new messages",
+          "go": "panel launcher open >"
         }
       ]
     },

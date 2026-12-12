@@ -14,9 +14,12 @@
       "modules/launcher/sources/DiabloFace.qml",
       "modules/launcher/sources/DiabloFiles.qml",
       "modules/launcher/sources/DiabloFollow.qml",
+      "modules/launcher/sources/DiabloImageLinks.qml",
+      "modules/launcher/sources/DiabloInput.qml",
       "modules/launcher/sources/DiabloLive.qml",
       "modules/launcher/sources/DiabloMessage.qml",
       "modules/launcher/sources/DiabloPage.qml",
+      "modules/launcher/sources/DiabloRecipient.qml",
       "modules/launcher/sources/DiabloSource.qml",
       "modules/launcher/sources/DiabloSpoken.qml",
       "modules/launcher/sources/DiabloTile.qml",
@@ -24,14 +27,16 @@
       "modules/launcher/sources/DiabloLimits.qml",
       "modules/launcher/sources/DiabloSpend.qml",
       "modules/launcher/sources/DiabloUsage.qml",
+      "modules/launcher/sources/DiabloViewer.qml",
       "modules/launcher/sources/DiabloWindow.qml",
       "modules/launcher/sources/RewriteSource.qml",
       "modules/launcher/sources/SelectionReader.qml"
     ],
     "services": ["Assistant", "Diablo"],
-    "js": ["services/assistant.js", "services/diablo.js"],
+    "js": ["services/assistant.js", "services/diablo.js", "services/diablo-images.js"],
     "scripts": ["scripts/assistant-request.sh", "scripts/diablo-local.sh", "scripts/diablo-paste.sh"],
-    "tests": ["tests/assistant.test.js", "tests/diablo.test.js"]
+    "tests": ["tests/assistant.test.js", "tests/diablo.test.js", "tests/diablo-images.test.js"],
+    "assets": ["assets/blank.png"]
   },
   "requires": {
     "packages": ["core", "compositor", "launcher", "clipboard", "files", "agent-limits"],

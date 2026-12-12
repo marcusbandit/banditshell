@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(__dirname, "..", "services/diablo.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, axisMarks, stackHeights, ticksThatFit, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, toggled, monthly, shareText };`)();
+const D = new Function(`${src}\nreturn { cuesOf, wordsOf, drawnWords, voiceParts, messageOf, readConfig, fallsBack, faceUrl, historyUrl, chatRequest, shortHost, sentFrom, readLine, failure, readHistory, merge, splitStatus, readSnapshot, freshness, sends, speakerOf, turns, joined, otherSpeaker, atEnd, recipientOf, addressTo, readUpload, sendable, hasRoom, typeOf, isImage, localPath, uploadUrl, stopRequest, actRequest, answerRequest, linkTo, lastMine, dayLabel, toolText, readEvent, hearWords, spokenOf, unstored, followTurns, readEars, statusOf, modesOf, settingOn, lasted, readVoice, saying, placeWords, wordNow, voiceMessage, placeOf, saidAll, readPlaces, withReply, readRequest, readFailure, readUsage, usageView, axisMarks, stackHeights, ticksThatFit, usageUrl, readUsageChoice, filterLabel, handoff, readHandoff, afterDraft, toggled, monthly, shareText };`)();
 
 test("messageOf takes what follows the > prefix", () => {
     assert.strictEqual(D.messageOf("> are you there"), "are you there");
@@ -366,6 +366,11 @@ test("readPlaces keeps only the replies that stopped part way", () => {
     assert.deepStrictEqual(D.readPlaces(body), { 1: "so far" });
 });
 
+test("until the hub picks, either one may be at work", () => {
+    const own = { pending: [{ who: "", step: "", since: 1 }], addressed: "Diablo" };
+    assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), [], own)), ["Diablo|thinking", "Milim|thinking"]);
+});
+
 test("an unnamed turn belongs to the one the launcher is waiting on", () => {
     const own = { pending: [{ who: "Diablo", step: "", since: 1 }], addressed: "Milim" };
     assert.deepStrictEqual(brief(D.statusOf(ears("asleep"), hub([{ words: "checking mail" }]), own)), ["Diablo|working|Reading your mail", "Milim|asleep"]);
@@ -404,6 +409,48 @@ test("a typed line gives way to its stored copy while the reply is still on its 
     const stored = [{ id: "42", clientId: "banditshell-1", at: 5 }];
     assert.deepStrictEqual(D.merge(stored, [{ id: "", clientId: "banditshell-1", at: 4 }]), stored);
     assert.strictEqual(D.unstored([{ id: "", clientId: "banditshell-2" }, { id: "" }], stored).length, 2);
+});
+
+test("the chat follows new messages only from its end", () => {
+    assert.strictEqual(D.atEnd(800, 800), true);
+    assert.strictEqual(D.atEnd(798.5, 800), true);
+    assert.strictEqual(D.atEnd(700, 800), false);
+    assert.strictEqual(D.atEnd(0, 0), true);
+});
+
+test("a message to Milim is certain, one to Diablo may still go to either", () => {
+    assert.strictEqual(D.recipientOf("what is for dinner", "Milim", false), "Milim");
+    assert.strictEqual(D.recipientOf("what is for dinner", "Diablo", false), "");
+});
+
+test("a name that opens the message decides, however it is spelled", () => {
+    ["Diablo, the build?", "hey diablo is it done", '"Diabolo: go'].forEach(t => assert.strictEqual(D.recipientOf(t, "Milim", false), "Diablo", t));
+    ["Milim, lights off", "ok Melim dim it", "Mellim?"].forEach(t => assert.strictEqual(D.recipientOf(t, "Diablo", false), "Milim", t));
+    ["ask Milim about it", "mellem os", "diabloesque"].forEach(t => assert.strictEqual(D.recipientOf(t, "Diablo", false), "", t));
+});
+
+test("offline only Diablo answers", () => {
+    assert.strictEqual(D.recipientOf("Milim, lights off", "Milim", true), "Diablo");
+});
+
+test("choosing who to write to keeps the words and swaps the name", () => {
+    assert.strictEqual(D.addressTo("lights off", "Diablo"), "Diablo, lights off");
+    assert.strictEqual(D.addressTo("Hey Milim, lights off", "Diablo"), "Diablo, lights off");
+    assert.strictEqual(D.addressTo("Milim and Diablo disagree", "Diablo"), "Diablo, Milim and Diablo disagree");
+    assert.strictEqual(D.addressTo("Diablo's voice is too loud", "Milim"), "Milim, Diablo's voice is too loud");
+    assert.strictEqual(D.addressTo("Milim, Diablo's voice is too loud", ""), "Diablo's voice is too loud");
+    assert.strictEqual(D.addressTo("Diablo, lights off", "Milim"), "lights off");
+    assert.strictEqual(D.addressTo("ask Milim", ""), "ask Milim");
+});
+
+test("the hub's word on who took a message is read and kept", () => {
+    assert.strictEqual(D.readLine('{"persona": "milim", "voice": {"id": "v"}}').persona, "milim");
+    const got = D.readHistory(JSON.stringify({ messages: [
+        { id: 1, role: "user", text: "Lights off.", ts: 1, meta: { persona: "milim" } },
+        { id: 2, role: "user", text: "Hello.", ts: 2, meta: {} },
+        { id: 3, role: "assistant", text: "Done.", ts: 3, meta: { persona: "milim" } }
+    ] }));
+    assert.deepStrictEqual(got.map(m => m.to), ["Milim", "", ""]);
 });
 
 test("a line says how and where it was sent", () => {
@@ -578,9 +625,13 @@ test("what the usage page shows is kept, and junk falls back", () => {
 });
 
 test("the launcher hands its draft over without wiping what the window holds", () => {
-    const from = { draft: "two", addressed: "Milim", tiles: [{ path: "/tmp/a b.png", state: "ready" }], replyTo: { id: "4" }, editing: null };
-    assert.deepStrictEqual(D.readHandoff(D.handoff(from), "one \n"), { draft: "one\ntwo", addressed: "Milim", files: ["/tmp/a b.png"], replyTo: { id: "4" }, editing: null });
-    assert.deepStrictEqual(D.readHandoff("{}", "kept"), { draft: "kept", addressed: "", files: [], replyTo: null, editing: null });
-    assert.strictEqual(D.readHandoff("junk", "").draft, "");
-    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, later: ["/tmp/c.png"] }), "").files, ["/tmp/a b.png", "/tmp/c.png"]);
+    const from = { draft: "two", addressed: "Milim", tiles: [{ path: "/tmp/a b.png", name: "shot.png", state: "ready" }], replyTo: { id: "4" }, editing: null };
+    assert.deepStrictEqual(D.readHandoff(D.handoff(from)), { draft: "two", addressed: "Milim", files: [{ path: "/tmp/a b.png", name: "shot.png", id: "" }], replyTo: { id: "4" }, editing: null });
+    assert.strictEqual(D.afterDraft("one \n", "two"), "one\ntwo");
+    assert.strictEqual(D.afterDraft("kept", ""), "kept");
+    assert.deepStrictEqual(D.readHandoff("{}"), { draft: "", addressed: "", files: [], replyTo: null, editing: null });
+    assert.strictEqual(D.readHandoff("junk").draft, "");
+    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, later: [{ path: "/tmp/c.png", name: "c.png" }] })).files.map(f => f.path), ["/tmp/a b.png", "/tmp/c.png"]);
+    assert.deepStrictEqual(D.readHandoff('{"files":["/tmp/old.png"]}').files, [{ path: "/tmp/old.png", name: "", id: "" }]);
+    assert.deepStrictEqual(D.readHandoff(D.handoff({ ...from, tiles: [{ path: "", id: "f1", name: "x.png" }, { path: "", id: "f2", name: "y.png" }], stored: { f1: "/cache/f1" } })).files, [{ path: "/cache/f1", name: "x.png", id: "" }, { path: "", name: "y.png", id: "f2" }]);
 });

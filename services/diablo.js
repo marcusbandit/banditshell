@@ -140,8 +140,12 @@ function hasRoom(tiles) {
     return (tiles || []).length < PER_MESSAGE;
 }
 
+function roomLeft(tiles) {
+    return Math.max(0, PER_MESSAGE - (tiles || []).length);
+}
+
 function sendable(tiles) {
-    return (tiles || []).every(t => t.state === "ready");
+    return (tiles || []).length <= PER_MESSAGE && tiles.every(t => t.state === "ready");
 }
 
 function eventsUrl(url) {
@@ -224,6 +228,7 @@ function readLine(line) {
         status: 0,
         other: "",
         delta: "",
+        persona: "",
         finished: false
     };
     const raw = String(line || "").trim();
@@ -257,6 +262,8 @@ function readLine(line) {
             acted: String(got.done.expressive || ""),
             persona: String(got.done.persona || "")
         };
+    else if (typeof got.persona === "string")
+        out.persona = got.persona;
     else if (typeof got.step === "string")
         out.step = got.step;
     else if (got.error)
@@ -343,6 +350,38 @@ function joined(list, index) {
     return !!above && !!here && !here.newDay && !here.mine && !above.mine && above.name === here.name && above.offline === here.offline;
 }
 
+function atEnd(goal, bottom) {
+    return goal >= bottom - 2;
+}
+
+var GREETING = "(?:(?:hey|hi|hello|ok|okay|hej|yo|oi)\\W+)?";
+var NAMES = {
+    Diablo: "\\b(?:dia+blo'?s?|diabolo|dia blo|diavolo)\\b",
+    Milim: "\\b(?:m(?:i|ee|e|y)l{1,2}(?:i|y|ee)m{1,2}'?s?|m[ie] lim)\\b"
+};
+
+function namedIn(text) {
+    const said = String(text || "").replace(/^[\s"'(\[{]+/, "");
+    return SPEAKERS.find(who => new RegExp(`^${GREETING}(?:${NAMES[who]})`, "i").test(said)) || "";
+}
+
+function withoutName(text) {
+    const who = namedIn(text);
+    return who ? String(text).replace(new RegExp(`^[\\s"'(\\[{]*${GREETING}(?:${NAMES[who]})\\s*(?:[,.!:;?]+\\s*|$)`, "i"), "") : String(text || "");
+}
+
+function recipientOf(text, addressed, offline) {
+    if (offline)
+        return "Diablo";
+    return namedIn(text) || (speakerOf(addressed) === "Milim" ? "Milim" : "");
+}
+
+function addressTo(text, name) {
+    const rest = withoutName(text);
+    const taken = namedIn(rest);
+    return name === "Diablo" || name && taken && taken !== name ? `${name}, ${rest}` : rest;
+}
+
 function otherSpeaker(name) {
     return speakerOf(name) === "Milim" ? "Diablo" : "Milim";
 }
@@ -393,6 +432,7 @@ function readHistory(body) {
             acted: m.role === "user" ? "" : String(m.expressive || "").trim(),
             spokenBy: spokenBy(m.voice),
             name: m.role === "user" ? "" : nameOf(m.persona || meta.persona),
+            to: m.role === "user" && meta.persona ? speakerOf(meta.persona) : "",
             at: +m.ts * 1000 || 0,
             files: files,
             origin: originOf(m, meta),
@@ -613,10 +653,10 @@ function statusOf(ears, turns, own) {
     const unnamed = own.pending.length ? own.pending[0].who : ears ? ears.persona : own.addressed;
     return SPEAKERS.map(who => {
         const talking = engaged && ears.persona === who;
-        const mine = turns.filter(t => (t.who || unnamed) === who);
+        const mine = turns.filter(t => (t.who || unnamed || who) === who);
         const working = mine.filter(t => !t.queued);
         const turn = working[working.length - 1] || mine[mine.length - 1] || null;
-        const sent = own.pending.filter(t => t.who === who).pop();
+        const sent = own.pending.filter(t => (t.who || who) === who).pop();
         const waiting = !!sent;
         const hidden = !!turn && !waiting && (!turn.asked || engaged) && !talking;
         let tool = "";
@@ -939,22 +979,38 @@ function readFailure(text) {
 }
 
 function handoff(from) {
+    const files = from.tiles.concat(from.later || []).map(f => ({
+                path: f.path || from.stored?.[f.id] || "",
+                name: f.name,
+                id: f.id || ""
+            })).filter(f => f.path || f.id);
     return JSON.stringify({
         draft: from.draft,
         addressed: from.addressed,
-        files: from.tiles.map(t => t.path).concat(from.later || []),
+        files: files.map(f => f.path),
+        names: files.map(f => f.name),
+        ids: files.map(f => f.path ? "" : f.id),
         replyTo: from.replyTo,
         editing: from.editing
     });
 }
 
-function readHandoff(text, draft) {
+function afterDraft(draft, typed) {
+    return typed && draft.trim() ? `${draft.replace(/\s+$/, "")}\n${typed}` : typed || draft;
+}
+
+function readHandoff(text) {
     const got = parse(text) || {};
-    const typed = String(got.draft || "");
+    const names = Array.isArray(got.names) ? got.names : [];
+    const ids = Array.isArray(got.ids) ? got.ids : [];
     return {
-        draft: typed && draft.trim() ? `${draft.replace(/\s+$/, "")}\n${typed}` : typed || draft,
+        draft: String(got.draft || ""),
         addressed: String(got.addressed || ""),
-        files: Array.isArray(got.files) ? got.files.map(String) : [],
+        files: (Array.isArray(got.files) ? got.files : []).map((path, i) => ({
+                    path: String(path),
+                    name: String(names[i] || ""),
+                    id: String(ids[i] || "")
+                })),
         replyTo: got.replyTo || null,
         editing: got.editing || null
     };

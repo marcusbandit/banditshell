@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.config
 import "diablo.js" as Logic
+import "diablo-images.js" as Images
 
 Singleton {
     id: root
@@ -96,7 +97,7 @@ Singleton {
     property real hubAt: 0
     readonly property var speakers: Logic.statusOf(root.ears, root.hubTurns, {
         pending: root.pending.map(t => ({
-                    who: t.who,
+                    who: t.to,
                     step: t.step,
                     since: t.since
                 })),
@@ -208,7 +209,7 @@ Singleton {
         if (parcel !== Logic.handoff(root))
             return;
         root.draft = "";
-        root.tiles = [];
+        root.pool = [];
         root.later = [];
         root.replyTo = null;
         root.editing = null;
@@ -272,15 +273,16 @@ Singleton {
     }
 
     function unpack(text: string): void {
-        const got = Logic.readHandoff(text, root.draft);
-        root.draft = got.draft;
+        const got = Logic.readHandoff(text);
+        const brought = Images.rejoin(got.draft, got.files, root.pool.concat(root.later).map(t => t.name));
+        root.draft = Logic.afterDraft(root.draft, brought.draft);
         if (got.addressed)
             root.addressed = got.addressed;
         if (got.replyTo || got.editing) {
             root.replyTo = got.replyTo;
             root.editing = got.editing;
         }
-        root.later = root.later.concat(got.files);
+        root.later = root.later.concat(brought.files);
         root.attachLater();
     }
 
@@ -289,7 +291,11 @@ Singleton {
             return;
         const files = root.later;
         root.later = [];
-        files.forEach(path => root.attach(path));
+        files.forEach(file => {
+            const tile = root.attach(file.path, file.name, file.path ? "" : file.id);
+            if (tile?.linked && !root.tiles.includes(tile))
+                root.draft = `${root.draft}${root.draft && !/\s$/.test(root.draft) ? " " : ""}${Images.markOf(tile.name)} `;
+        });
     }
 
     onOnlineChanged: root.attachLater()
@@ -361,7 +367,13 @@ Singleton {
 
     property string draft: ""
     property string addressed: "Diablo"
-    property var tiles: []
+
+    function recipient(text: string): string {
+        return Logic.recipientOf(Images.unmarked(text, root.pool.filter(t => t.linked)), root.addressed, root.offline);
+    }
+
+    property var pool: []
+    readonly property var tiles: Images.standing(root.pool, root.draft)
     property var later: []
     readonly property bool tilesReady: Logic.sendable(root.tiles)
     readonly property bool roomForFiles: Logic.hasRoom(root.tiles)
@@ -369,25 +381,30 @@ Singleton {
     property var editing: null
     property var stored: ({})
     property var fetching: ({})
+    property var missing: ({})
     property var picks: ({})
     property var current: null
     property int tileCount: 0
 
-    function attach(path: string): void {
-        if (!path || !root.roomForFiles || !root.online)
-            return;
+    function attach(path: string, label: string, id: string): var {
+        if (!path && !id || !root.roomForFiles || !root.online)
+            return null;
         root.tileCount += 1;
-        const name = Logic.baseName(path);
+        const name = Images.labelFor(label || Logic.baseName(path), root.pool.map(t => t.name).concat(label ? [] : Images.quoted(root.draft)));
+        const type = Logic.typeOf(name);
         const tile = {
             key: `t${root.tileCount}`,
             path: path,
             name: name,
-            type: Logic.typeOf(name),
-            state: "uploading",
-            id: ""
+            type: type,
+            linked: Logic.isImage(type),
+            state: id ? "ready" : "uploading",
+            id: id
         };
-        root.tiles = root.tiles.concat([tile]);
-        root.upload(tile);
+        root.pool = root.pool.concat([tile]);
+        if (!id)
+            root.upload(tile);
+        return tile;
     }
 
     function upload(tile: var): void {
@@ -403,7 +420,10 @@ Singleton {
 
     function uploaded(key: string, text: string): void {
         const got = Logic.readUpload(text);
-        root.tiles = root.tiles.map(t => t.key !== key ? t : Object.assign({}, t, {
+        const path = root.pool.find(t => t.key === key)?.path ?? "";
+        if (got.id && path)
+            origins.add(got.id, path);
+        root.pool = root.pool.map(t => t.key !== key ? t : Object.assign({}, t, {
                 state: got.state,
                 id: got.id || "",
                 type: got.type || t.type
@@ -411,14 +431,14 @@ Singleton {
     }
 
     function detach(key: string): void {
-        root.tiles = root.tiles.filter(t => t.key !== key);
+        root.pool = root.pool.filter(t => t.key !== key);
     }
 
     function again(key: string): void {
         const tile = root.tiles.find(t => t.key === key);
         if (!tile || tile.state !== "failed")
             return;
-        root.tiles = root.tiles.map(t => t.key !== key ? t : Object.assign({}, t, {
+        root.pool = root.pool.map(t => t.key !== key ? t : Object.assign({}, t, {
                 state: "uploading"
             }));
         root.upload(tile);
@@ -451,10 +471,108 @@ Singleton {
     }
 
     function fetched(id: string, path: string, ok: bool): void {
+        root.fetching = Object.assign({}, root.fetching, {
+            [id]: false
+        });
+        root.missing = Object.assign({}, root.missing, {
+            [id]: !ok
+        });
         if (ok)
             root.stored = Object.assign({}, root.stored, {
                 [id]: path
             });
+    }
+
+    function wantFile(file: var): void {
+        if (file.id && !file.path)
+            root.want(file.id);
+    }
+
+    function pathOf(file: var): string {
+        return file.path || root.stored[file.id] || "";
+    }
+
+    function sourceOf(file: var): string {
+        return Images.urlOf(root.pathOf(file)) || (file.url ?? "");
+    }
+
+    function readSelection(then: var): void {
+        answering.createObject(root, {
+            then: (text, ok) => {
+                if (ok)
+                    then(text);
+            },
+            command: ["wl-paste", "--primary", "--no-newline", "--type", "text/plain;charset=utf-8"]
+        }).running = true;
+    }
+
+    function placeOf(file: var, then: var): void {
+        const here = file.path || origins.pathOf(file.id);
+        if (!here) {
+            root.placeOnHub(file, then);
+            return;
+        }
+        answering.createObject(root, {
+            then: (text, ok) => ok ? then(here) : root.placeOnHub(file, then),
+            command: ["test", "-f", here]
+        }).running = true;
+    }
+
+    function placeOnHub(file: var, then: var): void {
+        const copy = root.stored[file.id] || file.url || "";
+        if (!file.id || !root.online) {
+            then(copy);
+            return;
+        }
+        answering.createObject(root, {
+            then: text => {
+                const got = Logic.splitStatus(text);
+                then(got.status === 200 && Images.readWhere(got.body) || root.stored[file.id] || copy);
+            },
+            environment: {
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            },
+            command: [root.script, `${Logic.fileUrl(root.hub.url, file.id)}/where`, "X-Diablo-Token: ", "get"]
+        }).running = true;
+    }
+
+    Component {
+        id: answering
+
+        Process {
+            id: asked
+
+            property var then: null
+            property string said: ""
+
+            stdout: StdioCollector {
+                id: heard
+            }
+
+            onExited: code => {
+                asked.then(heard.text, code === 0);
+                asked.destroy(2000);
+            }
+        }
+    }
+
+    PrivateFile {
+        id: origins
+
+        property var rows: []
+
+        function pathOf(id: string): string {
+            return origins.rows.find(r => r.id === id)?.path ?? "";
+        }
+
+        function add(id: string, path: string): void {
+            origins.rows = Images.remember(origins.rows, id, path, 500);
+            origins.save(JSON.stringify(origins.rows));
+        }
+
+        path: `${Config.stateDir}/diablo-images.json`
+        watched: true
+        onLoaded: text => origins.rows = Images.readRemembered(text)
     }
 
     function replyWith(message: var): void {
@@ -467,11 +585,35 @@ Singleton {
     function edit(message: var): void {
         if (!message?.id || !message.mine || root.waiting)
             return;
+        const loose = root.looseTiles();
         root.replyTo = null;
         root.editing = {
             id: message.id,
             text: message.text
         };
+        const linked = Images.linked(message.text, message.files.filter(f => Logic.isImage(f.type)));
+        root.pool = loose.concat(message.files.map(f => {
+            root.tileCount += 1;
+            return Object.assign({}, f, {
+                key: `t${root.tileCount}`,
+                linked: linked.includes(f),
+                borrowed: true,
+                state: "ready"
+            });
+        }));
+    }
+
+    function looseTiles(): var {
+        return root.pool.filter(t => !t.linked && !t.borrowed);
+    }
+
+    function dropEdit(): void {
+        root.editing = null;
+        root.pool = root.looseTiles();
+    }
+
+    function rewrite(text: string): void {
+        root.draft = Images.rewritten(text, root.tiles);
     }
 
     function editLast(): bool {
@@ -487,7 +629,8 @@ Singleton {
             return;
         root.withdrawn = root.withdrawn.concat([message.id]);
         root.begin("", {
-            regenerates: message.id
+            regenerates: message.id,
+            to: Logic.speakerOf(message.name)
         }, null, detached);
     }
 
@@ -579,11 +722,26 @@ Singleton {
         };
         if (root.editing)
             root.withdrawn = root.withdrawn.concat(root.messages.filter(m => m.id && +m.id >= +root.editing.id).map(m => m.id));
-        const mine = {
+        const mine = root.mineOf(said, files, root.replyTo);
+        root.replyTo = null;
+        root.editing = null;
+        root.begin(said, extra, mine, detached);
+        root.pool = [];
+    }
+
+    function say(text: string, detached: bool): void {
+        const said = text.trim();
+        if (said && root.ready)
+            root.begin(said, {}, root.mineOf(said, [], null), detached);
+    }
+
+    function mineOf(said: string, files: var, replyTo: var): var {
+        return {
             id: "",
             mine: true,
             text: said,
             name: "",
+            to: "",
             at: Date.now(),
             files: files.map(t => ({
                         id: t.id,
@@ -591,13 +749,16 @@ Singleton {
                         type: t.type,
                         path: t.path
                     })),
-            replyTo: root.replyTo,
+            replyTo: replyTo,
             blocks: []
         };
-        root.tiles = [];
-        root.replyTo = null;
-        root.editing = null;
-        root.begin(said, extra, mine, detached);
+    }
+
+    function reached(turn: var, name: string): void {
+        turn.to = name;
+        root.local = root.local.map(m => m.mine && m.clientId === turn.clientId ? Object.assign({}, m, {
+                to: name
+            }) : m);
     }
 
     function begin(said: string, extra: var, mine: var, detached: bool): void {
@@ -605,6 +766,7 @@ Singleton {
         const turn = turning.createObject(root, {
             said: said,
             who: root.addressed,
+            to: extra.to || root.recipient(said),
             clientId: `banditshell-${Date.now()}`
         });
         if (mine)
@@ -636,6 +798,7 @@ Singleton {
         turn.leftover = "";
         turn.partial = "";
         turn.step = "offline";
+        root.reached(turn, "Diablo");
         turn.run = talking.createObject(root, {
             turn: turn,
             body: turn.said,
@@ -657,6 +820,8 @@ Singleton {
             turn.status = got.status;
         if (got.other)
             turn.leftover += `${got.other}\n`;
+        if (got.persona)
+            root.reached(turn, Logic.speakerOf(got.persona));
         if (got.step)
             turn.step = got.step;
         if (got.step && got.step !== "thinking" && turn.viaLocal)
@@ -712,7 +877,7 @@ Singleton {
         }
         root.error = turn.error || (turn.viaLocal && !turn.status ? "Diablo did not answer offline either" : Logic.failure(turn.status, turn.leftover));
         root.settled(turn);
-        root.tell(turn.who, root.error);
+        root.tell(turn.to || "Diablo", root.error);
     }
 
     function refresh(): void {
@@ -1040,9 +1205,7 @@ Singleton {
             stdout: StdioCollector {
                 onStreamFinished: {
                     const paths = text.split("\n").map(l => l.trim()).filter(Boolean);
-                    paths.forEach(p => root.attach(p));
-                    if (paster.then)
-                        paster.then(paths.length > 0);
+                    paster.then(paths);
                 }
             }
 
@@ -1106,6 +1269,7 @@ Singleton {
 
             property string said: ""
             property string who: ""
+            property string to: ""
             property string clientId: ""
             property bool viaLocal: false
             property int status: 0
