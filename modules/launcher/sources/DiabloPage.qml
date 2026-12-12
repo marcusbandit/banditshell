@@ -250,8 +250,8 @@ Item {
         }
 
         function follow(): void {
-            scroller.pinned = true;
             scroller.toEnd();
+            scroller.pinned = true;
         }
 
         onContentHeightChanged: if (scroller.pinned)
