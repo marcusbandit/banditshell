@@ -30,10 +30,6 @@ Singleton {
             root.watchers = root.watchers.filter(w => w !== who);
     }
 
-    function countdown(due: real, now: real): string {
-        return Logic.countdown(due - now);
-    }
-
     function clockOf(due: real, now: real): string {
         return Logic.clockOf(due, now);
     }

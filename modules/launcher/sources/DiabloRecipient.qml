@@ -27,6 +27,7 @@ Row {
 
             text: person.modelData
             size: 0
+            family: Diablo.family
             style: person.certain ? "accent" : root.recipient ? "bare" : "plate"
             paint: person.certain ? person.worn : root.recipient ? undefined : Qt.alpha(person.worn, 0.18)
             interactive: !Diablo.offline

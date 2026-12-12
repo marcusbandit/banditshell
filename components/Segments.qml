@@ -16,6 +16,8 @@ Item {
 
     property real zoom: 1
 
+    property string family: Appearance.font.family
+
     property bool connected: false
     readonly property real gap: root.connected ? Appearance.button.seam : 0
     readonly property real gaps: root.gap * Math.max(0, root.count - 1)
@@ -63,7 +65,7 @@ Item {
     FontMetrics {
         id: ink
 
-        font.family: Appearance.font.family
+        font.family: root.family
         font.pixelSize: root.textSize
     }
 
@@ -174,6 +176,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
 
                 text: seg.modelData
+                font.family: root.family
                 font.pixelSize: root.textSize
 
                 color: seg.covered > 0.5 ? Appearance.colour.onChosen : Appearance.colour.text

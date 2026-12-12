@@ -28,23 +28,17 @@ DeskWidget {
         return sample ? sample.fetchedAt : Logic.oldestReading(Logic.pickReadings(AgentLimits.readings, root.providerIds));
     }
 
-    function paceWords(note: var): string {
-        if (!note)
-            return "";
-        if (note.kind === "ahead")
-            return `Take a break for ${note.time}`;
-        if (note.kind === "behind")
-            return `You wasted ${note.time}`;
-        return "Right on pace";
-    }
-
     function tightest(windows: var): var {
         let best = null;
         for (const w of windows ?? []) {
             const left = AgentLimits.remainingFraction(w.usedPercent);
-            if (!best || left < best.left)
+            const overuse = Math.max(0, Number(w.overuse) || 0);
+            const score = overuse > 0 ? -overuse : left;
+            if (!best || score < best.score)
                 best = {
                     left,
+                    overuse,
+                    score,
                     window: w
                 };
         }
@@ -242,8 +236,16 @@ DeskWidget {
 
                         StyledText {
                             anchors.right: parent.right
-                            text: brief.worst ? `${Math.round(brief.worst.left * 100)}%` : "-"
-                            color: Appearance.colour.textDim
+                            text: {
+                                if (!brief.worst)
+                                    return "-";
+                                if (brief.worst.overuse > 0) {
+                                    const pct = Math.round(brief.worst.overuse * 100);
+                                    return pct > 0 ? `-${pct}%` : "0%";
+                                }
+                                return `${Math.round(brief.worst.left * 100)}%`;
+                            }
+                            color: brief.worst && brief.worst.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.textDim
                         }
                     }
 
@@ -251,8 +253,10 @@ DeskWidget {
                         width: parent.width
                         owner: brief.modelData.id
                         share: brief.worst?.left ?? 0
+                        overuse: brief.worst?.overuse ?? 0
                         pace: brief.worst ? AgentLimits.paceFraction(brief.worst.window.resetsAt, brief.worst.window.durationMins) : -1
                         durationMins: brief.worst?.window.durationMins ?? 0
+                        segments: brief.worst && Logic.windowKind(brief.worst.window) === "weekly" ? 7 : 0
                         hovered: briefHover.hovered
                     }
                 }
@@ -414,6 +418,8 @@ DeskWidget {
         property var window: ({})
 
         readonly property real share: AgentLimits.remainingFraction(line.window.usedPercent)
+        readonly property real overuse: Math.max(0, Number(line.window.overuse) || 0)
+        readonly property int overusePercent: Math.round(line.overuse * 100)
 
         spacing: Appearance.padding.hair
 
@@ -439,7 +445,8 @@ DeskWidget {
 
                 anchors.right: lineReset.left
                 anchors.rightMargin: Appearance.padding.normal
-                text: `${Math.round(line.share * 100)}%`
+                text: line.overuse > 0 ? (line.overusePercent > 0 ? `-${line.overusePercent}%` : "0%") : `${Math.round(line.share * 100)}%`
+                color: line.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.text
                 font.weight: Font.DemiBold
             }
 
@@ -460,8 +467,10 @@ DeskWidget {
             width: parent.width
             owner: line.owner
             share: line.share
+            overuse: line.overuse
             pace: AgentLimits.paceFraction(line.window.resetsAt, line.window.durationMins)
             durationMins: line.window.durationMins ?? 0
+            segments: Logic.windowKind(line.window) === "weekly" ? 7 : 0
             hovered: lineHover.hovered
         }
     }
@@ -475,51 +484,11 @@ DeskWidget {
         color: AgentLimits.colorFor(owner)
     }
 
-    component Bar: Item {
-        id: bar
-
+    component Bar: PaceBar {
         property string owner: ""
-        property real share: 0
-        property real pace: -1
         property int durationMins: 0
-        property bool hovered: false
 
-        height: 4
-
-        Follow {
-            id: level
-
-            target: Math.max(0, Math.min(1, bar.share))
-            speed: Appearance.animation.trackSpeed
-            epsilon: 0.002
-            startsAtTarget: true
-        }
-
-        SquircleRect {
-            anchors.fill: parent
-            pill: "object"
-            color: Appearance.colour.fill
-        }
-
-        SquircleRect {
-            width: level.value > 0 ? Math.max(bar.height, bar.width * level.value) : 0
-            height: bar.height
-            pill: "object"
-            color: Qt.alpha(AgentLimits.colorFor(bar.owner), 0.85)
-        }
-
-        Rectangle {
-            visible: bar.pace >= 0 && bar.pace <= 1
-            x: Math.max(0, Math.min(bar.width - width, Math.round(bar.width * bar.pace) - 1))
-            y: -2
-            width: 2
-            height: bar.height + 4
-            color: Appearance.colour.text
-        }
-
-        FloatingTooltip {
-            text: root.paceWords(AgentLimits.paceNote(bar.share, bar.pace, bar.durationMins))
-            shown: bar.hovered
-        }
+        tint: AgentLimits.colorFor(owner)
+        note: Logic.paceWords(AgentLimits.paceNote(share - overuse, pace, durationMins))
     }
 }

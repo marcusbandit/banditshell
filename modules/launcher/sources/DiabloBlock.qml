@@ -58,6 +58,7 @@ Column {
         visible: text !== ""
         text: root.kind === "image" ? String(root.block.caption ?? "") : root.kind === "notice" ? String(root.block.title ?? "") : root.kind === "question" ? String(root.block.question ?? "") : ""
         wrapMode: Text.Wrap
+        font.family: Diablo.family
         font.pixelSize: root.kind === "question" ? root.textSize : Appearance.font.size.small
         color: root.kind === "question" ? Appearance.colour.text : Appearance.colour.textDim
     }
@@ -67,6 +68,7 @@ Column {
         visible: root.kind === "notice" && text !== ""
         text: root.kind === "notice" ? String(root.block.text ?? "") : ""
         wrapMode: Text.Wrap
+        font.family: Diablo.family
         font.pixelSize: root.textSize
         color: root.block?.tone === "fail" ? Appearance.colour.alarm : Appearance.colour.textDim
     }
@@ -87,6 +89,7 @@ Column {
 
                 text: String(chip.modelData.label ?? "")
                 size: 0
+                family: Diablo.family
                 paint: Qt.alpha(root.worn, root.kind === "question" && chip.index === root.block.recommended ? 0.3 : 0.16)
                 onClicked: {
                     if (root.kind === "question")
@@ -105,6 +108,7 @@ Column {
         visible: root.settled !== ""
         text: root.settled
         wrapMode: Text.Wrap
+        font.family: Diablo.family
         font.pixelSize: Appearance.font.size.small
         color: Appearance.blend(Appearance.colour.textDim, root.worn, 0.5)
     }

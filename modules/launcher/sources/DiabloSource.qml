@@ -67,7 +67,7 @@ QtObject {
             icon: "open_in_new",
             label: "Open Diablo in a window",
             words: "diablo chat window detach pop out",
-            hidden: !Diablo.ready,
+            hidden: !Diablo.ready || !Diablo.movable,
             run: () => Diablo.showWindow()
         }
     ]
@@ -77,7 +77,7 @@ QtObject {
             return;
         const typed = Logic.messageOf(root.search.query) ?? "";
         if (typed)
-            Diablo.draft = Diablo.windowOpen && Diablo.draft.trim() ? `${Diablo.draft.replace(/\s+$/, "")}\n${typed}` : typed;
+            Diablo.draft = typed;
         if (Diablo.windowOpen) {
             root.search.leave(() => Diablo.showWindow());
             return;

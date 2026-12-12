@@ -62,6 +62,20 @@
 #                                bind it to a key, it selects and copies the
 #                                last few characters to read them
 #
+# diablo                         Diablo's chat in a window of its own, apart from the shell
+#   banditshell diablo           open it, or bring it to the front
+#   banditshell diablo open [<text>]
+#                                the same, with the text typed and not sent
+#   banditshell diablo close     close the window
+#   banditshell diablo toggle    open it, or close it when it is open
+#   banditshell diablo restart   close it and open it again
+#   banditshell diablo status    whether it is open, and the checkout it runs from
+#   banditshell diablo try [worktree]
+#                                run the window from a worktree and leave the shell
+#                                alone; it stays there until back, or until the
+#                                worktree is gone
+#   banditshell diablo back      run it from the shell's own checkout again
+#
 # plugin                         launcher plugins: start one, try one, install one
 #   banditshell plugin           every plugin in the plugins folder
 #   banditshell plugin new <name> [--bash]
@@ -727,6 +741,8 @@ tidy_worktrees() {
         elif [ -f "$(git -C "$path" rev-parse --absolute-git-dir)/locked" ] && ! grep -qxF -- "$path" <<<"$held"; then
             echo "${yellow}kept $branch, $why: locked$plain"
         elif [ "$path" = "$live" ] && ! leave_merged "$home" "$base" "$branch" "$tip" "$why"; then
+            continue
+        elif diablo_runs_from "$path" && ! diablo_leave "$home" "$branch" "$why"; then
             continue
         elif { [ "$path" = "$live" ] || ! grep -qxF -- "$path" <<<"$held" || git -C "$home" worktree unlock "$path"; } && git -C "$home" worktree remove "$path"; then
             git -C "$home" branch -qD "$branch" 2>/dev/null || true
@@ -2021,6 +2037,155 @@ plugin_install() {
     (cd "$source" && find . -mindepth 1 -maxdepth 1 ! -name .git -exec cp -r {} "$target/" \;)
     echo "installed ${target/#$HOME/\~}"
     ipc_quiet launcher reloadPlugin "$id" >/dev/null || true
+}
+
+DIABLO_ROOT="$STATE_DIR/diablo-root"
+
+diablo_dir() {
+    local dir
+    dir=$(head -n 1 "$DIABLO_ROOT" 2>/dev/null) || dir=""
+    if [ -n "$dir" ] && [ -f "$dir/diablo.qml" ]; then echo "$dir"; else echo "$SHELL_DIR"; fi
+}
+
+diablo_pids() { list_instances | awk -F'\t' '$2 ~ /\/diablo\.qml$/ { print $1 }'; }
+
+diablo_ipc() { (cd "$HOME" && timeout "$IPC_LIMIT" qs ipc --pid "$1" call diablo "${@:2}" 2>/dev/null); }
+
+diablo_shown() {
+    local pid
+    pid=$(diablo_pids | head -n 1)
+    [ -n "$pid" ] && [[ $(diablo_ipc "$pid" status) == open=true* ]]
+}
+
+diablo_open() {
+    local lock file="" came=0
+    if dry; then
+        say_dry "show Diablo's window, started from $(diablo_dir)/diablo.qml if it is not up"
+        return 0
+    fi
+    mkdir -p "$RUN_DIR"
+    exec {lock}>"$RUN_DIR/diablo.lock"
+    if flock -w 20 "$lock"; then
+        if [ -n "$1" ]; then
+            file=$(mktemp "$RUN_DIR/diablo-handoff.XXXXXX")
+            printf '%s' "$1" >"$file"
+        fi
+        diablo_raise "$lock" "$file" || came=1
+        [ -z "$file" ] || rm -f -- "$file"
+    else
+        came=1
+    fi
+    exec {lock}>&-
+    [ "$came" = 0 ] || complain "Diablo's window did not come up"
+    return "$came"
+}
+
+diablo_raise() {
+    local lock="$1" file="$2" dir pid tries started=""
+    for ((tries = 0; tries < 60; tries++)); do
+        pid=$(diablo_pids | head -n 1)
+        if [ -n "$pid" ]; then
+            ! diablo_ipc "$pid" open "$file" >/dev/null || return 0
+        elif [ -z "$started" ]; then
+            started=1
+            dir=$(diablo_dir)
+            (cd "$HOME" && shell_env && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
+        fi
+        sleep 0.25
+    done
+    return 1
+}
+
+diablo_hide() {
+    local pid
+    for pid in $(diablo_pids); do
+        if dry; then
+            say_dry "close Diablo's window, pid $pid"
+            continue
+        fi
+        diablo_ipc "$pid" close >/dev/null || kill "$pid" 2>/dev/null || true
+    done
+}
+
+diablo_stop() {
+    local pid tries
+    diablo_hide
+    ! dry || return 0
+    for pid in $(diablo_pids); do
+        for ((tries = 0; tries < 40; tries++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            [ "$tries" != 20 ] || kill "$pid" 2>/dev/null || true
+            sleep 0.1
+        done
+    done
+}
+
+diablo_again() {
+    local was
+    was=$(diablo_pids)
+    diablo_stop
+    [ -z "$was" ] && [ "${1:-}" != always ] || diablo_open ""
+}
+
+diablo_runs_from() {
+    [ "$(head -n 1 "$DIABLO_ROOT" 2>/dev/null)" = "$1" ] || grep -qxF -- "$1/diablo.qml" <<<"$(list_instances | cut -f2)"
+}
+
+diablo_leave() {
+    local home="$1" branch="$2" why="$3"
+    if [ ! -f "$home/diablo.qml" ]; then
+        echo "${yellow}kept $branch, $why: Diablo's window runs from it, and the checkout has none yet$plain"
+        return 1
+    fi
+    echo "${dim}Diablo's window runs from $branch, so back to the checkout$plain"
+    rm -f "$DIABLO_ROOT"
+    SHELL_DIR="$home" diablo_again
+}
+
+route_diablo() {
+    local sub="${1:-open}" target pid
+    [ $# -eq 0 ] || shift
+    case "$sub" in
+    open)
+        if [ "$*" = - ]; then
+            diablo_open "$(cat)"
+        elif [ $# -gt 0 ]; then
+            diablo_open "{\"draft\":$(json_quote "$*")}"
+        else
+            diablo_open ""
+        fi
+        ;;
+    close) diablo_hide ;;
+    toggle) if diablo_shown; then diablo_hide; else diablo_open ""; fi ;;
+    restart) diablo_again always ;;
+    status)
+        pid=$(diablo_pids | head -n 1)
+        if [ -n "$pid" ]; then diablo_ipc "$pid" status; else echo "open=false from=$(diablo_dir)"; fi
+        ;;
+    try)
+        if [ $# -gt 0 ]; then
+            target=$(match_worktree "$1") || { complain "no single worktree matches $1"; return 1; }
+        else
+            target=$(git rev-parse --show-toplevel 2>/dev/null) || say_usage "diablo try <worktree>"
+        fi
+        [ -f "$target/diablo.qml" ] || { complain "$target has no diablo.qml"; return 1; }
+        if dry; then
+            say_dry "run Diablo's window from $target"
+            return 0
+        fi
+        mkdir -p "$STATE_DIR" && printf '%s\n' "$target" >"$DIABLO_ROOT"
+        diablo_again always
+        ;;
+    back)
+        if dry; then
+            say_dry "run Diablo's window from $SHELL_DIR"
+            return 0
+        fi
+        rm -f "$DIABLO_ROOT"
+        diablo_again
+        ;;
+    *) nope diablo "$sub" ;;
+    esac
 }
 
 route_plugin() {
@@ -5038,6 +5203,9 @@ island)
     ;;
 launcher)
     route_launcher "$@"
+    ;;
+diablo)
+    route_diablo "$@"
     ;;
 plugin)
     route_plugin "$@"
