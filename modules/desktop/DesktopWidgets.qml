@@ -170,7 +170,7 @@ PanelWindow {
                 icon: "delete",
                 label: "Remove widget",
                 run: () => {
-                    WidgetEditor.dismissJob(w.key);
+                    WidgetEditor.forgetWidget(w.key);
                     DesktopLayout.removeBlank(w.key);
                 }
             });

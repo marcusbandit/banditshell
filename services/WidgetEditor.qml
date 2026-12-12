@@ -79,7 +79,12 @@ Singleton {
         if (next === root.drafts)
             return;
         root.drafts = next;
-        draftSaver.restart();
+        draftSaver.start();
+    }
+
+    function forgetWidget(key: string): void {
+        root.dismissJob(key);
+        root.replaceDrafts(Logic.forgetDrafts(root.drafts, key));
     }
 
     function dismissJob(key: string): void {
@@ -277,6 +282,7 @@ Singleton {
         });
         const job = {
             context: context,
+            mode: attachments?.mode ?? "widget",
             token: token,
             target: target,
             feedback: text,
@@ -335,6 +341,7 @@ Singleton {
                 key: key,
                 label: "New widget"
             },
+            mode: "create",
             token: token,
             create: true,
             target: target,
@@ -404,7 +411,12 @@ Singleton {
             create: !!job.create,
             targetName: job.target.name,
             targetDetail: job.target.detail,
-            shortText: Logic.shorten(job.feedback, 72)
+            shortText: Logic.shorten(job.feedback, 72),
+            sent: {
+                widgetKey: job.context.key,
+                mode: job.mode,
+                feedback: job.feedback
+            }
         });
         proc.running = true;
     }
@@ -626,6 +638,7 @@ Singleton {
             property string targetName: ""
             property string targetDetail: ""
             property string shortText: ""
+            property var sent: null
 
             stdinEnabled: true
 
@@ -646,10 +659,9 @@ Singleton {
                 const res = Logic.parseLaunchResult(out.text, err.text, code);
                 const cur = root.activeJobs[run.widgetKey];
                 const updated = Logic.applyLaunchResult(cur, run.token, res, Date.now());
-                if (updated !== cur) {
-                    root.replaceDrafts(res.ok ? Logic.dropSentDraft(root.drafts, updated) : Logic.returnDraft(root.drafts, updated));
+                root.replaceDrafts(res.ok ? Logic.dropSentDraft(root.drafts, run.sent) : Logic.returnDraft(root.drafts, run.sent));
+                if (updated !== cur)
                     root.setJob(run.widgetKey, Logic.leavesTracking(updated) ? null : updated);
-                }
                 if (res.ok) {
                     Qt.callLater(root.poll);
                 } else {

@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot, withDraft, returnDraft, dropSentDraft, parseDrafts };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, resolveRepoRoot, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
 }
 
 const Edit = load();
@@ -416,6 +416,8 @@ test("a prompt is kept until its edit starts and comes back when the edit fails"
     const newer = { "weather/options": "And bold" };
     assert.strictEqual(Edit.dropSentDraft(newer, job), newer);
     assert.deepStrictEqual(Edit.returnDraft(newer, job), { "weather/options": "Make it bigger\n\nAnd bold" });
+    assert.deepStrictEqual(Edit.returnDraft({ "weather/options": "Make it bigger than the clock" }, job), { "weather/options": "Make it bigger\n\nMake it bigger than the clock" });
+    assert.deepStrictEqual(Edit.forgetDrafts({ "blank-1/widget": "A", "blank-1/options": "B", "blank-2/widget": "C" }, "blank-1"), { "blank-2/widget": "C" });
     assert.deepStrictEqual(Edit.returnDraft({}, { widgetKey: "__create__1", mode: "create", feedback: "A timer" }), { create: "A timer" });
 });
 

@@ -521,7 +521,7 @@ function returnDraft(drafts, job) {
     const key = draftKey(job?.widgetKey, job?.mode);
     const sent = String(job?.feedback || "").trim();
     const typed = String(drafts?.[key] || "").trim();
-    if (!sent || typed.includes(sent))
+    if (!sent || `\n\n${typed}\n\n`.includes(`\n\n${sent}\n\n`))
         return drafts;
     return withDraft(drafts, key, typed ? `${sent}\n\n${typed}` : sent);
 }
@@ -530,6 +530,10 @@ function dropSentDraft(drafts, job) {
     const key = draftKey(job?.widgetKey, job?.mode);
     const typed = String(drafts?.[key] || "").trim();
     return typed && typed === String(job?.feedback || "").trim() ? withDraft(drafts, key, "") : drafts;
+}
+
+function forgetDrafts(drafts, key) {
+    return withDraft(withDraft(drafts, draftKey(key, "widget"), ""), draftKey(key, "options"), "");
 }
 
 function parseDrafts(raw) {

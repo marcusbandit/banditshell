@@ -71,7 +71,7 @@ Item {
     signal closed
 
     function loadDraft(): void {
-        if (!root.open || input.text === root.storedDraft)
+        if (!root.open || input.text === root.storedDraft || (!root.hasText && root.storedDraft === ""))
             return;
         input.text = root.storedDraft;
         input.cursorPosition = input.length;
@@ -97,7 +97,11 @@ Item {
         root.attachShot = true;
         root.stateSnapshot = WidgetEditor.snapshot(target);
         root.attachState = true;
-        if (root.isOptions && root.preGrab) {
+        if (root.isOptions && !root.preGrab) {
+            root.attachShot = false;
+            return;
+        }
+        if (root.isOptions) {
             root.shotPreview = root.preGrab.url;
             root.shotPath = WidgetEditor.saveGrab(root.preGrab, `${key}-settings`);
             return;
