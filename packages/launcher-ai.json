@@ -9,6 +9,7 @@
       "modules/launcher/sources/AskSource.qml",
       "modules/launcher/sources/DiabloActions.qml",
       "modules/launcher/sources/DiabloBlock.qml",
+      "modules/launcher/sources/DiabloChart.qml",
       "modules/launcher/sources/DiabloDots.qml",
       "modules/launcher/sources/DiabloFace.qml",
       "modules/launcher/sources/DiabloFiles.qml",
