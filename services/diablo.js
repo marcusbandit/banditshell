@@ -338,6 +338,10 @@ function turns(messages, now) {
     return out;
 }
 
+function atEnd(goal, bottom) {
+    return goal >= bottom - 2;
+}
+
 function otherSpeaker(name) {
     return speakerOf(name) === "Milim" ? "Diablo" : "Milim";
 }

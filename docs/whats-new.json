@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-follows",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Diablo's chat no longer stops scrolling to new messages",
+          "go": "panel launcher open >"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-live-words",
       "date": "2026-12-12",
       "changes": [

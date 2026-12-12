@@ -60,8 +60,7 @@ Item {
         Diablo.send(root.draft, root.detached);
         input.clear();
         Diablo.draft = "";
-        scroller.pinned = true;
-        scroller.toEnd();
+        scroller.follow();
     }
 
     function move(): void {
@@ -238,20 +237,33 @@ Item {
         property bool pinned: true
 
         function toEnd(): void {
-            scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height);
+            if (wheel.gliding)
+                wheel.scrollTo(wheel.end());
+            else
+                scroller.contentY = wheel.end();
+        }
+
+        function follow(): void {
+            scroller.pinned = true;
+            scroller.toEnd();
         }
 
         onContentHeightChanged: if (scroller.pinned)
             scroller.toEnd()
         onHeightChanged: if (scroller.pinned)
             scroller.toEnd()
+        onMovementStarted: scroller.pinned = false
         onMovementEnded: scroller.pinned = scroller.atYEnd
 
         WheelStep {
+            id: wheel
+
             flick: scroller
 
             onBegan: scroller.pinned = false
-            onEnded: scroller.pinned = scroller.contentY >= scroller.contentHeight - scroller.height - 2
+            onGoalChanged: if (wheel.gliding)
+                scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
+            onEnded: scroller.pinned = Logic.atEnd(wheel.goal, wheel.end())
         }
 
         Column {
@@ -433,10 +445,7 @@ Item {
         visible: !scroller.pinned && scroller.contentHeight > scroller.height
         icon: "arrow_downward"
         size: 0
-        onClicked: {
-            scroller.pinned = true;
-            scroller.toEnd();
-        }
+        onClicked: scroller.follow()
     }
 
     DiabloLive {
