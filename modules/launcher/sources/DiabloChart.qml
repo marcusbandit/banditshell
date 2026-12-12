@@ -63,7 +63,7 @@ Item {
     }
 
     StyledText {
-        visible: root.chart.peak <= 0
+        visible: root.chart.peak <= 0 && !root.note
         anchors.centerIn: plot
         text: "Nothing yet"
         font.family: Diablo.family
