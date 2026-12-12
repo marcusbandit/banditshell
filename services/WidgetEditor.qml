@@ -15,6 +15,7 @@ Singleton {
     readonly property bool available: root.hasT3 && root.targets.length > 0
     readonly property string cacheDir: `${Config.cacheDir}/widget-edit`
     readonly property string statePath: `${Config.stateDir}/widget-edits.json`
+    readonly property string draftPath: `${Config.stateDir}/widget-drafts.json`
     readonly property string statusScript: `${Quickshell.shellDir}/scripts/widget-edit-status.py`
     readonly property string toolPath: `${Quickshell.env("HOME")}/.local/bin:${Quickshell.env("HOME")}/.t3/bin:${Quickshell.env("PATH") ?? ""}`
 
@@ -22,6 +23,8 @@ Singleton {
     property string repoRoot: ""
     property var queued: []
     property var activeJobs: ({})
+    property var drafts: ({})
+    property bool draftsLoaded: false
     property bool stateLoaded: false
     property bool hasT3: false
     property int tokenCount: 0
@@ -61,6 +64,27 @@ Singleton {
             delete next[key];
         root.activeJobs = next;
         root.saveState();
+    }
+
+    function draftFor(key: string, mode: string): string {
+        return root.drafts[Logic.draftKey(key, mode)] ?? "";
+    }
+
+    function setDraft(key: string, mode: string, text: string): void {
+        if (root.draftFor(key, mode) !== text)
+            root.replaceDrafts(Logic.withDraft(root.drafts, Logic.draftKey(key, mode), text));
+    }
+
+    function replaceDrafts(next: var): void {
+        if (next === root.drafts)
+            return;
+        root.drafts = next;
+        draftSaver.start();
+    }
+
+    function forgetWidget(key: string): void {
+        root.dismissJob(key);
+        root.replaceDrafts(Logic.forgetDrafts(root.drafts, key));
     }
 
     function dismissJob(key: string): void {
@@ -244,6 +268,8 @@ Singleton {
             targetId: target.id,
             targetName: target.name,
             targetDetail: target.detail,
+            mode: attachments?.mode ?? "widget",
+            feedback: text,
             status: "working",
             questions: [],
             blockingRequest: false,
@@ -256,6 +282,7 @@ Singleton {
         });
         const job = {
             context: context,
+            mode: attachments?.mode ?? "widget",
             token: token,
             target: target,
             feedback: text,
@@ -297,6 +324,8 @@ Singleton {
             targetId: target.id,
             targetName: target.name,
             targetDetail: target.detail,
+            mode: "create",
+            feedback: text,
             status: "working",
             questions: [],
             blockingRequest: false,
@@ -312,6 +341,7 @@ Singleton {
                 key: key,
                 label: "New widget"
             },
+            mode: "create",
             token: token,
             create: true,
             target: target,
@@ -381,7 +411,12 @@ Singleton {
             create: !!job.create,
             targetName: job.target.name,
             targetDetail: job.target.detail,
-            shortText: Logic.shorten(job.feedback, 72)
+            shortText: Logic.shorten(job.feedback, 72),
+            sent: {
+                widgetKey: job.context.key,
+                mode: job.mode,
+                feedback: job.feedback
+            }
         });
         proc.running = true;
     }
@@ -424,6 +459,8 @@ Singleton {
             if (JSON.stringify(updated) !== JSON.stringify(cur)) {
                 next[key] = updated;
                 changed = true;
+                if (updated.status === "failed")
+                    root.replaceDrafts(Logic.returnDraft(root.drafts, updated));
                 if (Logic.leavesTracking(updated)) {
                     delete next[key];
                     root.notifyCreateStopped(updated);
@@ -512,6 +549,27 @@ Singleton {
         onLoadFailed: root.stateLoaded = true
     }
 
+    FileView {
+        id: draftStore
+
+        path: root.draftPath
+        printErrors: false
+        onLoaded: {
+            if (root.draftsLoaded)
+                return;
+            root.draftsLoaded = true;
+            root.drafts = Object.assign(Logic.parseDrafts(text()), root.drafts);
+        }
+        onLoadFailed: root.draftsLoaded = true
+    }
+
+    Timer {
+        id: draftSaver
+
+        interval: 300
+        onTriggered: draftStore.setText(JSON.stringify(root.drafts, null, 2) + "\n")
+    }
+
     Process {
         id: t3Finder
 
@@ -580,6 +638,7 @@ Singleton {
             property string targetName: ""
             property string targetDetail: ""
             property string shortText: ""
+            property var sent: null
 
             stdinEnabled: true
 
@@ -600,6 +659,7 @@ Singleton {
                 const res = Logic.parseLaunchResult(out.text, err.text, code);
                 const cur = root.activeJobs[run.widgetKey];
                 const updated = Logic.applyLaunchResult(cur, run.token, res, Date.now());
+                root.replaceDrafts(res.ok ? Logic.dropSentDraft(root.drafts, run.sent) : Logic.returnDraft(root.drafts, run.sent));
                 if (updated !== cur)
                     root.setJob(run.widgetKey, Logic.leavesTracking(updated) ? null : updated);
                 if (res.ok) {
@@ -650,8 +710,10 @@ Singleton {
                     const res = Logic.parseLaunchResult(sendOut.text, sendErr.text, code);
                     const cur = root.activeJobs[sendRun.widgetKey];
                     const updated = Logic.applyLaunchResult(cur, sendRun.token, res, Date.now());
-                    if (updated !== cur)
+                    if (updated !== cur) {
+                        root.replaceDrafts(Logic.returnDraft(root.drafts, updated));
                         root.setJob(sendRun.widgetKey, updated);
+                    }
                     Notify.post({
                         summary: `Could not send reply for ${sendRun.widgetLabel}`,
                         body: res.error,
