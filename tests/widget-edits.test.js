@@ -20,20 +20,21 @@ const git = (...rest) => execFileSync("git", ["--git-dir", state.origin, "-c", "
 const after = flag => args[args.indexOf(flag) + 1];
 const save = () => fs.writeFileSync(store, JSON.stringify(state));
 if (args[0] === "api") console.log(state.push);
+else if (args[1] === "list") console.log("");
 else if (args[1] === "create") {
     state.pulls.push({ head: after("--head"), title: after("--title"), state: "OPEN" });
     save();
     console.log("https://github.com/you/shell/pull/" + state.pulls.length);
 } else {
     const pull = state.pulls[args[2] - 1];
-    if (args[1] === "merge" && pull.state === "OPEN") {
+    if (args[1] === "merge" && pull.state === "OPEN" && !state.hold) {
         const tree = git("merge-tree", "--write-tree", "main", pull.head);
         pull.merged = git("commit-tree", tree, "-p", "main", "-m", after("--subject") + "\\n\\n" + after("--body"));
         git("update-ref", "refs/heads/main", pull.merged);
         pull.state = "MERGED";
         save();
     } else if (args[1] === "view") console.log(JSON.stringify({ state: pull.state, mergeable: "MERGEABLE", mergeCommit: { oid: pull.merged } }));
-    else if (args[1] === "checks") console.log("[]");
+    else if (args[1] === "checks") console.log(JSON.stringify(state.red ? [{ name: "node", bucket: "fail", link: "" }] : []));
 }
 `;
 
@@ -68,6 +69,7 @@ function makeWorld(t, push = true) {
         BANDITSHELL_WIDGET_EDITS: "",
         BANDITSHELL_WIDGET_SPAWN: "0",
         BANDITSHELL_WIDGET_TICK: "0.05",
+        BANDITSHELL_WIDGET_REST: "0.5",
         GH_STORE: gh,
         GIT_CONFIG_GLOBAL: "/dev/null"
     });
@@ -133,15 +135,31 @@ function liveWorktree(world, branch, from = "main") {
     return dir;
 }
 
+function github(world, changes) {
+    const file = world.env.GH_STORE;
+    fs.writeFileSync(file, JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(file, "utf8")), changes)));
+}
+
+function ghMerge(world) {
+    const got = spawnSync("gh", ["pr", "merge", "1", "--subject", "merged", "--body", "late"], { encoding: "utf8", env: world.env });
+    assert.strictEqual(got.status, 0, got.stderr);
+}
+
 function beginEdit(world, live, key) {
     const opened = JSON.parse(engine(world, ["begin"], JSON.stringify({ live, key, label: key, mode: "widget", feedback: "do it" })));
     engine(world, ["attach", opened.id, `thread-${key}`]);
-    const child = spawn("python3", ["-B", ENGINE, "follow", opened.id], { env: world.env, stdio: ["ignore", "pipe", "pipe"] });
     let said = "";
-    child.stdout.on("data", data => said += data);
-    child.stderr.on("data", data => said += data);
-    world.children.push(child);
+    const follow = () => {
+        const child = spawn("python3", ["-B", ENGINE, "follow", opened.id], { env: world.env, stdio: ["ignore", "pipe", "pipe"] });
+        child.stdout.on("data", data => said += data);
+        child.stderr.on("data", data => said += data);
+        world.children.push(child);
+        return child;
+    };
+    const child = follow();
     return Object.assign(opened, {
+        follow,
+        kill: () => new Promise(done => child.on("exit", done).kill("SIGKILL")),
         said: () => said,
         state: () => JSON.parse(read(world.root, `state/banditshell/widget-edits/edits/${opened.id}/edit.json`)),
         ends: (run, status = "completed", text = "The face is bigger now") => {
@@ -292,4 +310,64 @@ test("a cancelled edit leaves the desktop as it was", async t => {
     edit.ends("run-1", "cancelled");
     await until("gone", edit, () => !fs.existsSync(edit.dir) && read(world.main, FACE) === face({}));
     assert.strictEqual(gitIn(world.env, world.main, "status", "--porcelain"), "");
+});
+
+test("an edit whose pull request merges while nothing follows it stays on an older live branch", async t => {
+    const world = makeWorld(t);
+    const live = liveWorktree(world, "feature");
+    const edit = beginEdit(world, live, "clock");
+    github(world, { hold: true });
+    write(edit.dir, FACE, face({ 20: "edited" }));
+    edit.ends("run-1");
+    await until("pull request", edit, () => edit.state().pr === 1);
+    await edit.kill();
+    github(world, { hold: false });
+    ghMerge(world);
+    edit.follow();
+    await until("landed", edit, () => edit.state().stage === "landed");
+    engine(world, ["sync", live]);
+    assert.strictEqual(onMain(world, FACE), face({ 20: "edited" }));
+    assert.strictEqual(read(live, FACE), face({ 20: "edited" }));
+});
+
+test("a repair survives the first version merging late", async t => {
+    const world = makeWorld(t);
+    const live = liveWorktree(world, "feature");
+    const edit = beginEdit(world, live, "clock");
+    github(world, { hold: true, red: true });
+    write(edit.dir, FACE, face({ 20: "first" }));
+    edit.ends("run-1");
+    await until("repair", edit, () => calls(world).includes("the node check fails on GitHub"));
+    github(world, { hold: false, red: false });
+    ghMerge(world);
+    write(edit.dir, FACE, face({ 20: "repaired" }));
+    edit.ends("run-2");
+    await until("repair landed", edit, () => onMain(world, FACE) === face({ 20: "repaired" }));
+    await until("repair live", edit, () => read(live, FACE) === face({ 20: "repaired" }));
+});
+
+test("taking edits out of a branch keeps a line its own thread changed on top", async t => {
+    const world = makeWorld(t);
+    const live = liveWorktree(world, "feature");
+    const edit = beginEdit(world, live, "clock");
+    write(edit.dir, FACE, face({ 10: "edited", 20: "edited" }));
+    await until("live", edit, () => read(live, FACE).includes("edited"));
+    write(live, FACE, face({ 10: "edited", 20: "the thread's own" }));
+    engine(world, ["drop", live]);
+    assert.strictEqual(read(live, FACE), face({ 20: "the thread's own" }));
+});
+
+test("start opens the edit, hands the agent its folder and follows its thread", t => {
+    const world = makeWorld(t);
+    const ask = { live: world.main, key: "clock", label: "Clock", mode: "widget", feedback: "bigger", command: ["t3", "thread", "start", "@PROJECT@", "-"], prompt: "work in @EDIT_DIR@, run @EDIT_CHECK@", livePrompt: "live" };
+    const got = JSON.parse(engine(world, ["start"], JSON.stringify(ask)));
+    assert.strictEqual(got.threadId, "fresh");
+    const dir = path.join(world.root, "state/banditshell/widget-edits/edits", got.editId);
+    assert.strictEqual(JSON.parse(read(dir, "edit.json")).thread, "fresh");
+    assert.ok(calls(world).includes(`t3 thread start ${world.main} -\nwork in ${dir}/tree, run python3 `));
+    fs.writeFileSync(path.join(world.root, "fakebin/t3"), "#!/bin/sh\necho 'T3 is not running' >&2\nexit 1\n", { mode: 0o755 });
+    const failed = spawnSync("python3", ["-B", ENGINE, "start"], { encoding: "utf8", env: world.env, input: JSON.stringify(ask) });
+    assert.strictEqual(failed.status, 1);
+    assert.strictEqual(failed.stderr.trim(), "T3 is not running");
+    assert.deepStrictEqual(fs.readdirSync(path.dirname(dir)), [got.editId]);
 });

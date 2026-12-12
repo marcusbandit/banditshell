@@ -443,6 +443,21 @@ function finishRules(attachments) {
     ];
 }
 
+function startRequest(job, shellDir, mender) {
+    const prompt = where => buildPrompt(job.promptContext, job.feedback, Object.assign({}, job.attachments, where));
+    return {
+        live: shellDir,
+        key: job.context.key,
+        label: job.context.label,
+        mode: job.mode,
+        feedback: job.feedback,
+        mender: mender,
+        command: buildCommand("@PROJECT@", job.target, job.title),
+        prompt: prompt({ editDir: "@EDIT_DIR@", checkCommand: "@EDIT_CHECK@" }),
+        livePrompt: prompt({ liveDir: shellDir })
+    };
+}
+
 function buildSendCommand(threadId) {
     return ["t3", "thread", "send", "--json", String(threadId || ""), "-"];
 }
@@ -659,16 +674,6 @@ function awaitRepair(updated, now) {
     return Object.assign({}, updated, { status: "working", error: "", finishedAt: 0 });
 }
 
-function parseOpened(stdout, stderr, exitCode) {
-    try {
-        const data = JSON.parse(stdout);
-        if (exitCode === 0 && (data.direct || data.id && data.dir && data.project && data.check))
-            return Object.assign({ ok: true, error: "" }, data);
-    } catch (e) {}
-    const lines = String(stderr || "").trim().split("\n");
-    return { ok: false, error: lines[lines.length - 1] || "Couldn't set up a working copy to start this edit" };
-}
-
 function applyLaunchResult(job, token, result, now) {
     if (!job || (job.token || "") !== (token || ""))
         return job;
@@ -726,5 +731,5 @@ function parseLaunchResult(stdout, stderr, exitCode) {
     const threadId = String(data?.threadId || data?.id || "");
     if (!threadId)
         return missing;
-    return { ok: true, threadId: threadId, link: String(data?.link || ""), error: "" };
+    return { ok: true, threadId: threadId, link: String(data?.link || ""), editId: String(data?.editId || ""), error: "" };
 }

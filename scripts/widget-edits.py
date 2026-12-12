@@ -29,8 +29,10 @@ ENDED = {"completed", "failed", "error", "interrupted", "cancelled"}
 PASSED_ON = ("PATH", "SSH_AUTH_SOCK", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "BANDITSHELL_WIDGET_EDITS")
 TICK = float(os.environ.get("BANDITSHELL_WIDGET_TICK") or 0.7)
 LINGER = float(os.environ.get("BANDITSHELL_WIDGET_LINGER") or 1800)
-MERGE_WAIT = 2700
+MERGE_WAIT = 1500
 REFUSALS = 20
+STUMBLES = 40
+REST = float(os.environ.get("BANDITSHELL_WIDGET_REST") or 30)
 MENDS = 2
 LEDGER_DAYS = 60
 
@@ -197,16 +199,23 @@ def trimmed(base, theirs):
 
 
 def loads(tree):
-    note = ROOT / "loads" / tree
-    if note.exists():
-        return note.read_text() == ""
-    with tempfile.TemporaryDirectory() as room:
-        packed = run(["git", "--git-dir", STORE, "archive", tree], text=False).stdout
-        run(["tar", "-x", "-C", room], data=packed, text=False)
-        trouble = compile_trouble(room)
-    note.parent.mkdir(parents=True, exist_ok=True)
-    note.write_text(trouble)
+    note = ROOT / "loads" / f"{tree}.json"
+    trouble = read_json(note, None)
+    if trouble is None:
+        with tempfile.TemporaryDirectory() as room:
+            packed = run(["git", "--git-dir", STORE, "archive", tree], text=False).stdout
+            run(["tar", "-x", "-C", room], data=packed, text=False)
+            trouble = compile_trouble(room) and compile_trouble(room)
+        write_json(note, trouble)
     return trouble == ""
+
+
+def refuse(folder):
+    head = git_in(folder, "rev-parse", "HEAD")
+    want, _ = overlay(head)
+    if want != head:
+        write_json(ROOT / "loads" / f"{tree_of(want)}.json", "the shell did not start with it")
+    return sync(folder)
 
 
 def compile_trouble(folder):
@@ -214,6 +223,8 @@ def compile_trouble(folder):
     if not script.exists() or not shutil.which("qs"):
         return ""
     done = run(["bash", script, folder], check=False)
+    if done.returncode == 124:
+        raise Offline("the compile check took too long")
     return "" if done.returncode == 0 else tail(done)
 
 
@@ -250,10 +261,12 @@ def ledger():
     return read_json(LEDGER, [])
 
 
-def remember_landed(landed_id, label, commit):
+def remember_landed(landed_id, label, commit, base, snap):
+    for name, rev in (("base", base), ("snap", snap)):
+        git("update-ref", f"refs/landed/{landed_id}/{name}", rev)
     with locked("ledger"):
         kept = [e for e in ledger() if e["id"] != landed_id and time.time() - e["at"] < LEDGER_DAYS * 86400]
-        write_json(LEDGER, kept + [{"id": landed_id, "label": label, "commit": commit, "at": int(time.time())}])
+        write_json(LEDGER, kept + [{"id": landed_id, "label": label, "commit": commit, "base": base, "snap": snap, "at": int(time.time())}])
 
 
 def missing_from(head, but=""):
@@ -262,7 +275,7 @@ def missing_from(head, but=""):
     out = []
     for e in landed:
         if not ancestor(e["commit"], head):
-            out.append({"label": e["label"], "base": git("rev-parse", f"{e['commit']}^1"), "snap": e["commit"], "landed": True})
+            out.append({"label": e["label"], "base": e["base"], "snap": e["snap"], "landed": True})
     for e in all_edits():
         if e.get("snap") and e["id"] != but and round_id(e) not in done:
             out.append({"label": e["label"], "base": e["base"], "snap": e["snap"], "landed": False})
@@ -286,7 +299,7 @@ def overlay(head, but="", clean_only=False):
         if clean_only:
             return []
         tries = [merge(edit["base"], current, edit["theirs"], favour=True)[0]]
-        if edit["landed"]:
+        if edit["landed"] and ancestor(edit["snap"], MAIN):
             tries.append(from_main(head, current, changed_between(edit["base"], edit["theirs"])))
         return [t for t in tries if t]
 
@@ -324,7 +337,7 @@ def read_bytes(path):
         return None
 
 
-def mixed(base, ours, theirs):
+def mixed(base, ours, theirs, winner):
     with tempfile.TemporaryDirectory() as room:
         names = []
         for name, data in (("ours", ours), ("base", base), ("theirs", theirs)):
@@ -333,8 +346,10 @@ def mixed(base, ours, theirs):
         plain = run(["git", "merge-file", "-p", *names], check=False, text=False)
         if plain.returncode == 0:
             return plain.stdout, False
-        forced = run(["git", "merge-file", "-p", "--theirs", *names], check=False, text=False)
-        return (forced.stdout if forced.returncode == 0 else theirs), True
+        forced = run(["git", "merge-file", "-p", f"--{winner}", *names], check=False, text=False)
+        if forced.returncode == 0:
+            return forced.stdout, True
+        return (theirs if winner == "theirs" else ours), True
 
 
 def in_the_middle(git_dir):
@@ -357,44 +372,51 @@ def put(target, data, mode):
 def sync(folder, drop=False, force=False):
     folder = Path(folder)
     if not (STORE / "HEAD").exists() or project_of(folder) != store_project():
-        return [], []
+        return [], [], False
     with locked("live"):
         git_dir = git_dir_of(folder)
         if in_the_middle(git_dir) and not force:
-            return [], []
+            return [], [], True
         head = git_in(folder, "rev-parse", "HEAD")
         want, left = (head, []) if drop else overlay(head)
         carried = read_json(git_dir / RECORD, {})
         paths = sorted(set(changed_between(head, want)) | set(carried), key=write_order)
         before, after = (entries(head, paths), entries(want, paths)) if paths else ({}, {})
-        wrote, gone = [], []
+        wrote, gone, missed = [], [], False
         for path in paths:
             target = folder / path
-            if target.is_symlink():
-                continue
             mode, new = after.get(path, ("100644", None))
+            if target.is_symlink() or target.is_dir() or mode == "120000":
+                continue
             old = before.get(path, ("", None))[1]
             data = read_bytes(target)
             now = sha_of(data) if data is not None else None
             if now == new:
+                if data is not None and os.access(target, os.X_OK) != (mode == "100755"):
+                    target.chmod(0o755 if mode == "100755" else 0o644)
                 continue
             if now == old or (path in carried and now == carried[path]):
                 if new is None:
                     gone.append(target)
-                else:
-                    put(target, blob(new), mode)
+                    wrote.append(path)
+                    continue
+                result = blob(new)
             elif data is None or new is None:
                 continue
             else:
-                result, clash = mixed(blob(carried.get(path, old)), data, blob(new))
+                result, clash = mixed(blob(carried.get(path, old)), data, blob(new), "ours" if drop else "theirs")
                 if result == data:
                     continue
-                if clash:
+                if clash and not drop:
                     keep = ROOT / "saved" / f"{int(time.time())}-{target.name}"
                     put(keep, data, "100644")
                     print(f"{path}: the widget edit won over uncommitted lines here; the file as it was is in {keep}", file=sys.stderr)
+            try:
                 put(target, result, mode)
-            wrote.append(path)
+                wrote.append(path)
+            except OSError as why:
+                missed = True
+                print(f"{path}: {why}", file=sys.stderr)
         for target in gone:
             target.unlink(missing_ok=True)
         now_carried = {p: after.get(p, ("", None))[1] for p in paths if after.get(p, ("", None))[1] != before.get(p, ("", None))[1]}
@@ -402,7 +424,7 @@ def sync(folder, drop=False, force=False):
             write_json(git_dir / RECORD, now_carried)
         else:
             (git_dir / RECORD).unlink(missing_ok=True)
-        return wrote, left
+        return wrote, left, missed
 
 
 def own_changes(folder):
@@ -454,17 +476,17 @@ def screen_locked():
 def show(folder):
     pid = shell_pid(folder)
     seen = len(shell_log(pid))
-    wrote, _ = sync(folder)
+    wrote, _, missed = sync(folder)
     if not wrote or not pid:
-        return ""
+        return "", missed
     for _ in range(12):
         time.sleep(0.5)
         fresh = re.sub(r"\x1b\[[0-9;]*m", "", "\n".join(shell_log(pid)[seen:]))
         if "Failed to load configuration" in fresh:
-            return fresh[-3000:]
+            return fresh[-3000:], missed
         if "Configuration Loaded" in fresh:
-            return ""
-    return ""
+            break
+    return "", missed
 
 
 def begin(ask):
@@ -508,9 +530,51 @@ def begin(ask):
     return {"id": edit_id, "dir": str(tree), "project": str(project), "check": f"python3 {ENGINE}/widget-edits.py check {edit_id}"}
 
 
+def remove_folder(folder):
+    run(["git", "--git-dir", STORE, "worktree", "remove", "-f", "-f", folder], check=False)
+    shutil.rmtree(folder, ignore_errors=True)
+    run(["git", "--git-dir", STORE, "worktree", "prune"], check=False)
+
+
 def remove_folders(edit_id):
     for name in ("gate", "tree"):
-        run(["git", "--git-dir", STORE, "worktree", "remove", "--force", EDITS / edit_id / name], check=False)
+        remove_folder(EDITS / edit_id / name)
+
+
+def start(ask):
+    result = ROOT / f"starting-{os.getpid()}"
+    write_json(f"{result}.ask", ask)
+    subprocess.run([sys.executable, "-B", __file__, "start-now", str(result)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, check=False)
+    said = read_json(f"{result}.json", {"error": "Couldn't set up a working copy to start this edit"})
+    Path(f"{result}.json").unlink(missing_ok=True)
+    if said.get("error"):
+        raise Failed(said["error"])
+    return said
+
+
+def start_now(result):
+    ask = read_json(f"{result}.ask", {})
+    Path(f"{result}.ask").unlink(missing_ok=True)
+    opened = {}
+    try:
+        opened = begin(ask)
+        words = {"@EDIT_DIR@": opened.get("dir", ""), "@EDIT_CHECK@": opened.get("check", ""), "@PROJECT@": opened.get("project") or ask["live"]}
+        prompt = ask["livePrompt"] if opened.get("direct") else ask["prompt"]
+        for mark, word in words.items():
+            prompt = prompt.replace(mark, word)
+        made = run([words.get(part, part) for part in ask["command"]], cwd=HOME, data=prompt, check=False)
+        answer = json.loads(made.stdout) if made.returncode == 0 else {}
+        thread = str(answer.get("threadId") or answer.get("id") or "")
+        if not thread:
+            raise Failed((made.stderr or made.stdout).strip()[-300:] or "T3 Code did not return a thread")
+        if opened.get("id"):
+            attach(opened["id"], thread)
+        said = {"threadId": thread, "link": str(answer.get("link") or ""), "runId": str(answer.get("runId") or ""), "editId": opened.get("id", "")}
+    except Exception as why:
+        if opened.get("id"):
+            discard(opened["id"])
+        said = {"error": str(why).strip().split("\n")[-1] or "Couldn't set up a working copy to start this edit"}
+    write_json(f"{result}.json", said)
 
 
 def discard(edit_id):
@@ -605,10 +669,10 @@ def trouble_in(folder, paths):
     return ""
 
 
-def snapshot(edit):
+def snapshot(edit, index):
     folder = EDITS / edit["id"] / "tree"
-    env = {"GIT_INDEX_FILE": str(EDITS / edit["id"] / "index")}
-    if not Path(env["GIT_INDEX_FILE"]).exists():
+    env = {"GIT_INDEX_FILE": str(index)}
+    if not Path(index).exists():
         git_in(folder, "read-tree", edit["work"], env=env)
     git_in(folder, "add", "-A", env=env)
     tops = set(git("ls-tree", "--name-only", edit["work"]).split("\n"))
@@ -623,7 +687,9 @@ def check(edit_id):
     edit = load_edit(edit_id)
     folder = EDITS / edit_id / "tree"
     tidy_generated(folder)
-    trouble = trouble_in(folder, changed_between(edit["work"], snapshot(edit)))
+    with tempfile.TemporaryDirectory() as room:
+        tree = snapshot(edit, f"{room}/index")
+    trouble = trouble_in(folder, changed_between(edit["work"], tree))
     print(trouble or "ok")
     return 1 if trouble else 0
 
@@ -656,11 +722,25 @@ def slug_of_origin():
     return found.group(1) if found else ""
 
 
-def gh(*args, check=True, cwd=None):
-    done = run(["gh", *args], cwd=cwd or HOME, check=False, timeout=90)
+def gh(*args, check=True):
+    done = run(["gh", *args], cwd=HOME, check=False, timeout=90)
     if check and done.returncode:
-        raise Refused(f"gh {args[0]} {args[1]}: {done.stderr[-800:]}")
+        said = f"gh {args[0]} {args[1]}: {done.stderr[-800:]}"
+        away = done.returncode == 124 or re.search(r"error connecting|dial tcp|no such host|resolve|timed? ?out|connection|TLS|HTTP 5", done.stderr, re.I)
+        raise Offline(said) if away else Refused(said)
     return done
+
+
+def may_push():
+    slug = slug_of_origin()
+    if not slug:
+        return False
+    done = gh("api", f"repos/{slug}", "--jq", ".permissions.push // false", check=False)
+    if done.returncode == 0:
+        return done.stdout.strip() == "true"
+    if done.returncode in (4, 127) or re.search(r"HTTP 40[134]", done.stderr):
+        return False
+    raise Offline(done.stderr[-800:])
 
 
 class Mend(Exception):
@@ -672,12 +752,14 @@ class Follower:
         self.edit = load_edit(edit_id)
         self.folder = EDITS / edit_id / "tree"
         self.gate = EDITS / edit_id / "gate"
+        self.index = EDITS / edit_id / "index"
         self.reader = status_reader()
         self.seen = self.judged = ""
         self.since = self.active = time.time()
         self.fault = ""
         self.lived_in = None
         self.unshown = False
+        Path(f"{self.index}.lock").unlink(missing_ok=True)
 
     def say(self, text):
         print(f"{time.strftime('%F %T')} {self.edit['id']}: {text}", flush=True)
@@ -688,161 +770,237 @@ class Follower:
 
     def thread(self):
         try:
-            return self.reader.read_threads(self.reader.database(), [self.edit["thread"]]).get(self.edit["thread"]) or {}
+            return self.reader.read_threads(self.reader.database(), [self.edit["thread"]]).get(self.edit["thread"])
         except Exception:
-            return {}
+            return None
+
+    def tree(self):
+        return snapshot(self.edit, self.index)
+
+    def busy(self):
+        state = self.thread()
+        return state is None or bool(state.get("runId")) and state["runId"] != self.edit["handled"]
+
+    def show(self):
+        if screen_locked():
+            self.unshown = True
+            return ""
+        trouble, self.unshown = show(live_folder())
+        return trouble
 
     def mirror(self):
         live = live_folder()
         if live != self.lived_in:
             if self.lived_in and self.edit["snap"]:
-                sync(live)
+                self.show()
             self.lived_in = live
-        if self.unshown and not screen_locked():
-            self.unshown = False
-            sync(live)
-        tree = snapshot(self.edit)
+        elif self.unshown:
+            self.show()
+        tree = self.tree()
         if tree != self.seen:
             self.seen, self.since, self.active = tree, time.time(), time.time()
             return
         if tree == self.judged or time.time() - self.since < TICK:
             return
-        self.judged, self.fault = tree, ""
+        self.judge(tree)
+        self.judged = tree
+
+    def judge(self, tree):
+        self.fault = ""
         if tree == tree_of(self.edit["work"]):
             if self.edit["snap"]:
                 self.put(snap="")
-                show(live)
+                self.show()
             return
         if self.edit["snap"] and tree == tree_of(self.edit["snap"]) and self.edit["base"] == self.edit["work"]:
             return
         left = marked(self.folder, changed_between(self.edit["work"], tree))
-        if left or not loads(tree):
-            self.fault = f"conflict markers are left in {', '.join(left)}" if left else f"the shell does not load:\n{(ROOT / 'loads' / tree).read_text()}"
+        if left:
+            self.fault = f"conflict markers are left in {', '.join(left)}"
+            return
+        if not loads(tree):
+            self.fault = f"the shell does not load:\n{read_json(ROOT / 'loads' / f'{tree}.json', '')}"
             return
         before = self.edit["base"], self.edit["snap"]
         self.put(base=self.edit["work"], snap=commit_of(tree, [self.edit["work"]]))
-        if screen_locked():
-            self.unshown = True
-            return
-        trouble = show(live)
+        trouble = self.show()
         if not trouble:
-            self.say("shown on the desktop")
+            self.say("waiting to show it" if self.unshown else "shown on the desktop")
             return
         mine = self.edit["base"], self.edit["snap"]
         self.put(base=before[0], snap=before[1])
-        if show(live):
+        if self.show():
             self.put(base=mine[0], snap=mine[1])
-            sync(live)
+            self.show()
             self.say("the live folder does not load for another reason")
             return
         self.fault = f"the live shell refused it:\n{trouble}"
         self.say("the live shell refused it, went back")
 
+    def judge_again(self):
+        tree = self.tree()
+        (ROOT / "loads" / f"{tree}.json").unlink(missing_ok=True)
+        self.judge(tree)
+        self.seen = self.judged = tree
+
     def pause(self, seconds):
         until = time.time() + seconds
         while time.time() < until:
-            self.mirror()
+            with contextlib.suppress(Failed, Offline, OSError):
+                self.mirror()
             time.sleep(min(TICK, max(0.05, until - time.time())))
 
     def settled(self):
         return self.seen and self.seen == self.judged
 
     def follow(self):
+        stumbles = 0
         while True:
+            try:
+                if self.step():
+                    return
+                stumbles = 0
+            except (Failed, Offline, OSError) as why:
+                stumbles += 1
+                self.say(f"stumbled: {why}")
+                if stumbles >= STUMBLES:
+                    self.give_up()
+                    return
+            time.sleep(min(REST, TICK * (stumbles + 1)))
+
+    def step(self):
+        self.mirror()
+        state = self.thread()
+        if state is None:
+            self.active = time.time()
+            return False
+        run_id = state.get("runId") or ""
+        ended = state.get("runStatus") in ENDED and not state.get("blockingRequest")
+        if run_id and not ended:
+            self.active = time.time()
+        fresh = run_id and ended and run_id != self.edit["handled"]
+        if fresh:
             self.mirror()
-            state = self.thread()
-            run_id = state.get("runId") or ""
-            ended = state.get("runStatus") in ENDED and not state.get("blockingRequest")
-            if run_id and not ended:
-                self.active = time.time()
-            fresh = run_id and ended and run_id != self.edit["handled"]
-            if fresh:
-                self.mirror()
-            if fresh and self.settled():
-                self.active = time.time()
-                self.put(handled=run_id)
-                self.finish(state)
-            elif self.edit["stage"] == "landing" and self.settled():
-                self.finish(state)
-            if self.edit["stage"] == "stuck":
-                return
-            if self.edit["stage"] == "dropped":
+        if fresh and self.settled():
+            self.active = time.time()
+            self.put(handled=run_id)
+            self.finish(state)
+        elif self.edit["stage"] == "landing" and self.settled():
+            self.finish(state)
+        if self.edit["stage"] == "stuck":
+            return True
+        if self.edit["stage"] == "dropped":
+            if screen_locked():
+                return False
+            self.withdraw()
+            discard(self.edit["id"])
+            return True
+        if time.time() - self.active > LINGER:
+            if self.edit["stage"] == "kept":
+                remove_folders(self.edit["id"])
+                return True
+            if not self.edit["snap"] and self.tree() == tree_of(self.edit["work"]):
                 discard(self.edit["id"])
-                return
-            if time.time() - self.active > LINGER:
-                if self.edit["stage"] == "kept":
-                    remove_folders(self.edit["id"])
-                    return
-                if not self.edit["snap"]:
-                    discard(self.edit["id"])
-                    return
-                self.active = time.time()
-                self.finish({"runStatus": "completed"})
-            time.sleep(TICK)
+                return True
+            self.active = time.time()
+            self.finish({"runStatus": "completed"})
+        return False
 
     def finish(self, state):
         status = state.get("runStatus")
         try:
-            if status == "cancelled":
-                self.put(stage="dropped")
-            elif status != "completed" and self.edit["stage"] != "landing":
-                raise Mend("your last run stopped before the edit was finished")
-            elif self.fault:
-                raise Mend(self.fault)
-            elif not self.edit["snap"]:
-                self.put(stage="idle")
-            else:
-                self.land(said_in_short(state.get("lastMessage"), self.edit["label"]))
+            if self.edit["stage"] != "landing":
+                if status == "cancelled":
+                    self.put(stage="dropped")
+                    return
+                if status != "completed":
+                    raise Mend("your last run stopped before the edit was finished")
+                if self.fault:
+                    self.judge_again()
+                if self.fault:
+                    raise Mend(self.fault)
+                if not self.edit["snap"]:
+                    self.put(stage="idle")
+                    return
+                self.aim(said_in_short(state.get("lastMessage"), self.edit["label"]))
+            self.land()
+            if self.edit["stage"] == "landed" and self.tree() != tree_of(self.edit["work"]) and not self.busy():
+                self.finish(self.thread() or state)
         except Mend as why:
-            self.mend(str(why), state)
+            self.mend(str(why))
 
-    def land(self, line):
-        self.put(stage="landing")
+    def aim(self, line):
+        self.put(stage="landing", line=line, goal=[self.edit["base"], self.edit["snap"]])
+        for name, rev in zip(("goal-base", "goal-snap"), self.edit["goal"]):
+            git("update-ref", f"refs/edits/{self.edit['id']}/{name}", rev)
+
+    def land(self):
         refused = 0
         while True:
             with locked("land", wait=False) as mine:
                 if mine:
                     try:
-                        return self.land_now(line)
+                        return self.land_now()
                     except Offline as why:
                         refused = refused + 1 if isinstance(why, Refused) else 0
                         self.say(f"trying again: {why}")
                         if refused >= REFUSALS:
                             return self.give_up()
-            self.pause(30 if mine else 3)
+            self.pause(REST if mine else REST / 10)
 
-    def land_now(self, line):
-        slug = slug_of_origin()
-        allowed = gh("api", f"repos/{slug}", "--jq", ".permissions.push // false").stdout.strip() if slug else "false"
-        if allowed != "true":
+    def land_now(self):
+        line = self.edit["line"]
+        merged = self.merged_already()
+        if merged:
+            self.landed(merged)
+            return
+        fetch()
+        if not may_push():
             self.say("no push access, so the edit stays on this machine")
             self.put(stage="kept")
             return
         for _ in range(6):
             fetch()
             main = git("rev-parse", MAIN)
-            base, snap = self.edit["base"], self.edit["snap"]
+            base, snap = self.edit["goal"]
             tree, conflicts = merge(base, main, snap)
             if conflicts:
-                self.open_conflict(base, snap, main)
+                if self.busy() or self.tree() != tree_of(snap):
+                    self.say("conflicts with main, waiting for the run in progress")
+                    self.put(stage="working")
+                    return
+                self.lay_out(main, tree)
                 raise Mend(f"main has moved and your edit conflicts with it in {', '.join(conflicts)}. The folder now holds both versions with conflict markers. Keep what main changed and keep what the owner asked for")
             if tree == tree_of(main):
-                self.landed(main, snap, known=False)
+                self.put(sent=[base, snap])
+                self.landed(main, base, snap)
                 return
             commit = self.prepare(tree, main, line)
-            number = self.publish(commit, line)
             self.boot()
+            number = self.publish(commit, line)
             merged = self.wait_for(number, line)
             if merged:
-                fetch()
-                self.landed(merged, snap)
+                self.landed(merged)
                 self.say(f"landed as {merged[:8]} in #{number}")
                 return
         raise Mend("main kept moving while this edit was landing")
 
+    def view(self, number):
+        return json.loads(gh("pr", "view", str(number), "--repo", slug_of_origin(), "--json", "state,mergeable,mergeCommit").stdout)
+
+    def merged_already(self):
+        if not self.edit.get("pr"):
+            return ""
+        view = self.view(self.edit["pr"])
+        return view["mergeCommit"]["oid"] if view["state"] == "MERGED" else ""
+
+    def withdraw(self):
+        if self.edit.get("pr") and not self.merged_already():
+            gh("pr", "close", str(self.edit["pr"]), "--repo", slug_of_origin())
+
     def prepare(self, tree, main, line):
         rid = round_id(self.edit)
-        run(["git", "--git-dir", STORE, "worktree", "remove", "--force", self.gate], check=False)
+        remove_folder(self.gate)
         git("worktree", "add", "-q", "--detach", self.gate, commit_of(tree, [main]))
         if (self.folder / "bin").exists():
             (self.gate / "bin").symlink_to((self.folder / "bin").resolve())
@@ -871,7 +1029,11 @@ class Follower:
             if "leakguard" in pushed.stderr.lower():
                 raise Mend(f"the push was blocked because the change holds private data. Take it out of the code and out of your closing sentence:\n{pushed.stderr[-1500:]}")
             raise Refused(pushed.stderr[-800:])
-        self.put(tip=commit)
+        self.put(tip=commit, sent=self.edit["goal"])
+        if not self.edit.get("pr"):
+            open_now = gh("pr", "list", "--repo", slug_of_origin(), "--head", branch, "--state", "open", "--json", "number", "--jq", ".[0].number // empty").stdout.strip()
+            if open_now:
+                self.put(pr=int(open_now))
         if not self.edit.get("pr"):
             body = f"## What changed\n{line}.\n\nMade from the desktop by right-clicking the widget. `scripts/widget-edits.py` commits it, opens this PR and merges it once the checks pass.\n\n## How it was checked\nCompile check, module check, lint and the tests about the changed files. The whole shell also boots headless before this merges."
             made = gh("pr", "create", "--repo", slug_of_origin(), "--base", "main", "--head", branch, "--title", self.title(line), "--label", "enhancement", "--body", body)
@@ -894,12 +1056,26 @@ class Follower:
         ask = ["pr", "merge", str(number), *repo, "--squash", "--subject", f"{self.title(line)} (#{number})", "--body", self.message(line).split("\n\n", 1)[1]]
         if gh(*ask, "--auto", check=False).returncode:
             gh(*ask, check=False)
+        try:
+            merged = self.watch(number, repo, ask)
+        except (Mend, Offline):
+            merged = self.disarm(number, repo)
+            if not merged:
+                raise
+        return merged or self.disarm(number, repo)
+
+    def disarm(self, number, repo):
+        gh("pr", "merge", str(number), *repo, "--disable-auto", check=False)
+        return self.merged_already()
+
+    def watch(self, number, repo, ask):
         until, again = time.time() + MERGE_WAIT, False
         while time.time() < until:
-            view = json.loads(gh("pr", "view", str(number), *repo, "--json", "state,mergeable,mergeCommit").stdout)
+            view = self.view(number)
             if view["state"] == "MERGED":
                 return view["mergeCommit"]["oid"]
             if view["state"] == "CLOSED":
+                self.put(pr=0)
                 raise Mend(f"pull request #{number} was closed without merging")
             if view["mergeable"] == "CONFLICTING":
                 return ""
@@ -918,33 +1094,29 @@ class Follower:
             if listed and all(c["bucket"] in ("pass", "skipping") for c in listed):
                 gh(*ask, check=False)
             self.pause(10 * TICK)
-        raise Mend("the checks on GitHub never finished")
-
-    def open_conflict(self, base, snap, main):
-        tree, _ = merge(base, main, snap)
-        self.lay_out(main, tree)
+        raise Refused("the checks on GitHub did not finish")
 
     def lay_out(self, commit, tree):
         git_in(self.folder, "checkout", "-q", "-f", "--detach", commit)
         git_in(self.folder, "read-tree", "-u", "--reset", tree)
-        (EDITS / self.edit["id"] / "index").unlink(missing_ok=True)
+        self.index.unlink(missing_ok=True)
         self.put(work=commit)
         self.seen = self.judged = ""
 
-    def landed(self, commit, snap, known=True):
-        if known:
-            remember_landed(round_id(self.edit), self.edit["label"], commit)
-        now = commit_of(snapshot(self.edit), [snap])
-        tree = merge(snap, commit, now, favour=True)[0]
-        run(["git", "--git-dir", STORE, "worktree", "remove", "--force", self.gate], check=False)
-        self.put(stage="landed", round=self.edit["round"] + 1, mends=0, pr=0, tip="", base=commit, snap="")
+    def landed(self, commit, base="", snap=""):
+        fetch()
+        sent = self.edit["sent"][1]
+        remember_landed(round_id(self.edit), self.edit["label"], commit, base or git("rev-parse", f"{commit}^1"), snap or commit)
+        now = commit_of(self.tree(), [sent])
+        tree = merge(sent, commit, now, favour=True)[0]
+        remove_folder(self.gate)
         self.lay_out(commit, tree)
-        if tree != tree_of(commit):
-            self.put(snap=commit_of(tree, [commit]))
+        left = commit_of(tree, [commit]) if tree != tree_of(commit) and loads(tree) else ""
+        self.put(stage="landed", round=self.edit["round"] + 1, mends=0, pr=0, tip="", base=commit, snap=left)
         self.active = time.time()
-        sync(live_folder())
+        self.show()
 
-    def mend(self, why, state):
+    def mend(self, why):
         self.say(f"needs a repair: {why[:300]}")
         target = self.edit["mender"]
         while self.edit["mends"] < MENDS:
@@ -1015,7 +1187,7 @@ def adopt(commit, label, folder):
     if not ancestor(full, MAIN):
         raise Failed(f"{commit} is not on main")
     trailer = git("log", "-1", "--format=%(trailers:key=Widget-Edit,valueonly)", full).strip()
-    remember_landed(trailer or full[:12], label, full)
+    remember_landed(trailer or full[:12], label, full, git("rev-parse", f"{full}^1"), full)
 
 
 def listing():
@@ -1029,6 +1201,10 @@ def main(argv):
     try:
         if verb == "begin":
             print(json.dumps(begin(json.loads(sys.stdin.read()))))
+        elif verb == "start":
+            print(json.dumps(start(json.loads(sys.stdin.read()))))
+        elif verb == "start-now":
+            start_now(*rest)
         elif verb == "attach":
             attach(*rest)
         elif verb == "discard":
@@ -1043,8 +1219,8 @@ def main(argv):
             retry(*rest)
         elif verb == "adopt":
             adopt(*rest)
-        elif verb in ("sync", "drop"):
-            wrote, left = sync(rest[0], drop=verb == "drop", force=verb == "drop")
+        elif verb in ("sync", "drop", "refuse"):
+            wrote, left, _ = refuse(rest[0]) if verb == "refuse" else sync(rest[0], drop=verb == "drop", force=verb == "drop")
             for label in left:
                 print(f"{label}: this branch is too far from main to show it")
             if wrote and verb == "sync":

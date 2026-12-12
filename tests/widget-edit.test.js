@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, parseOpened, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, startRequest, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
 }
 
 const Edit = load();
@@ -173,7 +173,7 @@ test("buildCommand constructs t3 thread start args for Claude and Gemini", () =>
 test("parseLaunchResult handles JSON output, plain output and failures", () => {
     assert.deepStrictEqual(
         Edit.parseLaunchResult('{"threadId":"abc","link":"https://app.t3.codes/threads/x/abc"}\n', "", 0),
-        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", error: "" }
+        { ok: true, threadId: "abc", link: "https://app.t3.codes/threads/x/abc", editId: "", error: "" }
     );
     assert.deepStrictEqual(
         Edit.parseLaunchResult("", "server not running\n", 1),
@@ -211,12 +211,15 @@ test("a create job leaves tracking once it asks or fails, an edit job stays", ()
     assert.strictEqual(Edit.leavesTracking({ status: "failed" }), false);
 });
 
-test("an edit only starts in a folder of its own, or in the live one when there is no repo", () => {
-    const opened = { id: "clock-1", dir: "/edits/clock-1/tree", project: "/src/shell", check: "check clock-1" };
-    assert.deepStrictEqual(Edit.parseOpened(JSON.stringify(opened), "", 0), Object.assign({ ok: true, error: "" }, opened));
-    assert.strictEqual(Edit.parseOpened('{"direct":true}', "", 0).ok, true);
-    assert.deepStrictEqual(Edit.parseOpened("", "Traceback\nno space left\n", 1), { ok: false, error: "no space left" });
-    assert.strictEqual(Edit.parseOpened('{"id":"clock-1"}', "", 0).ok, false);
+test("the start request leaves the folder, the check and the project for the engine to fill in", () => {
+    const job = {
+        context: { key: "clock", label: "Clock" }, promptContext: { key: "clock", label: "Clock" }, mode: "widget", feedback: "Bigger",
+        title: "Edit Clock widget: Bigger", attachments: {}, target: { provider: "claudeAgent", model: "m", effort: "high" }
+    };
+    const ask = Edit.startRequest(job, "/live/shell", {});
+    assert.deepStrictEqual(ask.command.slice(-2), ["@PROJECT@", "-"]);
+    assert.ok(ask.prompt.includes("Work only in `@EDIT_DIR@`") && ask.prompt.includes("run `@EDIT_CHECK@`"));
+    assert.ok(ask.livePrompt.includes("Edit the files directly in `/live/shell`"));
 });
 
 test("a failed edit that repairs itself stays quiet, a cancelled one does not", () => {
