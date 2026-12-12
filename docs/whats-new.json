@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-12-diablo-reply-spoken",
+      "date": "2026-12-12",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Chat now shows which replies were spoken, cut off, or not spoken"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-usage-per-slot",
       "date": "2026-12-12",
       "changes": [
