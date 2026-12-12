@@ -15,10 +15,12 @@ DiabloBlock 1.0 DiabloBlock.qml
 DiabloDots 1.0 DiabloDots.qml
 DiabloFace 1.0 DiabloFace.qml
 DiabloFiles 1.0 DiabloFiles.qml
+DiabloLive 1.0 DiabloLive.qml
 DiabloMessage 1.0 DiabloMessage.qml
 DiabloPage 1.0 DiabloPage.qml
 DiabloSource 1.0 DiabloSource.qml
 DiabloTiles 1.0 DiabloTiles.qml
+DiabloWindow 1.0 DiabloWindow.qml
 EmojiPage 1.0 EmojiPage.qml
 EmojiSource 1.0 EmojiSource.qml
 FallbackSource 1.0 FallbackSource.qml

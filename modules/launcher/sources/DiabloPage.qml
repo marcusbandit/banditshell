@@ -15,6 +15,9 @@ Item {
     property string query: ""
     property string selection: ""
     property var view: null
+    property bool detached: false
+    readonly property real column: root.detached ? Math.min(root.width, Math.round(Appearance.sizes.launcherWidth * 1.15)) : root.width
+    readonly property real textSize: Math.round(Appearance.font.size.normal * (root.detached ? 0.88 : 1))
 
     signal leave(var what)
     signal launch(var what)
@@ -32,7 +35,6 @@ Item {
     readonly property real lineHeight: Math.ceil(input.font.pixelSize * 1.45)
     readonly property int tallest: 8
     readonly property string linkColour: String(Appearance.colour.accent)
-    property int waited: 0
     property real now: Date.now()
 
     readonly property bool holdsFocus: true
@@ -62,9 +64,38 @@ Item {
         scroller.toEnd();
     }
 
+    function move(): void {
+        if (root.detached)
+            root.back();
+        else
+            root.leave(() => Diablo.showWindow());
+    }
+
+    function openActions(): void {
+        root.asks(footer, [
+            {
+                icon: root.detached ? "close" : "open_in_new",
+                label: root.detached ? "Close window" : "Detach",
+                run: () => root.move()
+            },
+            {
+                icon: "swap_horiz",
+                label: `Talk to ${Logic.otherSpeaker(Diablo.addressed)}`,
+                run: () => {
+                    root.switchSpeaker();
+                    root.takeFocus();
+                }
+            }
+        ], footer.width / 2, footer.height / 2);
+    }
+
     function claimKey(event: var): bool {
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             root.switchSpeaker();
+            return true;
+        }
+        if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) {
+            root.openActions();
             return true;
         }
         if (!Logic.sends(event.key, event.modifiers))
@@ -121,7 +152,7 @@ Item {
 
     function startEdit(message: var): void {
         Diablo.edit(message);
-        input.text = message.text;
+        Diablo.draft = message.text;
         root.takeFocus();
     }
 
@@ -165,14 +196,6 @@ Item {
     }
 
     Timer {
-        interval: 1000
-        repeat: true
-        running: Diablo.waiting
-        onRunningChanged: root.waited = 0
-        onTriggered: root.waited += 1
-    }
-
-    Timer {
         interval: 30000
         repeat: true
         running: Diablo.offline
@@ -206,7 +229,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: composer.top
+        anchors.bottom: live.top
         anchors.bottomMargin: Appearance.padding.normal
         contentHeight: chat.implicitHeight + Appearance.padding.card * 2
         boundsBehavior: Flickable.StopAtBounds
@@ -234,9 +257,9 @@ Item {
         Column {
             id: chat
 
-            x: Appearance.padding.normal
+            x: Math.round((scroller.width - chat.width) / 2)
             y: Appearance.padding.card
-            width: scroller.width - Appearance.padding.normal * 2
+            width: root.column - Appearance.padding.normal * 2
             spacing: Appearance.padding.card * 1.5
 
             Repeater {
@@ -284,6 +307,7 @@ Item {
                                 x: Appearance.padding.normal
                                 y: Appearance.padding.normal * 0.625
                                 room: bubble.room
+                                textSize: root.textSize
                                 message: entry.modelData.mine ? entry.modelData.items[0] : ({})
                                 linkColour: root.linkColour
                                 onAsked: (at, x, y) => root.openMessage(mineMessage.message, at, x, y)
@@ -344,6 +368,7 @@ Item {
                                         required property var modelData
 
                                         room: said.width
+                                        textSize: root.textSize
                                         message: line.modelData
                                         worn: entry.worn
                                         linkColour: root.linkColour
@@ -353,31 +378,6 @@ Item {
                             }
                         }
                     }
-                }
-            }
-
-            Item {
-                width: chat.width
-                height: Math.max(dots.height, working.implicitHeight)
-                visible: Diablo.waiting
-
-                DiabloDots {
-                    id: dots
-
-                    x: Appearance.padding.normal
-                    anchors.verticalCenter: parent.verticalCenter
-                    colour: Appearance.colour.textDim
-                    running: Diablo.waiting
-                }
-
-                StyledText {
-                    id: working
-
-                    x: dots.x + dots.width + Appearance.padding.normal
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Logic.waitText(root.waited, Diablo.step)
-                    font.pixelSize: Appearance.font.size.normal
-                    color: Appearance.colour.textFaint
                 }
             }
 
@@ -412,8 +412,7 @@ Item {
     }
 
     Button {
-        anchors.right: scroller.right
-        anchors.rightMargin: Appearance.padding.normal
+        anchors.right: live.right
         anchors.bottom: scroller.bottom
         anchors.bottomMargin: Appearance.padding.normal
         visible: !scroller.pinned && scroller.contentHeight > scroller.height
@@ -425,14 +424,26 @@ Item {
         }
     }
 
+    DiabloLive {
+        id: live
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column - Appearance.padding.normal * 2
+        anchors.bottom: composer.top
+        anchors.bottomMargin: Appearance.padding.normal
+        colourOf: root.colourOf
+        detached: root.detached
+        onMoved: root.move()
+    }
+
     Item {
         id: composer
 
         readonly property real padY: Appearance.padding.normal * 0.75
         readonly property real inset: Appearance.padding.normal
 
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column
         anchors.bottom: footer.top
         anchors.bottomMargin: Appearance.padding.normal
         readonly property real fieldHeight: Math.max(sendButton.height + composer.padY * 2, Math.min(root.lineHeight * root.tallest, input.contentHeight) + composer.padY * 2)
@@ -572,7 +583,7 @@ Item {
                 wrapMode: TextEdit.Wrap
                 text: Diablo.draft
                 font.family: Appearance.font.family
-                font.pixelSize: Appearance.font.size.normal
+                font.pixelSize: root.textSize
                 renderType: Text.NativeRendering
                 color: Appearance.colour.text
                 selectionColor: Qt.alpha(root.voice, 0.35)
@@ -592,6 +603,9 @@ Item {
                     if (event.key === Qt.Key_Escape) {
                         if (!root.dropMode())
                             root.escaped();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) {
+                        root.openActions();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier) && Diablo.online) {
                         Diablo.paste(found => {
@@ -617,7 +631,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text === "" && !input.inputMethodComposing
                     text: Diablo.editing ? "Edit message" : Diablo.offline ? `Message ${Diablo.addressed} offline` : `Message ${Diablo.addressed}`
-                    font.pixelSize: Appearance.font.size.normal
+                    font.pixelSize: root.textSize
                     color: Appearance.colour.textFaint
                 }
             }
@@ -643,10 +657,12 @@ Item {
         id: footer
 
         anchors.bottom: parent.bottom
-        width: root.width
-        icon: Diablo.offline ? "cloud_off" : "forum"
-        title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : "Diablo"
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.column
+        icon: Diablo.offline ? "cloud_off" : Diablo.modes[0].icon
+        title: Diablo.offline ? `Offline · ${Logic.freshness(Diablo.snapshot.made, root.now)}` : Diablo.modes.map(m => m.label).join(" · ")
         primary: root.canSend ? "Send" : ""
         onPrimed: root.send()
+        onAsked: root.openActions()
     }
 }

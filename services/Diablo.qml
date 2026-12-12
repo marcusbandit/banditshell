@@ -49,6 +49,69 @@ Singleton {
             made: 0,
             facts: 0
         })
+    readonly property string earsPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/diablo/ears.json`
+    readonly property bool watching: root.watchers > 0
+    property var ears: null
+    property var hubTurns: []
+    property real hubAt: 0
+    property real stepAt: 0
+    readonly property var speakers: Logic.statusOf(root.ears, root.hubTurns, {
+        waiting: root.waiting,
+        step: root.step,
+        since: Math.max(root.startedAt, root.stepAt),
+        addressed: root.waiting ? root.sentTo : root.addressed
+    })
+
+    property bool coaching: false
+    readonly property var modes: Logic.modesOf(root.ears, root.coaching)
+
+    onStepChanged: root.stepAt = Date.now()
+
+    readonly property string windowTitle: "Diablo"
+    property bool windowOpen: false
+    property bool windowActive: false
+    property string sentTo: "Diablo"
+    readonly property string hubKey: `${root.hub.url} ${root.hub.token}`
+
+    onHubKeyChanged: {
+        feed.running = false;
+        root.forgetTurns();
+        feedAgain.restart();
+    }
+
+    onWindowOpenChanged: Relaunch.keep("diablo", {
+        open: root.windowOpen
+    })
+
+    Component.onCompleted: if (Relaunch.recall("diablo")?.open)
+        root.windowOpen = true
+
+    function showWindow(): void {
+        if (root.windowOpen)
+            Hypr.focusOwnWindow(root.windowTitle);
+        root.windowOpen = true;
+    }
+
+    function hideWindow(): void {
+        root.windowOpen = false;
+    }
+
+    function tookBusy(event: var): void {
+        const at = +event?.at || 0;
+        if (!event || at < root.hubAt)
+            return;
+        root.hubAt = at;
+        const before = root.hubTurns.length;
+        root.hubTurns = Logic.followTurns(root.hubTurns, event, Date.now());
+        if (root.hubTurns.length < before)
+            coachRun.running = true;
+    }
+
+    function forgetTurns(): void {
+        root.hubTurns = [];
+        root.hubAt = 0;
+    }
+
     property string draft: ""
     property string addressed: "Diablo"
     property var tiles: []
@@ -271,6 +334,7 @@ Singleton {
         root.waiting = true;
         root.startedAt = Date.now();
         root.said = said;
+        root.sentTo = root.addressed;
         root.partial = "";
         root.viaLocal = false;
         if (!root.online || (root.hub.local && Date.now() < root.offlineUntil)) {
@@ -358,7 +422,7 @@ Singleton {
         root.waiting = false;
         if (!root.viaLocal)
             root.refresh();
-        if (root.watchers <= 0)
+        if (root.watchers - (root.windowOpen && !root.windowActive ? 1 : 0) <= 0)
             root.notify(Logic.nameOf(reply.persona), reply.text);
     }
 
@@ -427,6 +491,98 @@ Singleton {
             url: "",
             token: "",
             local: false
+        }
+    }
+
+    FileView {
+        path: root.watching ? root.earsPath : ""
+        printErrors: false
+        watchChanges: true
+
+        onFileChanged: reload()
+        onLoaded: root.ears = Logic.readEars(text()) ?? root.ears
+        onLoadFailed: root.ears = null
+    }
+
+    Process {
+        id: feed
+
+        readonly property bool wanted: root.watching && root.online
+
+        running: feed.wanted
+        environment: ({
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            })
+        command: [root.script, Logic.eventsUrl(root.hub.url), "X-Diablo-Token: ", "follow"]
+        stdout: SplitParser {
+            onRead: line => {
+                silence.restart();
+                root.tookBusy(Logic.readEvent(line));
+            }
+        }
+        onStarted: silence.restart()
+        onExited: {
+            silence.stop();
+            root.forgetTurns();
+            if (feed.wanted)
+                feedAgain.restart();
+        }
+    }
+
+    Timer {
+        id: feedAgain
+
+        interval: 3000
+        onTriggered: feed.running = Qt.binding(() => feed.wanted)
+    }
+
+    Timer {
+        id: silence
+
+        interval: 35000
+        onTriggered: feed.running = false
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        triggeredOnStart: true
+        running: feed.running
+        onTriggered: {
+            busyRun.running = true;
+            coachRun.running = true;
+        }
+    }
+
+    Process {
+        id: coachRun
+
+        environment: ({
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            })
+        command: [root.script, Logic.settingUrl(root.hub.url, "japanese.coach"), "X-Diablo-Token: ", "get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const got = Logic.splitStatus(text);
+                if (got.status === 200)
+                    root.coaching = Logic.settingOn(got.body);
+            }
+        }
+    }
+
+    Process {
+        id: busyRun
+
+        environment: ({
+                BANDITSHELL_ASSISTANT_KEY: root.hub.token
+            })
+        command: [root.script, Logic.busyUrl(root.hub.url), "X-Diablo-Token: ", "get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const got = Logic.splitStatus(text);
+                if (got.status === 200 && feed.running)
+                    root.tookBusy(Logic.parse(got.body));
+            }
         }
     }
 
