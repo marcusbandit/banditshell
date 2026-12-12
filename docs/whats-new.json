@@ -19,7 +19,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "The detached window has a sidebar showing service usage and cost",
+          "text": "Diablo's window has a Usage page with cost, tokens and limits",
           "go": "panel launcher open >"
         },
         {

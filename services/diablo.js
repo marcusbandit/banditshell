@@ -807,8 +807,8 @@ function readFailure(text) {
     return why ? why.charAt(0).toUpperCase() + why.slice(1).replace(/ \(.*\)$/, "") : "Read aloud failed";
 }
 
-function usageUrl(url) {
-    return `${trimSlash(url)}/v1/usage`;
+function usageUrl(url, days) {
+    return `${trimSlash(url)}/v1/usage?days=${days}`;
 }
 
 function money(value) {
@@ -841,12 +841,23 @@ function counted(value, unit) {
     return `${amount(value)} ${unit}`;
 }
 
-function spent(service, span) {
-    const theirs = service.provider?.[span];
+var THEIR_SPAN = {
+    1: "today",
+    7: "week",
+    30: "month",
+    90: "total"
+};
+
+function costOver(service, days) {
+    const theirs = service.provider?.[THEIR_SPAN[days]];
     if (service.cost_kind === "provider" && typeof theirs === "number")
         return theirs;
-    const cost = service[span]?.cost;
-    return service.cost_kind !== "credits" && typeof cost === "number" ? cost : null;
+    const cost = (service.window || service.month)?.cost;
+    return service.cost_kind !== "credits" && service.cost_kind !== "api value" && typeof cost === "number" ? cost : null;
+}
+
+function tokensIn(span, unit) {
+    return unit === "tokens" ? +span?.units || 0 : (+span?.tokens_in || 0) + (+span?.tokens_out || 0);
 }
 
 function plural(count, one) {
@@ -868,75 +879,139 @@ var CALLS = {
     claude: "turn"
 };
 
-function readUsage(body) {
+function readUsage(body, days) {
     const got = parse(body);
     if (!got || !Array.isArray(got.services))
         return null;
     const now = +got.generated || Date.now() / 1000;
-    const used = got.services.filter(s => s && s.status !== "off" && (s.month?.calls > 0 || spent(s, "month") > 0 || s.out));
-    const services = used.map(s => {
-        const covered = s.cost_kind === "api value";
-        const today = spent(s, "today");
-        const month = spent(s, "month");
-        const paid = today !== null && !covered;
-        const units = s.unit && s.unit !== "calls" ? counted(s.today?.units || 0, s.unit) : "";
-        const calls = plural(s.today?.calls || 0, CALLS[s.id] || "call");
-        const limits = (s.limits || []).filter(l => l && l.max > 0 && l.used > 0).map(l => ({
-                    label: String(l.label).replace(/ used$/i, ""),
-                    share: Math.max(0, Math.min(1, 1 - (+l.fraction || 0))),
-                    resetsAt: l.resets_at ? new Date(l.resets_at * 1000).toISOString() : "",
-                    durationMins: l.resets_at ? spanOf(l.label) : 0,
-                    note: l.unit === "percent" ? "" : counted(Math.max(0, l.max - l.used), l.unit)
-                }));
-        const rows = [
-            {
-                label: "Today",
-                value: paid ? money(today) : calls,
-                note: paid ? calls : units
-            }
-        ];
-        if (paid && month !== null)
-            rows.push({
-                label: "This month",
-                value: money(month),
-                note: ""
-            });
-        if (s.balance && typeof s.balance.value === "number" && !limits.some(l => l.note))
-            rows.push({
-                label: "Credit left",
-                value: counted(s.balance.value, s.balance.unit),
-                note: ""
-            });
+    const limitsOf = s => (s.limits || []).filter(l => l && l.max > 0 && l.used > 0).map(l => ({
+                label: String(l.label).replace(/ used$/i, ""),
+                share: Math.max(0, Math.min(1, 1 - (+l.fraction || 0))),
+                resetsAt: l.resets_at ? new Date(l.resets_at * 1000).toISOString() : "",
+                durationMins: l.resets_at ? spanOf(l.label) : 0,
+                left: l.unit === "percent" ? "" : counted(Math.max(0, l.max - l.used), l.unit)
+            }));
+    const services = got.services.filter(s => s && s.status !== "off").map(s => {
+        const span = s.window || s.month || {};
+        const limits = limitsOf(s);
+        const flat = s.cost_kind === "api value";
+        const balance = s.balance && typeof s.balance.value === "number" && !limits.some(l => l.left) ? counted(s.balance.value, s.balance.unit) : "";
         return {
             id: String(s.id),
             name: String(s.name || s.id),
             status: String(s.status || "ok"),
-            paid: paid,
-            today: paid ? today : 0,
-            month: paid && month !== null ? month : 0,
+            flat: flat,
+            plan: flat ? +s.plan_month || 0 : 0,
+            cost: costOver(s, days),
+            tokens: tokensIn(span, s.unit),
+            calls: +span.calls || 0,
+            counts: plural(+span.calls || 0, CALLS[s.id] || "call"),
             limits: limits,
-            rows: rows,
+            balance: balance,
             days: (s.history || []).map(d => ({
                         day: String(d.day),
-                        value: +d.value || 0,
-                        shown: counted(+d.value || 0, s.history_unit),
-                        note: covered && s.history_unit === "usd" ? "API value" : ""
+                        cost: !flat && typeof d.cost === "number" ? d.cost : 0,
+                        tokens: +d.tokens || 0
+                    })),
+            models: (s.models || []).map(m => ({
+                        name: String(m.model || ""),
+                        cost: !flat && typeof m.cost === "number" ? m.cost : null,
+                        tokens: +m.tokens || 0,
+                        calls: +m.calls || 0
                     }))
         };
-    });
-    const paid = services.filter(s => s.paid);
+    }).filter(s => s.calls > 0 || s.cost > 0 || s.limits.length || s.status === "out");
     return {
         at: now * 1000,
-        today: paid.reduce((sum, s) => sum + s.today, 0),
-        month: paid.reduce((sum, s) => sum + s.month, 0),
-        services: services,
-        free: (Array.isArray(got.free) ? got.free : []).map(f => String(f?.name || "")).filter(Boolean)
+        days: days,
+        services: services
     };
 }
 
-function dayName(day, today) {
+function usageView(usage, hidden, metric) {
+    const key = metric === "tokens" ? "tokens" : "cost";
+    const shown = (usage?.services ?? []).filter(s => hidden.indexOf(s.id) < 0);
+    const total = shown.reduce((sum, s) => sum + (s[key] || 0), 0);
+    const share = value => total > 0 ? value / total : 0;
+    const days = (shown[0]?.days ?? []).map((d, i) => {
+        const parts = shown.map(s => ({
+                    id: s.id,
+                    name: s.name,
+                    value: s.days[i]?.[key] || 0
+                })).filter(p => p.value > 0);
+        return {
+            day: d.day,
+            parts: parts,
+            total: parts.reduce((sum, p) => sum + p.value, 0)
+        };
+    });
+    const models = [];
+    for (const s of shown.filter(s => key === "tokens" || !s.flat))
+        for (const m of s.models) {
+            const alone = s.models.length === 1;
+            const cost = m.cost === null && alone ? s.cost : m.cost;
+            if (key === "tokens" && !m.tokens)
+                continue;
+            models.push({
+                id: s.id,
+                name: m.name,
+                cost: cost,
+                tokens: m.tokens,
+                calls: m.calls,
+                share: share((key === "cost" ? cost : m.tokens) || 0)
+            });
+        }
+    return {
+        total: total,
+        calls: shown.reduce((sum, s) => sum + s.calls, 0),
+        plan: shown.reduce((sum, s) => sum + s.plan, 0),
+        services: shown.slice().sort((a, b) => (key === "cost" ? b.plan - a.plan : 0) || (b[key] || 0) - (a[key] || 0)).map(s => Object.assign({}, s, {
+                share: share(s[key] || 0)
+            })),
+        limited: shown.filter(s => s.limits.length || s.balance || s.status === "out"),
+        days: days,
+        peak: days.reduce((most, d) => Math.max(most, d.total), 0),
+        models: models.sort((a, b) => b.share - a.share || b.calls - a.calls)
+    };
+}
+
+function figure(value, metric) {
+    return metric === "tokens" ? amount(value) : money(value);
+}
+
+function monthly(plan) {
+    return plan > 0 ? `$${Number.isInteger(plan) ? plan : plan.toFixed(2)} a month` : "Subscription";
+}
+
+function shareText(share) {
+    return share > 0 && share < 0.01 ? "< 1%" : `${Math.round(share * 100)}%`;
+}
+
+function toggled(list, id) {
+    return list.indexOf(id) >= 0 ? list.filter(x => x !== id) : list.concat([id]);
+}
+
+function filterLabel(services, hidden) {
+    const shown = services.filter(s => hidden.indexOf(s.id) < 0);
+    if (shown.length === services.length)
+        return "All services";
+    return shown.length === 1 ? shown[0].name : shown.length ? `${shown.length} services` : "No services";
+}
+
+function readUsageChoice(text) {
+    const got = parse(text) || {};
+    return {
+        metric: ["cost", "tokens", "limits"].indexOf(got.metric) >= 0 ? got.metric : "limits",
+        days: [1, 7, 30, 90].indexOf(got.days) >= 0 ? got.days : 30,
+        hidden: Array.isArray(got.hidden) ? got.hidden.map(String) : []
+    };
+}
+
+function dayName(day, today, among) {
     if (day === today)
         return "Today";
     const at = new Date(`${day}T12:00:00`);
+    if (among > 14)
+        return `${at.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][at.getMonth()]}`;
     return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][at.getDay()]} ${at.getDate()}`;
 }

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.config
 import "diablo.js" as Logic
 
 Singleton {
@@ -70,10 +71,27 @@ Singleton {
     property string readFailedId: ""
     property string readFailed: ""
     property var usage: null
-    property bool sidebar: true
+    property bool usageOpen: false
+    property var usageChoice: Logic.readUsageChoice("")
+    readonly property bool usageStale: !root.usage || root.usage.days !== root.usageChoice.days
     readonly property string family: Qt.application.font.family
     readonly property int readSize: 23
     readonly property int nameSize: 20
+    readonly property int totalSize: 40
+
+    readonly property bool readingUsage: usageRun.running
+
+    function tintOf(id: string): color {
+        const tints = {
+            claude: Appearance.colour.providerClaude,
+            openrouter: Appearance.colour.providerOpenRouter,
+            fish: Appearance.colour.providerFish,
+            fireworks: Appearance.colour.providerFireworks,
+            groq: Appearance.colour.providerGroq,
+            cartesia: Appearance.colour.providerCartesia
+        };
+        return tints[id] ?? Appearance.colour.text;
+    }
     property var ears: null
     property var hubTurns: []
     property real hubAt: 0
@@ -103,18 +121,18 @@ Singleton {
     }
 
     onWindowOpenChanged: root.keepWindow()
-    onSidebarChanged: root.keepWindow()
+    onUsageOpenChanged: root.keepWindow()
 
     function keepWindow(): void {
         Relaunch.keep("diablo", {
             open: root.windowOpen,
-            sidebar: root.sidebar
+            usage: root.usageOpen
         });
     }
 
     Component.onCompleted: {
         const kept = Relaunch.recall("diablo");
-        root.sidebar = kept?.sidebar ?? true;
+        root.usageOpen = !!kept?.usage;
         root.windowOpen = !!kept?.open;
     }
 
@@ -634,22 +652,45 @@ Singleton {
         interval: 60000
         repeat: true
         triggeredOnStart: true
-        running: root.windowOpen && root.sidebar && root.online
-        onTriggered: usageRun.running = true
+        running: root.windowOpen && root.usageOpen && root.online
+        onTriggered: root.readUsage()
+    }
+
+    function readUsage(): void {
+        usageRun.running = false;
+        usageRun.days = root.usageChoice.days;
+        usageRun.running = true;
+    }
+
+    function chooseUsage(change: var): void {
+        const days = root.usageChoice.days;
+        root.usageChoice = Object.assign({}, root.usageChoice, change);
+        usageFile.save(JSON.stringify(root.usageChoice));
+        if (root.usageChoice.days !== days)
+            root.readUsage();
+    }
+
+    PrivateFile {
+        id: usageFile
+
+        path: `${Config.stateDir}/diablo-usage.json`
+        onLoaded: text => root.usageChoice = Logic.readUsageChoice(text)
     }
 
     Process {
         id: usageRun
 
+        property int days: 30
+
         environment: ({
                 BANDITSHELL_ASSISTANT_KEY: root.hub.token
             })
-        command: [root.script, Logic.usageUrl(root.hub.url), "X-Diablo-Token: ", "get"]
+        command: [root.script, Logic.usageUrl(root.hub.url, usageRun.days), "X-Diablo-Token: ", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const got = Logic.splitStatus(text);
                 if (got.status === 200)
-                    root.usage = Logic.readUsage(got.body) ?? root.usage;
+                    root.usage = Logic.readUsage(got.body, usageRun.days) ?? root.usage;
             }
         }
     }

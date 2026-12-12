@@ -40,7 +40,7 @@ FloatingWindow {
             id: page
 
             anchors.left: parent.left
-            anchors.right: side.visible && !side.over ? side.left : parent.right
+            anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.margins: Appearance.padding.large
@@ -54,35 +54,12 @@ FloatingWindow {
             }
         }
 
-        Rectangle {
-            id: side
-
-            readonly property real wish: Math.round(Appearance.sizes.launcherWidth * 0.55)
-            readonly property bool over: body.width < Appearance.sizes.launcherWidth * 0.75 + side.wish
-
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: side.over ? Math.min(body.width, side.wish) : side.wish
-            visible: Diablo.sidebar
-            color: win.color
-
-            MouseArea {
-                anchors.fill: parent
-            }
-
-            Rectangle {
-                width: Appearance.stroke.line
-                height: parent.height
-                color: Appearance.colour.separator
-            }
-
-            DiabloUsage {
-                anchors.fill: parent
-                anchors.margins: Appearance.padding.large
-                anchors.rightMargin: Appearance.padding.small
+        Loader {
+            anchors.fill: parent
+            active: Diablo.usageOpen
+            sourceComponent: DiabloUsage {
                 onClosed: {
-                    Diablo.sidebar = false;
+                    Diablo.usageOpen = false;
                     page.takeFocus();
                 }
             }

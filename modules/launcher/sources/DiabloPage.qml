@@ -87,7 +87,13 @@ Item {
                     root.takeFocus();
                 }
             }
-        ], footer.width / 2, footer.height / 2);
+        ].concat(root.detached ? [
+            {
+                icon: "bar_chart",
+                label: "Usage",
+                run: () => Diablo.usageOpen = true
+            }
+        ] : []), footer.width / 2, footer.height / 2);
     }
 
     function claimKey(event: var): bool {
