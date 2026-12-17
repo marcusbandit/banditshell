@@ -73,6 +73,16 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, alpha);
     }
 
+    function saturate(c: color, level: int): color {
+        const h = c.hslHue < 0 ? 0 : c.hslHue;
+        const step = Math.max(1, Math.min(4, level)) - 1;
+        const sLift = [0.55, 0.82, 1.0, 1.0][step];
+        const lDrop = [0.03, 0.06, 0.09, 0.13][step];
+        const s = Math.min(1.0, c.hslSaturation + (1.0 - c.hslSaturation) * sLift);
+        const l = Math.max(0.46, c.hslLightness - lDrop);
+        return Qt.hsla(h, s, l, 1.0);
+    }
+
     function rgb(r: real, g: real, b: real): color {
         return Qt.rgba(r, g, b, 1);
     }
