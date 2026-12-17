@@ -392,12 +392,14 @@ function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     var remainingFrac = Math.max(0, Math.min(1, remainingInSlice / dailySlice));
     var dailyUsed = Math.round((1 - remainingFrac) * 1000) / 10;
     var overuse = remainingInSlice < 0 ? Math.round((-remainingInSlice / dailySlice) * 10000) / 10000 : 0;
+    var surplus = remainingInSlice > dailySlice ? Math.round((remainingInSlice / dailySlice - 1) * 10000) / 10000 : 0;
     return {
         id: (providerId || "claude") + "-daily",
         kind: "daily",
         label: "Daily",
         usedPercent: dailyUsed,
         overuse: overuse,
+        surplus: surplus,
         resetsAt: new Date(nextResetMs).toISOString(),
         durationMins: 1440,
         artificial: true

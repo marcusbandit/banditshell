@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-17-limits-1a2845fd296",
+      "date": "2026-12-17",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Daily bars now show 100% percentages and a bright surplus fill"
+        }
+      ]
+    },
+    {
       "id": "2026-12-12-diablo-reply-spoken",
       "date": "2026-12-12",
       "changes": [

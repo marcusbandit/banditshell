@@ -33,11 +33,13 @@ DeskWidget {
         for (const w of windows ?? []) {
             const left = AgentLimits.remainingFraction(w.usedPercent);
             const overuse = Math.max(0, Number(w.overuse) || 0);
-            const score = overuse > 0 ? -overuse : left;
+            const surplus = Math.max(0, Number(w.surplus) || 0);
+            const score = overuse > 0 ? -overuse : left + surplus;
             if (!best || score < best.score)
                 best = {
                     left,
                     overuse,
+                    surplus,
                     score,
                     window: w
                 };
@@ -243,9 +245,17 @@ DeskWidget {
                                     const pct = Math.round(brief.worst.overuse * 100);
                                     return pct > 0 ? `-${pct}%` : "0%";
                                 }
-                                return `${Math.round(brief.worst.left * 100)}%`;
+                                return `${Math.round((brief.worst.left + brief.worst.surplus) * 100)}%`;
                             }
-                            color: brief.worst && brief.worst.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.textDim
+                            color: {
+                                if (!brief.worst)
+                                    return Appearance.colour.textDim;
+                                if (brief.worst.overuse > 0)
+                                    return Appearance.colour.overuse[0];
+                                if (Math.round((brief.worst.left + brief.worst.surplus) * 100) > 100)
+                                    return Appearance.colour.changeFixed;
+                                return Appearance.colour.textDim;
+                            }
                         }
                     }
 
@@ -254,6 +264,7 @@ DeskWidget {
                         owner: brief.modelData.id
                         share: brief.worst?.left ?? 0
                         overuse: brief.worst?.overuse ?? 0
+                        surplus: brief.worst?.surplus ?? 0
                         pace: brief.worst ? AgentLimits.paceFraction(brief.worst.window.resetsAt, brief.worst.window.durationMins) : -1
                         durationMins: brief.worst?.window.durationMins ?? 0
                         segments: brief.worst && Logic.windowKind(brief.worst.window) === "weekly" ? 7 : 0
@@ -420,6 +431,9 @@ DeskWidget {
         readonly property real share: AgentLimits.remainingFraction(line.window.usedPercent)
         readonly property real overuse: Math.max(0, Number(line.window.overuse) || 0)
         readonly property int overusePercent: Math.round(line.overuse * 100)
+        readonly property real surplus: Math.max(0, Number(line.window.surplus) || 0)
+        readonly property int totalPercent: Math.round((line.share + line.surplus) * 100)
+        readonly property bool hasSurplus: line.overuse <= 0 && line.totalPercent > 100
 
         spacing: Appearance.padding.hair
 
@@ -445,8 +459,8 @@ DeskWidget {
 
                 anchors.right: lineReset.left
                 anchors.rightMargin: Appearance.padding.normal
-                text: line.overuse > 0 ? (line.overusePercent > 0 ? `-${line.overusePercent}%` : "0%") : `${Math.round(line.share * 100)}%`
-                color: line.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.text
+                text: line.overuse > 0 ? (line.overusePercent > 0 ? `-${line.overusePercent}%` : "0%") : `${line.totalPercent}%`
+                color: line.overuse > 0 ? Appearance.colour.overuse[0] : line.hasSurplus ? Appearance.colour.changeFixed : Appearance.colour.text
                 font.weight: Font.DemiBold
             }
 
@@ -468,6 +482,7 @@ DeskWidget {
             owner: line.owner
             share: line.share
             overuse: line.overuse
+            surplus: line.surplus
             pace: AgentLimits.paceFraction(line.window.resetsAt, line.window.durationMins)
             durationMins: line.window.durationMins ?? 0
             segments: Logic.windowKind(line.window) === "weekly" ? 7 : 0
@@ -485,10 +500,56 @@ DeskWidget {
     }
 
     component Bar: PaceBar {
+        id: bar
+
         property string owner: ""
         property int durationMins: 0
+        property real surplus: 0
+
+        readonly property int fullSurplusDays: Math.max(0, Math.ceil(surplusLevel.value) - 1)
+        readonly property real surplusDay: Math.max(0, surplusLevel.value - bar.fullSurplusDays)
+        readonly property real surplusWidth: bar.surplusDay > 0 ? Math.min(bar.width, Math.max(bar.height, bar.width * bar.surplusDay)) : 0
+
+        function surplusTone(level: int): color {
+            const steps = [0.45, 0.68, 0.84, 0.94];
+            const t = steps[Math.max(1, Math.min(steps.length, level)) - 1];
+            return Appearance.blend(bar.tint, Appearance.colour.text, t);
+        }
 
         tint: AgentLimits.colorFor(owner)
-        note: Logic.paceWords(AgentLimits.paceNote(share - overuse, pace, durationMins))
+        note: Logic.paceWords(AgentLimits.paceNote(share + surplus - overuse, pace, durationMins))
+
+        Follow {
+            id: surplusLevel
+
+            target: Math.max(0, bar.surplus)
+            speed: Appearance.animation.trackSpeed
+            epsilon: 0.002
+            startsAtTarget: true
+        }
+
+        SquircleRect {
+            visible: bar.overuse <= 0 && bar.fullSurplusDays > 0
+            anchors.fill: parent
+            pill: "object"
+            color: bar.surplusTone(bar.fullSurplusDays)
+        }
+
+        SquircleRect {
+            visible: bar.overuse <= 0 && bar.surplusWidth > 0
+            width: bar.surplusWidth
+            height: bar.height
+            pill: "object"
+            color: bar.surplusTone(bar.fullSurplusDays + 1)
+        }
+
+        Rectangle {
+            visible: bar.overuse <= 0 && bar.surplusWidth > 0 && bar.pace >= 0 && bar.pace <= 1
+            x: bar.mark
+            y: -2
+            width: 2
+            height: bar.height + 4
+            color: Appearance.colour.text
+        }
     }
 }
