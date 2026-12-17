@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-17-limits-surplus-saturation",
+      "date": "2026-12-17",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Daily surplus overlays step up saturation for each +100% layer"
+        }
+      ]
+    },
+    {
       "id": "2026-12-17-limits-1a2845fd296",
       "date": "2026-12-17",
       "changes": [

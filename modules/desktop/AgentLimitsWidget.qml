@@ -28,6 +28,10 @@ DeskWidget {
         return sample ? sample.fetchedAt : Logic.oldestReading(Logic.pickReadings(AgentLimits.readings, root.providerIds));
     }
 
+    function surplusColor(base: color, level: int): color {
+        return Appearance.saturate(base, level);
+    }
+
     function tightest(windows: var): var {
         let best = null;
         for (const w of windows ?? []) {
@@ -253,7 +257,7 @@ DeskWidget {
                                 if (brief.worst.overuse > 0)
                                     return Appearance.colour.overuse[0];
                                 if (Math.round((brief.worst.left + brief.worst.surplus) * 100) > 100)
-                                    return Appearance.colour.changeFixed;
+                                    return root.surplusColor(AgentLimits.colorFor(brief.modelData.id), Math.max(1, Math.ceil(brief.worst.surplus)));
                                 return Appearance.colour.textDim;
                             }
                         }
@@ -460,7 +464,7 @@ DeskWidget {
                 anchors.right: lineReset.left
                 anchors.rightMargin: Appearance.padding.normal
                 text: line.overuse > 0 ? (line.overusePercent > 0 ? `-${line.overusePercent}%` : "0%") : `${line.totalPercent}%`
-                color: line.overuse > 0 ? Appearance.colour.overuse[0] : line.hasSurplus ? Appearance.colour.changeFixed : Appearance.colour.text
+                color: line.overuse > 0 ? Appearance.colour.overuse[0] : line.hasSurplus ? root.surplusColor(AgentLimits.colorFor(line.owner), Math.max(1, Math.ceil(line.surplus))) : Appearance.colour.text
                 font.weight: Font.DemiBold
             }
 
@@ -508,12 +512,10 @@ DeskWidget {
 
         readonly property int fullSurplusDays: Math.max(0, Math.ceil(surplusLevel.value) - 1)
         readonly property real surplusDay: Math.max(0, surplusLevel.value - bar.fullSurplusDays)
-        readonly property real surplusWidth: bar.surplusDay > 0 ? Math.min(bar.width, Math.max(bar.height, bar.width * bar.surplusDay)) : 0
+        readonly property real surplusWidth: bar.surplusDay > 0 ? Math.min(bar.width, Math.max(bar.height * 3, bar.width * bar.surplusDay)) : 0
 
         function surplusTone(level: int): color {
-            const steps = [0.45, 0.68, 0.84, 0.94];
-            const t = steps[Math.max(1, Math.min(steps.length, level)) - 1];
-            return Appearance.blend(bar.tint, Appearance.colour.text, t);
+            return root.surplusColor(bar.tint, level);
         }
 
         tint: AgentLimits.colorFor(owner)
@@ -541,6 +543,14 @@ DeskWidget {
             height: bar.height
             pill: "object"
             color: bar.surplusTone(bar.fullSurplusDays + 1)
+        }
+
+        Rectangle {
+            visible: bar.overuse <= 0 && bar.surplusWidth > 0 && bar.surplusWidth < bar.width - 2
+            x: Math.round(bar.surplusWidth) - 1
+            width: 2
+            height: bar.height
+            color: Appearance.colour.surfaceSolid
         }
 
         Rectangle {
