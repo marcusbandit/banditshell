@@ -233,28 +233,46 @@ test("Claude and Gemini (Antigravity) get an artificial daily bar sliced into 1/
     assert.equal(shown1[0].windows[0].id, "claude-daily");
     assert.equal(shown1[0].windows[0].usedPercent, 98);
     assert.equal(shown1[0].windows[0].overuse, 0);
+    assert.equal(shown1[0].windows[0].surplus, 0);
     assert.equal(shown1[0].windows[0].resetsAt, local(2026, 12, 12, 5, 0).toISOString());
     assert.equal(shown1[0].windows[0].durationMins, 1440);
     assert.deepEqual(Array.from(shown1[1].windows.map(w => w.label)), ["Daily", "Weekly"]);
     assert.equal(shown1[1].windows[0].id, "antigravity-daily");
     assert.equal(shown1[1].windows[0].usedPercent, 100);
     assert.equal(shown1[1].windows[0].overuse, 1.8);
+    assert.equal(shown1[1].windows[0].surplus, 0);
     assert.deepEqual(Array.from(shown1[2].windows.map(w => w.label)), ["Weekly"]);
 
     const overReadings = [{ ...readings[0], primary: [{ ...readings[0].primary[0], usedPercent: 20 }] }];
     const shownOver = Logic.shownProviders(overReadings, ["claude"], {}, "medium", day1);
     assert.equal(shownOver[0].windows[0].usedPercent, 100);
     assert.equal(shownOver[0].windows[0].overuse, 0.4);
+    assert.equal(shownOver[0].windows[0].surplus, 0);
 
     const day2 = local(2026, 12, 12, 5, 0).getTime();
     const shownDay2 = Logic.shownProviders(overReadings, ["claude"], {}, "medium", day2);
     assert.equal(shownDay2[0].windows[0].usedPercent, 40);
     assert.equal(shownDay2[0].windows[0].overuse, 0);
+    assert.equal(shownDay2[0].windows[0].surplus, 0);
     assert.equal(shownDay2[0].windows[0].resetsAt, local(2026, 12, 13, 5, 0).toISOString());
 
     const shownDay2Fresh = Logic.shownProviders(readings, ["claude"], {}, "medium", day2);
     assert.equal(shownDay2Fresh[0].windows[0].usedPercent, 0);
     assert.equal(shownDay2Fresh[0].windows[0].overuse, 0);
+    assert.equal(shownDay2Fresh[0].windows[0].surplus, 0.02);
+
+    const day4 = local(2026, 12, 14, 12, 0).getTime();
+    const surplusReadings = [
+        { ...readings[0], primary: [{ ...readings[0].primary[0], usedPercent: 20 }] },
+        { ...readings[1], primary: [{ ...readings[1].primary[0], usedPercent: 30 }] }
+    ];
+    const shownSurplus = Logic.shownProviders(surplusReadings, ["claude", "antigravity"], {}, "medium", day4);
+    assert.equal(shownSurplus[0].windows[0].usedPercent, 0);
+    assert.equal(shownSurplus[0].windows[0].overuse, 0);
+    assert.equal(shownSurplus[0].windows[0].surplus, 1.6);
+    assert.equal(shownSurplus[1].windows[0].usedPercent, 0);
+    assert.equal(shownSurplus[1].windows[0].overuse, 0);
+    assert.equal(shownSurplus[1].windows[0].surplus, 0.9);
 
     const hidden = Logic.shownProviders(readings, ["claude"], { "windows.medium.daily": false }, "medium", day1);
     assert.deepEqual(Array.from(hidden[0].windows.map(w => w.label)), ["Weekly"]);
