@@ -82,14 +82,14 @@ Scope {
         onTriggered: {
             kept.shown = false;
             loader.active = false;
-            loader.activeAsync = true;
+            Qt.callLater(gc);
         }
     }
 
     LazyLoader {
         id: loader
 
-        activeAsync: true
+        active: false
 
         FloatingWindow {
             id: win

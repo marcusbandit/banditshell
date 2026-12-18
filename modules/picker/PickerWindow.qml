@@ -74,10 +74,14 @@ PanelWindow {
         }
     }
 
-    Picker {
+    Loader {
         anchors.fill: parent
-        state: win.state
-        screen: win.screen
+        active: win.visible
+
+        sourceComponent: Picker {
+            state: win.state
+            screen: win.screen
+        }
     }
 
     DebugOverlay {

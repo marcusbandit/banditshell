@@ -326,17 +326,23 @@ PanelWindow {
         region: clock.visible ? Qt.rect(clock.x, clock.y, clock.width, clock.height) : Qt.rect(0, 0, 0, 0)
     }
 
-    GlassSource {
-        id: under
+    readonly property GlassSource under: underLoader.item ?? glass
+
+    Loader {
+        id: underLoader
 
         anchors.fill: parent
-        source: glass.source
-        focusPoint: glass.focusPoint
+        active: win.raising || sheet.open || win.editing || win.answering
 
-        ShaderEffectSource {
-            anchors.fill: parent
-            sourceItem: win.raising || sheet.open || win.editing || win.answering ? desk : null
-            live: true
+        sourceComponent: GlassSource {
+            source: glass.source
+            focusPoint: glass.focusPoint
+
+            ShaderEffectSource {
+                anchors.fill: parent
+                sourceItem: desk
+                live: true
+            }
         }
     }
 
@@ -470,7 +476,7 @@ PanelWindow {
             asked: win.asked === clock || win.editingWidget === clock || win.questionWidget === clock
             parent: clock.overlaid ? above : desk
             output: win.output
-            backdrop: clock.overlaid ? under : glass
+            backdrop: clock.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(clock)
@@ -494,7 +500,7 @@ PanelWindow {
             asked: win.asked === weather || win.editingWidget === weather || win.questionWidget === weather
             parent: weather.overlaid ? above : desk
             output: win.output
-            backdrop: weather.overlaid ? under : glass
+            backdrop: weather.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(weather)
@@ -515,7 +521,7 @@ PanelWindow {
             asked: win.asked === media || win.editingWidget === media || win.questionWidget === media
             parent: media.overlaid ? above : desk
             output: win.output
-            backdrop: media.overlaid ? under : glass
+            backdrop: media.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(media)
@@ -537,7 +543,7 @@ PanelWindow {
             asked: win.asked === system || win.editingWidget === system || win.questionWidget === system
             parent: system.overlaid ? above : desk
             output: win.output
-            backdrop: system.overlaid ? under : glass
+            backdrop: system.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(system)
@@ -560,7 +566,7 @@ PanelWindow {
             asked: win.asked === limits || win.editingWidget === limits || win.questionWidget === limits
             parent: limits.overlaid ? above : desk
             output: win.output
-            backdrop: limits.overlaid ? under : glass
+            backdrop: limits.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(limits)
@@ -582,7 +588,7 @@ PanelWindow {
             asked: win.asked === builds || win.editingWidget === builds || win.questionWidget === builds
             parent: builds.overlaid ? above : desk
             output: win.output
-            backdrop: builds.overlaid ? under : glass
+            backdrop: builds.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(builds)
@@ -603,7 +609,7 @@ PanelWindow {
             asked: win.asked === actions || win.editingWidget === actions || win.questionWidget === actions
             parent: actions.overlaid ? above : desk
             output: win.output
-            backdrop: actions.overlaid ? under : glass
+            backdrop: actions.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(actions)
@@ -625,7 +631,7 @@ PanelWindow {
             asked: win.asked === reminders || win.editingWidget === reminders || win.questionWidget === reminders
             parent: reminders.overlaid ? above : desk
             output: win.output
-            backdrop: reminders.overlaid ? under : glass
+            backdrop: reminders.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
             neighbours: win.othersOf(reminders)
@@ -661,7 +667,7 @@ PanelWindow {
                 asked: win.asked === blankCard || win.editingWidget === blankCard || win.questionWidget === blankCard
                 parent: blankCard.overlaid ? above : desk
                 output: win.output
-                backdrop: blankCard.overlaid ? under : glass
+                backdrop: blankCard.overlaid ? win.under : glass
                 area: win.area
                 grid: win.grid
                 neighbours: win.othersOf(blankCard)
@@ -726,7 +732,7 @@ PanelWindow {
 
         anchors.fill: parent
         z: 100
-        backdrop: under
+        backdrop: win.under
         margins: ({
                 top: win.area.y - sheet.edge,
                 right: win.width - win.area.x - win.area.width - sheet.edge,
@@ -746,7 +752,7 @@ PanelWindow {
         createOpen: win.creatingWidget
         createContext: win.createContext
         preGrab: win.editPreGrab
-        backdrop: under
+        backdrop: win.under
         area: win.area
         anchor: win.editAt
         onClosed: {
@@ -763,7 +769,7 @@ PanelWindow {
         anchors.fill: parent
         z: 115
         widget: win.questionWidget
-        backdrop: under
+        backdrop: win.under
         area: win.area
         anchor: win.questionAt
         onClosed: win.questionWidget = null
@@ -775,7 +781,7 @@ PanelWindow {
         SizePicker {
             widget: win.asked
             grid: win.grid
-            backdrop: under
+            backdrop: win.under
             onRestPicked: (situation, size) => {
                 win.touch(win.asked.key);
                 win.asked.setRestIn(situation, size);

@@ -9,6 +9,7 @@ Item {
     property Component panel: null
 
     property bool needed: false
+    property int releaseAfter: 15000
 
     readonly property var item: loader.item
 
@@ -18,6 +19,26 @@ Item {
     readonly property Item maskItem: root.item?.maskItem ?? null
 
     readonly property bool built: loader.status === Loader.Ready
+    readonly property bool idle: loader.active && !root.open && !root.needed && !root.glassBeneath
+
+    onIdleChanged: {
+        if (root.idle && root.releaseAfter > 0)
+            release.restart();
+        else
+            release.stop();
+    }
+
+    Timer {
+        id: release
+
+        interval: root.releaseAfter
+        onTriggered: {
+            if (!root.idle)
+                return;
+            loader.active = false;
+            Qt.callLater(gc);
+        }
+    }
 
     function build(span = undefined): var {
         if (!loader.active || loader.status === Loader.Loading) {

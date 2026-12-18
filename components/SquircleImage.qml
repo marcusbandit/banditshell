@@ -22,6 +22,7 @@ Item {
 
     property real decodeWidth: root.width
     property real decodeHeight: root.height
+    property bool cache: true
 
     readonly property real aspect: image.implicitHeight > 0 ? image.implicitWidth / image.implicitHeight : 1
     readonly property bool fitted: root.fillMode === Image.PreserveAspectFit
@@ -47,12 +48,12 @@ Item {
         id: image
 
         anchors.fill: parent
-        source: root.source
+        source: root.decodeWidth > 0 && root.decodeHeight > 0 ? root.source : ""
         fillMode: root.fillMode
         asynchronous: true
+        cache: root.cache
         smooth: true
-        sourceSize.width: root.decodeWidth * Screen.devicePixelRatio
-        sourceSize.height: root.decodeHeight * Screen.devicePixelRatio
+        sourceSize: Qt.size(Math.round(root.decodeWidth * Screen.devicePixelRatio), Math.round(root.decodeHeight * Screen.devicePixelRatio))
 
         visible: false
     }

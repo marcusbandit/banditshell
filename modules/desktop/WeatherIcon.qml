@@ -78,7 +78,7 @@ Item {
                             font.pixelSize: part.side
                             font.variableAxes: ({
                                     opsz: 48,
-                                    FILL: FontAxes.between(0, 1, root.fill)
+                                    FILL: FontAxes.iconFill(root.fill)
                                 })
                             renderType: Text.CurveRendering
                             horizontalAlignment: Text.AlignHCenter

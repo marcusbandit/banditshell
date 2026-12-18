@@ -106,7 +106,7 @@ Scope {
     }
 
     Variants {
-        model: Config.loaded && !(root.inHyprland && root.reserved) ? ["top", "right", "bottom", "left"] : []
+        model: Config.loaded && !(root.wanted && (!HyprConfig.ready || root.inHyprland)) ? ["top", "right", "bottom", "left"] : []
 
         PanelWindow {
             id: edge
@@ -116,6 +116,7 @@ Scope {
             readonly property int size: root.reserve[modelData]
 
             screen: root.screen
+            visible: edge.size > 0
             color: "transparent"
 
             anchors {
