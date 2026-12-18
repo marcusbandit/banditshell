@@ -76,6 +76,8 @@ ShellRoot {
                 id: shellWindow
 
                 screen: scope.modelData
+                modeIcon: Modes.icon
+                modeName: Modes.current
             }
 
             TourWindow {

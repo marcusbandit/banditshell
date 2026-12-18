@@ -1236,6 +1236,7 @@ Item {
         id: surface
 
         screen: root.host
+        visible: !root.yielded && presence.value > 0.001
 
         anchors.top: true
         anchors.left: true

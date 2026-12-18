@@ -52,6 +52,9 @@ PanelWindow {
     readonly property Island island: islandLayer
     readonly property Chassis frame: chassis
     readonly property QuickControls quickControls: quickLayer
+    readonly property bool arcEngaged: Config.values.arc.enabled
+    property string modeIcon: ""
+    property string modeName: ""
 
     readonly property var statusItems: sidebar.menuItems
     readonly property var statusKeys: sidebar.menuKeys
@@ -124,26 +127,6 @@ PanelWindow {
     onRememberedChanged: if (win.resumed)
         Relaunch.keep(win.memoryKey, win.remembered)
 
-    readonly property var idleWarm: [cheatLayer, keyboardLayer]
-
-    property bool warmsHere: true
-
-    Timer {
-        id: warmer
-
-        interval: 6000
-        repeat: true
-        running: win.warmsHere && win.idleWarm.some(panel => !panel.built)
-
-        onTriggered: {
-            warmer.interval = 1000;
-            if (Shell.forScreen("") === win)
-                win.idleWarm.find(panel => !panel.built)?.warm();
-            else
-                win.warmsHere = false;
-        }
-    }
-
     Timer {
         id: resumer
 
@@ -184,8 +167,8 @@ PanelWindow {
                 panel.hide();
         if (quickLayer !== opening)
             quickLayer.pinned = false;
-        if (arcLayer !== opening)
-            arcLayer.hide();
+        if (arcLoader.item && arcLoader.item !== opening)
+            arcLoader.item.hide();
         if (menuLayer.needsKeyboard)
             menuLayer.hide();
         if (here)
@@ -420,17 +403,17 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || arcLayer.engaged ? null : quickLayer.grabItem
+            item: Appearance.bare || win.arcEngaged ? null : quickLayer.grabItem
         }
 
         Region {
             intersection: Intersection.Combine
-            item: arcLayer.active ? arcLayer.maskItem : null
+            item: arcLoader.item?.active ? arcLoader.item.maskItem : null
         }
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || !arcLayer.engaged ? null : arcLayer.grabItem
+            item: Appearance.bare || !win.arcEngaged ? null : (arcLoader.item?.grabItem ?? null)
         }
 
         Region {
@@ -588,8 +571,8 @@ PanelWindow {
 
             pullSpan: Math.hypot(win.width, win.height)
 
-            modeIcon: SettingsState.modeIcon
-            modeName: SettingsState.modeName
+            modeIcon: win.modeIcon
+            modeName: win.modeName
             awake: Idle.awake
 
             glanceReach: Math.max(0, glance.footReach - win.border)
@@ -763,8 +746,6 @@ PanelWindow {
             inset: win.border
 
             shellHovered: onShell.hovered
-
-            warmSource: sidebar.status.items
 
             keyboardHeld: win.panelOpen
         }
@@ -1055,23 +1036,27 @@ PanelWindow {
             anchors.fill: parent
             anchors.topMargin: chassis.streamReach
             border: win.border
-            edgeless: arcLayer.engaged
-            hushed: arcLayer.engaged
+            edgeless: win.arcEngaged
+            hushed: win.arcEngaged
 
             onPinnedChanged: if (pinned)
                 win.closeOthers(quickLayer)
         }
 
-        Arc {
-            id: arcLayer
+        Loader {
+            id: arcLoader
 
             anchors.fill: parent
             anchors.topMargin: chassis.streamReach
-            border: win.border
-            engaged: Config.values.arc.enabled
+            active: win.arcEngaged
 
-            onCommitted: win.closeOthers(arcLayer)
-            onPageWanted: key => quickLayer.openPage(key, false)
+            sourceComponent: Arc {
+                border: win.border
+                engaged: win.arcEngaged
+
+                onCommitted: win.closeOthers(arcLoader.item)
+                onPageWanted: key => quickLayer.openPage(key, false)
+            }
         }
 
         SettingsCorner {

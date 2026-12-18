@@ -728,7 +728,7 @@ test("a restarted shell gets a systemd scope of its own, so stopping what ran th
 test("the shell runs as the process the CLI started, so a fork never drops the allocator's purge threads", () => {
     const world = makeWorld();
     const pid = startShell(world);
-    assert.match(fs.readFileSync(`/proc/${pid}/environ`, "utf8"), /(^|\0)MALLOC_CONF=background_thread:true\0/);
+    assert.match(fs.readFileSync(`/proc/${pid}/environ`, "utf8"), /(^|\0)MALLOC_CONF=background_thread:true(,[^\0]*)?\0/);
     assert.ok(!fs.readFileSync(path.join(world.fakeqs, "calls"), "utf8").split("\n").some(call => call.startsWith("-d ")));
 });
 

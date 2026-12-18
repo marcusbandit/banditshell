@@ -35,7 +35,7 @@ GlassSource {
         return client?.lastIpcObject?.floating ? 1 : 0;
     }
 
-    source: Wallpaper.enabled ? Wallpaper.faceOf(Wallpaper.shownOn(root.output)) : ""
+    source: root.active && Wallpaper.enabled ? Wallpaper.faceOf(Wallpaper.shownOn(root.output)) : ""
     focusPoint: Wallpaper.focusOn(root.output, Wallpaper.shownOn(root.output))
 
     onCapturingChanged: if (root.capturing)

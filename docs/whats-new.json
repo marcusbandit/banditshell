@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-18-cut-shell-ram",
+      "date": "2026-12-18",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Idle and active shell RAM dropped by over 40%"
+        },
+        {
+          "type": "config",
+          "severity": "minor",
+          "text": "Hyprland keeps the screen border by default instead of edge windows"
+        }
+      ]
+    },
+    {
       "id": "2026-12-17-limits-surplus-saturation",
       "date": "2026-12-17",
       "changes": [

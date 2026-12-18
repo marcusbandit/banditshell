@@ -94,15 +94,24 @@ Item {
             concept.show();
     }
 
-    Timer {
-        interval: 4000
-        running: !loader.active
+    readonly property bool idle: loader.active && !root.open && root.drawnHeight <= 0.5 && root.blobs.length === 0
 
+    onIdleChanged: {
+        if (root.idle)
+            release.restart();
+        else
+            release.stop();
+    }
+
+    Timer {
+        id: release
+
+        interval: 15000
         onTriggered: {
-            const span = Trace.begin("launcher warm");
-            loader.asynchronous = true;
-            loader.active = true;
-            Trace.step("asked", span);
+            if (!root.idle)
+                return;
+            loader.active = false;
+            Qt.callLater(gc);
         }
     }
 

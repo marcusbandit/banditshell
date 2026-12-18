@@ -143,7 +143,7 @@ Singleton {
 
                 outerColour: "#000000",
 
-                reserveInHyprland: false
+                reserveInHyprland: true
             },
 
             sidebar: {

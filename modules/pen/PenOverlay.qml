@@ -8,8 +8,18 @@ import qs.components
 import qs.modules.panel
 import qs.services
 
-PanelWindow {
-    id: win
+Scope {
+    id: overlay
+
+    required property ShellScreen screen
+
+    LazyLoader {
+        active: PenMap.editing
+
+        PanelWindow {
+            id: win
+
+            screen: overlay.screen
 
     readonly property string output: win.screen?.name ?? ""
 
@@ -595,7 +605,9 @@ PanelWindow {
         }
     }
 
-    DebugOverlay {
-        name: "pen"
+            DebugOverlay {
+                name: "pen"
+            }
+        }
     }
 }

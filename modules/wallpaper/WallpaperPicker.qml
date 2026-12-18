@@ -549,6 +549,7 @@ Item {
                         source: Wallpaper.faceOf(card.path)
                         focusPoint: Wallpaper.focusOn(root.screen, card.path)
                         fillMode: Image.PreserveAspectCrop
+                        cache: false
                         decodeWidth: root.heroWidth
                         decodeHeight: root.heroHeight
                     }

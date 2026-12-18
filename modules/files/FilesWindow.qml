@@ -47,14 +47,14 @@ Scope {
             kept.shown = false;
             root.rebuilt = true;
             loader.active = false;
-            loader.activeAsync = true;
+            Qt.callLater(gc);
         }
     }
 
     LazyLoader {
         id: loader
 
-        activeAsync: true
+        active: false
 
         FloatingWindow {
             id: win
@@ -77,17 +77,6 @@ Scope {
             }
 
             Component.onCompleted: win.follow()
-
-            Timer {
-                interval: 9000
-                running: !win.opened
-
-                onTriggered: {
-                    Trace.begin("files warm");
-                    Files.refreshPlaces();
-                    win.opened = true;
-                }
-            }
 
             TraceFrames {
                 label: "files"

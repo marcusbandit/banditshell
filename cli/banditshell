@@ -497,9 +497,10 @@ HANG_DIR="$STATE_DIR/hangs"
 LIVE_FILE="$STATE_DIR/live"
 HOLD_REASON="banditshell is running from here"
 NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
+NVIDIA_EGL_VENDOR="${BANDITSHELL_NVIDIA_EGL_VENDOR:-/usr/share/glvnd/egl_vendor.d/10_nvidia.json}"
 DRM_DIR="${BANDITSHELL_DRM_DIR:-/sys/class/drm}"
-SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF)
-ALLOCATOR_CONF=background_thread:true
+SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT QSG_RENDER_LOOP __EGL_VENDOR_LIBRARY_FILENAMES QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF)
+ALLOCATOR_CONF=background_thread:true,narenas:2,dirty_decay_ms:2000,muzzy_decay_ms:0
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
     bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' magenta=$'\e[35m' cyan=$'\e[36m' plain=$'\e[0m'
@@ -1182,8 +1183,8 @@ launch_failed() {
     rm -f "$2"
 }
 
-nvidia_decodes() {
-    local card vendor cards=0 ldconfig
+nvidia_only() {
+    local card vendor cards=0
     [ -r "$NVIDIA_DRIVER" ] || return 1
     for card in "$DRM_DIR"/card*; do
         case "${card##*/}" in *-*) continue ;; esac
@@ -1191,7 +1192,12 @@ nvidia_decodes() {
         [ "$vendor" = 0x10de ] || return 1
         cards=$((cards + 1))
     done
-    [ "$cards" -gt 0 ] || return 1
+    [ "$cards" -gt 0 ]
+}
+
+nvidia_decodes() {
+    local ldconfig
+    nvidia_only || return 1
     ldconfig=$(command -v ldconfig || echo /sbin/ldconfig)
     grep -q '^[[:space:]]*libnvcuvid\.so ' < <("$ldconfig" -p 2>/dev/null)
 }
@@ -1204,8 +1210,16 @@ shell_env() {
     done
     unset BANDITSHELL_SHELL_ENV
     if [ -z "${QSG_ATLAS_WIDTH+set}${QSG_ATLAS_HEIGHT+set}" ]; then
-        export QSG_ATLAS_WIDTH=2048 QSG_ATLAS_HEIGHT=2048
+        export QSG_ATLAS_WIDTH=1024 QSG_ATLAS_HEIGHT=1024
         own+=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT)
+    fi
+    if [ -z "${QSG_RENDER_LOOP+set}" ]; then
+        export QSG_RENDER_LOOP=basic
+        own+=(QSG_RENDER_LOOP)
+    fi
+    if [ -z "${__EGL_VENDOR_LIBRARY_FILENAMES+set}" ] && [ -r "$NVIDIA_EGL_VENDOR" ] && nvidia_only; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES=$NVIDIA_EGL_VENDOR
+        own+=(__EGL_VENDOR_LIBRARY_FILENAMES)
     fi
     if [ -z "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES+set}${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES+set}" ] && nvidia_decodes; then
         export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=$types QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=$types

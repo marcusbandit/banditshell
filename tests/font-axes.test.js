@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "components/font-axes.js"), "utf8").replace(".pragma library", "");
-const FontAxes = new Function(src + "\nreturn { between, opticalSize };")();
+const FontAxes = new Function(src + "\nreturn { between, opticalSize, iconFill };")();
 
 function distinct(values) {
     return new Set(values).size;
@@ -56,6 +56,16 @@ test("a digit flip during a slow wake still asks for a bounded set of weights", 
     assert.ok(weights.every(w => w >= 100 && w <= 620));
 });
 
-test("an icon's optical size follows its size in whole points", () => {
-    assert.strictEqual(distinct(frames(500).map(p => FontAxes.opticalSize(20 + 28 * p))), 29);
+test("an icon's optical size snaps to Material Symbols design masters", () => {
+    assert.strictEqual(distinct(frames(500).map(p => FontAxes.opticalSize(20 + 28 * p))), 4);
+    assert.strictEqual(FontAxes.opticalSize(20), 20);
+    assert.strictEqual(FontAxes.opticalSize(24), 24);
+    assert.strictEqual(FontAxes.opticalSize(40), 40);
+    assert.strictEqual(FontAxes.opticalSize(48), 48);
+});
+
+test("an icon's fill steps cleanly across five values", () => {
+    assert.strictEqual(FontAxes.iconFill(0), 0);
+    assert.strictEqual(FontAxes.iconFill(1), 1);
+    assert.strictEqual(distinct(frames(500).map(p => FontAxes.iconFill(p))), 5);
 });

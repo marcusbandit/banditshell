@@ -15,7 +15,7 @@ Text {
 
     property real fill: 0
 
-    readonly property bool resolved: probe.width <= font.pixelSize * 1.7
+    readonly property bool resolved: IconAudit.has(root.name)
 
     readonly property bool lost: !root.resolved && root.name !== "" && root.glyph === ""
 
@@ -27,20 +27,13 @@ Text {
 
     font.variableAxes: ({
             opsz: FontAxes.opticalSize(Math.max(20, Math.min(48, root.size))),
-            FILL: FontAxes.between(0, 1, root.fill)
+            FILL: FontAxes.iconFill(root.fill)
         })
 
     renderType: Text.CurveRendering
 
     verticalAlignment: Text.AlignVCenter
     horizontalAlignment: Text.AlignHCenter
-
-    TextMetrics {
-        id: probe
-
-        font: root.font
-        text: root.name
-    }
 
     onLostChanged: if (root.lost)
         IconAudit.watch(root)

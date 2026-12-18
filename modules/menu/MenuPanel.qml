@@ -88,6 +88,32 @@ Item {
     onRevealChanged: if (root.reveal === 1)
         root.unsized = false
 
+    onVisibleChanged: {
+        if (!root.visible)
+            release.restart();
+        else
+            release.stop();
+    }
+
+    Timer {
+        id: release
+
+        interval: 15000
+        onTriggered: {
+            if (root.visible)
+                return;
+            for (let i = 0; i < root.spare; i++) {
+                const page = pages.itemAt(i);
+                if (!page)
+                    continue;
+                page.holds = false;
+                page.pageBody = null;
+                page.heldKey = "";
+            }
+            Qt.callLater(gc);
+        }
+    }
+
     onBodyChanged: root.swap()
 
     function swap(): void {
