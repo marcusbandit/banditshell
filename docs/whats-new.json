@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-18-fix-screencopy-crash",
+      "date": "2026-12-18",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Closing the island or picker no longer crashes the shell"
+        }
+      ]
+    },
+    {
       "id": "2026-12-18-cut-shell-ram",
       "date": "2026-12-18",
       "changes": [
