@@ -1499,6 +1499,26 @@ Item {
                     onPressedChanged: root.catchGlide(shut.pressed)
                 }
 
+                Pull {
+                    id: grab
+
+                    x: root.pillX
+                    y: root.pillY
+                    width: root.pillWidth
+                    height: root.pillHeight
+                    enabled: !root.expanded && !root.tasking
+
+                    dirX: 0
+                    dirY: 1
+                    angle: Config.values.control.pullAngleEdge
+                    travel: Math.max(1, overview.implicitHeight - root.compactHeight)
+
+                    onTapped: root.pinned = !root.pinned
+                    onPulled: fraction => root.dragTo(fraction)
+                    onFinished: open => root.dragEnd(open)
+                    onPressedChanged: root.catchGlide(grab.pressed)
+                }
+
                 IslandOverview {
                     id: overview
 
