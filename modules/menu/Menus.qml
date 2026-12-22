@@ -96,7 +96,7 @@ Item {
 
     function syncGhost(): void {
         const r = root.panelRect;
-        if (!ghostPointer.hovered) {
+        if (!root.hovered) {
             root.held = r;
             return;
         }
@@ -107,15 +107,9 @@ Item {
 
     onPanelRectChanged: root.syncGhost()
 
-    Connections {
-        target: ghostPointer
-
-        function onHoveredChanged(): void {
-            root.syncGhost();
-        }
-    }
-
     readonly property bool hovered: pointer.hovered || ghostPointer.hovered
+
+    onHoveredChanged: Qt.callLater(root.syncGhost)
 
     property bool shellHovered: false
 
@@ -256,6 +250,19 @@ Item {
 
     }
 
+    Item {
+        id: ghost
+
+        x: root.held.x
+        y: root.held.y
+        width: root.held.width
+        height: root.held.height
+
+        HoverHandler {
+            id: ghostPointer
+        }
+    }
+
     MenuPanel {
         id: panel
 
@@ -275,19 +282,6 @@ Item {
 
         HoverHandler {
             id: pointer
-        }
-    }
-
-    Item {
-        id: ghost
-
-        x: root.held.x
-        y: root.held.y
-        width: root.held.width
-        height: root.held.height
-
-        HoverHandler {
-            id: ghostPointer
         }
     }
 

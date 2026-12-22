@@ -8,6 +8,11 @@
           "type": "issues",
           "severity": "minor",
           "text": "Sidebar icons and tooltips no longer stay lit after a click"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Rows in sidebar menus light up under the pointer again"
         }
       ]
     },
