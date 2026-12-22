@@ -9,6 +9,7 @@ Singleton {
 
     property string part: ""
     property string screen: ""
+    property string words: ""
 
     readonly property bool on: root.part !== "" && !Host.guest && !root.elsewhere
 
@@ -33,7 +34,13 @@ Singleton {
         if (link.ask("show", [part, screen], true))
             return;
         root.screen = screen;
+        root.words = "";
         root.part = part;
+    }
+
+    function say(words: string): void {
+        if (!link.ask("say", [words], true))
+            root.words = words;
     }
 
     function tune(pairs: var): void {
@@ -46,7 +53,7 @@ Singleton {
 
         name: "livePreview"
         owner: root
-        acts: ["show", "tune"]
+        acts: ["show", "tune", "say"]
     }
 
     Connections {
