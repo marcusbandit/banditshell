@@ -40,6 +40,7 @@ PanelWindow {
     readonly property Item carried: win.widgets.find(w => w.visible && (w.dragging || w.pull)) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
+    readonly property var asides: Placement.aside(win.restRects, win.settingsRects[0] ?? null, win.area, win.grid.gap)
     readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
     property var claims: []
     property var cells: ({})
@@ -563,6 +564,7 @@ PanelWindow {
             backdrop: clock.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(clock)] ?? 0
             neighbours: win.othersOf(clock)
             heights: win.heights
             visible: win.cfg.clock
@@ -587,6 +589,7 @@ PanelWindow {
             backdrop: weather.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(weather)] ?? 0
             neighbours: win.othersOf(weather)
             heights: win.heights
             visible: win.cfg.weather && Weather.ready
@@ -608,6 +611,7 @@ PanelWindow {
             backdrop: media.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(media)] ?? 0
             neighbours: win.othersOf(media)
             heights: win.heights
             visible: win.cfg.media && !media.hiddenNow
@@ -630,11 +634,12 @@ PanelWindow {
             backdrop: system.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(system)] ?? 0
             neighbours: win.othersOf(system)
             heights: win.heights
             visible: win.cfg.system
             running: win.live && win.cfg.system
-            covered: Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
+            covered: !win.lifted && Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
             onOpened: win.closeAll(system)
             onMoved: {
                 win.touch(system.key);
@@ -653,6 +658,7 @@ PanelWindow {
             backdrop: limits.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(limits)] ?? 0
             neighbours: win.othersOf(limits)
             heights: win.heights
             visible: win.cfg.limits && limits.providerIds.length > 0
@@ -675,6 +681,7 @@ PanelWindow {
             backdrop: builds.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(builds)] ?? 0
             neighbours: win.othersOf(builds)
             heights: win.heights
             visible: win.cfg.buildQueue && BuildQueue.ready
@@ -696,6 +703,7 @@ PanelWindow {
             backdrop: actions.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(actions)] ?? 0
             neighbours: win.othersOf(actions)
             heights: win.heights
             visible: win.cfg.actionRuns && ActionRuns.ready
@@ -718,6 +726,7 @@ PanelWindow {
             backdrop: reminders.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(reminders)] ?? 0
             neighbours: win.othersOf(reminders)
             heights: win.heights
             visible: win.cfg.reminders && Reminders.ready && Reminders.rows.count > 0
@@ -754,6 +763,7 @@ PanelWindow {
                 backdrop: blankCard.overlaid ? win.under : glass
                 area: win.area
                 grid: win.grid
+                aside: win.asides[win.widgets.indexOf(blankCard)] ?? 0
                 neighbours: win.othersOf(blankCard)
                 heights: win.heights
                 visible: true
