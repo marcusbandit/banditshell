@@ -16,10 +16,13 @@ MapText 1.0 MapText.qml
 MapWallpaper 1.0 MapWallpaper.qml
 MapWidgets 1.0 MapWidgets.qml
 MapWindows 1.0 MapWindows.qml
+PageControl 1.0 PageControl.qml
 PageFold 1.0 PageFold.qml
 PageGroup 1.0 PageGroup.qml
 PagePane 1.0 PagePane.qml
 PageRows 1.0 PageRows.qml
+PageSegments 1.0 PageSegments.qml
+PageSlider 1.0 PageSlider.qml
 PinDrawer 1.0 PinDrawer.qml
 PlaceCard 1.0 PlaceCard.qml
 singleton PlaceFaces 1.0 PlaceFaces.qml
