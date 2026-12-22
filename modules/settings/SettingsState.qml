@@ -439,6 +439,8 @@ Singleton {
             border: "gapsOut"
         })
     readonly property bool hyprland: Compositor.isHyprland
+    readonly property int screenCount: Quickshell.screens.length
+    readonly property bool cropped: Wallpaper.spills(Wallpaper.currentOn(Settings.screenName), Wallpaper.screenAspect(Settings.screenName))
 
     readonly property bool followed: !!Config.values.compositor.follow && Compositor.available && !Config.values.edge.bare
     property string unfollowedBy: ""

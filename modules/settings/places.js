@@ -65,10 +65,9 @@ const PARTS = [
     },
     {
         id: "wallpaper", name: "Wallpaper", icon: "image", kw: "background picture",
-        top: ["w:walls", "wallTarget", "wallTransition", "wallAnim"],
+        top: ["wallTarget", "w:walls", "w:wallPlace", "wallTransition", "wallReveal", "act:installCutout", "wallAnim", "wallAudio"],
         more: [
-            { t: "Reveal", rows: ["wallReveal", "act:installCutout"] },
-            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir", "wallAudio"] }
+            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir"] }
         ]
     },
     {

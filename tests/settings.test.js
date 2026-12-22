@@ -302,7 +302,7 @@ test("values read the way the rows say them", () => {
     assert.strictEqual(Catalogue.show(row("volStep"), 0.05, s), "5%");
     assert.strictEqual(Catalogue.format(row("snooze"), 9, s), "9 min");
     assert.strictEqual(Catalogue.format(row("surfaceAlpha"), 0.12, s), "12%");
-    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "cut");
+    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "instant");
     assert.strictEqual(Catalogue.format(row("mouseSpeed"), 0, s), "as is");
     assert.strictEqual(Catalogue.format(row("warmth"), 0, s), "off");
 });

@@ -45,7 +45,7 @@ const LAYOUTS = [
 
 const WIDGET_TITLES = {
     winLayouts: "Layout", via: "VIA layout", modes: "Modes", usage: "Today", recent: "Recent changes", nets: "Networks",
-    devices: "Devices", volume: "Volume", apps: "Volume by app", walls: "Wallpapers", themes: "Theme", wsStyles: "Workspace style",
+    devices: "Devices", volume: "Volume", apps: "Volume by app", walls: "Wallpapers", wallPlace: "Position", themes: "Theme", wsStyles: "Workspace style",
     chips: "Apps", folders: "Folders", overrides: "Icon overrides", startup: "Startup apps", rules: "App rules", clocks: "Other time zones",
     obs: "OBS", keys: "Keys", kbLayouts: "Layouts", battery: "Battery", update: "Updates", changes: "What’s new", about: "About",
     tunnels: "Tunnels", shortcuts: "Aliases and hotkeys", snippets: "Snippets", quicklinks: "Quicklinks", plugins: "Plugins", widgetPicker: "On the desktop"
@@ -235,17 +235,18 @@ const PAGES_SOURCE = {
         id: "wallpaper", name: "Wallpaper", icon: "wallpaper",
         groups: [
             { rows: [
-                { icon: "wallpaper", label: "Show it", k: "wallOn", kind: "toggle", cfg: "wallpaper.enabled", state: s => s.v("wallOn") ? "" : "the surface colour shows" },
-                { icon: "select_window", label: "Apply to", k: "wallTarget", kind: "seg", o: ["this screen", ["everywhere", "all screens"]], cfg: "wallpaper.perScreen", dis: s => !s.v("wallOn"), kw: "one screen everywhere" },
+                { icon: "wallpaper", label: "Show wallpaper", k: "wallOn", kind: "toggle", cfg: "wallpaper.enabled", kw: "wallpaper off black background none" },
+                { icon: "select_window", label: "Apply to", k: "wallTarget", kind: "seg", o: ["this screen", ["everywhere", "all screens"]], cfg: "wallpaper.perScreen", away: s => s.screenCount < 2, kw: "one screen everywhere" },
                 { kind: "w", w: "walls", kw: "pick wallpaper" },
+                { kind: "w", w: "wallPlace", away: s => !s.v("wallOn") || !s.cropped, kw: "wallpaper position crop focus part shown move" },
                 { icon: "folder", label: "Folder", k: "wallDir", kind: "path", cfg: "wallpaper.dir", kw: "wallpaper folder" }
             ] },
             { t: "Motion", rows: [
                 { icon: "animation", label: "Play animated wallpapers", k: "wallAnim", kind: "toggle", cfg: "wallpaper.animate", kw: "animated wallpapers" },
-                { icon: "volume_up", label: "Play sound", k: "wallAudio", kind: "toggle", cfg: "wallpaper.audio", dis: s => !s.v("wallAnim"), kw: "wallpaper audio" },
+                { icon: "volume_up", label: "Play their sound", k: "wallAudio", kind: "toggle", cfg: "wallpaper.audio", dis: s => !s.v("wallAnim"), kw: "wallpaper audio" },
                 { icon: "grain", label: "Transition", k: "wallTransition", kind: "seg", o: [["pixels", "pixels"], ["reveal", "reveal"]], cfg: "wallpaper.transition", kw: "wallpaper transition contagion pixels reveal" },
-                { icon: "person", label: "Character outlines", kind: "button", btn: s => s.cutoutButton, act: "installCutout", state: s => s.cutoutNote, dis: s => s.v("wallTransition") !== "pixels" || s.cutoutBusy, kw: "wallpaper transition outline character cut out" },
-                { icon: "blur_circular", label: "Reveal", k: "wallReveal", kind: "slider", min: 0, max: 2000, step: 50, fmt: v => v ? `${v} ms` : "cut", cfg: "wallpaper.reveal", extra: { icon: "play_arrow", tip: "play it", act: "previewReveal" }, kw: "reveal animation" },
+                { icon: "person", label: "Character outlines", kind: "button", btn: s => s.cutoutButton, act: "installCutout", state: s => s.cutoutNote, away: s => s.v("wallTransition") !== "pixels", dis: s => s.cutoutBusy, kw: "wallpaper transition outline character cut out" },
+                { icon: "blur_circular", label: "Transition time", k: "wallReveal", kind: "slider", min: 0, max: 2000, step: 50, fmt: v => v ? `${v} ms` : "instant", cfg: "wallpaper.reveal", extra: { icon: "play_arrow", tip: "play it", act: "previewReveal" }, kw: "reveal animation" },
                 { icon: "crop", label: "Crop allowance", k: "wallFit", kind: "slider", min: 1, max: 2, step: 0.05, fmt: v => `${v.toFixed(2)}×`, cfg: "wallpaper.fit", kw: "wallpaper fit" }
             ] }
         ]

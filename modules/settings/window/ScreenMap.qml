@@ -55,7 +55,7 @@ Item {
             notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "islandWidth", "islandList", "islandMusic", "islandDownloads"],
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
             windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
-            wallpaper: ["wallOn", "wallFit"],
+            wallpaper: ["wallOn", "wallAnim", "wallTransition", "wallReveal"],
             quick: ["arcEdge", "arcSize", "arcSounds"]
         })
 
