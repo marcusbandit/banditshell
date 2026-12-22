@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-stuck-tooltip",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Sidebar icons and tooltips no longer stay lit after a click"
+        },
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "Rows in sidebar menus light up under the pointer again"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-rail-tray",
       "date": "2026-12-22",
       "changes": [
