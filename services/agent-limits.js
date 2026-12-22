@@ -374,6 +374,28 @@ function nextDailyResetMs(nowMs, resetHour) {
     return reset.getTime();
 }
 
+function savedDays(unusedByToday, dailySlice) {
+    return Math.round(Math.max(0, unusedByToday / dailySlice - 1) * 10000) / 10000;
+}
+
+var SURPLUS_STEPS = [0.4, 0.6, 0.8, 1];
+var SURPLUS_WARM = { hue: 64 / 360, dark: 0.62, light: 0.3 };
+var SURPLUS_COOL = { hue: 180 / 360, dark: 0.74, light: 0.3 };
+
+function surplusTone(hue, saturation, lightness, level, light) {
+    var grey = !(hue >= 0) || saturation < 0.1;
+    var goal = grey || hue <= 0.25 ? SURPLUS_WARM : SURPLUS_COOL;
+    var from = grey ? goal.hue : hue;
+    var step = Math.max(1, Math.min(SURPLUS_STEPS.length, Math.ceil(level) || 1)) - 1;
+    var t = SURPLUS_STEPS[step];
+    var end = light ? goal.light : goal.dark;
+    return {
+        hue: from + (goal.hue - from) * t,
+        saturation: 1,
+        lightness: lightness + (end - lightness) * t
+    };
+}
+
 function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     if (!weekly || !weekly.resetsAt)
         return null;
@@ -392,15 +414,13 @@ function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     var remainingFrac = Math.max(0, Math.min(1, remainingInSlice / dailySlice));
     var dailyUsed = Math.round((1 - remainingFrac) * 1000) / 10;
     var overuse = remainingInSlice < 0 ? Math.round((-remainingInSlice / dailySlice) * 10000) / 10000 : 0;
-    var savedDays = Math.max(0, remainingInSlice / dailySlice - 1);
-    var surplus = Math.round(savedDays * 10000) / 10000;
     return {
         id: (providerId || "claude") + "-daily",
         kind: "daily",
         label: "Daily",
         usedPercent: dailyUsed,
         overuse: overuse,
-        surplus: surplus,
+        surplus: savedDays(allowedByToday - used, dailySlice),
         resetsAt: new Date(nextResetMs).toISOString(),
         durationMins: 1440,
         artificial: true
