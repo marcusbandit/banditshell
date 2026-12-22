@@ -142,8 +142,8 @@ test.describe("what would change", () => {
     });
 
     test.it("names a setting the panel has no row for by its path", () => {
-        const out = Restore.diff(copyOf({ launcher: { alphabet: { width: 700 } } }), world());
-        assert.deepStrictEqual(out.changes, [{ route: "config", path: "launcher.alphabet.width", key: "", from: 760, to: 700 }]);
+        const out = Restore.diff(copyOf({ launcher: { alphabet: { bow: 70 } } }), world());
+        assert.deepStrictEqual(out.changes, [{ route: "config", path: "launcher.alphabet.bow", key: "", from: 340, to: 70 }]);
     });
 
     test.it("compares free maps and key maps whole, whatever their key order", () => {

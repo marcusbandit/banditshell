@@ -13,7 +13,8 @@ function lib(file, names) {
 }
 
 const Chords = lib("services/chords.js", ["sameChord", "legacyChord", "chordText", "hotkeyCommand"]);
-const Search = lib("modules/launcher/search.js", ["suggestions", "cleanAlias", "aliasTarget", "aliasesById", "aliasHolder", "withAlias", "fallbackRows", "contentRow", "ENGINES", "FALLBACKS", "isSecretish", "isText", "remembered", "looksLikeSecret"]);
+const Search = lib("modules/launcher/search.js", ["suggestions", "fallbackRows", "contentRow", "ENGINES", "FALLBACKS", "isSecretish", "isText", "remembered", "looksLikeSecret"]);
+const Aliases = lib("services/launcher-aliases.js", ["aliasTarget", "aliasesById", "aliasHolder", "withAlias"]);
 
 test.describe("hotkey chords", () => {
     test.it("treats the same keys in another order as the same chord", () => {
@@ -42,29 +43,29 @@ test.describe("aliases", () => {
 
     test.it("finds the row an alias points at, whatever the case and spacing", () => {
         const aliases = { ff, "lock it": { id: "command:lock", label: "Lock screen" } };
-        assert.strictEqual(Search.aliasTarget(aliases, " FF "), "app:firefox");
-        assert.strictEqual(Search.aliasTarget(aliases, "lock   it"), "command:lock");
-        assert.strictEqual(Search.aliasTarget(aliases, "f"), "");
-        assert.strictEqual(Search.aliasTarget(aliases, "constructor"), "");
+        assert.strictEqual(Aliases.aliasTarget(aliases, " FF "), "app:firefox");
+        assert.strictEqual(Aliases.aliasTarget(aliases, "lock   it"), "command:lock");
+        assert.strictEqual(Aliases.aliasTarget(aliases, "f"), "");
+        assert.strictEqual(Aliases.aliasTarget(aliases, "constructor"), "");
     });
 
     test.it("gives each row one alias, and a reused alias moves to the new row", () => {
         const before = { ff, g: gimp };
-        assert.deepStrictEqual(Search.withAlias(before, "app:firefox", "fx", "Firefox"), { g: gimp, fx: ff });
-        assert.deepStrictEqual(Search.withAlias(before, "app:zen", "ff", "Zen"), { ff: { id: "app:zen", label: "Zen" }, g: gimp });
-        assert.deepStrictEqual(Search.withAlias(before, "app:firefox", " ", "Firefox"), { g: gimp });
-        assert.deepStrictEqual(Search.aliasesById(before), { "app:firefox": "ff", "app:gimp": "g" });
+        assert.deepStrictEqual(Aliases.withAlias(before, "app:firefox", "fx", "Firefox"), { g: gimp, fx: ff });
+        assert.deepStrictEqual(Aliases.withAlias(before, "app:zen", "ff", "Zen"), { ff: { id: "app:zen", label: "Zen" }, g: gimp });
+        assert.deepStrictEqual(Aliases.withAlias(before, "app:firefox", " ", "Firefox"), { g: gimp });
+        assert.deepStrictEqual(Aliases.aliasesById(before), { "app:firefox": "ff", "app:gimp": "g" });
     });
 
     test.it("names the row that already owns an alias, and allows the owner to keep it", () => {
         const before = { ff, g: gimp };
-        assert.strictEqual(Search.aliasHolder(before, " FF ", "app:zen"), "Firefox");
-        assert.strictEqual(Search.aliasHolder(before, "ff", "app:firefox"), "");
-        assert.strictEqual(Search.aliasHolder(before, "free", "app:zen"), "");
-        assert.strictEqual(Search.aliasHolder(before, "", "app:zen"), "");
-        assert.strictEqual(Search.aliasHolder(before, "ff", "app:zen", id => id !== "app:firefox"), "");
-        assert.strictEqual(Search.aliasHolder(before, "ff", "app:zen", id => id === "app:firefox"), "Firefox");
-        assert.strictEqual(Search.aliasHolder(before, "constructor", "app:zen"), "");
+        assert.strictEqual(Aliases.aliasHolder(before, " FF ", "app:zen"), "Firefox");
+        assert.strictEqual(Aliases.aliasHolder(before, "ff", "app:firefox"), "");
+        assert.strictEqual(Aliases.aliasHolder(before, "free", "app:zen"), "");
+        assert.strictEqual(Aliases.aliasHolder(before, "", "app:zen"), "");
+        assert.strictEqual(Aliases.aliasHolder(before, "ff", "app:zen", id => id !== "app:firefox"), "");
+        assert.strictEqual(Aliases.aliasHolder(before, "ff", "app:zen", id => id === "app:firefox"), "Firefox");
+        assert.strictEqual(Aliases.aliasHolder(before, "constructor", "app:zen"), "");
     });
 });
 
