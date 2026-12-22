@@ -8,13 +8,14 @@ import qs.services
 MapBlock {
     id: root
 
-    readonly property color sky: Appearance.blend(Appearance.colour.surfaceSolid, root.hue, 0.2)
+    readonly property color sky: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.06)
     readonly property bool shows: SettingsState.v("wallOn")
     readonly property string face: root.shows ? Wallpaper.faceOf(Wallpaper.shownOn(root.map.screen)) : ""
     readonly property point centred: Wallpaper.focusOn(root.map.screen, Wallpaper.shownOn(root.map.screen))
 
     part: "wallpaper"
     plain: true
+    stays: true
     present: root.shows
     rest: Qt.rect(0, 0, root.map.across, root.map.down)
 
@@ -26,7 +27,7 @@ MapBlock {
 
     Item {
         anchors.fill: parent
-        visible: root.focal < 1 || !root.face
+        visible: !root.face
 
         SquircleRect {
             x: root.map.across * 0.6
@@ -34,7 +35,7 @@ MapBlock {
             width: root.map.unit * 17
             height: width
             pill: "object"
-            color: Appearance.blend(root.sky, root.hue, 0.45)
+            color: Appearance.blend(root.sky, Appearance.colour.paper, 0.4 * 0.45)
         }
 
         Shape {
@@ -42,7 +43,7 @@ MapBlock {
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                fillColor: Appearance.blend(root.sky, root.hue, 0.2)
+                fillColor: Appearance.blend(root.sky, Appearance.colour.paper, 0.4 * 0.2)
                 strokeColor: "transparent"
 
                 PathSvg {
@@ -56,7 +57,7 @@ MapBlock {
             }
 
             ShapePath {
-                fillColor: Appearance.blend(root.sky, root.hue, 0.36)
+                fillColor: Appearance.blend(root.sky, Appearance.colour.paper, 0.4 * 0.36)
                 strokeColor: "transparent"
 
                 PathSvg {
@@ -73,8 +74,7 @@ MapBlock {
 
     Loader {
         anchors.fill: parent
-        active: root.focal > 0 && root.face !== ""
-        opacity: root.focal
+        active: root.face !== ""
 
         sourceComponent: Item {
             clip: true
@@ -85,7 +85,8 @@ MapBlock {
                 readonly property real aspect: implicitHeight > 0 ? implicitWidth / implicitHeight : root.map.across / root.map.down
                 readonly property real fitted: Math.min(root.map.across, root.map.down * photo.aspect)
                 readonly property real cover: Math.max(root.map.across / photo.fitted, root.map.down / (photo.fitted / photo.aspect))
-                readonly property real grown: Math.min(photo.cover, SettingsState.v("wallFit"))
+                readonly property real needed: Math.max(photo.aspect / root.map.aspect, root.map.aspect / photo.aspect)
+                readonly property real grown: photo.cover * Math.min(1, SettingsState.v("wallFit") / photo.needed)
 
                 x: (root.map.across - width) * (width > root.map.across ? root.centred.x : 0.5)
                 y: (root.map.down - height) * (height > root.map.down ? root.centred.y : 0.5)
@@ -96,6 +97,11 @@ MapBlock {
                 asynchronous: true
                 fillMode: Image.Stretch
             }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.alpha(Appearance.colour.surfaceSolid, 0.4 * (1 - root.focal))
+            }
         }
     }
 
@@ -105,7 +111,7 @@ MapBlock {
         width: paper.width + root.map.gap * 2
         height: Math.max(30, root.map.unit * 8)
         radius: height * 0.3
-        visible: !root.map.told
+        visible: !root.map.told && !root.away
         color: root.skin
         stroke: root.outline
         strokeWidth: root.outlineWidth

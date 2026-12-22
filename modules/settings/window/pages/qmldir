@@ -1,0 +1,16 @@
+module qs.modules.settings.window.pages
+AppsPage 1.0 AppsPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+ColoursPage 1.0 ColoursPage.qml
+InputPage 1.0 InputPage.qml
+InternetPage 1.0 InternetPage.qml
+LauncherPage 1.0 LauncherPage.qml
+NotificationsPage 1.0 NotificationsPage.qml
+PowerPage 1.0 PowerPage.qml
+QuickPage 1.0 QuickPage.qml
+ScreensPage 1.0 ScreensPage.qml
+SidebarPage 1.0 SidebarPage.qml
+SoundPage 1.0 SoundPage.qml
+WallpaperPage 1.0 WallpaperPage.qml
+WidgetsPage 1.0 WidgetsPage.qml
+WindowsPage 1.0 WindowsPage.qml

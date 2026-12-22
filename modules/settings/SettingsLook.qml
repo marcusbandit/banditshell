@@ -31,7 +31,7 @@ Singleton {
             widgets: Appearance.hue.ansi.green,
             windows: Appearance.hue.ansi.cyan,
             wallpaper: root.violet,
-            arc: root.orange,
+            quick: root.orange,
             internet: Appearance.hue.network,
             sound: Appearance.hue.sound,
             screens: Appearance.hue.light,
@@ -42,10 +42,12 @@ Singleton {
             apps: root.violet
         })
 
-    readonly property color hue: root.hueOf(SettingsView.current)
+    readonly property color hue: Appearance.colour.chosen
+    readonly property color line: Qt.alpha(Appearance.colour.text, Appearance.light ? 0.36 : 0.24)
+    readonly property color pane: Qt.alpha(Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.07), 0.86)
 
     function hueOf(place: string): color {
-        return Appearance.huedOr(root.hues[place] ?? Appearance.colour.chosen, Appearance.colour.chosen);
+        return Appearance.huedOr(root.hues[place] ?? Appearance.colour.text, Appearance.colour.text);
     }
 
     function inkOn(c: color): color {

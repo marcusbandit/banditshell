@@ -1,0 +1,8 @@
+module qs.modules.settings.window.pictures
+AppsPicture 1.0 AppsPicture.qml
+BluetoothPicture 1.0 BluetoothPicture.qml
+InputPicture 1.0 InputPicture.qml
+InternetPicture 1.0 InternetPicture.qml
+PowerPicture 1.0 PowerPicture.qml
+ScreensPicture 1.0 ScreensPicture.qml
+SoundPicture 1.0 SoundPicture.qml

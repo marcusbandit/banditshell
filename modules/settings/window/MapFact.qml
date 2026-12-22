@@ -11,13 +11,13 @@ SquircleRect {
     property color ink: Appearance.colour.text
     property bool on: true
     property bool loud: false
-    property color hue: SettingsLook.hue
+    property color hue: Appearance.colour.surfaceSolid
     property real room: 1000
 
     width: Math.min(root.room, line.x * 2 + mark.width + line.spacing + words.implicitWidth)
     height: 40
     radius: Appearance.rounding.normal
-    color: root.loud ? root.ink : Qt.alpha(root.ink, root.on ? 0.2 : 0.08)
+    color: root.loud ? root.ink : Qt.alpha(root.ink, root.on ? 0.14 : 0.05)
 
     readonly property color said: root.loud ? root.hue : root.ink
 

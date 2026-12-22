@@ -66,8 +66,8 @@ MapBlock {
             visible: opacity > 0
             opacity: card.early ? 1 : Math.max(0, root.focal * 2 - 1)
             radius: Math.min(root.radius, height / 3)
-            color: root.focal < 0.5 ? root.skin : Appearance.blend(root.map.empty, root.hue, lit.value)
-            stroke: root.focal < 0.5 ? root.outline : root.hot ? Appearance.colour.text : root.hue
+            color: root.focal < 0.5 ? root.skin : Qt.alpha(SettingsLook.pane, 0.25 + 0.61 * lit.value)
+            stroke: root.focal < 0.5 ? root.outline : root.hot ? Appearance.colour.text : SettingsLook.line
             strokeWidth: root.focal < 0.5 ? root.outlineWidth : root.hot ? 3 : 2
 
             Follow {

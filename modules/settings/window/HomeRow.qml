@@ -23,7 +23,7 @@ SettingsRowFrame {
         SettingsPlate {
             icon: root.icon
             hue: root.hue
-            on: root.on
+            on: !!root.toggle?.on
         }
     }
 
@@ -35,7 +35,6 @@ SettingsRowFrame {
         sourceComponent: SettingsTrack {
             Accessible.name: root.label
             width: root.room
-            hue: root.hue
             value: root.slider?.value ?? 0
             from: root.slider?.from ?? 0
             to: root.slider?.to ?? 1
@@ -52,7 +51,6 @@ SettingsRowFrame {
         sourceComponent: SettingsSegments {
             Accessible.name: root.label
             width: Math.min(root.width - SettingsLook.pad * 2, Math.max(root.room, implicitWidth))
-            hue: root.hue
             single: true
             options: root.options.map(o => o.name)
             current: root.options.findIndex(o => o.on)
@@ -81,8 +79,6 @@ SettingsRowFrame {
         sourceComponent: Toggle {
             Accessible.name: root.label
             zoom: 1.15
-            hue: root.hue
-            ink: SettingsLook.inkOn(root.hue)
             checked: !!root.toggle?.on
             onToggled: root.toggle.flip()
         }

@@ -27,7 +27,8 @@ Item {
     SquircleRect {
         anchors.fill: parent
         radius: Appearance.rounding.normal
-        color: input.activeFocus ? Appearance.colour.fillStrong : Appearance.colour.tile
+        color: input.activeFocus ? Appearance.colour.fillStrong : Appearance.colour.fill
+        rim: 1
     }
 
     MouseArea {

@@ -24,7 +24,9 @@ Item {
     readonly property real unit: glass.height / 100
     readonly property real zoom: glass.width / 1600
     readonly property real corner: Math.max(8, root.height * 0.02)
-    readonly property color casing: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.34)
+    property real aspect: 16 / 9
+    readonly property color casing: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.ink, 0.35)
+    readonly property color stand: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.text, 0.2)
     readonly property color empty: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.06)
     readonly property real gap: Math.max(6, root.unit * 2.6)
     readonly property real titled: Math.max(30, root.unit * 9)
@@ -54,7 +56,7 @@ Item {
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
             windows: ["rounding", "power", "border", "pushBorders", "layout", "roundOuter", "bare", "menuW"],
             wallpaper: ["wallOn", "wallFit"],
-            arc: ["arcEdge", "arcSize", "arcSounds"]
+            quick: ["arcEdge", "arcSize", "arcSounds"]
         })
 
     readonly property bool told: {
@@ -99,7 +101,7 @@ Item {
             width: root.height * 0.16
             height: parent.height
             radius: 0
-            color: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.24)
+            color: root.stand
         }
 
         SquircleRect {
@@ -108,7 +110,7 @@ Item {
             width: root.height * 0.42
             height: Math.max(5, root.height * 0.016)
             pill: "object"
-            color: root.casing
+            color: root.stand
         }
     }
 
@@ -119,6 +121,8 @@ Item {
         height: root.height - root.foot
         radius: Math.max(14, root.height * 0.035)
         color: root.casing
+        stroke: SettingsLook.line
+        strokeWidth: 1
     }
 
     SquircleRect {
@@ -220,7 +224,7 @@ Item {
                 id: word
 
                 visible: false
-                part: "arc"
+                part: "quick"
                 named: root.named
             }
         }

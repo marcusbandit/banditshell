@@ -1,6 +1,7 @@
 import QtQuick
 import qs.config
 import qs.components
+import qs.modules.settings
 import "../places.js" as Places
 
 Row {
@@ -8,6 +9,7 @@ Row {
 
     property string part: ""
     property color ink: Appearance.colour.text
+    property color mark: SettingsLook.hueOf(root.part)
     property bool named: true
     property real glyph: 22
 
@@ -21,7 +23,7 @@ Row {
         name: root.place.icon
         fill: 1
         size: root.glyph
-        color: root.ink
+        color: root.mark
     }
 
     StyledText {

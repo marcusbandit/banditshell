@@ -13,6 +13,7 @@ FocusScope {
 
     property string screen: ""
     property real aspect: 16 / 9
+    property size desk: Qt.size(root.width, root.height)
 
     readonly property bool narrow: root.width < 820
     readonly property real margin: root.narrow ? 12 : SettingsLook.margin
@@ -92,6 +93,12 @@ FocusScope {
         }
     }
 
+    SettingsGlass {
+        anchors.fill: parent
+        screen: root.screen
+        desk: root.desk
+    }
+
     MouseArea {
         Accessible.ignored: true
         anchors.fill: parent
@@ -110,6 +117,7 @@ FocusScope {
         y: 0
         width: root.width
         height: root.height - root.foot
+        clip: true
         contentHeight: rows.y + rows.height + root.margin
         interactive: root.home
         boundsBehavior: Flickable.StopAtBounds
@@ -152,6 +160,7 @@ FocusScope {
         y: root.mix(root.far.y, root.close.y)
         width: root.mix(root.far.width, root.close.width)
         height: root.mix(root.far.height, root.close.height)
+        aspect: root.aspect
         subject: root.home ? "" : SettingsView.current
         onPicked: part => SettingsView.go(part === SettingsView.current ? "home" : part)
         onCleared: SettingsView.go("home")
@@ -198,10 +207,12 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    SettingsGlass {
         width: root.width
         height: root.head
-        color: Appearance.colour.surfaceSolid
+        screen: root.screen
+        desk: root.desk
+        at: Qt.point((root.desk.width - root.width) / 2, (root.desk.height - root.height) / 2)
         visible: homeScroll.contentY > 0 && root.home
     }
 
@@ -231,8 +242,9 @@ FocusScope {
 
             SquircleRect {
                 anchors.fill: parent
-                radius: Appearance.rounding.normal
-                color: backer.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.tile
+                pill: "object"
+                rim: 1
+                color: backer.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
             }
 
             Icon {

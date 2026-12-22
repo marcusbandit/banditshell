@@ -16,12 +16,19 @@ MapText 1.0 MapText.qml
 MapWallpaper 1.0 MapWallpaper.qml
 MapWidgets 1.0 MapWidgets.qml
 MapWindows 1.0 MapWindows.qml
+PageFold 1.0 PageFold.qml
+PageGroup 1.0 PageGroup.qml
+PagePane 1.0 PagePane.qml
+PageRows 1.0 PageRows.qml
 PinDrawer 1.0 PinDrawer.qml
+PlaceCard 1.0 PlaceCard.qml
 singleton PlaceFaces 1.0 PlaceFaces.qml
 PlacePage 1.0 PlacePage.qml
+PlaceRows 1.0 PlaceRows.qml
 PlaceSection 1.0 PlaceSection.qml
 ScreenMap 1.0 ScreenMap.qml
 SettingsApp 1.0 SettingsApp.qml
 SettingsFooter 1.0 SettingsFooter.qml
+SettingsGlass 1.0 SettingsGlass.qml
 SettingsWindow 1.0 SettingsWindow.qml
 UndoChip 1.0 UndoChip.qml

@@ -20,7 +20,7 @@ MapBlock {
     readonly property real slim: root.width / (root.glance === "wide" ? 1 + 0.9 * root.focal : 1)
     readonly property real gap: Math.max(4, root.map.unit * 1.6)
     readonly property int apps: Math.round(3 + (SettingsState.v("persistent") - 3) * Math.max(root.focal, root.map.unit > 3 ? 1 : 0))
-    readonly property var paints: ["launcher", "widgets", "arc", "notifications", "windows"].map(p => SettingsLook.hueOf(p))
+    readonly property var paints: ["launcher", "widgets", "quick", "notifications", "windows"].map(p => SettingsLook.hueOf(p))
 
     part: "sidebar"
     present: SettingsState.v("sidebar")

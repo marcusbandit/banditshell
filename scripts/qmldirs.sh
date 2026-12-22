@@ -5,7 +5,7 @@ export LC_ALL=C
 DIR="${BANDITSHELL_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)}"
 cd "$DIR"
 
-for dir in config services components components/blob components/marks modules modules/*/ modules/*/*/ previews; do
+for dir in config services components components/blob components/marks modules modules/*/ modules/*/*/ modules/*/*/*/ previews; do
     dir="${dir%/}"
     qmls=$(find "$dir" -maxdepth 1 -name '*.qml' | sort) || continue
     [ -n "$qmls" ] || continue

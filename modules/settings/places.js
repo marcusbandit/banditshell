@@ -73,7 +73,7 @@ const PARTS = [
         ]
     },
     {
-        id: "arc", name: "Edge arc", icon: "line_curve", kw: "pie radial right edge",
+        id: "quick", name: "Quick settings", icon: "tune", kw: "quick controls panel right edge arc pie radial tiles",
         top: ["arcEdge", "arcSize", "arcSounds"],
         more: []
     }
@@ -168,6 +168,7 @@ const COMPUTER = [
     }
 ];
 
+const FORMER = Object.assign(Object.create(null), { arc: "quick" });
 const PLACES = PARTS.concat(COMPUTER);
 const PLACE_BY_ID = Object.create(null);
 const HOME_OF = {};
@@ -264,7 +265,7 @@ function spotOf(row, pointed) {
 }
 
 function resolve(name) {
-    const key = String(name || "");
+    const key = FORMER[name] || String(name || "");
     if (!key || key === "home")
         return { place: "home", section: "", row: null };
     if (PLACE_BY_ID[key])

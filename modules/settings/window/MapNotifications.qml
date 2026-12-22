@@ -63,7 +63,7 @@ MapBlock {
         topRightRadius: 0
         bottomLeftRadius: root.radius
         bottomRightRadius: root.radius
-        color: Appearance.blend(root.map.empty, root.hue, 0.22)
+        color: SettingsLook.pane
     }
 
     SquircleRect {
@@ -74,8 +74,8 @@ MapBlock {
         height: root.map.down * SettingsState.v("islandList") / 100
         topLeftRadius: 0
         topRightRadius: 0
-        color: Appearance.blend(root.map.empty, root.hue, 0.22)
-        stroke: root.hue
+        color: SettingsLook.pane
+        stroke: SettingsLook.line
         strokeWidth: 2
     }
 
@@ -209,7 +209,7 @@ MapBlock {
                 name: modelData[1]
                 fill: 1
                 size: 24
-                color: root.hue
+                color: root.ink
             }
         }
     }

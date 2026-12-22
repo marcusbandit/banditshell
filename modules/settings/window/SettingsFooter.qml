@@ -14,7 +14,7 @@ Item {
     SquircleRect {
         anchors.fill: parent
         radius: 0
-        color: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.05)
+        color: Appearance.colour.fill
     }
 
     Rectangle {
@@ -57,8 +57,6 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             zoom: 1.15
-            hue: SettingsLook.hue
-            ink: SettingsLook.inkOn(SettingsLook.hue)
             checked: SettingsView.live
             onToggled: SettingsView.live = !SettingsView.live
         }

@@ -11,9 +11,6 @@ Flickable {
     required property var place
     property real column: root.width
 
-    readonly property var sections: root.place ? root.place.sections.filter(s => !s.needs || s.needs(SettingsState)) : []
-    readonly property bool single: root.sections.length === 1
-
     contentWidth: width
     contentHeight: body.implicitHeight
     clip: true
@@ -46,7 +43,17 @@ Flickable {
         }
     }
 
-    Component.onCompleted: seek.restart()
+    function make(): void {
+        if (!root.place)
+            return;
+        made.setSource(Qt.resolvedUrl(`pages/${root.place.id.charAt(0).toUpperCase()}${root.place.id.slice(1)}Page.qml`), {
+            place: root.place
+        });
+        seek.restart();
+    }
+
+    onPlaceChanged: root.make()
+    Component.onCompleted: root.make()
 
     Timer {
         id: seek
@@ -108,27 +115,10 @@ Flickable {
             }
         }
 
-        SettingsRows {
+        Loader {
+            id: made
+
             width: parent.width
-            rows: root.place?.rows ?? []
-        }
-
-        Item {
-            width: 1
-            height: root.sections.length ? Appearance.padding.small : 0
-        }
-
-        Repeater {
-            model: root.sections
-
-            delegate: PlaceSection {
-                required property var modelData
-
-                width: body.width
-                section: modelData
-                place: root.place.id
-                title: root.single ? "" : modelData.title
-            }
         }
     }
 }

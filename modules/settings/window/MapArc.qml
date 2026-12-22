@@ -13,7 +13,7 @@ MapBlock {
     readonly property real reach: root.map.unit * (15 + (18 * root.size - 15) * root.focal)
     readonly property real band: Math.max(12, root.map.unit * (6 + (9 * root.size - 6) * root.focal))
 
-    part: "arc"
+    part: "quick"
     plain: true
     present: SettingsState.v("arcEdge")
     leaves: Qt.point(1, 0)
@@ -31,7 +31,7 @@ MapBlock {
 
         ShapePath {
             fillColor: "transparent"
-            strokeColor: root.skin
+            strokeColor: SettingsLook.pane
             strokeWidth: root.band
             capStyle: ShapePath.FlatCap
 
@@ -83,7 +83,7 @@ MapBlock {
             id: tag
 
             anchors.centerIn: parent
-            part: "arc"
+            part: "quick"
             named: root.map.named
             ink: root.ink
         }
@@ -96,6 +96,6 @@ MapBlock {
         name: root.focal < 0.5 ? root.place.icon : SettingsState.v("arcSounds") ? "music_note" : "music_off"
         fill: 1
         size: Math.min(root.focal > 0.5 ? 40 : 22, root.reach - root.band / 2 - 2)
-        color: root.hue
+        color: root.ink
     }
 }

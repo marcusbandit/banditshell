@@ -53,7 +53,7 @@ MapBlock {
         sourceComponent: LayoutMini {
             layout: root.layout
             backed: false
-            pane: root.hue
+            pane: root.skin
             edge: SettingsState.v("pushBorders") && SettingsState.v("sourceEdits") ? Appearance.colour.text : "transparent"
             edgeWidth: 3
             winRadius: root.bend
@@ -73,7 +73,7 @@ MapBlock {
         topRightRadius: 0
         bottomLeftRadius: 0
         bottomRightRadius: root.bend
-        color: Appearance.blend(root.hue, root.ink, 0.25)
+        color: root.faint
 
         Icon {
             x: root.map.gap

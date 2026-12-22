@@ -70,7 +70,7 @@ PanelWindow {
     readonly property string screenName: win.screen?.name ?? ""
     readonly property bool holdsLauncher: LivePreview.holds("launcher", win.screenName) && !win.underFullscreen
     readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName) && corner.sampled
-    readonly property bool holdsArc: LivePreview.holds("arc", win.screenName) && !win.underFullscreen
+    readonly property bool holdsArc: LivePreview.holds("quick", win.screenName) && !win.underFullscreen
     readonly property bool stageFree: win.holdsLauncher && !win.panels.some(panel => panel.open)
 
     onStageFreeChanged: if (win.stageFree)

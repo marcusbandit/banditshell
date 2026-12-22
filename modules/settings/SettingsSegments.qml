@@ -65,6 +65,7 @@ Item {
         anchors.fill: parent
         radius: Appearance.rounding.normal
         color: Appearance.colour.fill
+        rim: 1
     }
 
     Repeater {
