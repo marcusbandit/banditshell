@@ -59,7 +59,7 @@ const PAGES_SOURCE = {
                 { kind: "w", w: "networkManager" }
             ] },
             { away: s => !!s.networkMissing, rows: [
-                { icon: "wifi", label: "Wi-Fi", k: "wifi", kind: "toggle", state: s => s.networkMissing || (s.v("wifi") ? s.wifiState : "off"), dis: s => s.networkMissing !== "" },
+                { icon: "wifi", label: "Wi-Fi", k: "wifi", kind: "toggle", state: s => s.wifiBlocked || (s.v("wifi") ? s.wifiState : "off"), dis: s => s.wifiBlocked !== "" },
                 { kind: "w", w: "nets", kw: "networks join password forget qr share scan portal sign in" },
                 { icon: "autorenew", label: "Join Wi-Fi automatically", k: "autoJoin", kind: "toggle", state: s => s.v("autoJoin") ? "" : "waits to be told", dis: s => !s.v("wifi"), kw: "auto-join known networks" },
                 { icon: "radar", label: "Refresh networks automatically", k: "keepFresh", kind: "toggle", cfg: "network.keepListFresh" }
@@ -74,7 +74,7 @@ const PAGES_SOURCE = {
         id: "bluetooth", name: "Bluetooth", icon: "bluetooth",
         groups: [
             { rows: [
-                { icon: "bluetooth", label: "Turn on", k: "bt", kind: "toggle", state: s => s.v("bt") ? `shows up as ${s.btName}` : "off" },
+                { icon: "bluetooth", label: "Bluetooth", k: "bt", kind: "toggle", state: s => s.btMissing || (s.v("bt") ? `shows up as ${s.btName}` : "off"), dis: s => s.btMissing !== "" },
                 { icon: "visibility", label: "Visible to others", k: "btVisible", kind: "toggle", dis: s => !s.v("bt"), kw: "discoverable visibility" },
                 { icon: "handshake", label: "Allow pairing requests", k: "btPairable", kind: "toggle", dis: s => !s.v("bt"), kw: "pairable" }
             ] },
@@ -87,9 +87,8 @@ const PAGES_SOURCE = {
         id: "wired", name: "Ethernet", icon: "lan",
         groups: [
             { away: s => !!s.networkMissing, rows: [
-                { icon: "lan", label: "Ethernet", k: "wired", kind: "toggle", state: s => s.v("wired") ? s.wiredDetail : "off", kw: "wired connection", layer: [
-                        { icon: "autorenew", label: "Join Ethernet automatically", k: "wiredAuto", kind: "toggle", state: s => s.v("wiredAuto") ? "" : "waits to be told" },
-                        { kind: "fact", text: s => s.wiredFact }
+                { icon: "lan", label: "Ethernet", k: "wired", kind: "toggle", state: s => s.v("wired") || s.wiredMissing ? s.wiredDetail : "off", dis: s => s.wiredMissing, kw: "wired connection", layer: [
+                        { icon: "autorenew", label: "Join Ethernet automatically", k: "wiredAuto", kind: "toggle", state: s => s.v("wiredAuto") ? "" : "waits to be told" }
                     ] }
             ] }
         ]
@@ -98,11 +97,10 @@ const PAGES_SOURCE = {
         id: "vpn", name: "Hotspot and VPN", icon: "vpn_lock",
         groups: [
             { t: "Hotspot", away: s => !!s.networkMissing, rows: [
-                { icon: "wifi_tethering", label: "Share Ethernet over Wi-Fi", k: "hotspot", kind: "toggle", state: s => s.hotspotStatus, dis: s => s.hotspotBlocked, layer: [
-                        { icon: "badge", label: "Hotspot name", k: "hotspotName", kind: "text" },
-                        { icon: "key", label: "Hotspot password", k: "hotspotPass", kind: "secret", state: s => s.hotspotPasswordTrouble, bad: s => s.hotspotPasswordTrouble !== "" },
-                        { icon: "settings_input_antenna", label: "Hotspot band", k: "hotspotBand", kind: "seg", o: ["2.4 GHz", "5 GHz"] }
-                    ] }
+                { icon: "wifi_tethering", label: "Share Ethernet over Wi-Fi", k: "hotspot", kind: "toggle", state: s => s.hotspotStatus, dis: s => s.hotspotBlocked },
+                { icon: "badge", label: "Hotspot name", k: "hotspotName", kind: "text" },
+                { icon: "key", label: "Hotspot password", k: "hotspotPass", kind: "secret", state: s => s.hotspotPasswordTrouble, bad: s => s.hotspotPasswordTrouble !== "" },
+                { icon: "settings_input_antenna", label: "Hotspot band", k: "hotspotBand", kind: "seg", o: ["2.4 GHz", "5 GHz"] }
             ] },
             { t: "VPN", away: s => !!s.networkMissing, rows: [
                 { kind: "w", w: "tunnels", kw: "vpn wireguard openvpn tunnel add import" }
@@ -119,8 +117,8 @@ const PAGES_SOURCE = {
                 { icon: "campaign", label: "Allow 150% volume", k: "overAmp", kind: "toggle", cfg: "volume.boost", kw: "volume above past 100 150 boost" }
             ] },
             { t: "Speakers and headphones", rows: [
-                { icon: "speaker", label: "Speakers", k: "roleSpeakers", kind: "choice", cfg: "audio.speakers", o: s => s.outputs, kw: "roles" },
-                { icon: "headphones", label: "Headphones", k: "roleHeadphones", kind: "choice", cfg: "audio.headphones", o: s => s.outputs, kw: "roles" }
+                { icon: "speaker", label: "Speakers", k: "roleSpeakers", kind: "choice", cfg: "audio.speakers", o: s => [["", "Not set"]].concat(s.outputs), kw: "roles" },
+                { icon: "headphones", label: "Headphones", k: "roleHeadphones", kind: "choice", cfg: "audio.headphones", o: s => [["", "Not set"]].concat(s.outputs), kw: "roles" }
             ] }
         ]
     },
@@ -192,7 +190,7 @@ const PAGES_SOURCE = {
                 { icon: "flip", label: "Mirror screen", k: "scr:mirror", kind: "choice", o: s => [["", "Nothing"]].concat(s.mirrorChoices.map(m => [m, m])), pending: s => s.pendingNote("mirror"), dis: s => !s.v("scr:on"), kw: "clone duplicate screen" },
                 { icon: "aspect_ratio", label: "Resolution", k: "scr:res", kind: "choice", o: s => s.resolutions, pending: s => s.pendingNote("res"), dis: s => !s.v("scr:on") },
                 { icon: "speed", label: "Refresh rate", k: "scr:hz", kind: "choice", o: s => s.rates, pending: s => s.pendingNote("hz"), dis: s => !s.v("scr:on") },
-                { icon: "zoom_in", label: "Scale", k: "scr:scale", kind: "seg", o: [[1, "100%"], [1.25, "125%"], [1.5, "150%"], [2, "200%"]], pending: s => s.pendingNote("scale"), dis: s => !s.v("scr:on") },
+                { icon: "zoom_in", label: "Scale", k: "scr:scale", kind: "seg", o: [[0.75, "75%"], [1, "100%"], [1.25, "125%"], [1.5, "150%"], [1.75, "175%"], [2, "200%"]], pending: s => s.pendingNote("scale"), dis: s => !s.v("scr:on") },
                 { icon: "screen_rotation", label: "Rotation", k: "scr:rot", kind: "seg", o: [[0, "0°"], [90, "90°"], [180, "180°"], [270, "270°"]], pending: s => s.pendingNote("rot"), dis: s => !s.v("scr:on"), kw: "rotation portrait" },
                 { icon: "motion_photos_auto", label: "Variable refresh rate", k: "scr:vrr", kind: "toggle", pending: s => s.pendingNote("vrr"), dis: s => !s.v("scr:on"), kw: "vrr freesync" },
                 { icon: "grid_view", label: "Workspaces here", k: "scr:ws", kind: "choice", o: s => s.bandChoices, dis: s => !s.v("scr:on"), kw: "workspaces per screen" },
@@ -204,9 +202,10 @@ const PAGES_SOURCE = {
         id: "light", name: "Light and warmth", icon: "brightness_6",
         groups: [
             { rows: [
-                { icon: "brightness_6", label: "Brightness", k: "level", kind: "slider", min: 5, max: 100, fmt: v => `${Math.round(v)}%`, cfg: "screen.level", kw: "brightness" },
+                { icon: "brightness_6", label: "Brightness", k: "level", kind: "slider", min: 5, max: 100, fmt: v => `${Math.round(v)}%`, cfg: "screen.level", state: s => s.brightnessMissing, dis: s => s.brightnessMissing !== "", kw: "brightness" },
                 { icon: "nightlight", label: "Night light warmth", k: "warmth", kind: "slider", min: 0, max: 100, fmtS: kelvin, cfg: "screen.warmth", kw: "night light warmth" },
                 { icon: "thermostat", label: "Max warmth", k: "warmest", kind: "step", min: 1500, max: 4000, step: 100, unit: " K", cfg: "screen.warmest", kw: "night light" },
+                { icon: "gradient", label: "Fade over", k: "warmEase", kind: "step", min: 0, max: 120, step: 5, unit: " min", cfg: "screen.easeMinutes", dis: s => s.v("nightSched") === "off", kw: "night light ease gradual slowly" },
                 { icon: "schedule", label: "Night light schedule", k: "nightSched", kind: "seg", o: ["off", "sunset", "set times"], cfg: "screen.schedule", state: s => s.scheduleDetail, kw: "night light schedule" },
                 { icon: "bedtime", label: "Warm from", k: "warmFrom", kind: "slider", min: 0, max: 1425, step: 15, fmtS: (s, v) => s.minuteText(v), cfg: "screen.warmFrom", dis: s => s.v("nightSched") !== "set times", kw: "night light schedule start" },
                 { icon: "wb_twilight", label: "Warm until", k: "warmTo", kind: "slider", min: 0, max: 1425, step: 15, fmtS: (s, v) => s.minuteText(v), cfg: "screen.warmTo", dis: s => s.v("nightSched") !== "set times", kw: "night light schedule end" }

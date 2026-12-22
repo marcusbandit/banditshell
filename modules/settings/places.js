@@ -84,18 +84,16 @@ const COMPUTER = [
         id: "internet", name: "Internet", icon: "wifi", kw: "network wifi",
         top: ["w:networkManager", "wifi", "w:nets", "autoJoin", "netCheck"],
         more: [
-            { t: "Wi-Fi", rows: ["keepFresh", "portalUri"] },
             { t: "Ethernet", rows: ["wired"] },
-            { t: "Hotspot", rows: ["hotspot"] },
-            { t: "VPN", rows: ["w:tunnels"] }
+            { t: "Hotspot", rows: ["hotspot", "hotspotName", "hotspotPass", "hotspotBand"] },
+            { t: "VPN", rows: ["w:tunnels"] },
+            { t: "More Wi-Fi", rows: ["keepFresh", "portalUri"] }
         ]
     },
     {
         id: "sound", name: "Sound", icon: "volume_up", kw: "audio speakers",
-        top: ["w:volume", "output", "input", "micLevel", "overAmp"],
+        top: ["w:volume", "w:apps", "output", "input", "micLevel", "volStep", "overAmp"],
         more: [
-            { t: "Volume by app", rows: ["w:apps"] },
-            { t: "Volume keys", rows: ["volStep"] },
             { t: "Speakers and headphones", rows: ["roleSpeakers", "roleHeadphones"] },
             { t: "Dictation", from: ["mic", "Dictation"] },
             { t: "Media keys", from: ["alerts", "Media"] }
@@ -103,10 +101,10 @@ const COMPUTER = [
     },
     {
         id: "screens", name: "Screens", icon: "desktop_windows", kw: "monitor display",
-        top: ["scr:layout", "scr:scale", "scr:res", "scr:hz", "level", "warmth", "nightSched"],
+        top: ["scr:layout", "scr:res", "scr:hz", "scr:scale", "scr:rot", "level", "warmth", "nightSched", "warmFrom", "warmTo"],
         more: [
-            { t: "This screen", rows: ["scr:on", "scr:mirror", "scr:rot", "scr:vrr", "scr:ws", "scr:bar"] },
-            { t: "Night light", rows: ["warmest", "warmFrom", "warmTo"] }
+            { t: "This screen", rows: ["scr:on", "scr:mirror", "scr:vrr", "scr:ws", "scr:bar"] },
+            { t: "More night light", rows: ["warmest", "warmEase"] }
         ]
     },
     {

@@ -5,6 +5,7 @@ BatteryWidget 1.0 BatteryWidget.qml
 ChangesWidget 1.0 ChangesWidget.qml
 ChipsWidget 1.0 ChipsWidget.qml
 ClocksWidget 1.0 ClocksWidget.qml
+DeviceOrb 1.0 DeviceOrb.qml
 DevicesWidget 1.0 DevicesWidget.qml
 FoldersWidget 1.0 FoldersWidget.qml
 KbLayoutsWidget 1.0 KbLayoutsWidget.qml

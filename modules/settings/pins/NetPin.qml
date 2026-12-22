@@ -14,6 +14,7 @@ Column {
     readonly property bool on: !!root.n?.connected
     readonly property bool secured: !!root.n && Network.secured(root.n)
     readonly property bool saved: !!root.n?.known
+    readonly property bool enterprise: !!root.n && Network.enterprise(root.n)
     readonly property bool busy: Network.connectingName === root.ssid
     readonly property int sig: root.n ? Network.bars(root.n) : 0
     readonly property string failed: Network.failedName === root.ssid ? Network.failureLabel() : ""
@@ -140,7 +141,7 @@ Column {
     Column {
         width: parent.width
         spacing: Appearance.padding.small
-        visible: !root.on && root.secured && !root.saved
+        visible: !root.on && root.secured && !root.saved && !root.enterprise
 
         StyledText {
             text: "Password"
@@ -186,7 +187,7 @@ Column {
         }
 
         SettingsButton {
-            visible: !root.on
+            visible: !root.on && (root.saved || !root.enterprise)
             style: "accent"
             text: root.busy ? "Joining" : "Join"
             interactive: !root.busy

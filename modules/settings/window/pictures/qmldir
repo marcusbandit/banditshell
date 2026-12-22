@@ -1,6 +1,7 @@
 module qs.modules.settings.window.pictures
 AppsPicture 1.0 AppsPicture.qml
 BluetoothPicture 1.0 BluetoothPicture.qml
+ChangedFact 1.0 ChangedFact.qml
 InputPicture 1.0 InputPicture.qml
 InternetPicture 1.0 InternetPicture.qml
 PowerPicture 1.0 PowerPicture.qml
