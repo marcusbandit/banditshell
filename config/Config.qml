@@ -741,6 +741,17 @@ Singleton {
                 headphones: ""
             },
 
+            quick: {
+
+                order: ["network", "bluetooth", "sound", "power", "quiet", "awake", "microphone", "dark", "record", "vpn", "volume", "brightness", "nightlight"],
+
+                hidden: [],
+
+                sliders: "bottom",
+
+                edge: true
+            },
+
             arc: {
                 enabled: false,
 

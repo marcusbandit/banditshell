@@ -1470,12 +1470,16 @@ banditshell/
 │   │                            2026-10-09 (not mounted in ShellWindow), kept
 │   │                            because the QuickControls edge grew out of it
 │   ├── quickcontrols/
-│   │   └── QuickControls.qml    the right edge's whole answer: one card, three
-│   │                            rows - sound, brightness, warmth - each an
-│   │                            icon, a slider, a live value. The edge grab
-│   │                            rail keeps the volume's drag and wheel, so
-│   │                            the old muscle memory still works; the
-│   │                            warmth row wears the colour it sets
+│   │   └── QuickControls.qml    the right edge's whole answer: tiles, switches
+│   │                            and sliders. `quick.hidden`, `quick.order` and
+│   │                            `quick.sliders` say which show and where;
+│   │                            `services/QuickSet.qml` works that out once
+│   │                            for the panel, the arc and the settings page.
+│   │                            Missing hardware stays out, an odd last
+│   │                            switch fills its row, and a panel with
+│   │                            nothing left shows everything. The edge rail
+│   │                            keeps the volume's drag and wheel, and
+│   │                            `quick.edge` turns it off
 │   ├── stream/
 │   │   ├── StreamPanel.qml      a band across the stream screen's top: a
 │   │   │                        portrait screen has height to spare and no
