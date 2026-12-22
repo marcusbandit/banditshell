@@ -24,7 +24,7 @@ FocusScope {
     readonly property real foot: SettingsLook.foot
     readonly property real room: root.height - root.head - root.foot - root.margin
     readonly property bool beside: root.width >= 1360 && root.width > root.height * 1.25
-    readonly property real shape: Math.max(1.6, Math.min(2.2, root.aspect))
+    readonly property real shape: shaped.value
     readonly property real side: Math.min(SettingsLook.column, Math.max(600, root.width * 0.31))
 
     readonly property real shownHeight: {
@@ -57,6 +57,17 @@ FocusScope {
             ask.leave();
         else if (!root.home)
             SettingsView.go("home");
+    }
+
+    Travel {
+        id: shaped
+
+        readonly property bool whole: SettingsView.current === "wallpaper"
+
+        target: Math.max(shaped.whole ? 0.5 : 1.6, Math.min(shaped.whole ? 3.6 : 2.2, root.aspect))
+        speed: Appearance.animation.travelSpeed * 0.65
+        epsilon: 0.0005
+        Component.onCompleted: shaped.snap()
     }
 
     Travel {

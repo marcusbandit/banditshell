@@ -60,7 +60,7 @@ Singleton {
                 }
             },
             colours: {
-                status: Config.values.theme.charAt(0).toUpperCase() + Config.values.theme.slice(1),
+                status: Themes.activeName.charAt(0).toUpperCase() + Themes.activeName.slice(1),
                 options: root.picks("scheme", 3)
             },
             bluetooth: {

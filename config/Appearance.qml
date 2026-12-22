@@ -19,7 +19,7 @@ Singleton {
 
     readonly property bool oled: root.config.colour.oled === true && !root.light
 
-    readonly property var theme: root.light ? Scheme.lightTheme(root.chosenTheme) : root.oled ? Scheme.oledTheme(root.chosenTheme, Math.ceil(root.config.colour.surface)) : root.chosenTheme
+    readonly property var theme: Scheme.dressed(root.chosenTheme, root.light, root.oled, root.config.colour.surface)
 
     readonly property real surfaceAlpha: root.oled ? 1 : root.config.material.surfaceAlpha
 
@@ -140,7 +140,10 @@ Singleton {
     }
 
     function glassAt(i: real, alpha: real): color {
-        const c = root.rampAt(i, 1);
+        return root.glassOf(root.rampAt(i, 1), alpha);
+    }
+
+    function glassOf(c: color, alpha: real): color {
         const grey = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         const keep = Math.max(0, Math.min(1, root.config.material.surfaceHue));
         return Qt.rgba(grey + (c.r - grey) * keep, grey + (c.g - grey) * keep, grey + (c.b - grey) * keep, alpha);
@@ -449,11 +452,13 @@ Singleton {
         readonly property int normal: fade.normal
         readonly property int slow: fade.slow
 
-        readonly property real trackSpeed: root.config.anim.trackSpeed
-        readonly property real travelSpeed: root.config.anim.travelSpeed ?? 22
-        readonly property real revealSpeed: root.config.anim.revealSpeed
-        readonly property real railSpeed: root.config.anim.railSpeed
-        readonly property real resizeSpeed: root.config.anim.resizeSpeed
+        readonly property real pace: Config.defaults.anim.base / Math.max(1, root.config.anim.base)
+
+        readonly property real trackSpeed: root.config.anim.trackSpeed * pace
+        readonly property real travelSpeed: (root.config.anim.travelSpeed ?? 22) * pace
+        readonly property real revealSpeed: root.config.anim.revealSpeed * pace
+        readonly property real railSpeed: root.config.anim.railSpeed * pace
+        readonly property real resizeSpeed: root.config.anim.resizeSpeed * pace
         readonly property real scrollSpeed: root.config.anim.scrollSpeed
         readonly property real settleSpeed: revealSpeed * 0.5
         readonly property real snapSpeed: revealSpeed * 1.5

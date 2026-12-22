@@ -5,6 +5,8 @@ import qs.config
 import qs.components
 import qs.services
 import qs.modules.settings
+import qs.modules.settings.window
+import "../catalogue.js" as Catalogue
 
 Column {
     id: root
@@ -16,6 +18,7 @@ Column {
     readonly property var shades: [["dim", "Soft"], ["mid", "Normal"], ["bright", "Strong"], ["alarm", "Alarm"]]
 
     width: parent ? parent.width : 0
+    spacing: 2
 
     Connections {
         target: ThemeEditor
@@ -31,10 +34,11 @@ Column {
         ThemeEditor.cancel();
     }
 
-    component Editor: Column {
+    component Editor: PagePane {
         id: form
 
-        readonly property real inner: form.width - form.leftPadding - form.rightPadding
+        readonly property real inner: form.width - form.pad * 2
+        readonly property bool wide: form.inner >= 480
         property var colours: ThemeEditor.current
 
         readonly property string problem: ThemeEditor.problem(nameField.draft, form.colours)
@@ -49,93 +53,110 @@ Column {
 
         onColoursChanged: ThemeEditor.preview(form.colours)
 
-        width: root.width
-        spacing: Appearance.padding.small
-        topPadding: Appearance.padding.small
-        bottomPadding: Appearance.padding.normal
-        leftPadding: Appearance.padding.normal
-        rightPadding: Appearance.padding.normal
+        joinedTop: true
 
-        SettingsField {
-            id: nameField
-
-            Accessible.name: "Theme name"
-
+        Column {
             width: form.inner
-            placeholder: `name, a copy of ${Themes.activeName}`
-        }
+            spacing: Appearance.padding.normal
 
-        Repeater {
-            model: root.shades
+            SettingsField {
+                id: nameField
 
-            delegate: Row {
-                id: shade
+                Accessible.name: "Theme name"
 
-                required property var modelData
+                width: form.inner
+                height: SettingsLook.control
+                placeholder: "Name"
+            }
 
-                spacing: Appearance.padding.small
+            Repeater {
+                model: root.shades
 
-                SquircleRect {
-                    width: Appearance.sizes.rowHeight * 0.6
-                    height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    radius: Appearance.rounding.small
-                    color: /^#[0-9a-fA-F]{6}$/.test(field.draft.trim()) ? field.draft.trim() : Appearance.colour.fillStrong
+                delegate: Item {
+                    id: shade
+
+                    required property var modelData
+
+                    readonly property string key: shade.modelData[0]
+                    readonly property string typed: field.draft.trim()
+
+                    width: form.inner
+                    height: form.wide ? SettingsLook.control : SettingsLook.control * 2
+
+                    StyledText {
+                        id: named
+
+                        Accessible.ignored: true
+                        width: 96
+                        height: SettingsLook.control
+                        verticalAlignment: Text.AlignVCenter
+                        text: shade.modelData[1]
+                        elide: Text.ElideRight
+                    }
+
+                    HueTrack {
+                        Accessible.name: `${shade.modelData[1]} colour`
+                        x: form.wide ? named.width : 0
+                        y: form.wide ? 0 : SettingsLook.control
+                        width: form.wide ? field.x - x - Appearance.padding.large : form.inner
+                        height: SettingsLook.control
+                        colour: /^#[0-9a-fA-F]{6}$/.test(shade.typed) ? shade.typed : ThemeEditor.current[shade.key]
+                        onMoved: colour => {
+                            field.shown = colour;
+                            form.setShade(shade.key, colour);
+                        }
+                    }
+
+                    SettingsField {
+                        id: field
+
+                        property string shown: ThemeEditor.current[shade.key].toUpperCase()
+
+                        Accessible.name: shade.modelData[1]
+                        anchors.right: parent.right
+                        width: 130
+                        height: SettingsLook.control
+                        text: field.shown
+                        mono: true
+                        alarm: !/^#[0-9a-fA-F]{6}$/.test(shade.typed)
+                        onCommitted: text => field.shown = text.trim()
+                        onDraftChanged: form.setShade(shade.key, field.draft.trim())
+                    }
                 }
+            }
+
+            Item {
+                width: form.inner
+                height: actions.height
 
                 StyledText {
-                    Accessible.ignored: true
-                    width: form.inner * 0.3
+                    anchors.left: parent.left
+                    anchors.right: actions.left
+                    anchors.rightMargin: Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
-                    text: shade.modelData[1]
-                    color: Appearance.colour.textDim
+                    text: Catalogue.sentence(ThemeEditor.failure || (nameField.draft !== "" ? form.problem : ""))
+                    color: Appearance.colour.alarm
                     elide: Text.ElideRight
                 }
 
-                SettingsField {
-                    id: field
+                Row {
+                    id: actions
 
-                    Accessible.name: shade.modelData[1]
+                    anchors.right: parent.right
+                    spacing: Appearance.padding.small
 
-                    width: form.inner - Appearance.sizes.rowHeight * 0.6 - form.inner * 0.3 - Appearance.padding.small * 2
-                    text: ThemeEditor.current[shade.modelData[0]]
-                    mono: true
-                    onDraftChanged: form.setShade(shade.modelData[0], field.draft.trim())
-                }
-            }
-        }
+                    SettingsButton {
+                        text: "Cancel"
+                        style: "bare"
+                        onClicked: root.close()
+                    }
 
-        Item {
-            width: form.inner
-            height: actions.height
-
-            StyledText {
-                anchors.left: parent.left
-                anchors.right: actions.left
-                anchors.rightMargin: Appearance.padding.normal
-                anchors.verticalCenter: parent.verticalCenter
-                text: ThemeEditor.failure || (nameField.draft !== "" ? form.problem : "")
-                color: Appearance.colour.alarm
-                elide: Text.ElideRight
-            }
-
-            Row {
-                id: actions
-
-                anchors.right: parent.right
-                spacing: Appearance.padding.small
-
-                SettingsButton {
-                    text: "Cancel"
-                    style: "bare"
-                    onClicked: root.close()
-                }
-
-                SettingsButton {
-                    text: ThemeEditor.saving ? "Saving" : "Save"
-                    style: "accent"
-                    interactive: form.problem === "" && !ThemeEditor.saving
-                    onClicked: ThemeEditor.save(nameField.draft, form.colours)
+                    SettingsButton {
+                        text: ThemeEditor.saving ? "Saving" : "Save"
+                        style: "accent"
+                        interactive: form.problem === "" && !ThemeEditor.saving
+                        onClicked: ThemeEditor.save(nameField.draft, form.colours)
+                    }
                 }
             }
         }
@@ -147,9 +168,9 @@ Column {
     SettingsRowFrame {
         width: root.width
         card: true
+        joinedBelow: root.editing
         icon: "palette"
         label: "Make your own theme"
-        detail: root.editing ? "changes show live" : `copies ${Themes.activeName}`
         selected: root.editing
         onActivated: root.editing ? root.close() : root.editing = true
     }
