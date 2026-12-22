@@ -55,6 +55,8 @@ PagePane {
     }
 
     SettingsTrack {
+        id: warmth
+
         property var row: Places.rowFor("warmth")
 
         Accessible.name: "Night light warmth"
@@ -67,6 +69,22 @@ PagePane {
         wheelStep: 5
         hue: Display.warm ? bars.warm : Appearance.colour.textFaint
         onMoved: v => SettingsState.set("warmth", v)
+    }
+
+    PageSetting {
+        Accessible.ignored: true
+        anchors.fill: warmth
+        headed: false
+        row: warmth.row
+        z: -1
+    }
+
+    PageSetting {
+        Accessible.ignored: true
+        anchors.fill: picks
+        headed: false
+        row: picks.row
+        z: -1
     }
 
     Item {

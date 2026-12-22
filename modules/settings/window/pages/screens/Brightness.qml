@@ -25,6 +25,14 @@ PagePane {
         height: 56
         opacity: root.ready ? 1 : Appearance.opacity.disabled
 
+        PageSetting {
+            Accessible.ignored: true
+            anchors.fill: parent
+            headed: false
+            row: all.row
+            z: -1
+        }
+
         SettingsPlate {
             id: sun
 

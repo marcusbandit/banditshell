@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.window
 import "../../../catalogue.js" as Catalogue
 import "../../../places.js" as Places
 
@@ -28,6 +29,14 @@ Item {
     height: implicitHeight
     enabled: !root.off
     opacity: root.off ? Appearance.opacity.disabled : 1
+
+    PageSetting {
+        Accessible.ignored: true
+        anchors.fill: parent
+        headed: false
+        row: root.row
+        z: -1
+    }
 
     Row {
         spacing: 8

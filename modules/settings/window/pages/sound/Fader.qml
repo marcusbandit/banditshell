@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.window
 
 Item {
     id: root
@@ -18,6 +19,14 @@ Item {
     signal muteAsked
 
     implicitHeight: 72
+
+    PageSetting {
+        Accessible.ignored: true
+        anchors.fill: parent
+        headed: false
+        row: root.row
+        z: -1
+    }
 
     MuteButton {
         id: mute

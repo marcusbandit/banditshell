@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.window
 import "evening.js" as Evening
 import "../../../places.js" as Places
 
@@ -36,6 +37,14 @@ Item {
     height: 124
     opacity: root.shown ? 1 : 0
     enabled: root.keyable
+
+    PageSetting {
+        Accessible.ignored: true
+        anchors.fill: parent
+        headed: false
+        row: root.row
+        z: -1
+    }
 
     SquircleRect {
         id: tag

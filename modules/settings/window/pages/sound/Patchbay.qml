@@ -6,6 +6,7 @@ import qs.config
 import qs.components
 import qs.services
 import qs.modules.settings
+import qs.modules.settings.window
 import "streams.js" as Streams
 import "../../../places.js" as Places
 
@@ -220,6 +221,14 @@ Item {
         y: root.sinksTop
         width: root.devicesWide
         height: root.sinksTall
+
+        PageSetting {
+            Accessible.ignored: true
+            anchors.fill: parent
+            headed: false
+            row: devices.row
+            z: -1
+        }
 
         SquircleRect {
             width: parent.width

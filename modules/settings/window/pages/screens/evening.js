@@ -7,12 +7,12 @@ function turn(minutes) {
 }
 
 function fraction(at, from, to, fade) {
-    const long = turn(to - from);
+    const span = turn(to - from);
     const gone = turn(at - from);
-    if (!long || gone >= long)
+    if (!span || gone >= span)
         return 0;
     const ramp = Math.max(1, fade);
-    return Math.max(0, Math.min(1, gone / ramp, (long - gone) / ramp));
+    return Math.max(0, Math.min(1, gone / ramp, (span - gone) / ramp));
 }
 
 function placeOf(minutes) {

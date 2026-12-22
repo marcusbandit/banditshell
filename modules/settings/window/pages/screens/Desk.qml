@@ -28,6 +28,14 @@ PagePane {
         width: parent.width
         height: root.beside ? Math.max(360, knobs.height + 40) : canvas.height + knobs.height + 40
 
+        PageSetting {
+            Accessible.ignored: true
+            anchors.fill: canvas
+            around: 0
+            headed: false
+            row: canvas.row
+        }
+
         ScreenCanvas {
             id: canvas
 
