@@ -26,6 +26,7 @@ Item {
     property real room: Infinity
 
     onPlateKeyChanged: root.markItem(root.plateKey)
+    onShownChanged: root.markItem(root.plateKey)
 
     property int markedIndex: 0
 

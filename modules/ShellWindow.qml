@@ -393,7 +393,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: menuLayer.closesOnPressAway ? pressAway : null
+            item: pressAway.watching ? pressAway : null
         }
 
         Region {
@@ -743,6 +743,8 @@ PanelWindow {
         Item {
             id: pressAway
 
+            readonly property bool watching: Shell.windows.some(w => w.menus.closesOnPressAway)
+
             anchors.fill: parent
             z: 300
 
@@ -751,13 +753,16 @@ PanelWindow {
             }
 
             PointHandler {
-                enabled: menuLayer.closesOnPressAway
+                enabled: pressAway.watching
                 acceptedButtons: Qt.AllButtons
 
                 onActiveChanged: {
-                    if (!active || pressAway.inside(menuLayer.maskItem, point.pressPosition) || pressAway.inside(sidebar.tray, point.pressPosition))
+                    if (!active)
                         return;
-                    menuLayer.hide();
+                    const kept = pressAway.inside(menuLayer.maskItem, point.pressPosition) || pressAway.inside(sidebar.tray, point.pressPosition);
+                    for (const other of Shell.windows)
+                        if (other.menus.closesOnPressAway && !(kept && other === win))
+                            other.menus.hide();
                 }
             }
         }

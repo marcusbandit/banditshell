@@ -2237,7 +2237,9 @@ tray instead, small: one mark per app, drawn to the rail's width. At rest the wh
 and it takes its colours while the pointer is on it. Grey is a loss of saturation and not a tint,
 because an app draws its unread badge into its picture and a tint wipes the badge out. It works
 the way the Windows tray does: a press, left or right, opens the app's menu, picking
-an entry closes it, and so does a press anywhere else, which that press spends. Only an app with no
+an entry closes it, and so does a press anywhere
+else on any screen. A press on a window is spent on closing the menu; one on the shell also does
+what it was for. Only an app with no
 menu opens on a press. The rows behind `+N` answer the same way. The tray takes at most the top third of the rail or
 `sidebar.tray.max` icons; the rest sit behind a `+N`. With the clock at `rail top` it starts under
 the clock.

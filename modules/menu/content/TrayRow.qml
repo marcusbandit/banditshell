@@ -8,7 +8,7 @@ import qs.modules.controls
 Item {
     id: root
 
-    Accessible.role: root.checkable ? Accessible.CheckBox : Accessible.Button
+    Accessible.role: !root.checkable ? Accessible.Button : root.oneOfMany ? Accessible.RadioButton : Accessible.CheckBox
     Accessible.name: root.label
     Accessible.description: root.detail
     Accessible.focusable: root.keyable
@@ -19,6 +19,7 @@ Item {
 
     property bool checkable: false
     property bool checked: false
+    property bool oneOfMany: false
 
     property string label: ""
     property string detail: ""
@@ -171,6 +172,7 @@ Item {
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: root.activated()
     }

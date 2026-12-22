@@ -16,12 +16,10 @@ Column {
     readonly property var rows: TrayRows.tidy([...opener.children.values])
     readonly property int count: root.rows.shown.length
 
-    property real branchWidth: 0
-
     readonly property real naturalWidth: {
-        let widest = root.opened ? root.branchWidth : 0;
+        let widest = 0;
         for (let i = 0; i < repeater.count; i++)
-            widest = Math.max(widest, repeater.itemAt(i)?.rowWidth ?? 0);
+            widest = Math.max(widest, repeater.itemAt(i)?.widest ?? 0);
         return widest;
     }
 
@@ -71,7 +69,7 @@ Column {
             readonly property bool showing: root.opened === entry.modelData
             readonly property bool first: entry.index === 0 || (root.rows.apart[entry.index] ?? false) || root.rows.shown[entry.index - 1] === root.opened
             readonly property bool last: entry.index === root.count - 1 || (root.rows.apart[entry.index + 1] ?? false)
-            readonly property real rowWidth: row.naturalWidth
+            readonly property real widest: Math.max(row.naturalWidth, entry.showing ? (branchLoader.item?.naturalWidth ?? 0) + Appearance.padding.large : 0)
 
             width: root.width
             topPadding: entry.index === 0 ? 0 : root.rows.apart[entry.index] ? Appearance.padding.small : Appearance.stroke.line
@@ -83,6 +81,7 @@ Column {
                 label: entry.modelData?.text ?? ""
                 icon: root.markOf(entry.modelData)
                 iconSource: entry.modelData?.icon ?? ""
+                oneOfMany: entry.modelData?.buttonType === QsMenuButtonType.RadioButton
                 checkable: row.icon !== ""
                 checked: entry.modelData?.checkState === Qt.Checked
                 interactive: entry.modelData?.enabled ?? false
@@ -123,13 +122,6 @@ Column {
                             branchLoader.kept = true;
                             item.menu = Qt.binding(() => entry.modelData);
                             item.width = Qt.binding(() => branchLoader.width);
-                        }
-
-                        Binding {
-                            target: root
-                            property: "branchWidth"
-                            value: (branchLoader.item?.naturalWidth ?? 0) + Appearance.padding.large
-                            when: entry.showing
                         }
                     }
                 }
