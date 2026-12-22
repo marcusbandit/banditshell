@@ -17,7 +17,7 @@ Singleton {
         ["Clock", "Timer finished", "10 minutes", "timer"]
     ]
 
-    readonly property int wanted: LivePreview.on && LivePreview.part === "notifications" && !Notifications.quiet ? Notifications.maxPopups : 0
+    readonly property int wanted: LivePreview.on && LivePreview.part === "notifications" && (!Focus.offStageScreen || Focus.offStageScreen === LivePreview.screen) && !Notifications.quiet ? Notifications.maxPopups : 0
 
     property var samples: []
 
@@ -45,6 +45,7 @@ Singleton {
             const used = kept.map(e => e.summary);
             for (const w of root.words.filter(w => !used.includes(w[1])).slice(0, need - kept.length))
                 made.push(sample.createObject(root, {
+                    sample: true,
                     appName: w[0],
                     summary: w[1],
                     body: w[2],

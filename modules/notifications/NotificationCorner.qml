@@ -26,7 +26,7 @@ Item {
     readonly property var items: root.wanted && root.onStage ? Notifications.popups : []
 
     readonly property bool any: root.items.length > 0
-    readonly property bool sampled: SampleNotifications.wanted > 0
+    readonly property bool sampled: SampleNotifications.wanted > 0 && Notifications.popups.every(e => e.sample)
 
     readonly property Item maskItem: plate
 

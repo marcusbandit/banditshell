@@ -31,6 +31,13 @@ Item {
         concept.restoreTo = "";
     }
 
+    function takeOver(): void {
+        if (!root.staged)
+            return;
+        root.concept.restoreTo = Hypr.focusedOn(root.concept.screenName);
+        root.staged = false;
+    }
+
     function unstage(): void {
         if (!root.staged)
             return;
@@ -64,7 +71,7 @@ Item {
 
     function show(text = ""): void {
         const span = root.open ? null : Trace.begin("launcher open", loader.active ? "" : "first");
-        root.staged = false;
+        root.takeOver();
         root.build(span).show(text);
         Trace.step("shown", span);
     }
@@ -72,7 +79,7 @@ Item {
     function showPage(text: string, choice = ""): void {
         const span = root.open ? null : Trace.begin("launcher open", loader.active ? "" : "first");
         const concept = root.build(span);
-        root.staged = false;
+        root.takeOver();
         if (concept.showPage)
             concept.showPage(text, choice);
         else
@@ -107,7 +114,7 @@ Item {
 
     function dragTo(fraction: real, aside: real, from: real): void {
         const concept = root.build();
-        root.staged = false;
+        root.takeOver();
         if (concept.dragTo)
             concept.dragTo(fraction, aside, from);
     }
@@ -147,6 +154,7 @@ Item {
         id: loader
 
         anchors.fill: parent
+        enabled: !root.staged
 
         active: false
         sourceComponent: root.alphabetical ? alphabet : list

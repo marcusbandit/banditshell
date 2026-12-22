@@ -399,7 +399,7 @@ Singleton {
     signal reading(var entry)
 
     function activate(entry: var): bool {
-        if (!entry || entry.leaving)
+        if (!entry || entry.leaving || entry.sample)
             return false;
         const primary = entry.live ? (entry.notification?.actions ?? []).find(a => a.identifier === "default") : null;
         if (primary)
@@ -422,7 +422,7 @@ Singleton {
     }
 
     function front(): var {
-        const standing = root.popups.filter(e => !e.leaving);
+        const standing = root.popups.filter(e => !e.leaving && !e.sample);
         return standing.find(e => e.urgency === NotificationUrgency.Critical) ?? standing[0] ?? null;
     }
 

@@ -69,7 +69,7 @@ PanelWindow {
 
     readonly property string screenName: win.screen?.name ?? ""
     readonly property bool holdsLauncher: LivePreview.holds("launcher", win.screenName) && !win.underFullscreen
-    readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName)
+    readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName) && corner.sampled
     readonly property bool holdsArc: LivePreview.holds("arc", win.screenName) && !win.underFullscreen
     readonly property bool stageFree: win.holdsLauncher && !win.panels.some(panel => panel.open)
 
@@ -954,9 +954,9 @@ PanelWindow {
             anchors.fill: parent
             anchors.topMargin: chassis.streamReach
             border: win.border
-            span: launcherLayer.open ? wallpaperLayer.item?.panelWidth ?? wallpaperLayer.width : launcherLayer.panelWidth
+            span: launcherLayer.taken ? wallpaperLayer.item?.panelWidth ?? wallpaperLayer.width : launcherLayer.panelWidth
             reach: launchEdge.target?.reach ?? 0
-            bulge: launcherLayer.open ? launchEdge.span : launcherLayer.tabWidth || launchEdge.span
+            bulge: launcherLayer.taken ? launchEdge.span : launcherLayer.tabWidth || launchEdge.span
 
             armed: true
 
@@ -968,7 +968,7 @@ PanelWindow {
                 if (launchEdge.aimed)
                     return;
                 launchEdge.aimed = true;
-                launchEdge.target = wallpaperLayer.open ? null : launcherLayer.open ? wallpaperLayer : launcherLayer;
+                launchEdge.target = wallpaperLayer.open ? null : launcherLayer.taken ? wallpaperLayer : launcherLayer;
                 launchEdge.leaving = launchEdge.target === wallpaperLayer ? launcherLayer : null;
             }
 

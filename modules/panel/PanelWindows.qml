@@ -11,7 +11,7 @@ Singleton {
 
     function toggle(part: string, screen: string): string {
         Appearance.instantly();
-        const win = screen ? Shell.forScreen(screen) : Shell.showingFrom(w => w[part].open, Shell.homeFor(part, ""));
+        const win = screen ? Shell.forScreen(screen) : Shell.showingFrom(w => w[part].taken ?? w[part].open, Shell.homeFor(part, ""));
         if (!win)
             return "";
         win[part].toggle();

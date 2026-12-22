@@ -300,6 +300,13 @@ PanelWindow {
         onTriggered: Weather.keepFresh()
     }
 
+    Timer {
+        interval: 400
+        repeat: true
+        running: win.lifted
+        onTriggered: Hypr.resync()
+    }
+
     Follow {
         id: shown
 
