@@ -1,0 +1,7 @@
+module qs.modules.settings.window.pages.apps
+ClockCard 1.0 ClockCard.qml
+DefaultPick 1.0 DefaultPick.qml
+FilesSample 1.0 FilesSample.qml
+UpdateHero 1.0 UpdateHero.qml
+WeekCard 1.0 WeekCard.qml
+WeekGrid 1.0 WeekGrid.qml
