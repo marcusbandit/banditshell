@@ -5,6 +5,7 @@ import qs.config
 import qs.components
 import qs.services
 import "../../services/agent-limits.js" as Logic
+import "../../services/widget-options.js" as Options
 
 DeskWidget {
     id: root
@@ -67,12 +68,16 @@ DeskWidget {
     fallbackSize: "medium"
     options: {
         const fallback = AgentLimits.installed ?? AgentLimits.enabledIds;
-        const rows = Logic.knownProviders().map(p => ({
-                    kind: "toggle",
-                    key: `provider.${p.id}`,
-                    label: p.name,
-                    value: fallback.indexOf(p.id) >= 0
-                }));
+        const rows = [];
+        rows.push({
+            kind: "chips",
+            key: "provider",
+            choices: Logic.knownProviders().map(p => ({
+                        key: p.id,
+                        label: p.name,
+                        value: fallback.indexOf(p.id) >= 0
+                    }))
+        });
         rows.push({
             kind: "toggle",
             key: "names",
@@ -85,11 +90,12 @@ DeskWidget {
         rows.push({
             kind: "grid",
             key: "windows",
+            label: "Limits",
             columns: root.forms.map(f => ({
                         key: f,
                         label: root.sizeNames[f] ?? f
                     })),
-            rows: Logic.windowChoices(Logic.pickReadings(AgentLimits.readings, root.providerIds)).map(w => {
+            rows: Options.grouped(Logic.windowChoices(Logic.pickReadings(AgentLimits.readings, root.providerIds)).map(w => {
                 const value = {};
                 for (const f of root.forms)
                     value[f] = Logic.defaultWindowOn(f, w.key);
@@ -98,7 +104,7 @@ DeskWidget {
                     label: w.label,
                     value
                 };
-            })
+            }))
         });
         return rows;
     }
