@@ -23,3 +23,12 @@ function enqueue(asks, ask) {
     const replaces = ask.latest && last && last.latest && last.verb === ask.verb && last.name === ask.name;
     return (replaces ? asks.slice(0, -1) : asks).concat([ask]);
 }
+
+function greeting(session) {
+    return `attached ${session}`;
+}
+
+function appOf(body) {
+    const pid = parse(body)?.app;
+    return Number.isInteger(pid) && pid > 0 ? pid : 0;
+}

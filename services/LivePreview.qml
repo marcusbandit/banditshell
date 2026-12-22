@@ -36,12 +36,17 @@ Singleton {
         root.part = part;
     }
 
+    function tune(pairs: var): void {
+        if (!link.ask("tune", [pairs], true))
+            Config.preview(pairs);
+    }
+
     SharedService {
         id: link
 
         name: "livePreview"
         owner: root
-        acts: ["show"]
+        acts: ["show", "tune"]
     }
 
     Connections {

@@ -9,6 +9,13 @@ import "places.js" as Places
 Scope {
     id: root
 
+    function meet(body: string): void {
+        if (Host.knows(body))
+            return;
+        SettingsState.share();
+        Host.meet(body);
+    }
+
     IpcHandler {
         target: "settings"
 
@@ -48,10 +55,12 @@ Scope {
         }
 
         function write(key: string, body: string): string {
+            root.meet(body);
             return SettingsState.receive(key, body);
         }
 
         function act(name: string, body: string): string {
+            root.meet(body);
             return Host.act(name, body);
         }
     }

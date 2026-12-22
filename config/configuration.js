@@ -249,6 +249,13 @@ function reapply(values, pairs, literals) {
     return again.refused ? values : again.values;
 }
 
+function newest(pairs) {
+    const last = {};
+    for (const pair of pairs)
+        last[pair[0]] = pair[1];
+    return Object.keys(last).map(key => [key, last[key]]);
+}
+
 function saveDelay(unsavedSince, now, quiet, longest) {
     return Math.max(0, Math.min(quiet, unsavedSince + longest - now));
 }

@@ -1242,6 +1242,16 @@ Singleton {
         root.saveSoon();
     }
 
+    function untold(): var {
+        return Configuration.newest(root.unsaved);
+    }
+
+    function preview(pairs: var): void {
+        const result = Configuration.assign(root.tree, pairs, root.literals);
+        if (root.loaded && !result.refused && result.changed.length)
+            root.adopt(result.values);
+    }
+
     function adopt(next: var): void {
         const before = root.tree;
         root.tree = next;

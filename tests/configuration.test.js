@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "config/configuration.js"), "utf8");
-const Configuration = new Function(src + "\nreturn { merge, assign, lookup, upgrade, upgradeValue, readText, readFailed, reuse, saveDelay, reapply, jsonErrorAt, errorSnippet, savePlan, lostPairs };")();
+const Configuration = new Function(src + "\nreturn { merge, assign, lookup, upgrade, upgradeValue, readText, readFailed, reuse, saveDelay, reapply, jsonErrorAt, errorSnippet, savePlan, lostPairs, newest };")();
 
 const OPAQUE = ["files.keys", "files.grid"];
 
@@ -589,4 +589,8 @@ test.describe("two processes saving", () => {
         assert.deepStrictEqual(Configuration.lostPairs(values, written), []);
         assert.deepStrictEqual(Configuration.lostPairs(changed(["sidebar.width", 71]), written), []);
     });
+});
+
+test("a dragged setting is told once, at its newest value", () => {
+    assert.deepStrictEqual(Configuration.newest([["launcher.width", 700], ["rounding", 9], ["launcher.width", 760]]), [["launcher.width", 760], ["rounding", 9]]);
 });

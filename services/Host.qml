@@ -24,6 +24,8 @@ Singleton {
 
     property int shell: 0
     property string attachedTo: ""
+    property string greeted: ""
+    property int greetings: 0
     property var shared: ({})
     property var asks: []
     property var current: null
@@ -68,7 +70,9 @@ Singleton {
         root.asks = Logic.enqueue(root.asks, {
             verb,
             name,
-            body: JSON.stringify(body),
+            body: JSON.stringify(Object.assign({
+                app: Quickshell.processId
+            }, body)),
             latest
         });
         root.next();
@@ -113,7 +117,17 @@ Singleton {
         root.app = pid;
         root.arrived();
         root.publishSoon();
-        return "attached";
+        return Logic.greeting(root.session);
+    }
+
+    function knows(body: string): bool {
+        const pid = Logic.appOf(body);
+        return !root.serving || pid === 0 || pid === root.app;
+    }
+
+    function meet(body: string): void {
+        if (!root.knows(body))
+            root.attach(Logic.appOf(body));
     }
 
     function detach(pid: int): void {
@@ -171,14 +185,30 @@ Singleton {
             return;
         root.shell = got.pid;
         root.shared = got.values ?? {};
-        if (got.session === root.attachedTo)
+        if (got.session === root.attachedTo || got.session === root.greeted)
             return;
-        root.attachedTo = got.session;
-        greeter.exec(["timeout", "10", "qs", "ipc", "--pid", String(got.pid), "call", "settings", "attach", String(Quickshell.processId)]);
+        root.greeted = got.session;
+        root.greetings = 0;
+        root.greet();
+    }
+
+    function greet(): void {
+        root.greetings += 1;
+        greeter.exec(["timeout", "10", "qs", "ipc", "--pid", String(root.shell), "call", "settings", "attach", String(Quickshell.processId)]);
+    }
+
+    function welcomed(code: int, said: string): void {
+        if (code === 0 && said === Logic.greeting(root.greeted))
+            root.attachedTo = root.greeted;
+        else if (root.greetings < (code === 0 ? 40 : 8))
+            regreet.restart();
+        else if (code !== 0)
+            root.shell = 0;
     }
 
     function rejoin(): void {
         root.attachedTo = "";
+        root.greeted = "";
         watched.reload();
     }
 
@@ -220,10 +250,18 @@ Singleton {
     Process {
         id: greeter
 
-        onExited: code => {
-            if (code !== 0)
-                root.shell = 0;
+        stdout: StdioCollector {
+            id: greeting
         }
+
+        onExited: code => root.welcomed(code, greeting.text.trim())
+    }
+
+    Timer {
+        id: regreet
+
+        interval: 250
+        onTriggered: root.greet()
     }
 
     FileView {

@@ -36,6 +36,15 @@ Singleton {
     }
 
     Connections {
+        target: Config
+
+        function onUnsavedChanged(): void {
+            if (root.liveOn && Host.shell && Config.unsaved.length)
+                LivePreview.tune(Config.untold());
+        }
+    }
+
+    Connections {
         target: Host
 
         function onAttachedToChanged(): void {
