@@ -708,7 +708,7 @@ Singleton {
                 actionRepos: [],
                 edit: {
                     claudeProvider: "claudeAgent",
-                    claudeModel: "claude-opus-5-5",
+                    claudeModel: "opus",
                     claudeEffort: "medium",
                     geminiProvider: "antigravity",
                     geminiModel: "gemini-4-neon",

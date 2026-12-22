@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 function load() {
     const src = fs.readFileSync(path.join(ROOT, "services/widget-edit.js"), "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, startRequest, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts };`)();
+    return new Function(`${src}\nreturn { WIDGETS, widgetMeta, modelLabel, modelSummary, targets, optionFlag, shorten, threadTitle, screenshotPathFor, statePayload, stateSummary, stateTooltip, optionsPayload, optionsSummary, optionsTooltip, buildPrompt, buildCommand, buildSendCommand, parseQuestions, formatAnswers, resolveThreadState, applyLaunchResult, leavesTracking, parseLaunchResult, startRequest, awaitRepair, mender, withDraft, returnDraft, dropSentDraft, forgetDrafts, parseDrafts, newestModel, currentModels };`)();
 }
 
 const Edit = load();
@@ -75,6 +75,17 @@ test("targets build Claude and Gemini entries with readable summaries and omit b
     assert.strictEqual(one.length, 1);
     assert.strictEqual(one[0].id, "gemini");
     assert.strictEqual(one[0].detail, "Gemini 4 Neon · high");
+});
+
+test("Claude targets always pick the newest model of the configured family", () => {
+    const available = { claudeAgent: ["claude-fable-5-2", "claude-opus-5-6", "claude-opus-5-10", "claude-sonnet-5-6", "claude-opus-4-6-20251117"] };
+    assert.strictEqual(Edit.targets({ claudeModel: "opus" }, available)[0].model, "claude-opus-5-10");
+    assert.strictEqual(Edit.targets({ claudeModel: "claude-opus-5-5" }, available)[0].detail, "Opus 5.10");
+    assert.strictEqual(Edit.newestModel("sonnet", available.claudeAgent), "claude-sonnet-5-6");
+    assert.strictEqual(Edit.newestModel("opus", []), "opus");
+    assert.strictEqual(Edit.newestModel("gemini-4-neon", available.claudeAgent), "gemini-4-neon");
+    assert.deepStrictEqual(Edit.currentModels(JSON.stringify({ manifest: { currentModels: available } })), available);
+    assert.deepStrictEqual(Edit.currentModels("not json"), {});
 });
 
 test("optionFlag maps effort to each provider's option id and passes explicit pairs through", () => {

@@ -117,15 +117,63 @@ function modelSummary(model, effort) {
     return level ? `${name} · ${level}` : name;
 }
 
-function targets(editCfg) {
+function claudeFamily(model) {
+    const raw = String(model || "").trim().toLowerCase();
+    const match = raw.match(/^(?:claude-)?(opus|sonnet|haiku|fable)(?:-[\d-]+)?$/);
+    return match ? match[1] : "";
+}
+
+function claudeVersion(model) {
+    return String(model).split("-").filter(p => /^\d{1,3}$/.test(p)).map(Number);
+}
+
+function newestModel(model, available) {
+    const family = claudeFamily(model);
+    if (!family)
+        return String(model || "").trim();
+    let best = "";
+    let bestVersion = [];
+    for (const slug of Array.isArray(available) ? available : []) {
+        const name = String(slug || "").trim();
+        if (claudeFamily(name) !== family || !/^claude-/i.test(name))
+            continue;
+        const version = claudeVersion(name);
+        let newer = !best;
+        for (let i = 0; !newer && i < Math.max(version.length, bestVersion.length); i++) {
+            const a = version[i] ?? 0, b = bestVersion[i] ?? 0;
+            if (a !== b) {
+                newer = a > b;
+                break;
+            }
+        }
+        if (newer) {
+            best = name;
+            bestVersion = version;
+        }
+    }
+    return best || String(model || "").trim();
+}
+
+function currentModels(raw) {
+    try {
+        const data = JSON.parse(String(raw || ""));
+        const models = data?.manifest?.currentModels ?? data?.currentModels;
+        return models && typeof models === "object" ? models : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function targets(editCfg, available) {
     const cfg = editCfg && typeof editCfg === "object" ? editCfg : {};
+    const models = available && typeof available === "object" ? available : {};
     const specs = [
         {
             id: "claude",
             name: "Claude",
             action: "Edit with Claude",
             provider: String(cfg.claudeProvider || "claudeAgent").trim(),
-            model: String(cfg.claudeModel || "").trim(),
+            model: newestModel(cfg.claudeModel, models[String(cfg.claudeProvider || "claudeAgent").trim()]),
             effort: String(cfg.claudeEffort || "").trim()
         },
         {
