@@ -121,9 +121,9 @@ const COMPUTER = [
     },
     {
         id: "input", name: "Keyboard and mouse", icon: "keyboard", kw: "keys pointer touchpad",
-        top: ["w:kbLayouts", "kbRate", "kbDelay", "mouseSpeed", "naturalScroll"],
+        top: ["w:kbLayouts", "kbRate", "kbDelay", "mouseSpeed", "mouseNatural"],
         more: [
-            { t: "Touchpad", rows: ["padSpeed", "tapClick"] },
+            { t: "Touchpad", rows: ["padSpeed", "naturalScroll", "tapClick"] },
             { t: "Shortcuts", rows: ["w:keys:0"] },
             { t: "Shortcuts in Files", rows: ["w:keys:1"] },
             { t: "Shortcut sheet", from: ["keyboard", "Hotkey sheet"] },
@@ -143,11 +143,10 @@ const COMPUTER = [
     },
     {
         id: "apps", name: "Apps and updates", icon: "apps", kw: "system defaults",
-        top: ["w:update", "defBrowser", "defFiles", "defTerm", "clock24", "firstDay"],
+        top: ["w:update", "updChannel", "defBrowser", "defFiles", "defTerm", "defMail", "defImages", "defVideo", "clock24", "dateFormat", "firstDay", "weekNumbers"],
         more: [
-            { t: "Other default apps", rows: ["defMail", "defImages", "defVideo"] },
             { t: "Startup apps", rows: ["w:startup"] },
-            { t: "Time and language", rows: ["dateFormat", "weekNumbers", "autoZone", "zone", "lang", "region"] },
+            { t: "Time zone and language", rows: ["autoZone", "zone", "lang", "region"] },
             { t: "Files", from: ["files", ""] },
             { t: "Terminal in Files", from: ["terminal", ""] },
             { t: "Screenshots", from: ["capture", "Screenshots"] },

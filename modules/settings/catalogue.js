@@ -624,14 +624,15 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { icon: "mouse", label: "Mouse speed", k: "mouseSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, kw: "mouse speed" },
-                { icon: "touchpad_mouse", label: "Touchpad speed", k: "padSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, state: s => s.touchpads.length ? s.touchpads.map(t => t.label).join(" · ") : "no touchpad here", dis: s => !s.touchpads.length, kw: "touchpad speed" },
-                { icon: "swipe_vertical", label: "Natural scrolling", k: "naturalScroll", kind: "toggle" },
-                { icon: "touch_app", label: "Tap to click", k: "tapClick", kind: "toggle" }
+                { icon: "swipe_vertical", label: "Natural mouse scrolling", k: "mouseNatural", kind: "toggle", kw: "mouse wheel reverse scroll direction" },
+                { icon: "touchpad_mouse", label: "Touchpad speed", k: "padSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, away: s => !s.touchpads.length, state: s => s.touchpads.length ? s.touchpads.map(t => t.label).join(" · ") : "no touchpad here", dis: s => !s.touchpads.length, kw: "touchpad speed" },
+                { icon: "swipe_vertical", label: "Natural scrolling", k: "naturalScroll", kind: "toggle", away: s => !s.touchpads.length, kw: "touchpad scroll direction" },
+                { icon: "touch_app", label: "Tap to click", k: "tapClick", kind: "toggle", away: s => !s.touchpads.length, kw: "touchpad" }
             ] }
         ]
     },
     tablet: {
-        id: "tablet", name: "Tablet", icon: "tablet",
+        id: "tablet", name: "Tablet", icon: "tablet", away: s => !s.hasTouch,
         groups: [
             { t: "Touch", rows: [
                 { icon: "border_left", label: "Finger-sized edges", k: "touchEdges", kind: "toggle", cfg: "control.touchEdges" },
@@ -646,7 +647,7 @@ const PAGES_SOURCE = {
         ]
     },
     pen: {
-        id: "pen", name: "Pen", icon: "stylus_note",
+        id: "pen", name: "Pen", icon: "stylus_note", away: s => !s.hasPen,
         groups: [
             { rows: [
                 { icon: "stylus", label: "Use pen", k: "pen", kind: "toggle", cfg: "pen.enabled", state: s => s.v("pen") ? s.penName : "off", kw: "pen device" },
@@ -691,13 +692,14 @@ const PAGES_SOURCE = {
                 { icon: "blur_on", label: "Background blur", k: "lockBlur", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.blur", kw: "lock screen look" },
                 { icon: "brightness_4", label: "Background dim", k: "lockDim", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.dim", kw: "lock screen look" },
                 { icon: "filter_b_and_w", label: "Fade to grey", k: "lockDesat", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.desaturate", kw: "lock screen look" },
+                { icon: "schedule", label: "Lock screen clock", k: "lockClock", kind: "seg", o: [["row", "one line"], ["stacked", "two lines"]], cfg: "lock.clockLayout", kw: "lock screen look clock stacked" },
                 { icon: "lock", label: "Test lock screen", kind: "button", btn: "Lock", act: "lockNow" }
             ] },
             { t: "When idle", rows: [
                 { kind: "fact", name: "idleNote", text: s => idleNote(s) },
                 { icon: "lock_clock", label: "Lock after", k: "idleLock", kind: "choice", o: ["1 min", "5 min", "15 min", "never"], cfg: "idle.lock", held: s => idleHeld(s, "lock"), kw: "auto-lock idle" },
                 { icon: "monitor", label: "Screens off after", k: "idleOff", kind: "choice", o: ["5 min", "10 min", "30 min", "never"], cfg: "idle.screensOff", held: s => idleHeld(s, "screensOff"), kw: "screen-off idle" },
-                { icon: "bedtime", label: "Sleep after", k: "idleSuspend", kind: "choice", o: ["15 min", "30 min", "1 h", "never"], cfg: "idle.sleep", held: s => idleHeld(s, "sleep"), kw: "suspend idle" }
+                { icon: "bedtime", label: "Sleep after", k: "idleSuspend", kind: "choice", away: s => !s.hasBattery && !s.idleHandled, o: ["15 min", "30 min", "1 h", "never"], cfg: "idle.sleep", held: s => idleHeld(s, "sleep"), kw: "suspend idle" }
             ] }
         ]
     },
@@ -796,7 +798,8 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { kind: "w", w: "update", kw: "updates check download restart" },
-                { icon: "alt_route", label: "Update channel", k: "branch", kind: "choice", o: s => s.branches, cfg: "updates.branch", kw: "updates branch" },
+                { icon: "alt_route", label: "Update channel", k: "updChannel", kind: "seg", o: [["stable", "stable"], ["main", "newest"]], cfg: "updates.channel", dis: s => !["", "main"].includes(s.v("branch")), state: s => ["", "main"].includes(s.v("branch")) ? "" : `follows ${s.v("branch")}`, kw: "updates channel stable main" },
+                { icon: "commit", label: "Update branch", k: "branch", kind: "choice", o: s => s.branches, cfg: "updates.branch", kw: "updates branch" },
                 { icon: "cloud", label: "Update source", k: "remote", kind: "text", mono: true, cfg: "updates.remote", kw: "updates remote" },
                 { icon: "update", label: "Check every", k: "updEvery", kind: "step", min: 5, max: 240, step: 5, unit: " min", cfg: "updates.interval", kw: "updates interval" }
             ] },

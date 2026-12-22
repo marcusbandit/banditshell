@@ -1,0 +1,9 @@
+module qs.modules.settings.window.pages.power
+AwayHandle 1.0 AwayHandle.qml
+AwayLine 1.0 AwayLine.qml
+BatteryGauge 1.0 BatteryGauge.qml
+BatteryMark 1.0 BatteryMark.qml
+DayUse 1.0 DayUse.qml
+LidCard 1.0 LidCard.qml
+LockSample 1.0 LockSample.qml
+ModeTiles 1.0 ModeTiles.qml
