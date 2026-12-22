@@ -57,7 +57,6 @@ Column {
         card: true
         interactive: false
         label: "Bluetooth is off"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -107,7 +106,6 @@ Column {
                     detail: dev.busy ? "connecting" : [dev.modelData.connected && dev.modelData.batteryAvailable ? `${Math.round(dev.modelData.battery * 100)}%` : "", dev.modelData.trusted ? "trusted" : ""].filter(Boolean).join(" · ")
                     selected: SettingsView.pin?.type === "dev" && SettingsView.pin.id === dev.modelData.address
                     onActivated: SettingsView.openPin("dev", dev.modelData.address, dev.label)
-                    onPointed: SettingsView.hovered = root.row
 
                     SettingsButton {
                         anchors.verticalCenter: parent.verticalCenter

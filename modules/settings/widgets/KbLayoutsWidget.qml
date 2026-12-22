@@ -41,7 +41,6 @@ Column {
             interactive: false
             label: Catalogue.sentence(lay.modelData.name)
             detail: lay.index ? SettingsState.layoutSwitchNote : "leads"
-            onPointed: SettingsView.hovered = root.row
             lead: Component {
                 KeyCaps {
                     combo: lay.modelData.code
@@ -96,7 +95,6 @@ Column {
         interactive: false
         icon: "add"
         label: "Add a layout"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter

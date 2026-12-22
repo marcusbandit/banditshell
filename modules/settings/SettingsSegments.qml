@@ -13,7 +13,8 @@ Item {
     property var options: []
     property var swatches: []
     property int current: -1
-    property real segmentHeight: 44
+    property real segmentHeight: SettingsLook.control
+    property color hue: SettingsLook.hue
     property bool single: false
 
     signal picked(int index)
@@ -23,6 +24,7 @@ Item {
 
     readonly property int count: root.options.length
     readonly property real gap: 2
+    readonly property real inset: 4
     readonly property real pad: Appearance.padding.small
     readonly property real swatchRoom: root.swatches.length > 0 ? 18 + Appearance.padding.small : 0
     readonly property real widest: {
@@ -30,7 +32,7 @@ Item {
         return root.options.reduce((most, o) => Math.max(most, Math.ceil(ink.advanceWidth(o))), 0) + root.swatchRoom + root.pad * 2;
     }
     readonly property int columns: {
-        const fit = Math.max(1, Math.floor((root.width + root.gap) / (root.widest + root.gap)));
+        const fit = Math.max(1, Math.floor((root.width - root.inset * 2 + root.gap) / (root.widest + root.gap)));
         if (root.single || fit >= root.count)
             return Math.max(1, root.count);
         const rows = Math.ceil(root.count / fit);
@@ -44,8 +46,8 @@ Item {
             root.picked(to);
     }
 
-    implicitWidth: root.count * (root.widest + root.gap) - root.gap
-    implicitHeight: root.rows * (root.segmentHeight + root.gap) - root.gap
+    implicitWidth: root.count * (root.widest + root.gap) - root.gap + root.inset * 2
+    implicitHeight: root.rows * (root.segmentHeight - root.inset * 2 + root.gap) - root.gap + root.inset * 2
 
     FontMetrics {
         id: ink
@@ -57,6 +59,12 @@ Item {
 
     FocusMark {
         shown: root.activeFocus
+    }
+
+    SquircleRect {
+        anchors.fill: parent
+        radius: Appearance.rounding.normal
+        color: Appearance.colour.fill
     }
 
     Repeater {
@@ -83,24 +91,15 @@ Item {
             readonly property int line: Math.floor(seg.index / root.columns)
             readonly property int column: seg.index % root.columns
             readonly property int across: seg.line === root.rows - 1 ? root.count - seg.line * root.columns : root.columns
-            readonly property real share: (root.width - (seg.across - 1) * root.gap) / seg.across
+            readonly property real share: (root.width - root.inset * 2 - (seg.across - 1) * root.gap) / seg.across
             readonly property bool on: seg.index === root.current
-            readonly property real round: Appearance.rounding.normal * 0.8
-            readonly property real seam: 4
 
-            function corner(outer: bool): real {
-                return outer ? seg.round : seg.seam + (seg.round - seg.seam) * lit.value;
-            }
-
-            x: seg.column * (seg.share + root.gap)
-            y: seg.line * (root.segmentHeight + root.gap)
+            x: root.inset + seg.column * (seg.share + root.gap)
+            y: root.inset + seg.line * (seg.height + root.gap)
             width: seg.share
-            height: root.segmentHeight
-            topLeftRadius: seg.corner(seg.line === 0 && seg.column === 0)
-            topRightRadius: seg.corner(seg.line === 0 && seg.column === seg.across - 1)
-            bottomLeftRadius: seg.corner(seg.line === root.rows - 1 && seg.column === 0)
-            bottomRightRadius: seg.corner(seg.line === root.rows - 1 && seg.column === seg.across - 1)
-            color: Appearance.blend(press.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.fill, Appearance.colour.chosen, lit.value)
+            height: root.segmentHeight - root.inset * 2
+            radius: Appearance.rounding.normal - root.inset
+            color: Appearance.blend(Qt.alpha(Appearance.colour.fillStrong, press.containsMouse ? Appearance.colour.fillStrong.a : 0), root.hue, lit.value)
 
             Follow {
                 id: lit
@@ -127,11 +126,11 @@ Item {
                 StyledText {
                     Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, seg.width - root.swatchRoom - root.pad)
+                    width: Math.min(implicitWidth, seg.width - root.swatchRoom - root.pad / 2)
                     text: seg.modelData
                     elide: Text.ElideRight
-                    font.weight: seg.on ? Font.DemiBold : Font.Normal
-                    color: seg.on ? Appearance.colour.onChosen : Appearance.colour.text
+                    font.weight: seg.on ? Font.Bold : Font.Normal
+                    color: seg.on ? SettingsLook.inkOn(root.hue) : Appearance.colour.text
                 }
             }
 

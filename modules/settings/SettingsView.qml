@@ -17,7 +17,6 @@ Singleton {
     readonly property bool part: root.place?.part ?? false
     readonly property string title: root.place?.name ?? ""
 
-    property var hovered: null
     property string lifted: ""
     property var pin: null
 
@@ -28,7 +27,6 @@ Singleton {
 
     property string layoutHover: ""
     property var drawing: null
-    property bool sliding: false
 
     property var flash: null
 
@@ -54,7 +52,6 @@ Singleton {
         const to = Places.resolve(name) ?? Places.resolve("home");
         if (to.place !== root.current) {
             root.current = to.place;
-            root.hovered = null;
             root.pin = null;
         }
         Settings.page = root.current;
@@ -77,7 +74,6 @@ Singleton {
     function point(row: var): void {
         for (let r = row; r.parent; r = r.parent)
             root.setOpen(r.parent.uid, true);
-        root.hovered = row;
         root.flash = {
             uid: row.uid,
             at: Date.now()

@@ -105,11 +105,6 @@ Loader {
             visible: words.text !== ""
             implicitHeight: words.text !== "" ? words.implicitHeight + Appearance.padding.small + Appearance.padding.normal : 0
 
-            HoverHandler {
-                onHoveredChanged: if (hovered && Catalogue.labelOf(root.row))
-                    SettingsView.hovered = root.row
-            }
-
             StyledText {
                 id: words
 

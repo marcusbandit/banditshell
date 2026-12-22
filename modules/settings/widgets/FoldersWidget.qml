@@ -37,7 +37,6 @@ Column {
             icon: "folder"
             label: Apps.folders[folder.modelData]?.name ?? folder.modelData
             detail: folder.apps.length ? folder.apps.map(e => (e.name ?? "").toLowerCase()).join(" · ") : "empty"
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -62,7 +61,6 @@ Column {
         interactive: false
         icon: "create_new_folder"
         label: "New folder"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter

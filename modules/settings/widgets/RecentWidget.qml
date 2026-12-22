@@ -58,7 +58,6 @@ Column {
             icon: "history"
             label: change.modelData.label
             detail: `${change.modelData.from} → ${change.modelData.to} · ${root.ago(change.modelData.t)}`
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter

@@ -18,6 +18,8 @@ Item {
     property bool keyable: true
 
     property real zoom: 1
+    property color hue: Appearance.colour.chosen
+    property color ink: Appearance.colour.onChosen
 
     function press(): void {
         root.toggled();
@@ -43,8 +45,8 @@ Item {
     SquircleRect {
         anchors.fill: parent
         pill: "place"
-        color: Appearance.blend(Appearance.colour.fill, Appearance.colour.chosen, lit.value)
-        stroke: Appearance.blend(Appearance.colour.textFaint, Appearance.colour.chosen, lit.value)
+        color: Appearance.blend(Appearance.colour.fill, root.hue, lit.value)
+        stroke: Appearance.blend(Appearance.colour.textFaint, root.hue, lit.value)
         strokeWidth: Appearance.stroke.ring
     }
 
@@ -63,7 +65,7 @@ Item {
         width: root.height - knob.gap * 2
         height: width
         pill: "object"
-        color: Appearance.blend(Appearance.colour.textDim, Appearance.colour.onChosen, lit.value)
+        color: Appearance.blend(Appearance.colour.textDim, root.ink, lit.value)
     }
 
     MouseArea {

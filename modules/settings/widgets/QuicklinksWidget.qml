@@ -172,7 +172,6 @@ Column {
                 detail: `${Quicklinks.cleanKeyword(entry.modelData.keyword)} · ${Quicklinks.hostOf(entry.modelData.url)}`
                 selected: entry.open
                 onActivated: root.editing = entry.open ? -1 : entry.index
-                onPointed: SettingsView.hovered = root.row
 
                 SettingsTool {
                     anchors.verticalCenter: parent.verticalCenter
@@ -215,7 +214,6 @@ Column {
         label: "Add a quicklink"
         selected: root.editing === root.adding
         onActivated: root.editing = root.adding
-        onPointed: SettingsView.hovered = root.row
     }
 
     Loader {

@@ -45,7 +45,7 @@ Item {
 
                 readonly property bool on: !!SettingsState.v(chip.modelData.k)
                 readonly property bool off: !!chip.modelData.dis?.(SettingsState)
-                readonly property color ink: chip.on ? Appearance.colour.onChosen : Appearance.colour.textDim
+                readonly property color ink: chip.on ? SettingsLook.inkOn(SettingsLook.hue) : Appearance.colour.textDim
 
                 width: (root.width - root.gap * (root.columns - 1)) / root.columns
                 height: 92
@@ -54,7 +54,7 @@ Item {
                 SquircleRect {
                     anchors.fill: parent
                     radius: Appearance.rounding.large * 0.8
-                    color: chip.on ? Appearance.colour.chosen : press.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.tile
+                    color: chip.on ? SettingsLook.hue : press.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.tile
                 }
 
                 Column {
@@ -89,7 +89,6 @@ Item {
                     enabled: !chip.off
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: SettingsView.hovered = chip.modelData
                     onClicked: chip.flip()
                 }
             }

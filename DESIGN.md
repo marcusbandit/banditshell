@@ -500,6 +500,14 @@ caelestia (Quickshell lets them coexist). Momentum beats the grand plan.
     hued icon keeps its colour there; a page that is off or closed drops it. `colour.hues` picks `off`, `panels` (the default: the rail stays grey
     at rest and an icon takes its hue under the pointer) or `everywhere` (the rail wears them at
     rest too). Code asks `Appearance.huedOr(hue, plain)` so `off` is exactly the old look.
+  - **Settings is the one place colour fills a shape.** Decided 2026-12-22 in #1117, after the
+    owner could not tell the parts of the grey picture apart. The app's front page is a drawn map
+    of the screen, not a miniature of the real desktop: seven flat blocks in a monitor, each in
+    its own hue with its icon and name on it (`window/ScreenMap.qml`). A place's page wears the
+    same hue on its heading, sliders, switches and chosen segments, and greys the other blocks.
+    `SettingsLook.qml` holds every size and hue the app uses; a new control takes its height,
+    plate and gap from there. The map keeps the monitor's shape between 16:10 and 22:10 and is
+    never cropped.
   - **The Monocraft constraint is load-bearing.** Pixel-font stems are one device pixel, so
     anti-aliasing has nothing to work with and mid-tones turn text to mush. Pixel text goes a bright
     stop on a dark one. **Never on a mid tone.** That is why the panel is the darkest ramp stop and
@@ -1708,6 +1716,7 @@ banditshell/
 │   │   │                        desktop and eight places for the computer, each
 │   │   │                        with a few rows on top and the rest in folded
 │   │   │                        sections. Links and old page names resolve here
+│   │   ├── SettingsLook.qml     the app's one set of sizes and a hue per place
 │   │   ├── catalogue.js         every setting as data: its label, control, config
 │   │   │                        key, words and formats. No QML
 │   │   ├── ask.js               search in plain words, for the window and the

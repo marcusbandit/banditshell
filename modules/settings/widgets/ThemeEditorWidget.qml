@@ -152,7 +152,6 @@ Column {
         detail: root.editing ? "changes show live" : `copies ${Themes.activeName}`
         selected: root.editing
         onActivated: root.editing ? root.close() : root.editing = true
-        onPointed: SettingsView.hovered = root.row
     }
 
     Loader {

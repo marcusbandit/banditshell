@@ -39,7 +39,6 @@ SettingsRowFrame {
     iconColour: root.look[6] || Appearance.colour.textDim
     label: root.look[1]
     detail: root.look[2]
-    onPointed: SettingsView.hovered = root.row
 
     SettingsButton {
         anchors.verticalCenter: parent.verticalCenter

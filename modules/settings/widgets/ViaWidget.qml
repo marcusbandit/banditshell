@@ -194,7 +194,6 @@ Item {
             detailColour: checking ? Appearance.colour.text : Appearance.colour.textFaint
             detailLines: 2
             flashing: !!root.hear("layout")?.ok
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -264,7 +263,6 @@ Item {
             detailColour: checking ? Appearance.colour.text : Appearance.colour.textFaint
             detailLines: 2
             flashing: !!root.hear("keymap")?.ok
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -335,7 +333,6 @@ Item {
             detail: verdict.shown?.detail ?? ""
             detailColour: verdict.shown?.ok ? Appearance.colour.textDim : Appearance.colour.alarm
             detailLines: 4
-            onPointed: SettingsView.hovered = root.row
         }
     }
 }

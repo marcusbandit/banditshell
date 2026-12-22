@@ -19,11 +19,6 @@ Column {
     width: parent ? parent.width : 0
     topPadding: Appearance.padding.small
 
-    HoverHandler {
-        onHoveredChanged: if (hovered)
-            SettingsView.hovered = root.row
-    }
-
     Grid {
         columns: root.columns
         spacing: Appearance.padding.small
@@ -70,7 +65,7 @@ Column {
                     SquircleRect {
                         anchors.fill: parent
                         radius: Appearance.rounding.large
-                        color: Appearance.colour.chosen
+                        color: SettingsLook.hue
                         visible: mode.on
                     }
                 }
@@ -84,7 +79,7 @@ Column {
                         name: mode.modelData.icon
                         size: Appearance.icon.large
                         fill: mode.on ? 1 : 0
-                        color: mode.on ? Appearance.colour.onChosen : Appearance.colour.textFaint
+                        color: mode.on ? SettingsLook.inkOn(SettingsLook.hue) : Appearance.colour.textFaint
                         bottomPadding: 4
                     }
 
@@ -92,7 +87,7 @@ Column {
                         Accessible.ignored: true
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: mode.modelData.name
-                        color: mode.on ? Appearance.colour.onChosen : hover.hovered ? Appearance.colour.text : Appearance.colour.textDim
+                        color: mode.on ? SettingsLook.inkOn(SettingsLook.hue) : hover.hovered ? Appearance.colour.text : Appearance.colour.textDim
                     }
                 }
 

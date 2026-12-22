@@ -11,19 +11,17 @@ import "../places.js" as Places
 Grid {
     id: root
 
-    property real roomHeight: 0
+    property real rowHeight: SettingsLook.row
 
-    readonly property real gap: Appearance.padding.normal
-    readonly property var tiles: Places.PLACES.filter(p => !p.part)
-    readonly property real leastHeight: 156
-    readonly property real cell: (root.width - (root.columns - 1) * root.gap) / root.columns
-    readonly property int lines: Math.ceil(root.tiles.length / root.columns)
-    readonly property real cellHeight: Math.max(root.leastHeight, Math.min(230, (root.roomHeight - (root.lines - 1) * root.gap) / root.lines))
+    property bool parts: false
+
+    readonly property var tiles: Places.PLACES.filter(p => root.parts || !p.part)
+    readonly property real cell: (root.width - (root.columns - 1) * root.spacing) / root.columns
 
     signal picked(string place)
 
-    columns: root.width < 640 ? 1 : root.width < 1180 ? 2 : 4
-    spacing: root.gap
+    columns: root.width < 1000 ? 1 : 2
+    spacing: SettingsLook.gap
 
     function picks(key: string, most: int): var {
         const row = Catalogue.ROW_BY_KEY[key];
@@ -32,6 +30,12 @@ Grid {
                     on: Catalogue.same(o[0], SettingsState.v(key)),
                     pick: () => SettingsState.set(key, o[0])
                 }));
+    }
+
+    function tongue(name: string): string {
+        const plain = name.replace(/\s*\(.*\)$/, "");
+        const shared = SettingsState.kbLayouts.filter(l => l.name.replace(/\s*\(.*\)$/, "") === plain).length > 1;
+        return Catalogue.sentence(shared ? name : plain);
     }
 
     function switched(key: string): var {
@@ -44,12 +48,7 @@ Grid {
     readonly property var faces: ({
             internet: {
                 status: Catalogue.sentence(SettingsState.networkMissing) || (!SettingsState.v("wifi") ? "Off" : SettingsState.wifiNet || (Network.wiredConnected ? "Wired" : "Not connected")),
-                toggle: SettingsState.networkMissing ? null : root.switched("wifi"),
-                options: Network.enabled ? Network.networks.filter(n => n.known || n.connected).slice(0, 2).map(n => ({
-                            name: n.name,
-                            on: !!n.connected,
-                            pick: () => n.connected ? null : Network.join(n, "")
-                        })) : []
+                toggle: SettingsState.networkMissing ? null : root.switched("wifi")
             },
             sound: {
                 status: Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`,
@@ -59,8 +58,7 @@ Grid {
                     to: Audio.maxVolume,
                     step: 0.01,
                     move: v => Audio.setVolume(v)
-                },
-                options: SettingsState.outputs.length > 1 ? root.picks("output", 2) : []
+                }
             },
             screens: {
                 status: [String(SettingsState.v("scr:res") ?? "").replace("x", " × "), SettingsState.v("scr:hz") ? `${SettingsState.v("scr:hz")} Hz` : ""].filter(Boolean).join(", "),
@@ -78,17 +76,12 @@ Grid {
             },
             bluetooth: {
                 status: !SettingsState.v("bt") ? "Off" : SettingsState.btConnected.join(", ") || "Nothing connected",
-                toggle: root.switched("bt"),
-                options: SettingsState.v("bt") ? Bluetooth.known.slice(0, 2).map(d => ({
-                            name: d.name || d.deviceName,
-                            on: d.connected,
-                            pick: () => Bluetooth.toggleDevice(d)
-                        })) : []
+                toggle: root.switched("bt")
             },
             input: {
-                status: Catalogue.sentence(SettingsState.kbLayouts[0]?.name ?? ""),
+                status: root.tongue(SettingsState.kbLayouts[0]?.name ?? ""),
                 options: SettingsState.kbLayouts.length > 1 ? SettingsState.kbLayouts.slice(0, 3).map((l, i) => ({
-                            name: Catalogue.sentence(l.name),
+                            name: root.tongue(l.name),
                             on: i === 0,
                             pick: () => SettingsState.setLayouts([l].concat(SettingsState.kbLayouts.filter(o => o !== l)))
                         })) : []
@@ -99,18 +92,17 @@ Grid {
             },
             apps: {
                 status: Update.busy ? "Updating" : SettingsState.updateReady ? `${Update.behind} new` : "Up to date",
-                options: [{
-                        name: Update.busy ? "Updating" : SettingsState.updateReady ? "Update now" : Update.checking ? "Looking" : "Check now",
-                        on: false,
-                        pick: () => {
-                            if (Update.busy)
-                                return;
-                            if (SettingsState.updateReady)
-                                Update.apply();
-                            else
-                                Update.check();
-                        }
-                    }]
+                action: {
+                    name: Update.busy ? "Updating" : SettingsState.updateReady ? "Update now" : Update.checking ? "Looking" : "Check now",
+                    run: () => {
+                        if (Update.busy)
+                            return;
+                        if (SettingsState.updateReady)
+                            Update.apply();
+                        else
+                            Update.check();
+                    }
+                }
             }
         })
 
@@ -126,20 +118,24 @@ Grid {
     Repeater {
         model: root.tiles
 
-        delegate: ComputerTile {
+        delegate: HomeRow {
             required property var modelData
 
             readonly property var face: root.faces[modelData.id] ?? ({})
 
             width: root.cell
-            height: root.cellHeight
-            name: modelData.name
+            minHeight: root.rowHeight
+            place: modelData.id
+            label: modelData.name
             icon: modelData.icon
-            status: face.status ?? ""
+            detail: face.status ?? ""
+            detailColour: Appearance.colour.textDim
+            on: !face.toggle || face.toggle.on
             toggle: face.toggle ?? null
             slider: face.slider ?? null
             options: face.options ?? []
-            onClicked: root.picked(modelData.id)
+            action: face.action ?? null
+            onActivated: root.picked(modelData.id)
         }
     }
 }

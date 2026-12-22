@@ -88,7 +88,6 @@ Column {
             icon: "data_object"
             label: file.modelData.name
             detail: [file.modelData.said, Words.ago(file.modelData.when, Date.now())].filter(s => s).join(" · ")
-            onPointed: SettingsView.hovered = root.row
             onActivated: root.picked(file.modelData.path)
         }
     }
@@ -100,7 +99,6 @@ Column {
         off: true
         icon: "search_off"
         label: `No ${root.kind} in Downloads`
-        onPointed: SettingsView.hovered = root.row
     }
 
     SettingsRowFrame {
@@ -109,7 +107,6 @@ Column {
         icon: "folder_open"
         label: "Another file"
         detail: chooser.available ? "" : "browsing needs a file chooser such as zenity · move the file to Downloads instead"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter

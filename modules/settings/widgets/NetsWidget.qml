@@ -35,7 +35,6 @@ Column {
         interactive: false
         label: "Wi-Fi is off"
         detail: "ethernet still works"
-        onPointed: SettingsView.hovered = root.row
     }
 
     SettingsRowFrame {
@@ -46,7 +45,6 @@ Column {
         icon: "wifi_tethering"
         label: "Wi-Fi is running your hotspot"
         detail: "it joins networks again once the hotspot is off"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -131,7 +129,6 @@ Column {
             detail: net.on ? (Network.captive ? "connected · sign in" : "connected") : net.modelData.known ? "saved" : net.secured ? "" : "open"
             selected: SettingsView.pin?.type === "net" && SettingsView.pin.id === net.modelData.name
             onActivated: SettingsView.openPin("net", net.modelData.name, net.modelData.name)
-            onPointed: SettingsView.hovered = root.row
             lead: Component {
                 Item {
                     width: Appearance.font.iconSize
@@ -158,7 +155,7 @@ Column {
                 width: 6
                 height: 6
                 pill: "object"
-                color: Appearance.colour.chosen
+                color: SettingsLook.hue
             }
         }
     }

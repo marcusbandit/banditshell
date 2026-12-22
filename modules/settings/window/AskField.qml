@@ -11,7 +11,7 @@ Item {
     signal stepped(int by)
     signal accepted
 
-    implicitHeight: 48
+    implicitHeight: 44
 
     function take(text: string): void {
         input.forceActiveFocus();

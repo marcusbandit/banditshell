@@ -14,6 +14,7 @@ Item {
     property real step: 1
     property real wheelStep: root.step
     property real warnAbove: root.to
+    property color hue: SettingsLook.hue
 
     signal moved(real value)
 
@@ -107,7 +108,7 @@ Item {
         height: 8
         anchors.verticalCenter: parent.verticalCenter
         pill: "object"
-        color: Appearance.colour.chosen
+        color: root.hue
     }
 
     SquircleRect {
@@ -126,7 +127,7 @@ Item {
         width: root.thumb
         height: grip.value
         radius: 5
-        color: Appearance.colour.chosen
+        color: root.hue
     }
 
     Follow {

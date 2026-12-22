@@ -68,7 +68,6 @@ Column {
             detail: !rule.muted ? "" : rule.mutedEnd > 0 ? `muted until ${Notifications.endsAt(rule.mutedEnd, Notifications.now)}` : "muted"
             detailColour: Appearance.colour.text
             detailLines: 2
-            onPointed: SettingsView.hovered = root.row
             lead: Component {
                 AppMark {
                     spec: AppIcons.markFor(rule.modelData, "colour")
@@ -126,7 +125,6 @@ Column {
         interactive: false
         icon: "add"
         label: "Add an app"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter

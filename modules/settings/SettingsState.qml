@@ -1525,11 +1525,11 @@ Singleton {
     readonly property var noteVaults: [["", "Last opened in Obsidian"]].concat(Notes.vaults.map(v => [v.path, v.name]))
 
     readonly property var aiModels: [["", "Automatic"]].concat(Assistant.models.map(m => [m, Assistant.labelOf(m)]))
-    readonly property string aiTool: Assistant.agent ? Assistant.agentInfo.name : "Ollama"
+    readonly property string aiTool: Assistant.agent ? (Assistant.agentInfo?.name ?? "") : "Ollama"
     readonly property string aiNote: ({
             off: "off",
             unknown: "",
-            ready: Assistant.local ? `${Assistant.modelName} on this computer` : Assistant.agent ? `${Assistant.modelName} through ${Assistant.agentInfo.plan}` : `${Assistant.modelName} over the internet`,
+            ready: Assistant.local ? `${Assistant.modelName} on this computer` : Assistant.agent ? `${Assistant.modelName} through ${(Assistant.agentInfo?.plan ?? "")}` : `${Assistant.modelName} over the internet`,
             nokey: "no API key yet",
             missing: `${root.aiTool} is not installed`,
             installing: `installing ${root.aiTool}`,
@@ -1565,10 +1565,10 @@ Singleton {
         })[Wallpaper.cutout] ?? "about 1 GB download"
     readonly property bool aiSignedIn: Assistant.agent && Assistant.phase === "ready"
     readonly property string aiAccountNote: Assistant.agent ? ({
-            ready: `signed in, ${Assistant.agentInfo.plan}`,
+            ready: `signed in, ${(Assistant.agentInfo?.plan ?? "")}`,
             signedout: "not signed in",
             signingin: "finish in the terminal",
-            missing: `${Assistant.agentInfo.name} is not installed`
+            missing: `${(Assistant.agentInfo?.name ?? "")} is not installed`
         })[Assistant.phase] ?? "" : ""
     readonly property string aiAddressNote: Assistant.keyHeld ? "plain http, so the key is not sent" : ""
     readonly property string aiModelNote: Assistant.autoNote || (Assistant.modelName ? `${Assistant.modelName} in use` : "")

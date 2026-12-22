@@ -22,7 +22,6 @@ SettingsRowFrame {
     detail: root.started ? "Restart the shell to use NetworkManager. Your open windows stay open." : root.failed ? `NetworkManager could not start: ${SettingsState.managerStartTrouble}. Its log may say why.` : ""
     detailColour: root.failed ? Appearance.colour.warning : Appearance.colour.textDim
     detailLines: 4
-    onPointed: SettingsView.hovered = root.row
     Component.onCompleted: SettingsState.recheckManager()
 
     SettingsButton {

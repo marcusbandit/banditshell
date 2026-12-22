@@ -24,7 +24,6 @@ Column {
         interactive: false
         label: root.set === "shell" ? "No binds found" : "No keys set"
         detail: root.set === "shell" ? "the shell reads them from hyprland’s config" : ""
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -49,7 +48,6 @@ Column {
             label: key.modelData.name
             selected: SettingsView.pin?.type === "key" && SettingsView.pin.id === key.pinId
             onActivated: SettingsView.openPin("key", key.pinId, key.modelData.name)
-            onPointed: SettingsView.hovered = root.row
 
             KeyCaps {
                 anchors.verticalCenter: parent.verticalCenter

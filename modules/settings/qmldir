@@ -17,10 +17,12 @@ SettingsField 1.0 SettingsField.qml
 SettingsFilePicker 1.0 SettingsFilePicker.qml
 SettingsIpc 1.0 SettingsIpc.qml
 singleton SettingsKeys 1.0 SettingsKeys.qml
+singleton SettingsLook 1.0 SettingsLook.qml
 SettingsPane 1.0 SettingsPane.qml
 SettingsPath 1.0 SettingsPath.qml
 SettingsPathEdit 1.0 SettingsPathEdit.qml
 SettingsPlaces 1.0 SettingsPlaces.qml
+SettingsPlate 1.0 SettingsPlate.qml
 singleton SettingsRestore 1.0 SettingsRestore.qml
 SettingsRowFrame 1.0 SettingsRowFrame.qml
 SettingsRows 1.0 SettingsRows.qml

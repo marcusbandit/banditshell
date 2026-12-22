@@ -38,7 +38,6 @@ Column {
         icon: "vpn_lock"
         label: SettingsState.networkMissing ? "Tunnels need NetworkManager" : "No tunnels yet"
         detail: SettingsState.networkMissing ? "it is not running here" : "import one below"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -67,7 +66,6 @@ Column {
             detailColour: tunnel.modelData.trouble && !tunnel.modelData.busy ? Appearance.colour.alarm : Appearance.colour.textFaint
             interactive: !tunnel.modelData.busy
             onActivated: Tunnels.set(tunnel.modelData, !tunnel.modelData.on)
-            onPointed: SettingsView.hovered = root.row
 
             Toggle {
                 Accessible.name: tunnel.label
@@ -91,7 +89,6 @@ Column {
         label: "Add a tunnel"
         detail: Tunnels.importTrouble || ".conf or .ovpn"
         detailColour: Tunnels.importTrouble ? Appearance.colour.alarm : Appearance.colour.textFaint
-        onPointed: SettingsView.hovered = root.row
 
         SettingsField {
             id: pathField

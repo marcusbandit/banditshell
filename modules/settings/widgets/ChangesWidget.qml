@@ -54,7 +54,6 @@ Column {
             icon: modelData.icon
             label: modelData.text
             detail: modelData.date
-            onPointed: SettingsView.hovered = root.row
         }
     }
 }

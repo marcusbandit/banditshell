@@ -1,22 +1,14 @@
 module qs.modules.settings.window
 AskField 1.0 AskField.qml
 AskResults 1.0 AskResults.qml
-ComputerTile 1.0 ComputerTile.qml
-ComputerTiles 1.0 ComputerTiles.qml
-DesktopPicture 1.0 DesktopPicture.qml
-DesktopStage 1.0 DesktopStage.qml
-PartStrip 1.0 PartStrip.qml
+HomeRow 1.0 HomeRow.qml
+HomeRows 1.0 HomeRows.qml
+MapBlock 1.0 MapBlock.qml
+MapLabel 1.0 MapLabel.qml
 PinDrawer 1.0 PinDrawer.qml
 PlacePage 1.0 PlacePage.qml
 PlaceSection 1.0 PlaceSection.qml
+ScreenMap 1.0 ScreenMap.qml
 SettingsApp 1.0 SettingsApp.qml
 SettingsWindow 1.0 SettingsWindow.qml
-StageArc 1.0 StageArc.qml
-StageLauncher 1.0 StageLauncher.qml
-StageNotification 1.0 StageNotification.qml
-StagePart 1.0 StagePart.qml
-StageSidebar 1.0 StageSidebar.qml
-StageText 1.0 StageText.qml
-StageWidgets 1.0 StageWidgets.qml
-StageWindows 1.0 StageWindows.qml
 UndoChip 1.0 UndoChip.qml

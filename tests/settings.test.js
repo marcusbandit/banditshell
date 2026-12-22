@@ -13,7 +13,7 @@ function lib(file, names, deps) {
 }
 
 const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
-const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf", "eyeOf"], { Catalogue });
+const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf"], { Catalogue });
 const Ask = lib(path.join(SETTINGS, "ask.js"), ["search", "every", "hitFor"], { Catalogue, Places });
 const Asking = lib(path.join(SETTINGS, "asking.js"), ["prompt", "read"], { Catalogue, Places });
 const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit"]);

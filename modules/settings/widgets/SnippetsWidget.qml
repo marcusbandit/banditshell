@@ -217,7 +217,6 @@ Column {
         interactive: false
         icon: "short_text"
         label: "No snippets yet"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -254,7 +253,6 @@ Column {
                 detail: entry.modelData.keyword ? `${entry.modelData.keyword} · ${entry.preview}` : entry.preview
                 selected: entry.open
                 onActivated: root.editing = entry.open ? "" : entry.modelData.id
-                onPointed: SettingsView.hovered = root.row
 
                 SettingsTool {
                     anchors.verticalCenter: parent.verticalCenter
@@ -296,7 +294,6 @@ Column {
         label: "Add a snippet"
         selected: root.editing === "new"
         onActivated: root.editing = "new"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Loader {

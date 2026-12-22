@@ -15,20 +15,30 @@ FocusScope {
     property real aspect: 16 / 9
 
     readonly property bool narrow: root.width < 820
-    readonly property real margin: root.narrow ? 12 : 24
-    readonly property real head: 76
+    readonly property real margin: root.narrow ? 12 : SettingsLook.margin
+    readonly property real head: SettingsLook.head
     readonly property bool home: SettingsView.home
     readonly property bool part: SettingsView.part
-    readonly property real paneWidth: Math.min(620, Math.max(420, root.width * 0.33))
 
-    readonly property real inner: root.width - root.margin * 2
-    readonly property real tallestPicture: Math.max(200, (root.height - root.head) * (root.narrow ? 0.4 : 0.52))
-    readonly property bool beside: !root.narrow && root.inner / root.aspect > root.tallestPicture
-    readonly property real farHeight: Math.min(root.tallestPicture, root.inner / root.aspect)
-    readonly property real farWidth: Math.min(root.inner, root.farHeight * root.aspect)
+    readonly property real room: root.height - root.head - root.margin
+    readonly property bool beside: root.width >= 1360 && root.width > root.height * 1.25
+    readonly property real shape: Math.max(1.6, Math.min(2.2, root.aspect))
+    readonly property real side: Math.min(SettingsLook.column, Math.max(600, root.width * 0.31))
 
-    readonly property rect far: Qt.rect(root.margin + (root.narrow ? (root.inner - root.farWidth) / 2 : 0), root.head - homeScroll.contentY, root.farWidth, root.farHeight)
-    readonly property rect close: root.narrow ? Qt.rect(root.margin, root.head, root.inner, (root.height - root.head) * 0.34) : Qt.rect(root.margin, root.head, root.inner - root.paneWidth - 20, root.height - root.head - root.margin)
+    readonly property real shownHeight: {
+        if (root.beside)
+            return Math.min(root.room, 900, (root.width - root.margin * 3 - root.side) / root.shape);
+        const wide = root.width - root.margin * 2;
+        const left = root.room - root.margin - rows.lines * (SettingsLook.row + SettingsLook.gap);
+        return Math.max(Math.min(SettingsLook.named, wide) / root.shape, Math.min(wide / root.shape * 1.3, wide / 1.6, left));
+    }
+    readonly property real shownWidth: root.beside ? root.shownHeight * root.shape : Math.min(root.width - root.margin * 2, root.shownHeight * root.shape)
+    readonly property real spread: root.beside ? root.shownWidth + root.margin + root.side : root.width - root.margin * 2
+    readonly property real edge: (root.width - root.spread) / 2
+
+    readonly property rect far: Qt.rect(root.beside ? root.edge : (root.width - root.shownWidth) / 2, root.beside ? root.head + (Math.min(root.room, SettingsLook.tallest) - root.shownHeight) / 2 : root.head - homeScroll.contentY, root.shownWidth, root.shownHeight)
+    readonly property real closeHeight: Math.min(Math.max(root.room * 0.32, SettingsLook.named / root.shape), Math.min(SettingsLook.column, root.width - root.margin * 2) / root.shape)
+    readonly property rect close: root.beside ? root.far : Qt.rect((root.width - root.closeHeight * root.shape) / 2, root.head, root.closeHeight * root.shape, root.closeHeight)
 
     readonly property real near: nearing.value
     readonly property real away: leaving.value
@@ -60,7 +70,7 @@ FocusScope {
     Follow {
         id: leaving
 
-        target: !root.home && !root.part ? 1 : 0
+        target: !root.home && !root.part && !root.beside ? 1 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: 0.002
         startsAtTarget: true
@@ -109,60 +119,52 @@ FocusScope {
         y: 0
         width: root.width
         height: root.height
-        contentHeight: tiles.y + tiles.height + root.margin
+        contentHeight: rows.y + rows.height + root.margin
         interactive: root.home
         boundsBehavior: Flickable.StopAtBounds
         visible: opacity > 0
-        opacity: Math.max(0, 1 - Math.max(root.near, root.away) * 2.4)
+        opacity: Math.max(0, 1 - gone.value * 2.4)
 
         WheelStep {
             flick: homeScroll
         }
 
-        PartStrip {
-            id: strip
+        HomeRows {
+            id: rows
 
-            x: root.beside ? root.margin + root.farWidth + 16 : root.margin
-            y: root.beside ? root.head : root.head + root.farHeight + 16
-            width: root.beside ? root.inner - root.farWidth - 16 : root.inner
-            height: root.beside ? root.farHeight : implicitHeight
-            upright: root.beside
-            pointed: picture.pointed
-            enabled: root.home
-            onHovered: part => picture.pointed = part
-            onUnhovered: part => {
-                if (picture.pointed === part)
-                    picture.pointed = "";
-            }
-            onPicked: part => SettingsView.go(part)
-        }
+            readonly property int lines: Math.ceil(rows.tiles.length / rows.columns)
+            readonly property real spare: (root.beside ? root.room : root.room - root.shownHeight - root.margin) - (rows.lines - 1) * rows.spacing
 
-        ComputerTiles {
-            id: tiles
-
-            x: root.margin
-            y: root.head + root.farHeight + 16 + (root.beside ? 0 : strip.height + 16)
-            width: root.inner
-            roomHeight: root.height - y - root.margin
+            x: root.beside ? root.edge + root.shownWidth + root.margin : root.margin
+            y: root.beside ? root.head : root.head + root.shownHeight + root.margin
+            width: root.beside ? root.side : root.width - root.margin * 2
+            rowHeight: Math.max(SettingsLook.row, Math.min(120, rows.spare / rows.lines))
+            parts: root.width - root.margin * 2 < SettingsLook.named - 20
             enabled: root.home
             onPicked: place => SettingsView.go(place)
         }
     }
 
-    DesktopPicture {
+    Follow {
+        id: gone
+
+        target: root.home ? 0 : 1
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.002
+        startsAtTarget: true
+    }
+
+    ScreenMap {
         id: picture
 
         x: root.mix(root.far.x, root.close.x)
         y: root.mix(root.far.y, root.close.y)
         width: root.mix(root.far.width, root.close.width)
         height: root.mix(root.far.height, root.close.height)
-        screen: root.screen
-        aspect: root.aspect
-        near: root.near
         subject: root.part ? SettingsView.current : ""
         opacity: 1 - root.away
         visible: opacity > 0
-        enabled: root.home
+        enabled: root.home || root.part || root.beside
         onPicked: part => SettingsView.go(part)
     }
 
@@ -179,15 +181,15 @@ FocusScope {
 
         property var place: SettingsView.place
 
-        x: root.part ? (root.narrow ? root.margin : root.width - root.margin - root.paneWidth) : 0
-        y: root.part && root.narrow ? root.close.y + root.close.height + 12 : root.head
-        width: root.part ? (root.narrow ? root.inner : root.paneWidth) : root.width
-        height: root.height - y - (root.part ? root.margin : 0)
+        x: root.beside ? root.edge + root.shownWidth + root.margin : 0
+        y: root.part && !root.beside ? root.close.y + root.close.height + root.margin : root.head
+        width: root.beside ? root.side : root.width
+        height: root.height - y
         active: !root.home
 
         sourceComponent: PlacePage {
             place: page.place
-            column: root.part ? width : root.narrow ? root.inner : 760
+            column: Math.min(page.width - (root.beside ? 0 : root.margin * 2), SettingsLook.column)
         }
 
         onPlaceChanged: {
@@ -220,7 +222,7 @@ FocusScope {
         width: root.width
         height: root.head
 
-        readonly property real askWidth: root.narrow ? root.inner - (backer.visible ? 52 : 0) : Math.min(620, root.width - 2 * Math.max(260, backer.width + root.margin * 2))
+        readonly property real askWidth: root.narrow ? (root.width - root.margin * 2) - (backer.visible ? 52 : 0) : Math.min(620, root.width - 2 * Math.max(260, backer.width + root.margin * 2))
         readonly property real sideRoom: (root.width - bar.askWidth) / 2 - root.margin - 16
 
         MouseArea {
@@ -232,7 +234,7 @@ FocusScope {
 
             x: root.margin
             anchors.verticalCenter: parent.verticalCenter
-            width: root.narrow ? 44 : backRow.implicitWidth + 14
+            width: 44
             height: 44
             visible: !root.home
             hoverEnabled: true
@@ -241,31 +243,14 @@ FocusScope {
 
             SquircleRect {
                 anchors.fill: parent
-                anchors.leftMargin: -8
                 radius: Appearance.rounding.normal
-                color: Appearance.colour.fill
-                visible: backer.containsMouse
+                color: backer.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.tile
             }
 
-            Row {
-                id: backRow
-
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 10
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "arrow_back"
-                    size: Appearance.icon.normal * 1.2
-                }
-
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !root.narrow
-                    text: SettingsView.title
-                    font.pixelSize: Appearance.font.size.normal
-                    font.weight: Font.Bold
-                }
+            Icon {
+                anchors.centerIn: parent
+                name: "arrow_back"
+                size: SettingsLook.glyph
             }
         }
 
@@ -283,7 +268,7 @@ FocusScope {
     UndoChip {
         x: root.narrow ? (root.width - width) / 2 : root.width - root.margin - width
         y: root.narrow ? root.height - height - 16 : (root.head - height) / 2
-        room: root.narrow ? root.inner : bar.sideRoom
+        room: root.narrow ? (root.width - root.margin * 2) : bar.sideRoom
         z: 5
     }
 

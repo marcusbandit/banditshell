@@ -30,7 +30,6 @@ Column {
         icon: "deployed_code"
         label: `BanditShell ${SettingsState.version}`
         detail: [Device.quickshellVersion ? `quickshell ${Device.quickshellVersion}` : "", Device.compositorVersion ? `hyprland ${Device.compositorVersion}` : ""].filter(Boolean).join(" · ")
-        onPointed: SettingsView.hovered = root.row
 
         SettingsTool {
             anchors.verticalCenter: parent.verticalCenter
@@ -58,7 +57,6 @@ Column {
         icon: "laptop"
         label: "This machine"
         detail: [Device.os, Device.kernel].filter(Boolean).join(" · ").toLowerCase()
-        onPointed: SettingsView.hovered = root.row
 
         SettingsTool {
             anchors.verticalCenter: parent.verticalCenter

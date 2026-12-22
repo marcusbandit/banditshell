@@ -36,7 +36,6 @@ Column {
         label: "OBS"
         detail: root.said
         detailColour: root.phase === "refused" ? Appearance.colour.alarm : Appearance.colour.textFaint
-        onPointed: SettingsView.hovered = root.row
 
         SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -65,7 +64,6 @@ Column {
             icon: "dns"
             label: "Address"
             detail: Obs.endpoint.addressHere ? "set here · clear it to follow obs" : "from obs"
-            onPointed: SettingsView.hovered = root.row
 
             SettingsField {
                 id: address
@@ -90,7 +88,6 @@ Column {
             icon: "key"
             label: "Password"
             detail: Obs.endpoint.passwordHere ? "set here · clear it to follow obs" : "from obs"
-            onPointed: SettingsView.hovered = root.row
 
             SettingsSecret {
                 id: password

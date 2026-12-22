@@ -56,11 +56,6 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: grid.childrenRect.height
 
-    HoverHandler {
-        onHoveredChanged: if (hovered)
-            SettingsView.hovered = root.row
-    }
-
     Column {
         id: names
 
@@ -126,7 +121,7 @@ Item {
                     visible: card.on
                     radius: Appearance.rounding.normal
                     color: "transparent"
-                    stroke: Appearance.colour.chosen
+                    stroke: SettingsLook.hue
                     strokeWidth: 2
                 }
 

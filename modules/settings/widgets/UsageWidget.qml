@@ -35,7 +35,6 @@ Column {
         icon: "hourglass_empty"
         label: `${SettingsState.usedLabel} in front of the screen today`
         detail: "counted only while you are active"
-        onPointed: SettingsView.hovered = root.row
     }
 
     SettingsRowFrame {
@@ -50,7 +49,6 @@ Column {
         icon: "apps"
         label: "No apps counted yet"
         detail: "they show up here as you use them"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -74,7 +72,6 @@ Column {
             label: Apps.nameFor(app.modelData.appClass) || app.modelData.appClass
             lead: mark
             under: bar
-            onPointed: SettingsView.hovered = root.row
 
             Component {
                 id: mark

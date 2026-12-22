@@ -87,6 +87,27 @@ Flickable {
         width: root.column
         bottomPadding: Appearance.padding.large
 
+        Item {
+            width: parent.width
+            height: SettingsLook.plate + SettingsLook.pad
+
+            SettingsPlate {
+                id: plate
+
+                icon: root.place?.icon ?? ""
+            }
+
+            StyledText {
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
+                x: plate.width + Appearance.padding.normal
+                anchors.verticalCenter: plate.verticalCenter
+                text: root.place?.name ?? ""
+                font.pixelSize: Appearance.font.size.large
+                font.weight: Font.Bold
+            }
+        }
+
         SettingsRows {
             width: parent.width
             rows: root.place?.rows ?? []

@@ -46,7 +46,6 @@ Item {
 
     signal activated
     signal asked(real x, real y)
-    signal pointed
     signal resetAsked
     signal opened
 
@@ -188,9 +187,6 @@ Item {
 
     HoverHandler {
         id: hover
-
-        onHoveredChanged: if (hovered)
-            root.pointed()
     }
 
     MouseArea {

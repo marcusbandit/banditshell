@@ -28,12 +28,8 @@ Column {
     bottomPadding: Appearance.padding.small
 
     HoverHandler {
-        onHoveredChanged: {
-            if (hovered)
-                SettingsView.hovered = root.row;
-            else
-                SettingsView.layoutHover = "";
-        }
+        onHoveredChanged: if (!hovered)
+            SettingsView.layoutHover = ""
     }
 
     Grid {
@@ -92,7 +88,7 @@ Column {
                         anchors.fill: parent
                         radius: Appearance.rounding.large
                         color: "transparent"
-                        stroke: Appearance.colour.chosen
+                        stroke: SettingsLook.hue
                         strokeWidth: Appearance.stroke.ring
                         visible: card.on
                     }
@@ -145,7 +141,6 @@ Column {
         icon: "edit_off"
         label: "Your config sets this"
         detail: root.refusalWhere ? `${root.refusalWhere} · edit it there` : root.refusal
-        onPointed: SettingsView.hovered = root.row
     }
 
     MenuLayer {

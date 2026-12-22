@@ -139,7 +139,6 @@ Column {
         below: root.wide ? (root.kind === "seg" ? segControl : sliderControl) : null
         onActivated: root.activate()
         onAsked: (x, y) => root.ask(x, y)
-        onPointed: SettingsView.hovered = root.row
         onResetAsked: root.reset()
         onOpened: root.opened()
 
@@ -315,6 +314,8 @@ Column {
             Accessible.name: root.label
 
             zoom: 1.15
+            hue: SettingsLook.hue
+            ink: SettingsLook.inkOn(SettingsLook.hue)
             checked: !!root.value
             enabled: !root.off
             onToggled: root.set(!root.value)
@@ -347,17 +348,12 @@ Column {
         id: sliderControl
 
         SettingsTrack {
-            id: track
-
             Accessible.name: root.label
 
             value: Number(root.value ?? 0)
             from: Catalogue.val(root.row.min, SettingsState)
             to: Catalogue.val(root.row.max, SettingsState)
             step: root.row.step ?? 1
-            onHeldChanged: SettingsView.sliding = track.held
-            Component.onDestruction: if (track.held)
-                SettingsView.sliding = false
             onMoved: v => root.set(v)
         }
     }

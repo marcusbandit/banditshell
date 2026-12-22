@@ -22,11 +22,6 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: grid.height
 
-    HoverHandler {
-        onHoveredChanged: if (hovered)
-            SettingsView.hovered = root.row
-    }
-
     Grid {
         id: grid
 
@@ -83,7 +78,7 @@ Item {
                     visible: wp.on
                     radius: Appearance.rounding.normal + 4
                     color: "transparent"
-                    stroke: Appearance.colour.chosen
+                    stroke: SettingsLook.hue
                     strokeWidth: 2
                 }
 

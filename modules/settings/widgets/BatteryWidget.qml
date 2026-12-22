@@ -24,7 +24,6 @@ Column {
         icon: Battery.icon()
         label: `${Battery.percent}% · ${Battery.state}`
         detail: Battery.timeLabel() || Battery.note
-        onPointed: SettingsView.hovered = root.row
     }
 
     SettingsRowFrame {
@@ -41,7 +40,6 @@ Column {
         icon: "health_and_safety"
         label: "Health"
         detail: Battery.healthKnown ? `${Math.round(Battery.health)}% of new${Battery.cycles > 0 ? ` · ${Battery.cycles} cycles` : ""}` : "not known yet"
-        onPointed: SettingsView.hovered = root.row
     }
 
     SettingsRowFrame {
@@ -56,6 +54,5 @@ Column {
         icon: "electric_bolt"
         label: Battery.flow === "in" ? "Charging at" : Battery.flow === "out" ? "Drawing" : "Power"
         detail: Battery.flow === "idle" ? "idle" : `${Battery.rate.toFixed(1)} W`
-        onPointed: SettingsView.hovered = root.row
     }
 }

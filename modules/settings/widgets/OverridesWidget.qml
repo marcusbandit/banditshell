@@ -49,7 +49,6 @@ Column {
             icon: ovr.value.indexOf("/") < 0 ? ovr.value : "image"
             label: root.label(ovr.modelData)
             detail: ovr.value.startsWith(`${System.home}/`) ? `~${ovr.value.slice(System.home.length)}` : ovr.value
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -76,7 +75,6 @@ Column {
         icon: "image"
         label: "Another icon"
         detail: root.chosen ? `for ${root.chosen.name.toLowerCase()}` : "for any app"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsField {
             Accessible.name: "Symbol or file"

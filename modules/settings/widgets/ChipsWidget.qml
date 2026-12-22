@@ -42,7 +42,6 @@ Column {
         icon: root.starred ? "star" : "visibility_off"
         label: root.starred ? "Starred" : "Hidden"
         detail: root.starred ? "always on top" : "never listed"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Flow {

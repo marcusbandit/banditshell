@@ -57,7 +57,6 @@ Column {
         icon: root.aliases ? "label" : "keyboard"
         label: root.aliases ? "Aliases" : "Hotkeys"
         detail: root.everyName.length ? (root.disabledCount ? `${root.everyName.length} set, ${root.disabledCount} off` : `${root.everyName.length} set`) : "none yet"
-        onPointed: SettingsView.hovered = root.row
 
         Segments {
             Accessible.name: "Show"

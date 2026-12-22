@@ -52,7 +52,7 @@ Singleton {
     readonly property string listing: `${root.backend}|${root.settings.ollamaAddress}|${root.settings.openaiAddress}|${root.key ? "key" : ""}`
 
     readonly property string model: Logic.modelFor(root.backend, root.settings.model, root.models)
-    readonly property string modelName: root.model ? root.labelOf(root.model) : root.agent ? root.agentInfo.name : ""
+    readonly property string modelName: root.model ? root.labelOf(root.model) : root.agent ? (root.agentInfo?.name ?? "") : ""
 
     function labelOf(model: string): string {
         return (root.backend === "codex" ? root.codexModels.find(m => m[0] === model)?.[1] : "") || Logic.modelLabel(model);

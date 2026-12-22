@@ -16,7 +16,6 @@ SettingsRowFrame {
     card: true
     label: "Volume"
     interactive: false
-    onPointed: SettingsView.hovered = root.row
 
     below: Component {
         SettingsTrack {
