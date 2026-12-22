@@ -1,9 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.config
 import qs.components
+import qs.services
 import qs.modules.settings
+import qs.modules.settings.window.pages.launcher
+import "pages/launcher/scenes.js" as Scenes
 import "../catalogue.js" as Catalogue
 
 MapBlock {
@@ -11,193 +15,112 @@ MapBlock {
 
     readonly property bool letters: SettingsState.v("concept") === "alphabet"
     readonly property real at: root.letters ? 0 : SettingsState.v("searchAt")
-    readonly property real zoom: root.map.zoom + (0.42 * root.map.unit / 5 - root.map.zoom) * (1 - root.focal)
-    readonly property real icon: Math.max(8, SettingsState.v("launcherIcon") * root.zoom)
-    readonly property real pitch: root.icon + Math.max(5, root.map.unit * 2.2)
-    readonly property real above: Math.max(0, field.y - root.map.gap)
-    readonly property real below: Math.max(0, root.height - field.y - field.height - root.map.gap * 2)
-    readonly property int upper: Math.floor(root.above / root.pitch)
-    readonly property int lower: Math.floor(root.below / root.pitch)
-    readonly property int most: root.upper + root.lower
-    readonly property bool roomy: root.focal > 0.5 && root.map.named
 
-    readonly property var results: {
-        const found = [];
-        const said = r => ({
-                    icon: r.icon ?? "tune",
-                    text: Catalogue.sentence(Catalogue.labelOf(r)),
-                    value: r.kind === "toggle" ? "" : Catalogue.sentence(Catalogue.show(r, SettingsState.v(r.k), SettingsState)),
-                    on: r.kind !== "toggle" || !!SettingsState.v(r.k),
-                    toggle: r.kind === "toggle",
-                    key: r.k
-                });
-        if (root.focused) {
-            const rows = root.map.openRows.filter(r => r.k && ["toggle", "seg", "step", "choice", "slider"].includes(r.kind));
-            const last = rows.findIndex(r => r.k === root.map.recent);
-            const from = Math.max(0, Math.min(last - Math.floor(root.most / 2), rows.length - root.most));
-            found.push(...rows.slice(from, from + root.most).map(said));
-        }
-        const fill = [];
-        if (SettingsState.v("listPinned"))
-            fill.push(["keep", 0.6], ["keep", 0.45]);
-        if (SettingsState.v("listRecents"))
-            fill.push(["history", 0.7], ["history", 0.5]);
-        fill.push(["", 0.65], ["", 0.4], ["", 0.55], ["", 0.7], ["", 0.45], ["", 0.6], ["", 0.5], ["", 0.4]);
-        for (const f of fill)
-            found.push({
-                icon: f[0],
-                bar: f[1]
-            });
-        return found.slice(0, root.most);
-    }
+    readonly property string changed: root.focused ? root.map.recent : ""
+    readonly property string scene: root.letters ? "open" : Scenes.sceneOf(root.changed) || LauncherStage.pointed
+
+    readonly property real desk: Quickshell.screens.find(s => s.name === root.map.screen)?.height ?? (root.map.aspect > 2.6 ? 1440 : 1080)
+    readonly property real stood: Math.min(root.desk, 1040)
+    readonly property real mini: root.map.down / root.stood
+    readonly property bool legible: root.mini * Appearance.font.size.normal >= 10
+    readonly property var box: SettingsState.launcherBox(root.stood)
+    readonly property real wide: Math.min(SettingsState.v(root.letters ? "alphabetW" : "launcherW"), root.map.across / root.mini - root.box.margin * 2)
+    readonly property real tall: root.letters ? root.stood - root.box.margin / 2 : Math.min(root.box.tallest, sheet.height)
+
+    readonly property var results: Scenes.SCENES.open.concat(Object.keys(Scenes.FALLBACKS), Object.keys(Scenes.KINDS), Object.keys(Scenes.ANSWERS), root.drawnElsewhere).map(k => ({
+                key: k
+            }))
+    readonly property var drawnElsewhere: ["clip", "clipDays", "clipEnter", "clipIgnore", "webSearch", "aiOn", "aiBackend", "aiModel", "aiWeb"]
 
     part: "launcher"
-    bottomLeft: root.radius * (1 - root.focal)
-    bottomRight: root.radius * (1 - root.focal)
-    opened: {
-        const w = Math.min(root.map.across, SettingsState.v("launcherW") * root.map.zoom);
-        const h = root.map.down * 0.8;
-        return Qt.rect((root.map.across - w) / 2, root.map.down - h, w, h);
-    }
+    bottomLeft: root.letters ? root.radius * (1 - root.focal) : root.radius
+    bottomRight: root.bottomLeft
+    opened: Qt.rect((root.map.across - root.wide * root.mini) / 2, (root.letters ? root.box.margin / 2 : root.box.top) * root.mini, root.wide * root.mini, root.tall * root.mini)
 
-    SquircleRect {
-        id: field
+    Item {
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: 1 - root.focal
 
-        x: root.map.gap
-        y: root.map.gap + (root.height - root.map.gap * 2 - height) * root.at
-        width: root.width - root.map.gap * 2
-        height: root.map.titled
-        radius: root.radius * 0.7
-        color: root.faint
+        SquircleRect {
+            id: field
 
-        MapLabel {
-            x: Math.max(6, root.map.gap * 0.7)
-            anchors.verticalCenter: parent.verticalCenter
-            part: "launcher"
-            named: root.map.named
-            ink: root.ink
-        }
-    }
+            x: root.map.gap
+            y: root.map.gap + (root.height - root.map.gap * 2 - height) * (root.letters ? 1 : root.at)
+            width: root.width - root.map.gap * 2
+            height: root.map.titled
+            radius: root.radius * 0.7
+            color: root.faint
 
-    Repeater {
-        model: root.results
-
-        delegate: Item {
-            id: line
-
-            required property var modelData
-            required property int index
-
-            readonly property bool first: line.index === 0
-            readonly property color own: line.first && !line.modelData.text || line.modelData.key === root.map.recent && !!line.modelData.key ? root.ink : root.faint
-
-            x: root.map.gap * 1.5 + (root.letters ? root.map.unit * 6 : 0)
-            y: line.index < root.lower ? field.y + field.height + root.map.gap + line.index * root.pitch : field.y - root.map.gap - (line.index - root.lower + 1) * root.pitch + root.pitch - root.icon
-            width: root.width - x - root.map.gap * 1.5 - (root.letters ? root.map.unit * 5 : 0)
-            height: root.icon
-
-            StyledText {
-                Accessible.ignored: true
+            MapLabel {
+                x: Math.max(6, root.map.gap * 0.7)
                 anchors.verticalCenter: parent.verticalCenter
-                x: -root.map.unit * 6
-                visible: root.letters && line.index % 2 === 0
-                text: "ACFMST"[line.index / 2] ?? ""
-                font.weight: Font.Bold
-                color: root.ink
-            }
-
-            SquircleRect {
-                id: tile
-
-                width: root.icon
-                height: root.icon
-                radius: root.icon * 0.3
-                color: line.own
-
-                Icon {
-                    anchors.centerIn: parent
-                    visible: root.icon >= 14 && !!line.modelData.icon
-                    name: line.modelData.icon
-                    fill: 1
-                    size: root.icon * 0.62
-                    color: line.own === root.ink ? root.skin : root.ink
-                }
-            }
-
-            MapBar {
-                anchors.verticalCenter: parent.verticalCenter
-                x: tile.width + root.map.gap
-                visible: !line.modelData.text || !root.roomy
-                map: root.map
-                width: (line.width - x) * (line.modelData.bar ?? 0.6)
-                color: line.own
-            }
-
-            StyledText {
-                Accessible.ignored: true
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.roomy && !!line.modelData.text
-                x: tile.width + root.map.gap
-                width: line.width - x - state.width - root.map.gap
-                text: line.modelData.text ?? ""
-                elide: Text.ElideRight
-                font.weight: line.own === root.ink ? Font.Bold : Font.Normal
-                color: root.ink
-                opacity: line.modelData.on ? 1 : 0.55
-            }
-
-            Item {
-                id: state
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.roomy && !!line.modelData.text
-                width: line.modelData.toggle ? 24 : Math.min(line.width * 0.45, value.implicitWidth)
-                height: 24
-
-                Icon {
-                    visible: !!line.modelData.toggle
-                    name: line.modelData.on ? "check_circle" : "circle"
-                    fill: line.modelData.on ? 1 : 0
-                    size: 24
-                    color: root.ink
-                }
-
-                StyledText {
-                    id: value
-
-                    Accessible.ignored: true
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !line.modelData.toggle
-                    width: parent.width
-                    text: line.modelData.value ?? ""
-                    elide: Text.ElideRight
-                    font.weight: Font.Bold
-                    color: root.ink
-                }
+                part: "launcher"
+                named: root.map.named
+                ink: root.ink
             }
         }
-    }
-
-    Column {
-        anchors.right: parent.right
-        anchors.rightMargin: root.map.gap
-        y: field.y + field.height + root.map.gap
-        visible: root.letters && root.focal > 0.5
-        spacing: Math.max(2, root.map.unit * 0.9)
 
         Repeater {
-            model: 14
+            id: bars
 
-            delegate: SquircleRect {
+            readonly property real pitch: Math.max(14, root.map.unit * 7)
+            readonly property real above: field.y - root.map.gap * 1.5
+            readonly property int upper: Math.max(0, Math.floor(bars.above / bars.pitch))
+            readonly property int lower: Math.max(0, Math.floor((root.height - field.y - field.height - root.map.gap * 1.5) / bars.pitch))
+
+            model: bars.upper + bars.lower
+
+            delegate: Item {
+                id: bar
+
                 required property int index
 
-                anchors.right: parent.right
-                width: root.map.unit * (index === 3 ? 4 : 2)
-                height: Math.max(3, root.map.unit * 1.2)
-                pill: "place"
-                color: index === 3 ? root.ink : root.faint
+                x: root.map.gap * 1.6
+                y: bar.index < bars.lower ? field.y + field.height + root.map.gap + bar.index * bars.pitch : field.y - root.map.gap - (bar.index - bars.lower + 1) * bars.pitch + bars.pitch - height
+                width: root.width - x * 2
+                height: bars.pitch * 0.62
+
+                SquircleRect {
+                    id: dot
+
+                    width: height
+                    height: parent.height
+                    radius: height * 0.3
+                    color: bar.index === 0 ? root.ink : root.faint
+                }
+
+                MapBar {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: dot.width + root.map.gap * 0.8
+                    map: root.map
+                    width: (bar.width - x) * [0.7, 0.45, 0.6, 0.5][bar.index % 4]
+                    color: bar.index === 0 ? root.ink : root.faint
+                }
             }
+        }
+    }
+
+    Item {
+        anchors.fill: parent
+        clip: true
+        visible: opacity > 0
+        opacity: root.focal
+
+        LauncherSheet {
+            id: sheet
+
+            width: root.wide
+            scale: root.mini
+            transformOrigin: Item.TopLeft
+            scene: root.scene
+            changed: root.changed
+            letters: root.letters
+            legible: root.legible
+            box: root.box
+            full: root.stood - root.box.margin / 2
+            ink: root.ink
+            faint: root.faint
         }
     }
 }
