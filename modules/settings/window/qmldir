@@ -3,7 +3,6 @@ AskField 1.0 AskField.qml
 AskResults 1.0 AskResults.qml
 HomeRow 1.0 HomeRow.qml
 HomeRows 1.0 HomeRows.qml
-MapArc 1.0 MapArc.qml
 MapBar 1.0 MapBar.qml
 MapBlock 1.0 MapBlock.qml
 MapFact 1.0 MapFact.qml
@@ -11,6 +10,7 @@ MapLabel 1.0 MapLabel.qml
 MapLauncher 1.0 MapLauncher.qml
 MapNotifications 1.0 MapNotifications.qml
 MapPlace 1.0 MapPlace.qml
+MapQuick 1.0 MapQuick.qml
 MapSidebar 1.0 MapSidebar.qml
 MapText 1.0 MapText.qml
 MapWallpaper 1.0 MapWallpaper.qml

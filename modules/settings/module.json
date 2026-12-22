@@ -39,7 +39,10 @@
       "themeFromWallpaper",
       "volume.step",
       "weather",
-      "widgets"
+      "widgets",
+      "quick",
+      "screen.grabFraction",
+      "screen.linger"
     ]
   }
 }
