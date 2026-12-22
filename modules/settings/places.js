@@ -57,10 +57,9 @@ const PARTS = [
     },
     {
         id: "windows", name: "Windows", icon: "web_asset", kw: "corners borders tiling",
-        top: ["follow", "rounding", "power", "border", "pushBorders", "anim"],
+        top: ["rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "follow", "w:winLayouts", "anim", "workspaceSlide"],
         more: [
-            { t: "Layout", rows: ["w:winLayouts"] },
-            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent", "workspaceSlide"] },
+            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent"] },
             { t: "Screen edges", rows: ["roundOuter", "fullscreenEdge", "bare", "menuW"] }
         ]
     },

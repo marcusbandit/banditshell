@@ -54,7 +54,7 @@ Item {
             launcher: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
             notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "islandWidth", "islandList", "islandMusic", "islandDownloads"],
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
-            windows: ["rounding", "power", "border", "pushBorders", "layout", "roundOuter", "bare", "menuW"],
+            windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
             wallpaper: ["wallOn", "wallFit"],
             quick: ["arcEdge", "arcSize", "arcSounds"]
         })

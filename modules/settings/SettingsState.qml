@@ -438,6 +438,8 @@ Singleton {
             power: "roundingPower",
             border: "gapsOut"
         })
+    readonly property bool hyprland: Compositor.isHyprland
+
     readonly property bool followed: !!Config.values.compositor.follow && Compositor.available && !Config.values.edge.bare
     property string unfollowedBy: ""
 
@@ -567,6 +569,9 @@ Singleton {
         case "naturalScroll":
         case "tapClick":
             return root.hyprRead(k);
+        case "gapsIn":
+        case "borderSize":
+            return root.hyprAsked(k) ?? Compositor[k];
         case "layout":
             return root.layoutId;
         case "padSpeed":
@@ -756,6 +761,8 @@ Singleton {
         case "mouseSpeed":
         case "naturalScroll":
         case "tapClick":
+        case "gapsIn":
+        case "borderSize":
         case "layout":
             return root.hyprWrite(k, value);
         case "padSpeed":
@@ -1713,6 +1720,16 @@ Singleton {
             },
             border: {
                 path: "general:gaps_out",
+                integer: true,
+                fallback: 0
+            },
+            gapsIn: {
+                path: "general:gaps_in",
+                integer: true,
+                fallback: 0
+            },
+            borderSize: {
+                path: "general:border_size",
                 integer: true,
                 fallback: 0
             },

@@ -6,6 +6,7 @@ import qs.components
 import qs.modules.controls
 import qs.modules.settings
 import qs.modules.settings.scenes
+import qs.modules.settings.window
 import qs.modules.workshop
 import qs.services
 import "../catalogue.js" as Catalogue
@@ -20,12 +21,13 @@ Column {
     readonly property string refusalWhere: /\(([^)]*)\)/.exec(root.refusal)?.[1] ?? ""
 
     property bool customOpen: false
-    readonly property int columns: Math.max(1, Math.floor((root.width + Appearance.padding.small) / (128 + Appearance.padding.small)))
+    readonly property int columns: {
+        const fit = Math.max(1, Math.floor((root.width + Appearance.padding.small) / (132 + Appearance.padding.small)));
+        return fit >= 5 ? 5 : Math.min(3, fit);
+    }
     readonly property real cell: (root.width - (root.columns - 1) * Appearance.padding.small) / root.columns
 
     width: parent ? parent.width : 0
-    topPadding: Appearance.padding.small
-    bottomPadding: Appearance.padding.small
 
     HoverHandler {
         onHoveredChanged: if (!hovered)
@@ -39,18 +41,23 @@ Column {
         Repeater {
             model: Catalogue.LAYOUTS
 
-            delegate: Item {
+            delegate: PickCard {
                 id: card
 
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: card.modelData.name
-                Accessible.description: card.ready ? "" : "Not available"
-                Accessible.checkable: true
-                Accessible.checked: card.on
-                Accessible.onPressAction: card.press()
-                Accessible.onToggleAction: card.press()
+                required property var modelData
 
-                function press(): void {
+                readonly property bool ready: SettingsState.layoutAvailable(card.modelData.id)
+
+                width: root.cell
+                drawn: Math.round((width - inset * 2) * 10 / 16)
+                label: Catalogue.sentence(card.modelData.name)
+                available: card.ready
+                on: root.picked === card.modelData.id
+
+                onHoveredChanged: if (card.hovered)
+                    SettingsView.layoutHover = card.modelData.id
+
+                onPicked: {
                     const id = card.modelData.id;
                     if (id === "custom") {
                         root.customOpen = !root.customOpen;
@@ -63,71 +70,11 @@ Column {
                         SettingsView.drop(`${card.modelData.name} is not loaded · ${SettingsState.layoutHowTo(id)}`, "extension");
                 }
 
-                required property var modelData
-
-                readonly property bool on: root.picked === card.modelData.id
-                readonly property bool ready: SettingsState.layoutAvailable(card.modelData.id)
-
-                width: root.cell
-                height: Appearance.padding.normal * 2 + mini.height + Appearance.padding.small + Appearance.font.line.small
-                opacity: card.ready ? 1 : Appearance.opacity.disabled
-
-                FollowColour {
-                    id: tone
-
-                    target: tap.pressed && !card.on ? Appearance.colour.fillStronger : hover.hovered && !card.on ? Appearance.colour.fillStrong : Appearance.colour.fill
-                    speed: Appearance.animation.revealSpeed
-                }
-
-                SquircleRect {
+                MiniDesk {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large
-                    color: tone.value
-
-                    SquircleRect {
-                        anchors.fill: parent
-                        radius: Appearance.rounding.large
-                        color: "transparent"
-                        stroke: SettingsLook.hue
-                        strokeWidth: Appearance.stroke.ring
-                        visible: card.on
-                    }
-                }
-
-                LayoutMini {
-                    id: mini
-
-                    x: Appearance.padding.small
-                    y: Appearance.padding.normal
-                    width: parent.width - Appearance.padding.small * 2
-                    height: Math.round(width * 10 / 16)
                     layout: card.modelData.id
-                    lit: card.on
-                }
-
-                StyledText {
-                    Accessible.ignored: true
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: mini.y + mini.height + Appearance.padding.small
-                    width: Math.min(implicitWidth, parent.width - Appearance.padding.small * 2)
-                    text: card.modelData.name
-                    elide: Text.ElideRight
-                    color: card.on || hover.hovered ? Appearance.colour.text : Appearance.colour.textDim
-                }
-
-                HoverHandler {
-                    id: hover
-
-                    onHoveredChanged: if (hovered)
-                        SettingsView.layoutHover = card.modelData.id
-                }
-
-                MouseArea {
-                    id: tap
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: card.press()
+                    seen: card.hovered
+                    passes: 1
                 }
             }
         }

@@ -548,11 +548,11 @@ test("every mode setting can be written by the panel", () => {
 
 test("settings Hyprland owns are served by the state: not stored, read and written by case", () => {
     const state = fs.readFileSync(STATE, "utf8");
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "layout"]) {
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize", "layout"]) {
         assert.ok(!(k in CONFIG_BACKED), `${k} is stored in config.json`);
         assert.strictEqual(state.split(`case "${k}":`).length - 1, 2, `${k} should be one case in v() and one in write()`);
     }
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick"])
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize"])
         assert.ok(Catalogue.ROW_BY_KEY[k], `${k} has a row`);
 });
 

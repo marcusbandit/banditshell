@@ -1,3 +1,4 @@
 module qs.modules.settings.scenes
-LayoutMini 1.0 LayoutMini.qml
+MiniDesk 1.0 MiniDesk.qml
 SceneClock 1.0 SceneClock.qml
+WindowScene 1.0 WindowScene.qml

@@ -271,11 +271,13 @@ const PAGES_SOURCE = {
                 { icon: "border_outer", label: "Frame width", k: "border", kind: "slider", min: 0, max: 24, fmt: v => `${v} px`, cfg: "edge.border", dis: s => s.v("bare"), kw: "gaps window border band" },
                 { icon: "rounded_corner", label: "Rounded screen corners", k: "roundOuter", kind: "toggle", cfg: "edge.roundOuter", kw: "outer screen corners" },
                 { icon: "fit_screen", label: "Edge over fullscreen", k: "fullscreenEdge", kind: "toggle", cfg: "edge.fullscreen", state: s => s.v("fullscreenEdge") ? "glass ring" : "plain fullscreen", dis: s => s.v("bare"), kw: "fullscreen border ring film letterbox" },
-                { icon: "border_color", label: "Custom window borders", k: "pushBorders", kind: "toggle", cfg: "compositor.pushBorders", state: s => s.v("sourceEdits") ? "" : "needs Hyprland edits on", dis: s => !s.v("sourceEdits"), kw: "push theme window borders" },
+                { icon: "border_color", label: "Accent window borders", k: "pushBorders", kind: "toggle", cfg: "compositor.pushBorders", away: s => !s.hyprland, kw: "push theme window borders colour" },
+                { icon: "border_style", label: "Border thickness", k: "borderSize", kind: "slider", min: 0, max: 8, fmt: v => v ? `${v} px` : "none", away: s => !s.hyprland, kw: "window border size width hyprland border_size" },
+                { icon: "space_bar", label: "Space between windows", k: "gapsIn", kind: "slider", min: 0, max: 20, fmt: v => v ? `${v * 2} px` : "none", away: s => !s.hyprland, kw: "window gaps inner gap spacing hyprland gaps_in" },
                 { icon: "crop_free", label: "Hide outer frame", k: "bare", kind: "toggle", cfg: "edge.bare", kw: "bare mode" }
             ] },
             { t: "Motion", rows: [
-                { icon: "motion_blur", label: "Animation speed", k: "anim", kind: "slider", min: 80, max: 500, step: 10, fmt: v => `${v} ms`, cfg: "anim.base", dis: s => s.v("reduceMotion"), kw: "animation speed" },
+                { icon: "motion_blur", label: "Animation time", k: "anim", kind: "slider", min: 80, max: 500, step: 10, fmt: v => `${v} ms`, cfg: "anim.base", dis: s => s.v("reduceMotion"), kw: "animation speed" },
                 { icon: "swipe_vertical", label: "Workspace slide", k: "workspaceSlide", kind: "slider", min: 0, max: 250, step: 10, fmt: v => v > 0 ? `${v} ms` : "off", cfg: "anim.workspaceSlide", dis: s => s.v("reduceMotion"), kw: "workspace switch animation hyprland slide" }
             ] }
         ]
@@ -882,7 +884,7 @@ function pair(x) {
     return x !== null && typeof x === "object" && typeof x.length === "number";
 }
 
-const FACTUAL = ["alerts", "hotspot", "fontBase", "capHours", "zone", "lang", "region", "aiModel", "lowAction", "lidBattery", "padSpeed", "pushBorders", "profile", "chargeLimit"];
+const FACTUAL = ["alerts", "hotspot", "fontBase", "capHours", "zone", "lang", "region", "aiModel", "lowAction", "lidBattery", "padSpeed", "profile", "chargeLimit"];
 
 function sentence(text) {
     return /^[a-z][a-z-]*(?=$|[\s,:]|\.(\s|$))/.test(text) ? text[0].toUpperCase() + text.slice(1) : text;
