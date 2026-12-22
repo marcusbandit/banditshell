@@ -1,32 +1,32 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import qs.config
 import qs.components
 import qs.services
 import qs.modules.controls
 import qs.modules.menu.content
+import "placement.js" as Placement
 
 Item {
     id: root
 
     signal requested(string key, bool deliberate)
-    signal released
 
     property string hoveredKey: ""
 
     property bool menusShown: false
 
-    onHoveredKeyChanged: {
-        root.markItem(root.hoveredKey);
+    property string openKey: ""
 
-        if (root.hoveredKey) {
-            if (root.menusShown)
-                root.requested(root.hoveredKey, false);
-        } else
-            root.released();
-    }
+    readonly property string plateKey: root.hoveredKey || (root.items.some(i => i.key === root.openKey) ? root.openKey : "")
+
+    property real room: Infinity
+
+    onPlateKeyChanged: root.markItem(root.plateKey)
+    onShownChanged: root.markItem(root.plateKey)
 
     property int markedIndex: 0
 
@@ -35,8 +35,9 @@ Item {
     readonly property string moreKey: "tray:more"
 
     readonly property var everything: Config.values.sidebar.tray.enabled ? Tray.items : []
-    readonly property var shown: root.everything.slice(0, Config.values.sidebar.tray.max)
-    readonly property var folded: root.everything.slice(Config.values.sidebar.tray.max)
+    readonly property int limit: Placement.trayLimit(root.everything.length, Config.values.sidebar.tray.max, root.room, root.pitch)
+    readonly property var shown: root.everything.slice(0, root.limit)
+    readonly property var folded: root.everything.slice(root.limit)
     readonly property int slotCount: root.shown.length + (root.folded.length > 0 ? 1 : 0)
 
     function markItem(key: string): void {
@@ -44,7 +45,7 @@ Item {
         if (i < 0)
             return;
 
-        const cold = lit.value < 0.01;
+        const cold = plate.value < 0.01;
         root.markedIndex = i;
         if (cold)
             slide.snap();
@@ -62,6 +63,14 @@ Item {
 
         speed: Appearance.animation.revealSpeed
         target: root.hoveredKey ? 1 : 0
+        epsilon: 0.005
+    }
+
+    Follow {
+        id: plate
+
+        speed: Appearance.animation.revealSpeed
+        target: root.plateKey ? 1 : 0
         epsilon: 0.005
     }
 
@@ -128,7 +137,7 @@ Item {
         height: Appearance.sizes.traySlot
         radius: Appearance.rounding.normal
         color: Appearance.colour.fillStrong
-        opacity: lit.value
+        opacity: plate.value
     }
 
     Column {
@@ -138,6 +147,11 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: Appearance.sizes.trayGap
+
+        layer.enabled: lit.value < 1
+        layer.effect: MultiEffect {
+            saturation: lit.value - 1
+        }
 
         Repeater {
             id: repeater
@@ -158,15 +172,13 @@ Item {
                 item: icon.modelData
                 tipped: !root.menusShown
 
-                onRequested: deliberate => {
-                    if (deliberate)
-                        root.requested(icon.key, true);
-                    else
+                onAsked: root.requested(icon.key, true)
+                onHoveredChanged: {
+                    if (icon.hovered)
                         root.hoveredKey = icon.key;
+                    else if (root.hoveredKey === icon.key)
+                        root.hoveredKey = "";
                 }
-                onHoveredChanged: if (!icon.hovered && root.hoveredKey === icon.key)
-                    root.hoveredKey = ""
-
             }
         }
 

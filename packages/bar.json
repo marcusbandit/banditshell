@@ -5,10 +5,10 @@
   "owns": {
     "qml": ["modules/menu", "modules/sidebar", "previews/SidebarPreview.qml"],
     "services": ["SidebarState", "Tray"],
-    "tests": ["tests/sidebar-anomalies.test.js", "tests/sidebar-placement.test.js", "tests/sidebar-workspaces.test.js"]
+    "tests": ["tests/sidebar-anomalies.test.js", "tests/sidebar-placement.test.js", "tests/sidebar-workspaces.test.js", "tests/tray-menu.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "apps", "audio", "network", "display", "plugin-status", "agent-limits"],
+    "packages": ["core", "compositor", "apps", "audio", "network", "display", "plugin-status"],
     "optional": []
   },
   "provides": {
@@ -17,6 +17,6 @@
   },
   "config": {
     "namespace": ["sidebar", "calendar"],
-    "reads": ["agentLimits", "control", "island", "volume"]
+    "reads": ["control", "island", "volume"]
   }
 }

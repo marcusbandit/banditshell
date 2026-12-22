@@ -12,27 +12,20 @@ Singleton {
 
     readonly property var cfg: Config.values.agentLimits
     readonly property var enabledIds: Logic.enabledProviders(root.cfg)
-    readonly property bool anyEnabled: root.enabledIds.length > 0
-    readonly property bool sidebarWanted: root.anyEnabled && (root.cfg?.sidebar ?? true)
     property var widgetIds: []
     property var installed: null
-    readonly property bool widgetWanted: root.widgetIds.length > 0 && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
-    readonly property var fetchIds: Logic.unionIds(root.enabledIds, root.widgetWanted ? root.widgetIds : [])
-    readonly property bool shown: root.sidebarWanted || root.widgetWanted
+    readonly property bool shown: root.widgetIds.length > 0 && (Config.values.widgets?.enabled ?? false) && (Config.values.widgets?.limits ?? false)
+    readonly property var fetchIds: root.shown ? root.widgetIds : []
     readonly property bool wanted: root.shown && !away.isIdle
 
     readonly property string path: `${Config.stateDir}/agent-limits.json`
 
     property var readings: []
-    readonly property var providers: Logic.pickReadings(root.readings, root.enabledIds)
-    readonly property double fetchedAt: Logic.oldestReading(root.providers)
     property var tried: ({})
     property bool restored: false
     readonly property bool settled: root.restored && Config.loaded
     property double nowMs: Date.now()
     readonly property bool loading: reader.running
-    readonly property var compact: Logic.compactEntries(root.providers)
-    readonly property bool ready: root.compact.length > 0
 
     function colorFor(id: string): color {
         if (id === "claude")
@@ -40,10 +33,6 @@ Singleton {
         if (id === "antigravity")
             return Appearance.colour.providerAntigravity;
         return Appearance.colour.text;
-    }
-
-    function barHeight(rail: bool): real {
-        return Logic.barHeight(root.cfg?.size ?? "tall", rail);
     }
 
     function remainingPercent(usedPercent: real): int {

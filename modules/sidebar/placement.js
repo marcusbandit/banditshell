@@ -15,3 +15,8 @@ function rail(height, span, top, foot, reserve, gap) {
         room: foot - y - height - gap
     };
 }
+
+function trayLimit(count, most, room, pitch) {
+    var slots = pitch > 0 ? Math.max(1, Math.floor(room / pitch)) : Infinity;
+    return count <= slots ? most : Math.min(most, Math.max(0, slots - 1));
+}

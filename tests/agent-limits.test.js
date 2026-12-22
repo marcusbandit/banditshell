@@ -47,30 +47,6 @@ test("formatReset uses T3 Code style durations", () => {
     assert.equal(Logic.formatReset("", now), "");
 });
 
-test("compactEntries excludes extra windows like Antigravity partnership group", () => {
-    const providers = [
-        {
-            id: "antigravity",
-            name: "Antigravity",
-            primary: [{ id: "gemini-5h", usedPercent: 20 }],
-            extra: [{ id: "3p-5h", usedPercent: 100 }]
-        }
-    ];
-    const compact = Logic.compactEntries(providers);
-    assert.equal(compact.length, 1);
-    assert.equal(compact[0].id, "antigravity");
-    assert.deepEqual(compact[0].windows, [{ id: "gemini-5h", usedPercent: 20 }]);
-});
-
-test("barHeight maps size presets for rail and expanded sidebar", () => {
-    assert.equal(Logic.barHeight("small", true), 48);
-    assert.equal(Logic.barHeight("normal", true), 76);
-    assert.equal(Logic.barHeight("tall", true), 112);
-    assert.equal(Logic.barHeight("huge", true), 156);
-    assert.equal(Logic.barHeight("tall", false), 80);
-    assert.equal(Logic.barHeight("unknown", true), 112);
-});
-
 test("mergeReadings keeps last good reading when a poll errors", () => {
     const prev = [{ id: "claude", name: "Claude", primary: [{ id: "seven_day", usedPercent: 85 }], extra: [], error: "" }];
     const incoming = [{ id: "claude", name: "Claude", primary: [], extra: [], error: "timeout" }];
@@ -313,10 +289,6 @@ test("every saved day turns a richer, brighter gold until it is pure, and never 
         assert.deepEqual(Logic.goldTone(9, light), tones[5]);
         assert.deepEqual(Logic.goldTone(NaN, light), tones[0]);
     }
-});
-
-test("unionIds keeps the provider order and drops repeats", () => {
-    assert.deepEqual(Array.from(Logic.unionIds(["codex", "claude"], ["claude", "antigravity", "other"])), ["claude", "antigravity", "codex"]);
 });
 
 test("the installed list survives the store and the probe's output", () => {

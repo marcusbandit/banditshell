@@ -20,6 +20,8 @@ Item {
 
     property bool menusShown: false
 
+    property string openKey: ""
+
     property real pullSpan: 0
 
     property string modeIcon: ""
@@ -63,20 +65,11 @@ Item {
 
     signal updateRequested(bool deliberate)
 
-    signal agentLimitsRequested(bool deliberate)
-    signal agentLimitsReleased
-
     signal markPressed(var opens)
     signal menuAsked(real x, real y, var actions)
 
-    readonly property var menuItems: [...tray.items, root.updateEntry, root.agentLimitsEntry, root.clockEntry, root.calendarEntry, ...status.items]
+    readonly property var menuItems: [...tray.items, root.updateEntry, root.clockEntry, root.calendarEntry, ...status.items]
     readonly property var menuKeys: root.menuItems.map(i => i.key)
-
-    readonly property var agentLimitsEntry: ({
-            key: "agentLimits",
-            title: "AI limits",
-            body: agentLimitsMenu
-        })
 
     readonly property var calendarEntry: ({
             key: "calendar",
@@ -98,13 +91,13 @@ Item {
         })
 
     function entryFor(key: string): var {
-        return tray.entryFor(key) ?? (key === "update" ? root.updateEntry : key === "agentLimits" ? root.agentLimitsEntry : key === "clock" ? root.clockEntry : key === "calendar" ? root.calendarEntry : null) ?? status.entryFor(key);
+        return tray.entryFor(key) ?? (key === "update" ? root.updateEntry : key === "clock" ? root.clockEntry : key === "calendar" ? root.calendarEntry : null) ?? status.entryFor(key);
     }
 
     function iconFor(key: string): Item {
         if (root.rail)
             return resting.item?.anchorFor(key) ?? null;
-        return tray.iconFor(key) ?? (key === "update" ? (update.visible ? update : clock.timeItem) : key === "agentLimits" ? (root.rail && root.revealed < 0.5 && resting.item?.limitsItem ? resting.item.limitsItem : agentLimits) : key === "clock" ? clock.timeItem : key === "calendar" ? clock.dateItem : null) ?? status.iconFor(key);
+        return tray.iconFor(key) ?? (key === "update" ? (update.visible ? update : clock.timeItem) : key === "clock" ? clock.timeItem : key === "calendar" ? clock.dateItem : null) ?? status.iconFor(key);
     }
 
     function cornerRise(inset: real): real {
@@ -137,20 +130,6 @@ Item {
         width: root.fullWidth
         opacity: root.revealed
         visible: root.revealed > 0.01
-
-        TrayIcons {
-            id: tray
-
-            anchors.top: parent.top
-
-            anchors.topMargin: root.endMargin(tray)
-            anchors.left: parent.left
-            anchors.right: parent.right
-
-            onRequested: key => root.requested(key)
-            onReleased: root.released()
-            menusShown: root.menusShown
-        }
 
         Loader {
             id: spaces
@@ -209,16 +188,6 @@ Item {
                 anchors.right: parent.right
 
                 onRequested: deliberate => root.updateRequested(deliberate)
-            }
-
-            AgentLimitsGlance {
-                id: agentLimits
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-
-                onRequested: deliberate => root.agentLimitsRequested(deliberate)
-                onReleased: root.agentLimitsReleased()
             }
 
             SidebarClock {
@@ -289,6 +258,21 @@ Item {
         }
     }
 
+    TrayIcons {
+        id: tray
+
+        readonly property real headEdge: resting.item?.headEdge ?? 0
+
+        anchors.left: parent.left
+        width: root.railRestWidth
+        y: Math.round(tray.headEdge > 0 ? tray.headEdge + Appearance.padding.large : root.endMargin(status))
+        room: root.height * 0.3
+
+        onRequested: key => root.requested(key)
+        menusShown: root.menusShown
+        openKey: root.openKey
+    }
+
     Loader {
         id: resting
 
@@ -309,28 +293,17 @@ Item {
         Item {
             id: rest
 
-            readonly property Item limitsItem: railLimits
+            readonly property real headEdge: glance.headEdge
             readonly property int slotsReserved: 4
-            readonly property real limitsFloor: railLimits.visible ? railLimits.y + railLimits.height : glance.headEdge
-            readonly property var place: Placement.rail(pips.implicitHeight, rest.height, Math.max(glance.headEdge, rest.limitsFloor) + Appearance.padding.large, rest.height - anomalies.anchors.bottomMargin, (Appearance.sizes.statusSlot + Appearance.sizes.statusGap) * rest.slotsReserved, Appearance.padding.huge)
+            readonly property real trayFloor: tray.visible ? tray.y + tray.height : glance.headEdge
+            readonly property var place: Placement.rail(pips.implicitHeight, rest.height, rest.trayFloor + Appearance.padding.large, rest.height - anomalies.anchors.bottomMargin, (Appearance.sizes.statusSlot + Appearance.sizes.statusGap) * rest.slotsReserved, Appearance.padding.huge)
 
             function anchorFor(key: string): Item {
                 if (key === "clock")
                     return glance.timeItem ?? root.glanceTime ?? railFoot;
                 if (key === "calendar")
                     return glance.dateItem ?? glance.timeItem ?? railFoot;
-                if (key === "agentLimits")
-                    return railLimits.visible ? railLimits : railHead;
-                return anomalies.markFor(key) ?? (root.tray.iconFor(key) ? railHead : railFoot);
-            }
-
-            Item {
-                id: railHead
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                y: root.endMargin(root.tray)
-                height: Appearance.sizes.statusSlot
+                return anomalies.markFor(key) ?? tray.iconFor(key) ?? railFoot;
             }
 
             Item {
@@ -341,18 +314,6 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.endMargin(root.status)
                 height: Appearance.sizes.statusSlot
-            }
-
-            AgentLimitsGlance {
-                id: railLimits
-
-                rail: true
-                anchors.left: parent.left
-                anchors.right: parent.right
-                y: Math.round(glance.headEdge > 0 ? glance.headEdge + Appearance.padding.normal : root.endMargin(root.tray))
-
-                onRequested: deliberate => root.agentLimitsRequested(deliberate)
-                onReleased: root.agentLimitsReleased()
             }
 
             RailPips {
@@ -371,7 +332,7 @@ Item {
 
                 anchors.fill: parent
 
-                topInset: root.endMargin(root.tray) + Appearance.padding.large
+                topInset: root.endMargin(root.status) + Appearance.padding.large
                 bottomInset: root.endMargin(root.status) + Appearance.padding.large
                 tabsReach: root.glanceReach
 
@@ -435,11 +396,5 @@ Item {
         id: updateMenu
 
         UpdateMenu {}
-    }
-
-    Component {
-        id: agentLimitsMenu
-
-        AgentLimitsMenu {}
     }
 }

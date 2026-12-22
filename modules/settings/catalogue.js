@@ -331,17 +331,14 @@ const PAGES_SOURCE = {
                 { n: [], icon: "format_size", label: "Size at rest", k: "sbClockSize", kind: "seg", o: ["small", "large"], cfg: "sidebar.clock.size", dis: s => !["rail", "rail top"].includes(s.v("sbGlance")) || s.v("sbClock") === "off", kw: "sidebar clock size big small large rail rest compact" },
                 { n: [], icon: "calendar_today", label: "Date", k: "sbDate", kind: "seg", o: [["day and month", "14 oct"], ["day", "14"], ["off", "off"]], cfg: "sidebar.clock.date", kw: "sidebar calendar date hide" }
             ] },
+            { t: "Tray", rows: [
+                { n: 64, icon: "apps", label: "Tray", k: "tray", kind: "toggle", cfg: "sidebar.tray.enabled", state: s => `${s.trayCount} apps`, kw: "tray sidebar icons apps running" },
+                { n: 64, icon: "more_horiz", label: "Most icons", k: "trayMax", kind: "step", min: 1, max: 12, cfg: "sidebar.tray.max", fmt: v => `${v}`, dis: s => !s.v("tray"), kw: "tray icons count" }
+            ] },
             { t: "Status", rows: [
                 { n: [], icon: "sync", label: "Update button", k: "sbUpdate", kind: "seg", o: [["always", "always"], ["new", "when new"], ["never", "never"]], cfg: "sidebar.update", kw: "sidebar update button hide" },
                 { n: [], icon: "volume_up", label: "Sound", k: "sbSound", kind: "toggle", cfg: "sidebar.status.sound", kw: "sidebar status icons" },
                 { n: [], icon: "battery_5_bar", label: "Battery", k: "sbBatt", kind: "toggle", cfg: "sidebar.status.battery", state: s => s.hasBattery ? "" : "no battery in this machine", dis: s => !s.hasBattery, kw: "sidebar status icons" }
-            ] },
-            { t: "AI limits", rows: [
-                { n: [], icon: "speed", label: "Show in sidebar", k: "agentLimitsSidebar", kind: "toggle", cfg: "agentLimits.sidebar", kw: "ai agent limits claude antigravity codex quota sidebar rail" },
-                { n: [], icon: "height", label: "Bar size", k: "agentLimitsSize", kind: "seg", o: ["small", "normal", "tall", "huge"], cfg: "agentLimits.size", dis: s => !s.v("agentLimitsSidebar"), kw: "ai agent limits bar height size length tall huge small normal" },
-                { n: [], icon: "neurology", label: "Claude", k: "agentLimitsClaude", kind: "toggle", cfg: "agentLimits.claude", kw: "ai agent limits claude anthropic quota" },
-                { n: [], icon: "neurology", label: "Antigravity", k: "agentLimitsAntigravity", kind: "toggle", cfg: "agentLimits.antigravity", kw: "ai agent limits antigravity gemini quota" },
-                { n: [], icon: "neurology", label: "Codex", k: "agentLimitsCodex", kind: "toggle", cfg: "agentLimits.codex", kw: "ai agent limits codex openai quota" }
             ] }
         ]
     },
@@ -1389,7 +1386,7 @@ const OPENS = [
 
 const ZONES = {
     iconMode: "workspaces", persistent: "workspaces", specialsShown: "workspaces",
-    sbClock: "clock", sbClockSize: "clock", sbDate: "clock", sbUpdate: "update", sbSound: "status", sbBatt: "status"
+    sbClock: "clock", sbClockSize: "clock", sbDate: "clock", sbUpdate: "update", sbSound: "status", sbBatt: "status", tray: "tray", trayMax: "tray"
 };
 
 function zoneOf(row) {

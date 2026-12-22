@@ -408,11 +408,17 @@ test("sidebar rows point the replica at the part they change", () => {
 });
 
 test("the sidebar is the rail: no style choice and no rows for the open sidebar", () => {
-    for (const k of ["sbStyle", "sidebarW", "sbClockWide", "sbClockWideSize", "sbNet", "sbBt", "sbBright", "tray", "trayMax"])
+    for (const k of ["sbStyle", "sidebarW", "sbClockWide", "sbClockWideSize", "sbNet", "sbBt", "sbBright"])
         assert.strictEqual(Catalogue.ROW_BY_KEY[k], undefined, k);
     assert.ok(!Catalogue.ROWS.some(r => r.w === "wsStyles"));
     assert.ok(!Catalogue.ROWS.some(r => String(r.dis ?? "").includes("sbStyle")));
     assert.strictEqual(lookup(DEFAULTS, "sidebar.style"), "rail");
+});
+
+test("the tray on the rail has its rows, and AI limits have none left in Settings", () => {
+    assert.strictEqual(Catalogue.ROW_BY_KEY.trayMax.cfg, "sidebar.tray.max");
+    assert.strictEqual(Catalogue.ROW_BY_KEY.tray.cfg, "sidebar.tray.enabled");
+    assert.ok(!Catalogue.ROWS.some(r => String(r.cfg ?? "").startsWith("agentLimits.")));
 });
 
 test("the launcher position says when the screen moved it to fit", () => {

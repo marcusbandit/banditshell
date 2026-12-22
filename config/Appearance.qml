@@ -495,9 +495,10 @@ Singleton {
         readonly property int statusSlot: root.config.sidebar.status.slot
         readonly property int statusGap: root.config.sidebar.status.gap
 
-        readonly property int traySlot: root.config.sidebar.tray.slot
+        readonly property int traySlot: Math.min(root.config.sidebar.tray.slot, railMarkWidth)
         readonly property int trayGap: root.config.sidebar.tray.gap
         readonly property int trayIcon: Math.round(root.font.iconSize * root.config.sidebar.tray.iconScale)
+        readonly property int trayRailIcon: Math.min(trayIcon, Math.round(traySlot * 0.72))
 
         readonly property real melt: root.config.blob.melt
         readonly property real meltFeather: root.config.blob.feather
