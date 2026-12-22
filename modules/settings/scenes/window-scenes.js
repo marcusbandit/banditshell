@@ -176,7 +176,7 @@ function tileAt(was, now, name, k) {
 
 const GONE = { x: 0, y: 0, w: 0, h: 0, view: 0, held: 0, atX: 0, atY: 0, small: CARD, seen: 0, grown: 1, full: 0, front: false, there: false };
 
-function at(plan, ms) {
+function moment(plan, ms) {
     const steps = plan.steps;
     let i = 0;
     while (i + 1 < steps.length && ms >= steps[i + 1].at)

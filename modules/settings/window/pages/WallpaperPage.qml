@@ -33,6 +33,7 @@ Column {
     PageGroup {
         width: root.width
         title: "When it changes"
+        resets: ["wallTransition"]
 
         ChangeCards {}
 

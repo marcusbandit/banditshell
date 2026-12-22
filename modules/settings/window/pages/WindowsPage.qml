@@ -56,6 +56,7 @@ Column {
     PageGroup {
         width: root.width
         title: "Layout"
+        resets: ["layout"]
 
         PageRows {
             width: parent.width

@@ -24,7 +24,7 @@ MapBlock {
 
     Rectangle {
         anchors.fill: parent
-        color: root.map.empty
+        color: root.shows ? root.map.empty : "black"
     }
 
     Item {

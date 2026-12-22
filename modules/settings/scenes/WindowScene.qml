@@ -36,7 +36,7 @@ Item {
     readonly property var plan: Scenes.scene(root.scene, Object.assign({
         layout: root.layout
     }, root.options))
-    readonly property var now: Scenes.at(root.plan, clock.value * root.plan.length)
+    readonly property var now: Scenes.moment(root.plan, clock.value * root.plan.length)
     readonly property rect area: Qt.rect(root.frame, root.frame, Math.max(0, root.width - root.frame * 2), Math.max(0, root.height - root.frame * 2))
     readonly property var room: ({
             x: root.area.x,
@@ -147,14 +147,14 @@ Item {
             y: root.area.y
             width: (tabs?.w ?? 0) * root.area.width - root.gap
             height: (tabs?.h ?? 0) * root.area.height
-            radius: root.bend * 0.5
+            radius: root.bend / 2.2
             color: Qt.alpha(root.pane, 0.6)
 
             SquircleRect {
                 x: (parent.tabs?.on ?? 0) * parent.width / 2
                 width: parent.width / 2
                 height: parent.height
-                radius: root.bend * 0.5
+                radius: root.bend / 2.2
                 color: root.pane
                 stroke: root.lineFront
                 strokeWidth: root.lineWidth
@@ -244,7 +244,7 @@ Item {
 
                         width: root.menuWidth - root.mark * 2
                         height: root.mark * (index ? 1.1 : 1.5)
-                        radius: root.bend * 0.5
+                        radius: root.bend / 2.2
                         color: Qt.alpha(root.ink, index ? 0.1 : 0.2)
                     }
                 }
