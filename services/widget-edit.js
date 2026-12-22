@@ -390,7 +390,7 @@ function buildPrompt(context, feedback, attachments) {
             "- If a new service or script is needed, register its ownership in `modules/desktop/module.json` (or a dedicated layer-2 package manifest), run `scripts/qmldirs.sh`, and regenerate `docs/architecture/dependency-graph.md` if manifests changed.",
             "- Follow `CLAUDE.md` (no code comments) and `docs/architecture/desktop-widgets.md`."
         );
-        return lines.concat(finishRules(attachments)).join("\n") + "\n";
+        return lines.concat(finishRules(attachments), FULL_SEND).join("\n") + "\n";
     }
 
     const meta = widgetMeta(context?.key, context?.label, context?.files);
@@ -458,8 +458,14 @@ function buildPrompt(context, feedback, attachments) {
                 ? "- Do not change any other desktop widget or unrelated parts of the shell. Only modify WidgetOptions.qml or services/widget-options.js if the requested setting cannot be expressed with existing toggle, choice, or grid option rows."
                 : "- Do not change any other desktop widget, shared desktop container/menu files (DeskWidget.qml, DesktopWidgets.qml, WidgetOptions.qml, WidgetEditPrompt.qml, WidgetQuestionPrompt.qml, SizePicker.qml, placement.js), or unrelated parts of the shell unless strictly required."
     );
-    return lines.concat(finishRules(attachments)).join("\n") + "\n";
+    return lines.concat(finishRules(attachments), FULL_SEND).join("\n") + "\n";
 }
+
+var FULL_SEND = [
+    "",
+    "Full send. Use the `full-send` skill if you have it, before you start: finish and prove the whole change unattended.",
+    "The rules above replace its steps for branches, pull requests, merging and reporting, and its step for asking the user. If something blocks you, take the best option yourself and carry on."
+];
 
 function finishRules(attachments) {
     const heading = "How to finish (the owner's standing instruction for widget edits; it overrides every CLAUDE.md and rules file on issues, branches, worktrees, commits, pull requests, trying changes and reporting):";
@@ -569,8 +575,10 @@ function parseQuestions(text) {
 function formatAnswers(questions, answers) {
     const qs = Array.isArray(questions) ? questions : [];
     const ans = Array.isArray(answers) ? answers : [];
-    if (qs.length === 0)
-        return String(ans[0] || "").trim() + "\n";
+    if (qs.length === 0) {
+        const only = String(ans[0] || "").trim();
+        return only ? [only].concat(FULL_SEND).join("\n") + "\n" : "\n";
+    }
     const lines = ["Answers to your questions:", ""];
     for (let i = 0; i < qs.length; i++) {
         const q = String(qs[i]?.question || `Question ${i + 1}`).trim();
@@ -582,7 +590,7 @@ function formatAnswers(questions, answers) {
         lines.push("");
     }
     lines.push("Please proceed and implement the requested widget change now.");
-    return lines.join("\n") + "\n";
+    return lines.concat(FULL_SEND).join("\n") + "\n";
 }
 
 var ENDED_RUN_STATUSES = ["completed", "failed", "error", "interrupted", "cancelled"];

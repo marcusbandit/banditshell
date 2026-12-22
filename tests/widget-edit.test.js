@@ -274,6 +274,9 @@ test("formatAnswers and buildSendCommand build structured replies", () => {
     assert.ok(body.includes("Answer: Only medium"));
     assert.ok(body.includes("2. Hide label?"));
     assert.ok(body.includes("Answer: Yes"));
+    assert.ok(body.lastIndexOf("Full send.") > body.lastIndexOf("Answer: Yes"));
+    assert.ok(Edit.formatAnswers([], ["Yes"]).includes("Full send."));
+    assert.strictEqual(Edit.formatAnswers([], [""]).trim(), "");
     assert.deepStrictEqual(Edit.buildSendCommand("tid-1"), ["t3", "thread", "send", "--json", "tid-1", "-"]);
 });
 
@@ -395,6 +398,8 @@ test("every prompt applies the edit live, asks nothing and settles its thread", 
         assert.ok(prompt.includes("Never ask a question"), mode);
         assert.ok(prompt.includes('t3_thread_organize` with `{"action": "settle"}`'), mode);
         assert.ok(!prompt.includes("If you must ask questions"), mode);
+        for (const text of [direct, prompt])
+            assert.ok(text.lastIndexOf("Full send. Use the `full-send` skill") > text.lastIndexOf("t3_thread_organize"), mode);
     }
 });
 

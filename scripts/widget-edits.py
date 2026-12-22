@@ -1188,6 +1188,9 @@ class Follower:
             "Do not commit, push, open a pull request or restart the shell; that happens by itself when you stop.",
             "Never ask a question: the owner does not read this thread.",
             "Your last tool call is `t3_thread_organize` with `{\"action\": \"settle\"}`. Then reply with one plain sentence of at most 70 characters that says what is different on the widget now.",
+            "",
+            "Full send. Use the `full-send` skill if you have it, before you start: finish and prove the whole change unattended.",
+            "The rules above replace its steps for branches, pull requests, merging and reporting, and its step for asking the user. If something blocks you, take the best option yourself and carry on.",
         ]
         return "\n".join(lines) + "\n"
 

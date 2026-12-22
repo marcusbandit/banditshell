@@ -321,6 +321,9 @@ The owner's rule (2026-12-12): a change asked for with a right click applies, me
 nothing to wait for. `services/WidgetEditor.qml` starts the agent; `scripts/widget-edits.py` does
 everything after that, in code rather than in the prompt.
 
+Every message an edit sends to an agent ends with a full send: the first prompt, an answer and a repair.
+The owner is not looking at the thread, so the agent decides for itself and carries on.
+
 1. `begin` gives the edit a folder of its own: the newest main plus the other edits still on their way.
    The agent works there and never in the folder the shell runs from, so one edit can never pick up
    another thread's uncommitted lines.
