@@ -519,7 +519,7 @@ Singleton {
         case "region":
             return Localisation.formatsId;
         case "theme":
-            return Config.values.theme;
+            return Themes.activeName;
         case "sidebar":
             return SidebarState.enabled;
         case "sheetKeyboard":
