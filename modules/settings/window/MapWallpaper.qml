@@ -89,7 +89,7 @@ MapBlock {
     }
 
     SquircleRect {
-        x: root.map.labelX + (root.map.labelRoom - width) / 2
+        x: Math.min(root.map.labelX + (root.map.labelRoom - width) / 2, root.map.labelEnd - width)
         y: root.map.down - height - root.map.gap
         width: paper.width + root.map.gap * 2
         height: Math.max(30, root.map.unit * 8)

@@ -40,11 +40,14 @@ PagePane {
         return [Update.version, Update.paused ? `on ${Update.headBranch === "HEAD" ? "no branch" : Update.headBranch}` : "", root.looked ? `looked at ${TimeFormat.time(Update.checkedAt, false)}` : ""].filter(Boolean).join(", ");
     }
 
+    readonly property real tall: Math.max(plate.height, words.height)
+
     joinedBottom: true
 
     SquircleRect {
         id: plate
 
+        y: root.narrow ? 0 : (root.tall - height) / 2
         width: 64
         height: 64
         pill: "object"
@@ -64,8 +67,7 @@ PagePane {
         id: words
 
         x: plate.width + 20
-        anchors.verticalCenter: root.narrow ? undefined : plate.verticalCenter
-        y: Math.max(0, (plate.height - height) / 2)
+        y: (root.tall - height) / 2
         width: parent.width - x - (root.narrow ? 0 : action.width + 20)
         spacing: 4
 
@@ -90,7 +92,7 @@ PagePane {
         id: action
 
         x: root.narrow ? 0 : parent.width - width
-        y: root.narrow ? Math.max(plate.height, words.height) + 16 : (plate.height - height) / 2
+        y: root.narrow ? root.tall + 16 : (root.tall - height) / 2
         style: root.takes ? "accent" : "plate"
         size: 1
         icon: root.takes ? "download" : root.ready && Update.diverged ? "content_copy" : ""
@@ -118,7 +120,7 @@ PagePane {
     }
 
     StyledText {
-        y: visible ? Math.max(plate.height, words.height) + 20 : 0
+        y: visible ? root.tall + 20 : 0
         width: parent.width
         visible: root.takes && !root.narrow && Update.summaryText !== ""
         height: visible ? implicitHeight : 0

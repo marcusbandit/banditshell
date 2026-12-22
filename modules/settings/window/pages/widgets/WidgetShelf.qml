@@ -37,7 +37,7 @@ Item {
     property string current: ""
 
     readonly property var desk: Desk.screens[Settings.screenName] ?? null
-    readonly property var onDesk: root.desk ? Layout.order(root.desk.items) : []
+    readonly property var standing: root.desk ? Layout.order(root.desk.items) : []
     property var known: []
     property var order: Shelf.KEYS
 
@@ -62,7 +62,7 @@ Item {
     readonly property int openLine: root.current ? Math.floor(root.order.indexOf(root.current) / root.across) : -1
 
     function placed(key: string): bool {
-        return !!root.onDesk && root.onDesk.includes(Shelf.DESK[key]);
+        return !!root.standing && root.standing.includes(Shelf.DESK[key]);
     }
 
     function spotOf(key: string): point {
@@ -76,7 +76,9 @@ Item {
     onOpenLineChanged: if (root.openLine >= 0)
         root.shutLine = root.openLine
 
-    onOpenedChanged: {
+    onOpenedChanged: Qt.callLater(root.follow)
+
+    function follow(): void {
         const fresh = root.opened.find(k => k !== root.current);
         const old = root.current;
         if (fresh) {
@@ -87,16 +89,16 @@ Item {
             root.current = "";
     }
 
-    onOnDeskChanged: root.sort()
+    onStandingChanged: root.sort()
     Component.onCompleted: root.sort()
 
     function sort(): void {
-        if (!root.onDesk)
+        if (!root.standing)
             return;
-        const settled = root.known.length === 0 || Shelf.sameSet(root.known, root.onDesk);
-        root.known = root.onDesk;
-        if (settled && root.onDesk.length)
-            root.order = Shelf.ordered(root.order, root.order, root.onDesk);
+        const settled = root.known.length === 0 || Shelf.sameSet(root.known, root.standing);
+        root.known = root.standing;
+        if (settled && root.standing.length)
+            root.order = Shelf.ordered(root.order, root.order, root.standing);
     }
 
     function land(): void {
@@ -130,7 +132,7 @@ Item {
             tunable: !!root.drawers[tile.modelData]
             tuned: root.current === tile.modelData
             aimed: root.aim === tile.modelData
-            movable: root.placed(tile.modelData) && root.onDesk.length > 1
+            movable: root.placed(tile.modelData) && root.standing.length > 1
             onTuneAsked: SettingsView.setSection("widgets", root.drawers[tile.modelData].title, !tile.tuned)
             onCarried: (x, y) => {
                 root.carried = tile.modelData;

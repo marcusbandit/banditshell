@@ -33,6 +33,7 @@ Item {
     readonly property string screen: Settings.screenName
     readonly property real labelX: launcher.start
     readonly property real labelRoom: launcher.room
+    readonly property real labelEnd: quick.rest.x - root.gap
 
     readonly property var openRows: {
         const place = Places.PLACE_BY_ID[root.subject];
