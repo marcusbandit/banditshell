@@ -123,7 +123,20 @@ MapBlock {
         spacing: root.gap
 
         Repeater {
-            model: root.apps
+            model: root.map.subject === "colours" ? [["wifi", Appearance.hue.network], ["bluetooth", Appearance.hue.bluetooth], ["volume_up", Appearance.hue.sound]] : []
+
+            delegate: Icon {
+                required property var modelData
+
+                name: modelData[0]
+                fill: 1
+                size: Math.min(20 * SettingsState.v("iconScale"), root.width * 0.7)
+                color: Appearance.huedAtRest ? modelData[1] : root.ink
+            }
+        }
+
+        Repeater {
+            model: root.map.subject === "colours" ? 0 : root.apps
 
             delegate: SquircleRect {
                 required property int index

@@ -56,14 +56,15 @@ Item {
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
             windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
             wallpaper: ["wallOn", "wallAnim", "wallTransition", "wallReveal"],
-            quick: ["arcEdge", "arcSize", "arcSounds"]
+            quick: ["arcEdge", "arcSize", "arcSounds"],
+            colours: ["scheme", "oled", "fontBase", "largerText", "font", "iconFont", "iconScale", "accent", "hues", "surface", "surfaceAlpha"]
         })
 
     readonly property bool told: {
         if (!root.recent || root.subject === "")
             return false;
-        if (!Places.PLACE_BY_ID[root.subject]?.part)
-            return root.subject === "colours";
+        if (!root.drawn[root.subject])
+            return false;
         return !root.drawn[root.subject].includes(root.recent) && !(root.subject === "launcher" && launcher.results.some(r => r.key === root.recent));
     }
 
