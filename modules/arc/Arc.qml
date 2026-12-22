@@ -73,7 +73,13 @@ Item {
     readonly property bool hasNetwork: Network.available || Network.wiredAvailable
     readonly property bool hasPower: PowerProfile.available && PowerProfile.choices.length > 1
 
-    readonly property var items: [root.hasNetwork ? {
+    readonly property var items: {
+        const rest = root.childrenOf("more").length > 0;
+        const list = QuickSet.arrange(root.everyItem).filter(item => rest || item.key !== "more");
+        return list.length ? list : root.everyItem;
+    }
+
+    readonly property var everyItem: [root.hasNetwork ? {
             key: "network",
             icon: !Network.available ? "lan" : Network.enabled ? "wifi" : "wifi_off",
             label: Network.available ? "Wi-Fi" : "Ethernet",
@@ -193,7 +199,7 @@ Item {
                     on: false,
                     ring: true
                 } : null,
-                Audio.source ? {
+                Audio.source && !QuickSet.settings.hidden.includes("microphone") ? {
                     key: "microphone",
                     icon: Audio.sourceMuted ? "mic_off" : "mic",
                     label: "Microphone",
@@ -237,7 +243,7 @@ Item {
                     }));
         }
         if (key === "more") {
-            return [
+            return QuickSet.arrange([
                 root.hasPower ? {
                     key: "power",
                     icon: PowerProfile.icon(PowerProfile.profile),
@@ -279,7 +285,7 @@ Item {
                     on: Tunnels.anyOn,
                     act: true
                 } : null
-            ].filter(item => item !== null);
+            ].filter(item => item !== null));
         }
         return [];
     }
@@ -372,8 +378,9 @@ Item {
                 ref: app
             }))).filter(level => level !== null)
 
-    readonly property var levels: root.appsOpen ? root.appLevels : [{
+    readonly property var levels: root.appsOpen ? root.appLevels : QuickSet.arrange([{
             key: "warmth",
+            control: "nightlight",
             icon: "nightlight",
             label: "Warmth",
             value: root.warmthLevel,
@@ -388,7 +395,7 @@ Item {
             reading: Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`,
             step: root.step / Math.max(0.01, Audio.maxVolume),
             unity: Audio.maxVolume > 1 ? 1 / Audio.maxVolume : 0
-        } : null].filter(level => level !== null)
+        } : null].filter(level => level !== null))
 
     function setLevel(key: string, value: real): void {
         const v = Math.max(0, Math.min(1, value));

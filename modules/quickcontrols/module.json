@@ -16,6 +16,6 @@
   },
   "config": {
     "namespace": ["screen.grabFraction", "screen.linger"],
-    "reads": ["control"]
+    "reads": ["control", "quick"]
   }
 }
