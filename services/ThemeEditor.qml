@@ -14,6 +14,7 @@ Singleton {
     property var pending: null
     property string failure: ""
     property string asked: ""
+    property string written: ""
 
     signal saved(string name)
 
@@ -23,13 +24,17 @@ Singleton {
         name: "themeEditor"
         owner: root
         acts: ["preview", "cancel", "save"]
-        keys: ["saving", "failure"]
+        keys: ["saving", "failure", "written"]
 
         onTaken: {
             if (root.saving !== "" || root.failure !== "" || root.asked === "")
                 return;
             const name = root.asked;
             root.asked = "";
+            if (root.written !== name) {
+                Host.refused(`${name} was not saved`, "");
+                return;
+            }
             Themes.previewing = null;
             root.saved(name);
         }
@@ -63,9 +68,10 @@ Singleton {
     }
 
     function save(name: string, colours: var): void {
-        if (root.saving !== "" || root.problem(name, colours) !== "")
+        if (root.saving !== "" || root.problem(name, colours) !== "" || Host.stranded())
             return;
         root.failure = "";
+        root.written = "";
         root.saving = Editor.slug(name);
         root.asked = root.saving;
         if (link.ask("save", [name, colours], false))
@@ -78,6 +84,7 @@ Singleton {
         const name = root.awaiting;
         root.awaiting = "";
         root.cancel();
+        root.written = name;
         root.saving = "";
         root.saved(name);
     }

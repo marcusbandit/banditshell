@@ -51,11 +51,17 @@ Singleton {
         }, true);
     }
 
+    function stranded(): bool {
+        if (!root.guest || root.shell)
+            return false;
+        root.refused("the shell is not running", "");
+        return true;
+    }
+
     function send(verb: string, name: string, body: var, latest: bool): bool {
-        if (!root.shell) {
-            root.refused("the shell is not running", "");
+        if (root.stranded())
             return true;
-        }
+        settle.stop();
         root.held[Logic.serviceOf(name)] = true;
         root.asks = Logic.enqueue(root.asks, {
             verb,

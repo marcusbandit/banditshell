@@ -4,12 +4,12 @@
 
 const FILLER = "a an and be can change for i in is it its make more less my of on please set should so that the this to too turn want with you".split(" ");
 
-const SYNONYMS = {
+const SYNONYMS = Object.assign(Object.create(null), {
     bigger: ["size", "width", "height", "scale"], larger: ["size", "width", "scale"], smaller: ["size", "width", "scale"], wider: ["width"], thinner: ["width"],
     louder: ["volume"], quieter: ["volume"], brighter: ["level", "brightness"], darker: ["dark", "level"], faster: ["speed", "rate"], slower: ["speed", "rate"],
     monitor: ["screen"], monitors: ["screens"], font: ["text"], picture: ["wallpaper"], background: ["wallpaper"], corners: ["rounding"], round: ["rounding"], rounder: ["rounding"],
     popups: ["notifications"], popup: ["notifications"], colour: ["colours", "theme"], color: ["colours", "theme", "colour"], music: ["playing"], sleep: ["sleep", "suspend"]
-};
+});
 
 let index = null;
 
@@ -28,7 +28,7 @@ function build() {
     for (const row of Catalogue.ROWS) {
         const home = Places.homeOf(row);
         const label = Catalogue.labelOf(row);
-        if (!home || !label || row.kind === "fact")
+        if (!home || !label || row.kind === "fact" && !row.k)
             continue;
         out.push({
             row,

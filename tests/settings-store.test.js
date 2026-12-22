@@ -21,6 +21,13 @@ test("an undone change does not come back from the file", () => {
     assert.deepStrictEqual(merge(before, store({}, [change("a", 1)]), before).changes, [change("a", 1)]);
 });
 
+test("a change rewritten on load replaces the one in the file", () => {
+    const disk = store({}, [{ k: "a", t: 1, old: 0.9 }]);
+    const upgraded = { k: "a", t: 1, old: 0.8 };
+    assert.deepStrictEqual(merge(disk, store({}, [change("b", 2), upgraded]), disk).changes, [change("b", 2), upgraded]);
+    assert.deepStrictEqual(merge(disk, store({}, []), disk).changes, []);
+});
+
 test("a file that does not parse reads as nothing", () => {
     assert.strictEqual(read("{ nope"), null);
     assert.deepStrictEqual(read("{}"), store({}, []));

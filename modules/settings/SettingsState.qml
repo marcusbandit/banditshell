@@ -820,6 +820,8 @@ Singleton {
     property string penWanted: ""
 
     function mapPen(name: string): void {
+        if (Host.stranded())
+            return;
         if (Host.write("penScreen", name, "penMap")) {
             PenMap.monitorName = name === "all" ? "" : name;
             PenMap.mapped = name !== "all";
@@ -951,7 +953,7 @@ Singleton {
 
     function setMode(id: string): void {
         const m = Catalogue.MODES.find(x => x.id === id);
-        if (!m || Modes.current === id)
+        if (!m || Modes.current === id || Host.stranded())
             return;
         if (Host.guest)
             Config.flush();
@@ -2541,11 +2543,8 @@ Singleton {
                     root.hold(disk);
                 return;
             } else {
-                root.hold({
-                    planned: disk.planned,
-                    ui: disk.ui,
-                    changes: disk.changes.map(c => root.upgradedChange(c))
-                });
+                root.hold(disk);
+                root.changes = disk.changes.map(c => root.upgradedChange(c));
                 root.planned = root.withoutRetired(disk.planned);
                 if (!Host.guest && Object.keys(root.planned).length !== Object.keys(disk.planned).length)
                     saver.restart();

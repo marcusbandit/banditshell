@@ -812,9 +812,9 @@ const CATS = [
 ];
 
 const PAGES = [];
-const PAGE_BY_ID = {};
+const PAGE_BY_ID = Object.create(null);
 const ROWS = [];
-const ROW_BY_KEY = {};
+const ROW_BY_KEY = Object.create(null);
 
 function idleNote(s) {
     if (!s.idleHandled)
@@ -873,7 +873,7 @@ for (const g of PAGE_BY_ID.battery.groups)
         r.dis = st => !st.hasBattery || !!(own && own(st));
     }
 
-const CAT_BY_ID = {};
+const CAT_BY_ID = Object.create(null);
 for (const c of CATS)
     CAT_BY_ID[c.id] = c;
 

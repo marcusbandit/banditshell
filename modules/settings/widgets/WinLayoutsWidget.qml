@@ -232,7 +232,25 @@ Column {
             SettingsView.unpin();
     }
 
-    Component.onCompleted: root.showWorkshop()
+    function takeDrawing(): void {
+        if (SettingsView.drawing === null)
+            return;
+        LayoutDraft.openLater(SettingsView.drawing);
+        SettingsView.drawing = null;
+    }
+
+    Component.onCompleted: {
+        root.takeDrawing();
+        root.showWorkshop();
+    }
+
+    Connections {
+        target: SettingsView
+
+        function onDrawingChanged(): void {
+            root.takeDrawing();
+        }
+    }
 
     Connections {
         target: LayoutDraft

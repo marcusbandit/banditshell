@@ -8,10 +8,7 @@ QtObject {
 
     function openWorkshop(name: string): void {
         const screen = root.search.screenName;
-        root.search.leave(() => {
-            LayoutDraft.open(name, "stage");
-            Settings.openAt(screen, "windows", "");
-        });
+        root.search.leave(() => Settings.openAt(screen, "windows", `workshop:${name}`));
     }
 
     readonly property var commands: [

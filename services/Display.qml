@@ -172,6 +172,8 @@ Singleton {
     }
 
     function setWarmth(k: int): void {
+        if (Host.stranded())
+            return;
         if (link.ask("setWarmth", [k], true)) {
             root.kelvin = Math.max(0, Math.min(root.neutral, Math.round(k)));
             return;
@@ -193,6 +195,8 @@ Singleton {
     }
 
     function setLevel(v: real): void {
+        if (Host.stranded())
+            return;
         const f = Brightness.clamp(v, Config.values.launcher.systemControls?.lowestBrightness);
         if (link.ask("setLevel", [v], true)) {
             root.level = f;

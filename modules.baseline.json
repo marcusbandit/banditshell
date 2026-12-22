@@ -151,7 +151,6 @@
     "R3 modules/launcher/sources/SshSource.qml uses Clipboard of clipboard without requiring it",
     "R3 modules/launcher/sources/SshSource.qml uses LauncherMemory of apps without requiring it",
     "R3 modules/launcher/sources/VpnSource.qml uses Settings of settings without requiring it",
-    "R3 modules/launcher/sources/WorkshopSource.qml uses LayoutDraft of windows without requiring it",
     "R3 modules/launcher/sources/WorkshopSource.qml uses Settings of settings without requiring it",
     "R3 modules/launcher/sources/WorkshopSource.qml uses WorkshopLayouts of windows without requiring it",
     "R3 modules/media/MediaController.qml uses Audio of audio without requiring it",

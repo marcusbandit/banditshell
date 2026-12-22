@@ -21,6 +21,11 @@ ShellRoot {
     property string asked: "open"
 
     function go(key: string): string {
+        if (key.startsWith("workshop:")) {
+            SettingsView.drawing = key.slice(9);
+            Settings.openAt("", "windows", "w:winLayouts");
+            return `open at ${key}`;
+        }
         const found = key ? Places.resolve(key) : null;
         if (key && !found)
             return `no such page: ${key} (have: ${Places.names().join(", ")}, or any setting's key)`;

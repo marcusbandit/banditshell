@@ -137,6 +137,17 @@ test("asking in plain words puts the setting meant first", () => {
     assert.ok(Ask.search("wifi", 8, r => r.k !== "wifi").every(h => h.row.k !== "wifi"));
 });
 
+test("a word every object carries is only a word", () => {
+    for (const word of ["constructor", "toString", "valueOf"]) {
+        assert.ok(Array.isArray(Ask.search(word, 5, null)));
+        assert.strictEqual(Places.resolve(word), null);
+    }
+});
+
+test("the screen arrangement can be found", () => {
+    assert.strictEqual(Ask.search("arrangement", 5, null)[0].row.k, "scr:layout");
+});
+
 test("an assistant can only set what a row allows", () => {
     const s = fakeState({ rounding: 8, wifi: true, clock24: true, railWidth: 48 });
     const read = changes => Asking.read("Sure: " + JSON.stringify({ changes, say: "done" }), s).changes;

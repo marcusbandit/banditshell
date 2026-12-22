@@ -66,6 +66,25 @@ Singleton {
         root.editing = true;
     }
 
+    property string waiting: ""
+
+    function openLater(name: string): void {
+        if (!name || WorkshopLayouts.loaded)
+            root.open(name, "stage");
+        else
+            root.waiting = name;
+    }
+
+    Connections {
+        target: WorkshopLayouts
+
+        function onLoadedChanged(): void {
+            if (WorkshopLayouts.loaded && root.waiting)
+                root.open(root.waiting, "stage");
+            root.waiting = "";
+        }
+    }
+
     function close(): void {
         root.editing = false;
     }

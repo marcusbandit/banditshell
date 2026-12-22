@@ -473,6 +473,7 @@ Singleton {
     function clear(): void {
         if (link.ask("clear", [], true))
             return;
+        root.clearedEntries = null;
         if (!root.entries.some(e => !e.pinned))
             return;
         root.letGo();
@@ -485,12 +486,13 @@ Singleton {
         root.save();
     }
 
-    property var clearedEntries: []
+    property var clearedEntries: null
 
     function restore(): void {
-        if (link.ask("restore", [], true))
+        if (link.ask("restore", [], true) || !root.clearedEntries)
             return;
         root.entries = root.clearedEntries.filter(e => e.pinned || !e.file);
+        root.clearedEntries = null;
         root.save();
     }
 

@@ -171,7 +171,7 @@ const COMPUTER = [
 ];
 
 const PLACES = PARTS.concat(COMPUTER);
-const PLACE_BY_ID = {};
+const PLACE_BY_ID = Object.create(null);
 const HOME_OF = {};
 
 function rowFor(ref) {
@@ -209,7 +209,7 @@ for (const p of PLACES) {
         claim(p, s, s.rows);
 }
 
-const PAGE_PLACE = {};
+const PAGE_PLACE = Object.create(null);
 for (const page of Catalogue.PAGES) {
     const counts = {};
     for (const r of Catalogue.ROWS) {

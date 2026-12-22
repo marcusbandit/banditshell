@@ -27,6 +27,7 @@ Singleton {
     property string query: ""
 
     property string layoutHover: ""
+    property var drawing: null
     property bool sliding: false
 
     property var flash: null
