@@ -44,7 +44,7 @@ Singleton {
 
     readonly property color hue: Appearance.colour.chosen
     readonly property color line: Qt.alpha(Appearance.colour.text, Appearance.light ? 0.36 : 0.24)
-    readonly property color pane: Qt.alpha(Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.07), 0.86)
+    readonly property color pane: Qt.alpha(Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, Appearance.oled ? 0 : 0.07), Appearance.surfaceAlpha)
 
     function hueOf(place: string): color {
         return Appearance.huedOr(root.hues[place] ?? Appearance.colour.text, Appearance.colour.text);

@@ -20,6 +20,7 @@ PageFold 1.0 PageFold.qml
 PageGroup 1.0 PageGroup.qml
 PagePane 1.0 PagePane.qml
 PageRows 1.0 PageRows.qml
+PickCard 1.0 PickCard.qml
 PinDrawer 1.0 PinDrawer.qml
 PlaceCard 1.0 PlaceCard.qml
 singleton PlaceFaces 1.0 PlaceFaces.qml
