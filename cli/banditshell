@@ -3581,6 +3581,15 @@ compositor_look() {
     echo ".compositor.follow = false | .rounding.base = $r | .rounding.power = $p | .edge.border = ${g:-0} | .edge.outerExtra = ((.edge.outerExtra // 0) + $b)"
 }
 
+brightness_shims() {
+    local tool
+    mkdir -p "$1/shims"
+    for tool in ddcutil brightnessctl; do
+        printf '#!/bin/sh\nexit 1\n' >"$1/shims/$tool"
+        chmod +x "$1/shims/$tool"
+    done
+}
+
 headless_preview() {
     local name="$1" shots="$2" limit="$3" overrides="${4:-.}" work config tool
     for tool in gamescope dbus-run-session jq; do
@@ -3608,7 +3617,8 @@ headless_preview() {
 EOF
     preview_log="$shots/$name.log"
     : >"$preview_log"
-    (cd "$work/home" && exec env -i PATH="$PATH" HOME="$work/home" LANG=C.UTF-8 \
+    brightness_shims "$work"
+    (cd "$work/home" && exec env -i PATH="$work/shims:$PATH" HOME="$work/home" LANG=C.UTF-8 \
         XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime" \
         BANDITSHELL_PREVIEW="$name" BANDITSHELL_SHOTS="$shots" \
         timeout -s KILL "$limit" dbus-run-session --config-file="$work/bus.conf" -- \
@@ -3770,7 +3780,8 @@ kill -KILL "\$shell_pid" 2>/dev/null
 exit 0
 EOF
     echo "booting the real shell.qml headless and driving its ipc, about a minute; ctrl-c stops"
-    (cd "$work/home" && exec setsid env -i PATH="$PATH" HOME="$work/home" LANG=C.UTF-8 \
+    brightness_shims "$work"
+    (cd "$work/home" && exec setsid env -i PATH="$work/shims:$PATH" HOME="$work/home" LANG=C.UTF-8 \
         XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime" \
         timeout -s KILL "$limit" dbus-run-session --config-file="$work/bus.conf" -- \
         gamescope --backend headless -W 1920 -H 1080 --expose-wayland -- \
@@ -3853,10 +3864,9 @@ perf_command() {
     overrides="$overrides | $(compositor_look)"
     jq "$overrides" "$config" >"$work/config/banditshell/config.json" 2>/dev/null ||
         jq -n "{} | $overrides" >"$work/config/banditshell/config.json"
-    mkdir -p "$work/shims"
-    printf '#!/bin/sh\nexit 1\n' >"$work/shims/ddcutil"
+    brightness_shims "$work"
     printf '#!/bin/sh\nexec cat\n' >"$work/shims/systemd-inhibit"
-    chmod +x "$work/shims/ddcutil" "$work/shims/systemd-inhibit"
+    chmod +x "$work/shims/systemd-inhibit"
     cat >"$work/bus.conf" <<EOF
 <busconfig>
   <type>session</type>

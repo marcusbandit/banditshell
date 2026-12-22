@@ -107,3 +107,16 @@ test("the calls mode prints one target per line, as the inner script reads them"
     assert.ok(lines.length > 10);
     assert.ok(lines.every(line => /^[a-z]+$/.test(line)));
 });
+
+test("every shell a check boots gets stand-ins for the tools that set a monitor's brightness", () => {
+    const cli = fs.readFileSync(path.join(ROOT, "cli/banditshell"), "utf8");
+    const compile = fs.readFileSync(path.join(ROOT, "scripts/qml-compile-check.sh"), "utf8");
+    const boots = cli.split("gamescope --backend headless").slice(0, -1).map(before => before.slice(before.lastIndexOf("env -i PATH=")));
+    assert.ok(boots.length >= 2);
+    for (const boot of boots)
+        assert.ok(boot.startsWith('env -i PATH="$work/shims:$PATH"'), boot.slice(0, 60));
+    assert.match(cli, /"\$work\/shims:\$PATH"\n\s+\(shell_env_exports\)/);
+    assert.match(compile, /PATH="\$work\/shims:\$PATH"/);
+    for (const file of [cli, compile])
+        assert.match(file, /for tool in ddcutil brightnessctl; do/);
+});

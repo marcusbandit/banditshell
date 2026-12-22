@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-22",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Developer checks no longer touch your monitor's brightness"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-accessible-controls",
       "date": "2026-12-22",
       "changes": [
