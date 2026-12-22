@@ -52,6 +52,7 @@ Item {
             root.hold();
             root.step(Math.max(root.from, Math.min(root.to, treeField.value)));
             root.release();
+            treeField.value = root.shown;
         }
 
         Binding on value {

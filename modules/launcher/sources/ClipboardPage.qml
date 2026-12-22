@@ -633,7 +633,8 @@ Item {
             MenuRow {
                 id: row
 
-                Accessible.name: line.made?.secret ? "Secret" : row.label
+                Accessible.name: line.made?.armed ? line.made.label : line.made?.secret ? "Secret" : row.label
+                Accessible.description: line.made?.secret ? "" : row.detail
 
                 visible: !line.modelData.header
                 width: parent.width
@@ -976,6 +977,8 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: root.secret
+
                         anchors.right: parent.right
                         anchors.rightMargin: Appearance.padding.small
                         anchors.verticalCenter: parent.verticalCenter

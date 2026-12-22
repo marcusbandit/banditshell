@@ -42,6 +42,12 @@ control that ignores a click while it is disabled ignores the press too.
 - A `MouseArea` that only catches clicks, drags or hovers gets
   `Accessible.ignored: true`. So does a label inside a control that already
   carries the same words.
+- An item that is not visible is not in the tree. A button that only fades in
+  under the pointer keeps its role, name and press on an `Item` that is always
+  visible, and only the drawing fades, as in `ClockCard.qml`.
+- Setting a value from the tree asks for it and then puts the stand-in back to
+  the real value, so a clamped or refused write never reads as done. See
+  `components/Slider.qml`.
 - A panel's outermost item is an `Accessible.Pane` (a dialog is an
   `Accessible.Dialog`) with the panel's name.
 - A secret never enters the tree. Its `TextInput` is `Accessible.Client` and

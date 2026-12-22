@@ -467,7 +467,7 @@ Item {
                         text: headRow.inline && root.age ? `\u2009\u2022\u2009${root.age}` : root.age
                         color: Appearance.colour.textFaint
                         font.family: root.family
-                        opacity: root.roomy && !headRow.inline ? 1 - hushButton.opacity : 1
+                        opacity: root.roomy && !headRow.inline ? 1 - hushButton.shown : 1
                     }
 
                     Item {
@@ -1027,10 +1027,9 @@ Item {
         property string icon: ""
         property string title: ""
         property bool on: false
+        property real shown: 1
 
         signal clicked
-
-        visible: opacity > 0.01
 
         Follow {
             id: cornerScale
@@ -1042,37 +1041,43 @@ Item {
 
         Component.onCompleted: cornerScale.snap()
 
-        SquircleRect {
+        Item {
             anchors.fill: parent
-            pill: "object"
-            color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-            scale: cornerScale.value
-        }
+            opacity: corner.shown
+            visible: opacity > 0.01
 
-        Icon {
-            anchors.centerIn: parent
-            name: corner.icon
-            size: Appearance.font.size.small
-            color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
-        }
+            SquircleRect {
+                anchors.fill: parent
+                pill: "object"
+                color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+                scale: cornerScale.value
+            }
 
-        MouseArea {
-            id: cornerArea
+            Icon {
+                anchors.centerIn: parent
+                name: corner.icon
+                size: Appearance.font.size.small
+                color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
+            }
 
-            Accessible.ignored: true
+            MouseArea {
+                id: cornerArea
 
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+                Accessible.ignored: true
 
-            onClicked: corner.clicked()
-        }
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
 
-        FloatingTooltip {
-            x: corner.width - width
-            y: corner.height + gap
-            text: corner.title
-            shown: cornerArea.containsMouse
+                onClicked: corner.clicked()
+            }
+
+            FloatingTooltip {
+                x: corner.width - width
+                y: corner.height + gap
+                text: corner.title
+                shown: cornerArea.containsMouse
+            }
         }
     }
 
@@ -1087,7 +1092,7 @@ Item {
         height: root.closeSize
         icon: "close"
         title: "Dismiss"
-        opacity: root.roomy ? glow.value : 0
+        shown: root.roomy ? glow.value : 0
 
         onClicked: root.fling(1)
     }
@@ -1105,7 +1110,7 @@ Item {
         icon: "snooze"
         title: "Remind me or mute"
         on: root.hushing
-        opacity: !root.roomy ? 0 : root.hushing ? 1 : glow.value
+        shown: !root.roomy ? 0 : root.hushing ? 1 : glow.value
 
         onClicked: root.hushing = !root.hushing
     }

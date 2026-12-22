@@ -117,8 +117,10 @@ Item {
                 Media.seekBy(steps * Config.values.media.wheelSeek);
         }
 
-        onValueChanged: if (pointer.enabled && Math.abs(treeSlider.value - treeSlider.second) >= 1)
-            Media.seekTo(treeSlider.value)
+        onValueChanged: if (pointer.enabled && Math.abs(treeSlider.value - treeSlider.second) >= 1) {
+            Media.seekTo(treeSlider.value);
+            treeSlider.value = treeSlider.second;
+        }
 
         Binding on value {
             value: treeSlider.second

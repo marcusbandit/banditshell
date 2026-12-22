@@ -44,8 +44,10 @@ Item {
                 root.adjust(steps);
         }
 
-        onValueChanged: if (root.enabled && Math.abs(treeSlider.value - root.value) > 0.0001)
-            root.ask(treeSlider.value)
+        onValueChanged: if (root.enabled && Math.abs(treeSlider.value - root.value) > 0.0001) {
+            root.ask(treeSlider.value);
+            treeSlider.value = root.value;
+        }
 
         Binding on value {
             value: root.value

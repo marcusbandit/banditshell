@@ -2029,7 +2029,7 @@ LauncherConcept {
                             MenuRow {
                                 id: row
 
-                                Accessible.name: line.modelData.secret ? "Secret" : line.modelData.label ?? ""
+                                Accessible.name: line.modelData.secret && !line.modelData.armed ? "Secret" : line.modelData.label ?? ""
                                 Accessible.description: line.modelData.columns ? [row.detail, ...line.modelData.columns.map(column => column.text)].filter(Boolean).join(", ") : row.detail
 
                                 visible: !line.modelData.header

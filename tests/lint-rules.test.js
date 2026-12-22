@@ -683,6 +683,12 @@ test("L19 flags a press, a field or a wordless control the accessible tree canno
     assert.deepStrictEqual(l19("Item {\n    MouseArea {\n        onClicked: root.go()\n    }\n}"), [2]);
     assert.deepStrictEqual(l19("Item {\n    Accessible.role: Accessible.Button\n    MouseArea {\n        onClicked: root.go()\n    }\n}"), []);
     assert.deepStrictEqual(l19("Item {\n    Accessible.role: Accessible.Pane\n    Item {\n        TapHandler { onTapped: root.go() }\n    }\n}"), [4]);
+    const pressed = holder => `${holder} {\n        Accessible.role: Accessible.Button\n        MouseArea {\n            onClicked: root.go()\n        }\n    }`;
+    assert.deepStrictEqual(l19(`Item {\n    ${pressed("Item")}\n}`), [4]);
+    assert.deepStrictEqual(l19(`Item {\n    ${pressed("component Press: Item")}\n}`), []);
+    assert.deepStrictEqual(l19(`Item {\n    ${pressed("StyledText")}\n}`), []);
+    assert.deepStrictEqual(l19(`Item {\n    ${pressed("Meter")}\n    component Meter: Item {\n        Accessible.name: "CPU"\n    }\n}`), []);
+    assert.deepStrictEqual(l19(`Item {\n    ${pressed("Meter")}\n    component Meter: Item {\n    }\n}`), [4]);
     assert.deepStrictEqual(l19("Item {\n    MouseArea {\n        Accessible.ignored: true\n        onPressed: root.close()\n    }\n}"), []);
     assert.deepStrictEqual(l19("Item {\n    MouseArea { hoverEnabled: true }\n}"), []);
     assert.deepStrictEqual(l19("Item {\n    TextInput {\n        Accessible.role: Accessible.EditableText\n    }\n}"), [2]);

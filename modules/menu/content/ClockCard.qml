@@ -220,12 +220,18 @@ Item {
         }
 
         Item {
-            id: disc
-
             Accessible.role: Accessible.Button
             Accessible.name: "Remove"
             Accessible.onPressAction: if (root.enabled)
                 root.dismissed()
+
+            anchors.fill: disc
+        }
+
+        Item {
+            id: disc
+
+            Accessible.ignored: true
 
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.small

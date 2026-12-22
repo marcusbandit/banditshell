@@ -485,6 +485,7 @@ Item {
                     LevelBar {
                         width: parent.width
                         Accessible.name: "Volume"
+                        Accessible.description: Audio.muted ? `${reading}, muted` : ""
                         icon: Audio.icon(Audio.volume, Audio.muted)
                         value: Audio.volume
                         from: 0

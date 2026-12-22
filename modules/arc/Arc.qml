@@ -1453,8 +1453,10 @@ Item {
                             root.moveLevel(band.level, band.level.value + steps * treeSlider.stepSize);
                     }
 
-                    onValueChanged: if (root.open && band.level && Math.abs(treeSlider.value - band.level.value) > 0.0001)
-                        root.moveLevel(band.level, treeSlider.value)
+                    onValueChanged: if (root.open && band.level && Math.abs(treeSlider.value - band.level.value) > 0.0001) {
+                        root.moveLevel(band.level, treeSlider.value);
+                        treeSlider.value = band.level.value;
+                    }
 
                     Binding on value {
                         value: band.level?.value ?? 0

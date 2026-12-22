@@ -647,16 +647,34 @@ const PRESS_HANDLER = /(?:^|[;{\s])on(?:Clicked|Pressed|Released|DoubleClicked|P
 const TREE_PLACE = /(?:^|[;{\s])Accessible\.(?:role|ignored)\s*:/;
 const TREE_NAME = /(?:^|[;{\s])Accessible\.(?:name|ignored)\s*:/;
 
+function namedElsewhere(code, outer) {
+    if (!outer)
+        return false;
+    if (!enclosingBlock(code, { start: outer.open }))
+        return true;
+    const header = /(component\s+\w+\s*:\s*)?\b([\w.]+)\s*$/.exec(code.slice(0, outer.open));
+    if (!header || header[1] || header[2] === "StyledText")
+        return !!header;
+    const source = new RegExp(`component\\s+${header[2]}\\s*:\\s*[\\w.]+\\s*\\{`).exec(code);
+    if (!source)
+        return false;
+    const open = source.index + source[0].length - 1;
+    return TREE_NAME.test(ownLevel(code, { open, close: matchingBrace(code, open) }));
+}
+
 function ruleL19(ctx) {
     const { code, at } = ctx.scanned;
     const found = [];
     for (const block of objectBlocks(code, "MouseArea|TapHandler|Pull", at)) {
         const own = ownLevel(code, block);
-        if (!PRESS_HANDLER.test(own) || TREE_PLACE.test(own))
+        if (!PRESS_HANDLER.test(own))
             continue;
-        const outer = enclosingBlock(code, block);
-        if (!outer || !TREE_PLACE.test(ownLevel(code, outer)))
+        const outer = TREE_PLACE.test(own) ? null : enclosingBlock(code, block);
+        const place = outer ? ownLevel(code, outer) : own;
+        if (!TREE_PLACE.test(place))
             found.push({ line: block.line, detail: `${block.type} takes presses, but neither it nor the item around it has an Accessible.role (or Accessible.ignored)` });
+        else if (!TREE_NAME.test(place) && !namedElsewhere(code, outer))
+            found.push({ line: block.line, detail: `${block.type} takes presses for an item with an Accessible.role but no Accessible.name` });
     }
     for (const block of objectBlocks(code, "TextInput|TextEdit", at)) {
         const own = ownLevel(code, block);
