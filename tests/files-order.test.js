@@ -11,7 +11,7 @@ function lib(file, names) {
 }
 
 const Order = lib("services/files-order.js", ["SORTS", "SORT_WORDS", "orderWords", "foldersNote", "ordered", "natural", "merged", "trashOrder", "headers", "chosen"]);
-const Catalogue = lib("modules/settings/catalogue.js", ["ROW_BY_KEY", "PAGE_BY_ID", "options", "filesSortOrder", "filesFoldersNote"]);
+const Catalogue = lib("modules/settings/catalogue.js", ["ROW_BY_KEY", "options"]);
 const Configuration = lib("config/configuration.js", ["merge", "upgrade"]);
 
 function defaults() {
@@ -55,25 +55,24 @@ test.describe("files order", () => {
         const row = Catalogue.ROW_BY_KEY.filesSort;
         const byLabel = Object.fromEntries(Catalogue.options(row, {}).map(([v, l]) => [l, names(v)]));
         assert.deepStrictEqual(byLabel, {
-            name: ["zdir", "a.png", "b.txt", "c.md"],
-            date: ["zdir", "b.txt", "c.md", "a.png"],
-            size: ["zdir", "a.png", "c.md", "b.txt"],
-            type: ["zdir", "a.png", "c.md", "b.txt"]
+            Name: ["zdir", "a.png", "b.txt", "c.md"],
+            Date: ["zdir", "b.txt", "c.md", "a.png"],
+            Size: ["zdir", "a.png", "c.md", "b.txt"],
+            Type: ["zdir", "a.png", "c.md", "b.txt"]
         });
     });
 
     test.it("sort words are the same in Settings and the file manager", () => {
         const row = Catalogue.ROW_BY_KEY.filesSort;
         for (const [value, label] of Catalogue.options(row, {}))
-            assert.strictEqual(label, Order.SORT_WORDS[value]);
+            assert.strictEqual(label.toLowerCase(), Order.SORT_WORDS[value]);
     });
 
     test.it("order words are the same in Settings and the file manager, for the sort chosen", () => {
         const row = Catalogue.ROW_BY_KEY.filesReversed;
         assert.strictEqual(row.cfg, "files.reversed");
         for (const sort of Order.SORTS) {
-            assert.strictEqual(Catalogue.filesFoldersNote(sort), Order.foldersNote(sort));
-            const said = Catalogue.options(row, {v: () => sort});
+            const said = Catalogue.options(row, {v: () => sort}).map(([v, l]) => [v, l.toLowerCase()]);
             assert.deepStrictEqual(said, [[false, Order.orderWords(sort)[0]], [true, Order.orderWords(sort)[1]]]);
         }
     });
@@ -111,13 +110,6 @@ test.describe("files order", () => {
         assert.deepStrictEqual(names(files.sort, files.reversed), ["zdir", "b.txt", "c.md", "a.png"]);
     });
 
-    test.it("the Settings summary says which way the sort runs", () => {
-        const status = (sort, reversed) => Catalogue.PAGE_BY_ID.files.status({v: k => ({filesView: "list", filesSort: sort, filesReversed: reversed, filesHidden: false})[k]});
-        assert.strictEqual(status("mtime", false), "list · newest first");
-        assert.strictEqual(status("mtime", true), "list · oldest first");
-        const said = Catalogue.options(Catalogue.ROW_BY_KEY.filesSort, {}).map(([v]) => [Catalogue.filesSortOrder(v, false), Catalogue.filesSortOrder(v, true)]);
-        assert.deepStrictEqual(said, [["a to z", "z to a"], ["newest first", "oldest first"], ["biggest first", "smallest first"], ["types a to z", "types z to a"]]);
-    });
 
     test.it("the list header marks the sort in use and says which way it runs", () => {
         const active = (key, reversed, trash) => Order.headers(key, reversed, trash).filter(h => h.active).map(h => `${h.label} ${h.words}`);
@@ -159,7 +151,7 @@ test.describe("files order", () => {
     test.it("Markdown source in Settings writes raw, the value the file manager shows as source", () => {
         const row = Catalogue.ROW_BY_KEY.filesMarkdown;
         assert.strictEqual(row.cfg, "files.markdown");
-        assert.deepStrictEqual(Catalogue.options(row, {}), [["rendered", "rendered"], ["raw", "source"]]);
+        assert.deepStrictEqual(Catalogue.options(row, {}), [["rendered", "Formatted"], ["raw", "Plain text"]]);
     });
 
     test.it("a big folder listed in an awkward order still sorts in n log n comparisons", () => {

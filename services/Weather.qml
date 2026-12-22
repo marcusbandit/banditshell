@@ -52,12 +52,20 @@ Singleton {
     readonly property bool night: clock.hours < 6 || clock.hours >= 20
     readonly property string icon: root.iconFor(Number(root.current?.weatherCode ?? 0), root.night)
 
+    SharedService {
+        id: link
+
+        name: "weather"
+        owner: root
+        keys: ["current", "place", "failure", "failedFor", "fetchedFor", "fetchedAt", "suggestion", "suggestedFor"]
+    }
+
     function iconFor(code: int, dark: bool): string {
         return Forecast.wttrIcon(code, dark);
     }
 
     function loadOutlook(): void {
-        if (!root.wanted || !root.coordinates || outlookReader.running)
+        if (Host.guest || !root.wanted || !root.coordinates || outlookReader.running)
             return;
         outlookReader.imperial = root.imperial;
         outlookReader.command = ["curl", "-fsS", "--max-time", "10", Forecast.outlookUrl(root.coordinates, root.imperial)];
@@ -83,7 +91,7 @@ Singleton {
     }
 
     function retry(): void {
-        if (!root.wanted || reader.running)
+        if (Host.guest || !root.wanted || reader.running)
             return;
         const place = root.location;
         reader.place = place;

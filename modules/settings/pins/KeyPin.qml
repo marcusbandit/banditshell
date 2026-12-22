@@ -9,7 +9,6 @@ Column {
     id: root
 
     readonly property string pinId: SettingsView.pin?.id ?? ""
-    readonly property bool shell: root.pinId.startsWith("shell:")
     readonly property var key: SettingsKeys.find(root.pinId)
     property bool listening: false
 
@@ -105,22 +104,7 @@ Column {
         }
     }
 
-    StyledText {
-        width: parent.width
-        text: `${root.shell ? "Written to the shell’s own include in Hyprland." : "Only works while Files has focus."} If another action already uses the keys, it moves here.`
-        color: Appearance.colour.textDim
-        wrapMode: Text.WordWrap
-    }
-
-    StyledText {
-        width: parent.width
-        visible: !root.shell
-        textFormat: Text.StyledText
-        text: `config <font color="${Appearance.colour.textDim}">files.keys</font>`
-        color: Appearance.colour.textFaint
-    }
-
-    Button {
+    SettingsButton {
         size: 0
         style: "accent"
         text: root.listening ? "Listening" : "Change"

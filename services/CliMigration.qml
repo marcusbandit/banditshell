@@ -31,6 +31,14 @@ Singleton {
 
     property bool nodeAvailable: false
 
+    SharedService {
+        id: link
+
+        name: "cliMigration"
+        owner: root
+        keys: ["deprecated"]
+    }
+
     function scan(): void {
         if (!root.nodeAvailable || !HyprConfig.scanned)
             return;
@@ -108,7 +116,7 @@ Singleton {
     }
 
     Component.onCompleted: {
-        if (Config.ready)
+        if (Config.ready && !Host.guest)
             probe.running = true;
     }
 
@@ -116,7 +124,7 @@ Singleton {
         target: Config
 
         function onReadyChanged(): void {
-            if (Config.ready && !root.nodeAvailable)
+            if (Config.ready && !root.nodeAvailable && !Host.guest)
                 probe.running = true;
         }
     }

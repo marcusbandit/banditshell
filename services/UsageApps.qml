@@ -34,6 +34,14 @@ Singleton {
 
     readonly property string activeClass: Hypr.classOf(Hypr.activeClient)
 
+    Connections {
+        target: Host
+
+        function onArrived(): void {
+            root.save();
+        }
+    }
+
     function appsFor(day: date): var {
         const live = root.revision;
         return Days.top(root.days, Days.dayKey(day));
@@ -154,6 +162,10 @@ Singleton {
             }
 
             root.days = Days.prune(disk, new Date());
+            if (Host.guest) {
+                root.revision += 1;
+                return;
+            }
             Qt.callLater(root.begin);
         }
 
@@ -164,7 +176,8 @@ Singleton {
                 console.warn(`UsageApps: could not read ${root.path} (${err}); counting this session in memory only.`);
                 root.keep = false;
             }
-            root.begin();
+            if (!Host.guest)
+                root.begin();
         }
     }
 }

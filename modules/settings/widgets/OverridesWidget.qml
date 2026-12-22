@@ -82,7 +82,7 @@ Column {
             Accessible.name: "Symbol or file"
             anchors.verticalCenter: parent.verticalCenter
             visible: !!root.chosen
-            placeholder: "symbol or file"
+            placeholder: "Symbol or file"
             onCommitted: t => {
                 if (!t.trim() || !root.chosen)
                     return;
@@ -93,10 +93,9 @@ Column {
             }
         }
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.chosen
-            size: 0
             text: "Pick"
             onClicked: {
                 root.adding = !root.adding;

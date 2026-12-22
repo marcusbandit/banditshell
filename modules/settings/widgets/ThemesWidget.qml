@@ -30,7 +30,7 @@ Item {
     }
 
     function cellAt(columns: int): real {
-        return (root.width - Appearance.padding.normal * 2 - (columns - 1) * root.gap) / columns;
+        return (root.width - (columns - 1) * root.gap) / columns;
     }
 
     readonly property var cards: Themes.catalogue.map(t => Appearance.lightCard({
@@ -54,7 +54,7 @@ Item {
                 }])
 
     width: parent ? parent.width : 0
-    implicitHeight: grid.childrenRect.height + Appearance.padding.small
+    implicitHeight: grid.childrenRect.height
 
     HoverHandler {
         onHoveredChanged: if (hovered)
@@ -81,7 +81,6 @@ Item {
     Item {
         id: grid
 
-        y: Appearance.padding.small
         width: root.width
 
         Repeater {
@@ -149,7 +148,7 @@ Item {
                     StyledText {
                         Accessible.ignored: true
                         width: parent.width
-                        text: card.modelData.name
+                        text: card.modelData.name.charAt(0).toUpperCase() + card.modelData.name.slice(1)
                         color: card.modelData.foreground
                         elide: Text.ElideRight
                     }

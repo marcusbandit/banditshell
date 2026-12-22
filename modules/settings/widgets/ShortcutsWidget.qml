@@ -41,7 +41,7 @@ Column {
         delete next[name];
         Config.set(root.aliases ? "launcher.aliases" : "launcher.hotkeys", next);
         SettingsView.drop(root.aliases ? `${name} is no longer an alias` : `${Chords.chordText(item.chord).toLowerCase()} is free again`, root.aliases ? "label" : "keyboard", {
-            label: "undo",
+            label: "Undo",
             run: () => {
                 const back = Object.assign({}, root.map);
                 back[name] = item;

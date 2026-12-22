@@ -9,6 +9,7 @@ import "catalogue.js" as Catalogue
 import "durations.js" as Durations
 import "../../services/dictation-events.js" as DictationEvents
 import "screens.js" as Screens
+import "settings-store.js" as Store
 import "../../config/files-zoom.js" as FilesZoom
 
 Singleton {
@@ -31,6 +32,72 @@ Singleton {
     property var wrote: null
 
     property bool loaded: false
+
+    property var refusal: null
+
+    property var stored: ({
+            planned: {},
+            ui: {},
+            changes: []
+        })
+
+    property bool storing: false
+
+    readonly property bool saving: saver.running || root.storing || HyprConfig.applying || Object.keys(Monitors.queued).length > 0 || Hotspot.dirty || Hotspot.working || Assistant.saving
+
+    SharedService {
+        id: link
+
+        name: "settings"
+        owner: root
+        acts: ["reloadShell"]
+        keys: ["refusal"]
+
+        onTaken: if (root.refusal)
+            root.refused(root.refusal.why, root.refusal.go)
+    }
+
+    property var linked: []
+
+    function share(): void {
+        root.linked = [Assistant, Clipboard, Clock, DarkMode, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
+    }
+
+    function reloadShell(): void {
+        if (!link.ask("reloadShell", [], true))
+            Quickshell.reload(true);
+    }
+
+    onRefused: (why, go) => {
+        if (Host.sharing)
+            root.refusal = {
+                at: Date.now(),
+                why,
+                go
+            };
+    }
+
+    Connections {
+        target: Host
+
+        function onArrived(): void {
+            root.refusal = null;
+        }
+
+        function onRefused(why: string, go: string): void {
+            root.refused(why, go);
+        }
+    }
+
+    function receive(k: string, body: string): string {
+        const got = Store.parse(body);
+        if (!got || root.v(k) === undefined)
+            return `refused: the shell has no setting called ${k}`;
+        root.muteLog = true;
+        root.set(k, got.value);
+        root.muteLog = false;
+        return "";
+    }
 
     readonly property string path: `${Config.stateDir}/settings.json`
 
@@ -169,6 +236,7 @@ Singleton {
             anim: "anim.base",
             workspaceSlide: "anim.workspaceSlide",
             sidebarW: "sidebar.width",
+            railWidth: "sidebar.railWidth",
             sbStyle: "sidebar.style",
             sbGlance: "sidebar.glance",
             sbBright: "sidebar.status.brightness",
@@ -214,7 +282,6 @@ Singleton {
             launcherScreen: "launcher.screen",
             launcherEscape: "launcher.escape",
             menuW: "menu.width",
-            settingsW: "settings.width",
             concept: "launcher.concept",
             listPinned: "launcher.list.pinned",
             listRecents: "launcher.list.recents",
@@ -371,7 +438,34 @@ Singleton {
         return root.planDefaults[k] !== undefined;
     }
 
+    readonly property var shapeKeys: ({
+            rounding: "rounding",
+            power: "roundingPower",
+            border: "gapsOut"
+        })
+    readonly property bool followed: !!Config.values.compositor.follow && Compositor.available && !Config.values.edge.bare
+    property string unfollowedBy: ""
+
+    function follows(k: string): bool {
+        return root.followed && root.shapeKeys[k] !== undefined;
+    }
+
+    function reshape(k: string, value: var): void {
+        if (Compositor.isHyprland && Config.values.sourceEdits?.acknowledged && !root.hyprRefusal(k))
+            return root.hyprWrite(k, value);
+        const now = {};
+        for (const key of Object.keys(root.shapeKeys))
+            now[key] = root.v(key);
+        now[k] = value;
+        Config.set("compositor.follow", false);
+        for (const key of Object.keys(now))
+            Config.set(root.configBacked[key], now[key]);
+        root.unfollowedBy = k;
+    }
+
     function v(k: string): var {
+        if (root.follows(k))
+            return root.hyprAsked(k) ?? Compositor[root.shapeKeys[k]];
         const cfg = root.configBacked[k];
         if (cfg) {
             const raw = Config.get(cfg);
@@ -502,7 +596,7 @@ Singleton {
 
     function resettable(k: string): bool {
         const cfg = root.configBacked[k];
-        if (!cfg || !Catalogue.resettable(root.rowOf(k)))
+        if (!cfg || root.follows(k) || !Catalogue.resettable(root.rowOf(k)))
             return false;
         const t = root.transforms[k];
         if (!t)
@@ -524,22 +618,6 @@ Singleton {
             root.log(k, r, before, after);
     }
 
-    function resetPage(pageId: string): var {
-        const was = [];
-        root.muteLog = true;
-        for (const k of Catalogue.pageChanges(pageId, root)) {
-            const before = root.v(k);
-            root.set(k, root.defaultOf(k));
-            if (JSON.stringify(root.v(k)) !== JSON.stringify(before))
-                was.push({
-                    k,
-                    value: before
-                });
-        }
-        root.muteLog = false;
-        return was;
-    }
-
     function putBack(was: var): void {
         root.muteLog = true;
         for (const w of was)
@@ -558,6 +636,8 @@ Singleton {
     }
 
     function write(k: string, value: var): void {
+        if (root.follows(k))
+            return root.reshape(k, value);
         const cfg = root.configBacked[k];
         if (cfg) {
             const t = root.transforms[k];
@@ -730,7 +810,7 @@ Singleton {
         function onZoneMoved(zone: string): void {
             SettingsView.drop(`the zone is ${zone} now`, "public", {
                 label: "restart the shell",
-                run: () => Update.restart()
+                run: () => root.restartShell()
             });
         }
     }
@@ -740,6 +820,11 @@ Singleton {
     property string penWanted: ""
 
     function mapPen(name: string): void {
+        if (Host.write("penScreen", name, "penMap")) {
+            PenMap.monitorName = name === "all" ? "" : name;
+            PenMap.mapped = name !== "all";
+            return;
+        }
         if (name === "all") {
             root.penWanted = "";
             PenMap.unbind();
@@ -856,6 +941,9 @@ Singleton {
         root.changes = list;
         root.muteLog = true;
         root.set(c.k, c.old);
+        if (root.unfollowedBy === c.k)
+            Config.set("compositor.follow", true);
+        root.unfollowedBy = "";
         root.muteLog = false;
         root.save();
         return c;
@@ -865,6 +953,13 @@ Singleton {
         const m = Catalogue.MODES.find(x => x.id === id);
         if (!m || Modes.current === id)
             return;
+        if (Host.guest)
+            Config.flush();
+        if (Host.write("mode", id, "modes")) {
+            Modes.current = id;
+            Modes.icon = id === "none" ? "" : m.icon;
+            return;
+        }
         root.muteLog = true;
         for (const key of Object.keys(Modes.was))
             root.set(key, Modes.was[key]);
@@ -1320,7 +1415,7 @@ Singleton {
         const mine = root.bandOf(Monitors.selected);
         if (mine && !out.some(o => o[0] === mine))
             out.push([mine, root.bandLabel(mine)]);
-        out.push(["", "any"]);
+        out.push(["", "Any"]);
         return out;
     }
 
@@ -1429,10 +1524,10 @@ Singleton {
     readonly property int trayCount: Tray.items.length
     readonly property int starredCount: Object.keys(Config.values.launcher.starred ?? {}).length
     readonly property var currencies: Currency.codes
-    readonly property var themeChoices: [["", "the one picked above"]].concat(Themes.catalogue.map(t => [t.name, t.name]))
-    readonly property var noteVaults: [["", "the one Obsidian opened last"]].concat(Notes.vaults.map(v => [v.path, v.name]))
+    readonly property var themeChoices: [["", "Current theme"]].concat(Themes.catalogue.map(t => [t.name, t.name]))
+    readonly property var noteVaults: [["", "Last opened in Obsidian"]].concat(Notes.vaults.map(v => [v.path, v.name]))
 
-    readonly property var aiModels: [["", "automatic"]].concat(Assistant.models.map(m => [m, Assistant.labelOf(m)]))
+    readonly property var aiModels: [["", "Automatic"]].concat(Assistant.models.map(m => [m, Assistant.labelOf(m)]))
     readonly property string aiTool: Assistant.agent ? Assistant.agentInfo.name : "Ollama"
     readonly property string aiNote: ({
             off: "off",
@@ -1501,7 +1596,7 @@ Singleton {
         return best ? `next alarm ${TimeFormat.time(new Date(best), false)}` : "no alarms set";
     }
 
-    readonly property bool watching: Settings.open
+    readonly property bool watching: Host.guest && Settings.open
 
     property double tick: Date.now()
 
@@ -1609,6 +1704,20 @@ Singleton {
             layout: {
                 path: "general:layout",
                 fallback: "dwindle"
+            },
+            rounding: {
+                path: "decoration:rounding",
+                integer: true,
+                fallback: 0
+            },
+            power: {
+                path: "decoration:rounding_power",
+                fallback: 2
+            },
+            border: {
+                path: "general:gaps_out",
+                integer: true,
+                fallback: 0
             },
             kbLayout: {
                 path: "input:kb_layout",
@@ -2276,7 +2385,7 @@ Singleton {
     }
 
     function adoptMode(): void {
-        if (!root.loaded || !Modes.loaded || root.planned.mode === undefined)
+        if (Host.guest || !root.loaded || !Modes.loaded || root.planned.mode === undefined)
             return;
         const id = String(root.planned.mode);
         Modes.adopt(id, Catalogue.MODES.find(m => m.id === id)?.icon ?? "", root.planned.modeWas);
@@ -2297,7 +2406,7 @@ Singleton {
 
     function adopt(): void {
         root.adoptMode();
-        if (!root.loaded || !Config.ready)
+        if (Host.guest || !root.loaded || !Config.ready)
             return;
         const moved = Object.keys(root.planned).filter(k => root.configBacked[k] && !root.plannedKey(k));
         if (!moved.length)
@@ -2325,7 +2434,7 @@ Singleton {
 
     function carryScreens(): void {
         const old = root.planned.screens;
-        if (!root.loaded || !old || !Monitors.outputs.length)
+        if (Host.guest || !root.loaded || !old || !Monitors.outputs.length)
             return;
         const specs = root.stagedSpecs();
         const fields = {};
@@ -2380,31 +2489,66 @@ Singleton {
         onTriggered: root.flush()
     }
 
-    function flush(): void {
-        store.setText(JSON.stringify({
+    function snapshot(): var {
+        return {
             planned: root.planned,
             ui: root.ui,
             changes: root.changes
-        }, null, 2) + "\n");
+        };
+    }
+
+    function hold(next: var): void {
+        root.stored = next;
+        root.planned = next.planned;
+        root.ui = next.ui;
+        root.changes = next.changes;
+    }
+
+    function flush(): void {
+        current.path = "";
+        current.path = root.path;
+        const disk = Store.read(current.text());
+        root.hold(disk ? Store.merge(root.stored, root.snapshot(), disk) : root.snapshot());
+        root.storing = true;
+        store.setText(JSON.stringify(root.stored, null, 2) + "\n");
+    }
+
+    FileView {
+        id: current
+
+        blockLoading: true
+        preload: false
+        printErrors: false
     }
 
     FileView {
         id: store
 
         path: root.path
+        watchChanges: true
         printErrors: false
 
+        onFileChanged: reload()
+        onSaved: root.storing = false
+        onSaveFailed: root.storing = false
+
         onLoaded: {
-            try {
-                const data = JSON.parse(store.text());
-                const stored = data.planned ?? {};
-                root.planned = root.withoutRetired(stored);
-                if (Object.keys(root.planned).length !== Object.keys(stored).length)
-                    saver.restart();
-                root.ui = data.ui ?? {};
-                root.changes = (data.changes ?? []).map(c => root.upgradedChange(c));
-            } catch (e) {
+            const disk = Store.read(store.text());
+            if (!disk)
                 console.warn(`SettingsState: ${root.path} is not valid, starting fresh`);
+            else if (root.loaded) {
+                if (!saver.running)
+                    root.hold(disk);
+                return;
+            } else {
+                root.hold({
+                    planned: disk.planned,
+                    ui: disk.ui,
+                    changes: disk.changes.map(c => root.upgradedChange(c))
+                });
+                root.planned = root.withoutRetired(disk.planned);
+                if (!Host.guest && Object.keys(root.planned).length !== Object.keys(disk.planned).length)
+                    saver.restart();
             }
             root.loaded = true;
             root.adopt();

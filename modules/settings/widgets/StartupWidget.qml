@@ -71,7 +71,7 @@ Column {
                         remove: true
                     });
                     SettingsView.drop(`${gone.name.toLowerCase()} stays shut at startup`, "remove_circle", {
-                        label: "undo",
+                        label: "Undo",
                         run: () => root.change({
                             restore: {
                                 path: gone.row.path,
@@ -97,9 +97,8 @@ Column {
         detail: StartupApps.summary
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Add"
             onClicked: {
                 root.adding = !root.adding;

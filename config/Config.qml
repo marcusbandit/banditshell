@@ -1252,6 +1252,16 @@ Singleton {
                 root.values[key] = next[key];
     }
 
+    readonly property bool guest: Quickshell.env("BANDITSHELL_APP") === "settings"
+
+    property bool writing: false
+
+    readonly property bool saving: saver.running || root.writing
+
+    property var written: []
+
+    property double writtenAt: 0
+
     property double unsavedSince: 0
     property var unsaved: []
 
@@ -1276,8 +1286,17 @@ Singleton {
     function save(): void {
         if (Configuration.saveDecision(root.loaded, root.unreadable) !== "write")
             return;
+        current.path = "";
+        current.path = root.path;
+        const plan = Configuration.savePlan(current.text(), root.tree, root.unsaved, root.defaults, root.keepsChannel(), root.opaque, root.literals);
+        if (!plan)
+            return console.warn(`Config: ${root.path} is not valid, so nothing is saved over it`);
         root.unsaved = [];
+        root.written = plan.written;
+        root.writtenAt = Date.now();
+        root.adopt(Configuration.reuse(root.tree, plan.values));
         root.lastWritten = JSON.stringify(root.tree, null, 4) + "\n";
+        root.writing = true;
         file.setText(root.lastWritten);
     }
 
@@ -1295,6 +1314,14 @@ Singleton {
         path: `${root.stateDir}/keep-channel`
         blockLoading: true
         watchChanges: false
+        printErrors: false
+    }
+
+    FileView {
+        id: current
+
+        blockLoading: true
+        preload: false
         printErrors: false
     }
 
@@ -1321,6 +1348,13 @@ Singleton {
             root.problemColumn = got.at?.column ?? 0;
             root.problemReason = got.at?.reason ?? "";
             root.brokenText = got.at ? raw : "";
+            root.lastWritten = "";
+            const lost = Date.now() - root.writtenAt < 500 && !got.unreadable ? Configuration.lostPairs(got.values, root.written) : [];
+            root.written = [];
+            if (lost.length) {
+                root.unsaved = lost.concat(root.unsaved);
+                root.saveSoon();
+            }
             root.unreadable = got.unreadable;
             const next = saver.running ? Configuration.reapply(got.values, root.unsaved, root.literals) : got.values;
             if (next !== root.tree)
@@ -1333,7 +1367,7 @@ Singleton {
             if (got.unreadable)
                 return console.warn(`Config: ${root.path} is not valid (${got.problem}), so it is left untouched and the shell runs on ${kept} until it is fixed.`);
 
-            if (got.save) {
+            if (got.save && !root.guest) {
                 console.log("Config: schema changed, updating config.json (your values are kept).");
                 Qt.callLater(root.save);
             }
@@ -1356,13 +1390,16 @@ Singleton {
             if (got.unreadable)
                 console.warn(`Config: could not read ${root.path} (${FileViewError.toString(err)}), so it is left untouched and the shell runs on ${kept}.`);
 
-            if (got.save) {
+            if (got.save && !root.guest) {
                 root.rewatch = true;
                 Qt.callLater(root.save);
             }
         }
 
+        onSaveFailed: root.writing = false
+
         onSaved: {
+            root.writing = false;
             if (!root.rewatch)
                 return;
             root.rewatch = false;

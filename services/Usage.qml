@@ -36,6 +36,14 @@ Singleton {
 
     readonly property double dayMs: 24 * 60 * 60 * 1000
 
+    Connections {
+        target: Host
+
+        function onArrived(): void {
+            root.save();
+        }
+    }
+
     function forDay(day: date): var {
 
         const live = root.revision;
@@ -202,6 +210,10 @@ Singleton {
                 return root.absorb(disk);
 
             root.spans = disk;
+            if (Host.guest) {
+                root.revision += 1;
+                return;
+            }
 
             Qt.callLater(root.begin);
         }
@@ -215,7 +227,8 @@ Singleton {
                 console.warn(`Usage: could not read ${root.path} (${err}); tracking this session in memory only.`);
                 root.keep = false;
             }
-            root.begin();
+            if (!Host.guest)
+                root.begin();
         }
     }
 }

@@ -61,7 +61,7 @@ ShellRoot {
 }
 QML
     (cd "$dir" && env -i \
-        PATH="$PATH" \
+        PATH="$work/shims:$PATH" \
         HOME="$dir.home" \
         XDG_RUNTIME_DIR="$dir.runtime" \
         LANG=C.UTF-8 \
@@ -79,8 +79,12 @@ QML
     return "$code"
 }
 
-mkdir -p "$work/shell" "$work/installer"
-for entry in config services components modules previews shell.qml preview.qml diablo.qml; do
+mkdir -p "$work/shell" "$work/installer" "$work/shims"
+for tool in ddcutil brightnessctl; do
+    printf '#!/bin/sh\nexit 1\n' >"$work/shims/$tool"
+    chmod +x "$work/shims/$tool"
+done
+for entry in config services components modules previews shell.qml preview.qml diablo.qml settings.qml; do
     ln -s "$root/$entry" "$work/shell/$entry"
 done
 for entry in "$root"/installer/*; do

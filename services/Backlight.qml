@@ -17,7 +17,7 @@ Singleton {
     property var pending: ({})
 
     function refresh(): void {
-        if (!ToolInstaller.has("brightnessctl") || listing.running)
+        if (Host.guest || !ToolInstaller.has("brightnessctl") || listing.running)
             return;
         listing.running = true;
     }
@@ -32,7 +32,7 @@ Singleton {
 
     function setLevel(name: string, fraction: real): void {
         const device = root.devices.find(d => d.name === name);
-        if (!device)
+        if (Host.guest || !device)
             return;
         const next = Object.assign({}, root.levels);
         next[name] = fraction;

@@ -118,6 +118,17 @@ Singleton {
         return Words.currentHeadline(root.ahead);
     }
 
+    SharedService {
+        id: link
+
+        name: "update"
+        owner: root
+        acts: ["check", "apply"]
+        keys: ["state", "behind", "ahead", "target", "headBranch", "error", "phaseText", "warnings", "summaryText", "detailsText", "buttonText", "restartNeeded", "deps", "result", "checking", "baseVersion", "release", "targetVersion", "previous", "previousVersion", "previousSettings", "goingBack", "fetchedAt"]
+
+        onTaken: root.checkedAt = new Date(root.fetchedAt)
+    }
+
     function commit(sha: string): bool {
         return /^[0-9a-f]{40,64}$/.test(sha);
     }
@@ -127,6 +138,8 @@ Singleton {
     }
 
     function check(): void {
+        if (link.ask("check", [], true))
+            return;
         root.inspect(true);
     }
 
@@ -163,6 +176,8 @@ Singleton {
     }
 
     function apply(): void {
+        if (link.ask("apply", [], true))
+            return;
         if (root.busy || root.checking || root.paused || root.diverged)
             return;
 
@@ -355,7 +370,7 @@ Singleton {
     FileView {
         id: resultFile
 
-        path: root.resultPath
+        path: Host.guest ? "" : root.resultPath
         printErrors: false
         watchChanges: true
 
@@ -367,7 +382,7 @@ Singleton {
     FileView {
         id: progressFile
 
-        path: root.progressPath
+        path: Host.guest ? "" : root.progressPath
         printErrors: false
         watchChanges: true
 
@@ -377,7 +392,7 @@ Singleton {
 
     Timer {
         interval: 700
-        running: root.busy
+        running: root.busy && !Host.guest
         repeat: true
         onTriggered: {
             progressFile.reload();
@@ -399,7 +414,7 @@ Singleton {
 
     Timer {
         interval: 1500
-        running: root.remembered
+        running: root.remembered && !Host.guest
         repeat: false
         onTriggered: root.wake()
     }
@@ -409,12 +424,12 @@ Singleton {
 
         interval: Math.max(0, Config.values.updates.interval) * 60 * 1000
         repeat: true
-        running: interval > 0
+        running: interval > 0 && !Host.guest
         onTriggered: root.check()
     }
 
     property string checkedBranch: ""
-    onBranchChanged: if (root.checkedBranch !== "" && root.branch !== root.checkedBranch)
+    onBranchChanged: if (!Host.guest && root.checkedBranch !== "" && root.branch !== root.checkedBranch)
         root.check()
 
     Timer {

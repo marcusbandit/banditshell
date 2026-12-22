@@ -1,0 +1,244 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "host.js" as Logic
+
+Singleton {
+    id: root
+
+    readonly property bool guest: Quickshell.env("BANDITSHELL_APP") === "settings"
+
+    property bool serving: false
+
+    readonly property string path: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/banditshell-shared.json`
+    readonly property string session: `${Quickshell.processId}-${Date.now()}`
+
+    property int app: 0
+    property var links: ({})
+
+    readonly property bool sharing: root.serving && root.app > 0
+
+    property int shell: 0
+    property string attachedTo: ""
+    property var shared: ({})
+    property var asks: []
+    property var current: null
+    property var held: ({})
+    property int round: 0
+
+    readonly property bool busy: root.current !== null || root.asks.length > 0
+
+    signal refused(string why, string go)
+    signal arrived
+    signal left
+
+    function join(link: var): void {
+        root.links[link.name] = link;
+    }
+
+    function ask(name: string, args: var, latest: bool): bool {
+        return root.guest && root.send("act", name, {
+            args: args ?? []
+        }, latest);
+    }
+
+    function write(key: string, value: var, service: string): bool {
+        root.held[service] = true;
+        return root.guest && root.send("write", key, {
+            value: value ?? null
+        }, true);
+    }
+
+    function send(verb: string, name: string, body: var, latest: bool): bool {
+        if (!root.shell) {
+            root.refused("the shell is not running", "");
+            return true;
+        }
+        root.held[Logic.serviceOf(name)] = true;
+        root.asks = Logic.enqueue(root.asks, {
+            verb,
+            name,
+            body: JSON.stringify(body),
+            latest
+        });
+        root.next();
+        return true;
+    }
+
+    function next(): void {
+        if (root.current || !root.asks.length)
+            return;
+        root.current = root.asks[0];
+        root.asks = root.asks.slice(1);
+        caller.exec(["timeout", "10", "qs", "ipc", "--pid", String(root.shell), "call", "settings", root.current.verb, root.current.name, root.current.body]);
+    }
+
+    function answered(code: int, said: string): void {
+        root.current = null;
+        if (code !== 0)
+            root.refused("the shell did not answer", "");
+        else if (said.startsWith("refused: "))
+            root.refused(said.slice(9), "");
+        if (root.asks.length)
+            root.next();
+        else
+            settle.restart();
+    }
+
+    function act(name: string, body: string): string {
+        const link = root.links[Logic.serviceOf(name)];
+        const what = Logic.actionOf(name);
+        if (!link || !link.acts.includes(what))
+            return `refused: the shell has nothing called ${name}`;
+        const args = Logic.parse(body)?.args;
+        if (!Array.isArray(args))
+            return `refused: ${name} came without its arguments`;
+        const said = link.owner[what](...args);
+        return typeof said === "string" && said.startsWith("refused: ") ? said : "";
+    }
+
+    function attach(pid: int): string {
+        if (!root.serving || pid <= 0)
+            return "refused: this shell takes no apps";
+        root.app = pid;
+        root.arrived();
+        root.publishSoon();
+        return "attached";
+    }
+
+    function detach(pid: int): void {
+        if (root.app !== pid)
+            return;
+        root.app = 0;
+        root.left();
+        root.publish();
+    }
+
+    function publishSoon(): void {
+        if (root.sharing)
+            publisher.restart();
+    }
+
+    function publish(): void {
+        if (!root.serving)
+            return;
+        if (root.app) {
+            alive.path = "";
+            alive.path = `/proc/${root.app}/cmdline`;
+            if (!alive.text()) {
+                root.app = 0;
+                root.left();
+            }
+        }
+        store.path = "";
+        store.path = root.path;
+        const owner = Logic.parse(store.text());
+        if (owner?.session && owner.session !== root.session)
+            return;
+        root.put();
+    }
+
+    function put(): void {
+        const values = {};
+        if (root.app)
+            for (const name of Object.keys(root.links))
+                values[name] = root.links[name].values;
+        store.setText(JSON.stringify({
+            pid: Quickshell.processId,
+            session: root.session,
+            values
+        }) + "\n");
+    }
+
+    function take(text: string): void {
+        const got = Logic.parse(text);
+        if (!got?.session)
+            return;
+        root.shell = got.pid;
+        root.shared = got.values ?? {};
+        if (got.session === root.attachedTo)
+            return;
+        root.attachedTo = got.session;
+        greeter.exec(["timeout", "10", "qs", "ipc", "--pid", String(got.pid), "call", "settings", "attach", String(Quickshell.processId)]);
+    }
+
+    function rejoin(): void {
+        root.attachedTo = "";
+        watched.reload();
+    }
+
+    function leave(): void {
+        if (root.guest && root.shell)
+            Quickshell.execDetached(["timeout", "10", "qs", "ipc", "--pid", String(root.shell), "call", "settings", "detach", String(Quickshell.processId)]);
+    }
+
+    onServingChanged: if (root.serving)
+        root.put()
+
+    Timer {
+        id: publisher
+
+        interval: 40
+        onTriggered: root.publish()
+    }
+
+    Timer {
+        id: settle
+
+        interval: 250
+        onTriggered: {
+            root.held = ({});
+            root.round += 1;
+        }
+    }
+
+    Process {
+        id: caller
+
+        stdout: StdioCollector {
+            id: reply
+        }
+
+        onExited: code => root.answered(code, reply.text.trim())
+    }
+
+    Process {
+        id: greeter
+
+        onExited: code => {
+            if (code !== 0)
+                root.shell = 0;
+        }
+    }
+
+    FileView {
+        id: alive
+
+        preload: false
+        blockLoading: true
+        printErrors: false
+    }
+
+    FileView {
+        id: store
+
+        path: root.path
+        preload: false
+        blockLoading: true
+        blockWrites: true
+        printErrors: false
+    }
+
+    FileView {
+        id: watched
+
+        path: root.guest && !Quickshell.env("BANDITSHELL_PREVIEW") ? root.path : ""
+        watchChanges: true
+        printErrors: false
+
+        onFileChanged: watched.reload()
+        onLoaded: root.take(watched.text())
+    }
+}

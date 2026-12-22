@@ -19,11 +19,19 @@ Singleton {
         });
     }
 
+    SharedService {
+        id: link
+
+        name: "panels"
+        owner: root
+        acts: ["open", "toggle"]
+    }
+
     function open(name: string, args: var): void {
         const handler = root.own[name];
         if (handler)
             handler.open(args ?? {});
-        else
+        else if (!link.ask("open", [name, args ?? {}], false))
             root.host?.openPanel(name, args ?? {});
     }
 
@@ -31,7 +39,7 @@ Singleton {
         const handler = root.own[name];
         if (handler)
             handler.toggle(args ?? {});
-        else
+        else if (!link.ask("toggle", [name, args ?? {}], false))
             root.host?.togglePanel(name, args ?? {});
     }
 

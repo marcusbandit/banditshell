@@ -117,15 +117,10 @@ test("L3 lets the children of a looping sequence through and stops a one-shot in
     assert.deepStrictEqual(lines("components/BatteryMeter.qml", text, "L3"), [7]);
 });
 
-test("L3 allows every animation in a file whose entry says all", () => {
-    const text = "Item {\n    NumberAnimation on t { from: 0; to: 1 }\n}\n";
-    assert.strictEqual(hits("modules/settings/scenes/UsageScene.qml", text, "L3").length, 0);
-});
-
 test("every looping clock on the allow list carries a reason", () => {
     for (const entry of lintRules.LOOPING_CLOCKS) {
         assert.ok(entry.reason.length > 0, entry.file);
-        assert.ok(["infinite", "all"].includes(entry.scope), entry.file);
+        assert.ok(entry.scope === "infinite", entry.file);
         assert.ok(fs.existsSync(path.join(ROOT, entry.file)), `${entry.file} exists`);
     }
 });

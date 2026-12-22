@@ -22,7 +22,7 @@ Column {
         return "near";
     }
 
-    readonly property var groups: [["on", "connected"], ["paired", "paired"], ["near", "nearby"], ["blocked", "blocked"]].map(g => ({
+    readonly property var groups: [["on", "Connected"], ["paired", "Paired"], ["near", "Nearby"], ["blocked", "Blocked"]].map(g => ({
                 key: g[0],
                 name: g[1],
                 list: Bluetooth.devices.filter(d => root.stateOf(d) === g[0])
@@ -56,7 +56,7 @@ Column {
         visible: !Bluetooth.enabled
         card: true
         interactive: false
-        label: "bluetooth is off"
+        label: "Bluetooth is off"
         onPointed: SettingsView.hovered = root.row
     }
 
@@ -109,10 +109,9 @@ Column {
                     onActivated: SettingsView.openPin("dev", dev.modelData.address, dev.label)
                     onPointed: SettingsView.hovered = root.row
 
-                    Button {
+                    SettingsButton {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: dev.near
-                        size: 0
                         text: dev.busy ? "Pairing" : "Pair"
                         onClicked: Bluetooth.toggleDevice(dev.modelData)
                     }

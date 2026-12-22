@@ -125,17 +125,15 @@ Column {
                 anchors.right: parent.right
                 spacing: Appearance.padding.small
 
-                Button {
+                SettingsButton {
                     text: "Cancel"
                     style: "bare"
-                    size: 0
                     onClicked: root.close()
                 }
 
-                Button {
+                SettingsButton {
                     text: ThemeEditor.saving ? "Saving" : "Save"
                     style: "accent"
-                    size: 0
                     interactive: form.problem === "" && !ThemeEditor.saving
                     onClicked: ThemeEditor.save(nameField.draft, form.colours)
                 }

@@ -458,3 +458,22 @@ function echoes(loaded, unreadable, raw, lastWritten) {
 function unsavedAfterRead(unreadable, saving, unsaved) {
     return unreadable || saving ? unsaved : [];
 }
+
+function savePlan(raw, tree, pairs, defaults, keepChannel, opaque, literals) {
+    const got = raw ? readText(raw, { values: tree }, defaults, keepChannel, opaque, literals) : { values: tree, unreadable: false };
+    if (got.unreadable)
+        return null;
+    let values = got.values;
+    for (const pair of pairs) {
+        const next = assign(values, [pair], literals);
+        if (!next.refused)
+            values = next.values;
+    }
+    const written = pairs.map(pair => ({ key: pair[0], was: lookup(got.values, pair[0]) }));
+    return { values, written: written.map(one => Object.assign(one, { value: lookup(values, one.key) })) };
+}
+
+function lostPairs(values, written) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return written.filter(one => !same(one.was, one.value) && same(lookup(values, one.key), one.was)).map(one => [one.key, one.value]);
+}

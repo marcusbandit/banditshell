@@ -9,13 +9,13 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property bool wanted: Config.values.polkit.agent && !Quickshell.env("BANDITSHELL_PREVIEW")
+    readonly property bool wanted: !Host.guest && Config.values.polkit.agent && !Quickshell.env("BANDITSHELL_PREVIEW")
 
     property PolkitAgent agent: null
 
     property var stopped: []
 
-    readonly property bool serving: root.agent?.isRegistered ?? false
+    property bool serving: root.agent?.isRegistered ?? false
 
     readonly property var flow: root.agent?.flow ?? null
 
@@ -56,6 +56,15 @@ Singleton {
 
     property string screenName: ""
 
+    SharedService {
+        id: link
+
+        name: "polkit"
+        owner: root
+        acts: ["expect", "forget"]
+        keys: ["serving"]
+    }
+
     function submit(secret: string): void {
         if (root.showing)
             root.shown = null;
@@ -71,6 +80,8 @@ Singleton {
     }
 
     function expect(label: string, program: string): void {
+        if (link.ask("expect", [label, program], false))
+            return;
         root.expected = {
             label: label,
             program: program
@@ -78,6 +89,8 @@ Singleton {
     }
 
     function forget(): void {
+        if (link.ask("forget", [], false))
+            return;
         root.expected = null;
     }
 

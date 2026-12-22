@@ -225,7 +225,7 @@ FocusScope {
                 x: 6
                 y: 4
                 visible: ghost.width > implicitWidth + 12
-                text: "now"
+                text: "Now"
                 color: Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }
@@ -418,7 +418,7 @@ FocusScope {
                     StyledText {
                         Accessible.ignored: !root.editable
                         visible: !!mon.follows && mon.height > 44
-                        text: `follows ${mon.follows}`
+                        text: `Follows ${mon.follows}`
                         color: Appearance.colour.chosen
                         font.pixelSize: Appearance.font.size.small
                     }
@@ -553,7 +553,7 @@ FocusScope {
                         Accessible.ignored: true
 
                         anchors.centerIn: parent
-                        text: "centred"
+                        text: "Centred"
                         color: Appearance.colour.onChosen
                         font.pixelSize: Appearance.font.size.small
                     }
@@ -606,7 +606,7 @@ FocusScope {
     StyledText {
         anchors.centerIn: parent
         visible: root.names.length === 0
-        text: "no screens reported"
+        text: "No screens reported"
         color: Appearance.colour.textFaint
     }
 
@@ -638,7 +638,7 @@ FocusScope {
                     return `${root.trouble.loose[0]} touches no other screen`;
                 if (footer.pending)
                     return root.staged.length === 1 ? `${root.staged[0]} needs Apply` : `${root.staged.length} screens need Apply`;
-                return "drag to move · arrows nudge · shift moves 10";
+                return "";
             }
         }
 
@@ -649,16 +649,14 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Appearance.padding.small
 
-            Button {
+            SettingsButton {
                 visible: footer.asking || footer.pending
-                size: 0
                 text: footer.asking ? "Go back" : "Reset"
                 onClicked: footer.asking ? SettingsState.revertApplied() : SettingsState.resetStage()
             }
 
-            Button {
+            SettingsButton {
                 visible: footer.asking || footer.pending
-                size: 0
                 style: "accent"
                 text: footer.asking ? "Keep" : "Apply"
                 interactive: footer.asking || !footer.clash

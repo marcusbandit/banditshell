@@ -1,3 +1,4 @@
+//@ pragma Env BANDITSHELL_APP = shell
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -19,7 +20,10 @@ ShellRoot {
     readonly property bool configLoaded: Config.loaded
 
     onConfigLoadedChanged: Trace.mark("config loaded")
-    Component.onCompleted: Trace.mark(Config.loaded ? "shell built, config loaded" : "shell built")
+    Component.onCompleted: {
+        Trace.mark(Config.loaded ? "shell built, config loaded" : "shell built");
+        Host.serving = true;
+    }
 
     readonly property var compositorSync: CompositorSync
     readonly property var idle: Idle
@@ -39,6 +43,16 @@ ShellRoot {
     readonly property var activities: Activities
     readonly property var levels: Levels
     readonly property var events: Events
+
+    property var workshopLayouts: null
+
+    Connections {
+        target: Host
+
+        function onArrived(): void {
+            workshopLayouts = WorkshopLayouts;
+        }
+    }
 
     LockScreen {}
 

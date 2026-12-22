@@ -45,6 +45,7 @@ singleton FilesPaste 1.0 FilesPaste.qml
 singleton FilesUndo 1.0 FilesUndo.qml
 singleton Focus 1.0 Focus.qml
 singleton GitHub 1.0 GitHub.qml
+singleton Host 1.0 Host.qml
 singleton Hotspot 1.0 Hotspot.qml
 singleton Hypr 1.0 Hypr.qml
 singleton HyprConfig 1.0 HyprConfig.qml
@@ -110,6 +111,7 @@ singleton ScriptCommands 1.0 ScriptCommands.qml
 singleton ScrollingGaps 1.0 ScrollingGaps.qml
 singleton SessionControl 1.0 SessionControl.qml
 singleton Settings 1.0 Settings.qml
+SharedService 1.0 SharedService.qml
 singleton Shell 1.0 Shell.qml
 singleton ShellActions 1.0 ShellActions.qml
 singleton SidebarState 1.0 SidebarState.qml

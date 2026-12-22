@@ -58,9 +58,9 @@ almost every day.
 - The island at the top of the screen. A notification, a song change, a
   finished download, a kernel update waiting for a reboot: the newest takes
   the big spot and the rest wait as bubbles beside it.
-- Settings that grow out of the sidebar, sorted into ten categories. Every
-  page drives the real thing, from Wi-Fi and Bluetooth to monitors, sound,
-  power and the night light schedule.
+- Settings in a window of their own. Your desktop is the menu: press the
+  sidebar, the launcher or a widget to change it, and watch it change. Or type
+  what you want in plain words.
 - A lock screen with your wallpaper blurred behind a large clock, media
   controls and power buttons you hold to confirm.
 - Quick controls, a calendar, notifications with do not disturb, a clipboard
@@ -68,8 +68,7 @@ almost every day.
   word-timed lyrics.
 - A wallpaper picker, bare mode that turns all of the chrome off at once, and
   a streamer mode with an OBS deck.
-- A memory. Restart the shell and the panels you had open come back, Settings
-  on the page you left it.
+- A memory. Restart the shell and the panels you had open come back.
 - Updates from the inside. The update menu fetches the new version, and the
   What's new card says what changed in plain words.
 

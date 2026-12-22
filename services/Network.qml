@@ -210,7 +210,7 @@ Singleton {
     readonly property bool wantChecking: Config.values.network.checkForInternet
 
     function applyChecking(): void {
-        if (root.canCheck && Networking.connectivityCheckEnabled !== root.wantChecking)
+        if (!Host.guest && root.canCheck && Networking.connectivityCheckEnabled !== root.wantChecking)
             Networking.connectivityCheckEnabled = root.wantChecking;
     }
 
@@ -235,7 +235,7 @@ Singleton {
         id: settle
 
         interval: 1500
-        onTriggered: if (root.checking)
+        onTriggered: if (root.checking && !Host.guest)
             root.checkNow()
     }
 
@@ -257,7 +257,7 @@ Singleton {
     Backoff {
         id: recheck
 
-        running: root.linked && root.checking && !root.online
+        running: !Host.guest && root.linked && root.checking && !root.online
         base: 8000
         cap: 120000
         onDue: root.checkNow()
@@ -1146,7 +1146,7 @@ Singleton {
             root.viewers = root.viewers.filter(other => other !== viewer);
     }
 
-    readonly property bool wantScanning: root.viewed || root.keepingFresh
+    readonly property bool wantScanning: root.viewed || (root.keepingFresh && !Host.guest)
 
     Timer {
         id: scanSettle

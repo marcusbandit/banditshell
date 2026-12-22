@@ -10,7 +10,7 @@ Scope {
 
     property alias panels: panelsHandler
 
-    readonly property var hidden: ["launcher", "session", "clipboard", "media", "calculator", "keyboard", "settings", "hotkeys", "wallpapers"]
+    readonly property var hidden: ["launcher", "session", "clipboard", "media", "calculator", "keyboard", "hotkeys", "wallpapers"]
     readonly property var pinned: ["quickControls", "island"]
 
     IpcHandler {

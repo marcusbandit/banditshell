@@ -21,7 +21,7 @@ Column {
     width: parent ? parent.width : 0
 
     Repeater {
-        model: root.names.length ? root.names : ["no special workspaces yet"]
+        model: root.names.length ? root.names : ["No special workspaces yet"]
 
         delegate: StyledText {
             required property string modelData

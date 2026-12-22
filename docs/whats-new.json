@@ -1,6 +1,39 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-2",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Settings is an app now, in a window of its own",
+          "go": "panel settings open"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Press a part of your desktop in Settings to change it",
+          "go": "panel settings open sidebar"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Type what you want in Settings, or ask your AI to change it",
+          "go": "panel settings open"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Every setting is one or two presses away, in 15 plain places",
+          "go": "panel settings open"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-22-accessible-controls",
       "date": "2026-12-22",
       "changes": [

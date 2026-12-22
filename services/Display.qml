@@ -82,6 +82,15 @@ Singleton {
 
     property bool easing: false
 
+    SharedService {
+        id: link
+
+        name: "display"
+        owner: root
+        acts: ["setLevel", "setWarmth", "setDisplayLevel", "retryDetect"]
+        keys: ["level", "kelvin", "lastWarm", "displays", "displayLevels"]
+    }
+
     function status(): string {
         const own = root.displays.filter(d => root.displayLevels[d.index] !== undefined);
         const brightness = !root.brightnessReady ? "none" : own.length ? root.displays.map(d => `${d.name}:${Math.round(root.levelOf(d) * 100)}%`).join(",") : root.levelKnown ? `${Math.round(root.level * 100)}%` : "unknown";
@@ -110,7 +119,7 @@ Singleton {
         target: Config.values
 
         function onScreenChanged(): void {
-            if (Config.ready && !gammaDebounce.running)
+            if (Config.ready && !Host.guest && !gammaDebounce.running)
                 root.followWarmth(false);
         }
     }
@@ -163,6 +172,10 @@ Singleton {
     }
 
     function setWarmth(k: int): void {
+        if (link.ask("setWarmth", [k], true)) {
+            root.kelvin = Math.max(0, Math.min(root.neutral, Math.round(k)));
+            return;
+        }
         root.holdSchedule();
         root.moveWarmth(k);
     }
@@ -181,6 +194,10 @@ Singleton {
 
     function setLevel(v: real): void {
         const f = Brightness.clamp(v, Config.values.launcher.systemControls?.lowestBrightness);
+        if (link.ask("setLevel", [v], true)) {
+            root.level = f;
+            return;
+        }
         if (root.levelKnown && Math.abs(f - root.level) < 0.001 && !Object.keys(root.displayLevels).length)
             return;
         root.level = f;
@@ -195,7 +212,7 @@ Singleton {
     }
 
     function setDisplayLevel(display: var, v: real): void {
-        if (!display?.index)
+        if (!display?.index || link.ask("setDisplayLevel", [display, v], true))
             return;
         const levels = Object.assign({}, root.displayLevels);
         levels[display.index] = Brightness.clamp(v, Config.values.launcher.systemControls?.lowestBrightness);
@@ -333,6 +350,8 @@ Singleton {
     }
 
     function retryDetect(): void {
+        if (link.ask("retryDetect", [], true))
+            return;
         root.ddcutilMissing = false;
         root.detect();
     }
@@ -343,12 +362,14 @@ Singleton {
 
     function detect(): void {
         root.detectedFor = root.outputKey();
-        if (root.ddcutilMissing || root.queue.some(job => job.kind === "detect"))
+        if (Host.guest || root.ddcutilMissing || root.queue.some(job => job.kind === "detect"))
             return;
         root.enqueue("detect", ["sh", "-c", "exec ddcutil detect --brief 2>/dev/null"]);
     }
 
     function enqueue(kind: string, command: var): void {
+        if (Host.guest)
+            return;
         root.queue = [...root.queue, {
                 kind,
                 command
@@ -482,7 +503,7 @@ Singleton {
         }
         const now = Date.now();
         root.warmWindow = root.currentWindow(now);
-        if (now < root.heldUntil)
+        if (Host.guest || now < root.heldUntil)
             return;
         const fraction = Nightlight.fractionAt(now, root.warmWindow, root.easeMs);
         if (fraction === root.appliedFraction)
@@ -505,12 +526,14 @@ Singleton {
     }
 
     function writeWarmth(): void {
+        if (Host.guest)
+            return;
         warmthFile.setText(`${root.kelvin}\n`);
         root.ensureGamma();
     }
 
     function ensureGamma(): void {
-        if (root.gammaGivenUp || gammaGuard.running)
+        if (Host.guest || root.gammaGivenUp || gammaGuard.running)
             return;
         gammaGuard.running = true;
     }

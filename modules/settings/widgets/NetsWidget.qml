@@ -12,7 +12,12 @@ Column {
 
     property var row: ({})
 
-    readonly property var list: Network.enabled && !Hotspot.active ? Network.networks : []
+    property bool unrolled: false
+    readonly property int hiddenCount: root.around.length - root.list.length
+
+    readonly property int most: 6
+    readonly property var around: Network.enabled && !Hotspot.active ? Network.networks : []
+    readonly property var list: root.unrolled ? root.around : root.around.filter((n, i) => i < root.most || n.connected || n.known)
 
     width: parent ? parent.width : 0
     spacing: Appearance.stroke.line
@@ -28,7 +33,7 @@ Column {
         visible: !Network.enabled
         card: true
         interactive: false
-        label: "wi-fi is off"
+        label: "Wi-Fi is off"
         detail: "ethernet still works"
         onPointed: SettingsView.hovered = root.row
     }
@@ -39,13 +44,12 @@ Column {
         card: true
         interactive: false
         icon: "wifi_tethering"
-        label: "wi-fi is running your hotspot"
+        label: "Wi-Fi is running your hotspot"
         detail: "it joins networks again once the hotspot is off"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Stop it"
             onClicked: SettingsState.set("hotspot", false)
         }
@@ -64,16 +68,16 @@ Column {
 
             SettingsTool {
                 icon: "qr_code_scanner"
-                tip: "scan a code"
+                tip: "Scan a code"
                 on: SettingsView.pin?.type === "scan"
-                onClicked: SettingsView.openPin("scan", "scan", "scan a code")
+                onClicked: SettingsView.openPin("scan", "scan", "Scan a code")
             }
 
             SettingsTool {
                 icon: "add"
                 tip: "join a hidden network"
                 on: SettingsView.pin?.type === "net" && SettingsView.pin.id === ""
-                onClicked: SettingsView.openPin("net", "", "hidden network")
+                onClicked: SettingsView.openPin("net", "", "Hidden network")
             }
 
             SettingsTool {
@@ -120,7 +124,7 @@ Column {
             width: root.width
             card: true
             joinedAbove: net.index > 0
-            joinedBelow: net.index < nets.count - 1
+            joinedBelow: net.index < nets.count - 1 || root.hiddenCount > 0
             looseAbove: net.index > 0 && (nets.itemAt(net.index - 1)?.loose ?? false)
             looseBelow: net.index < nets.count - 1 && (nets.itemAt(net.index + 1)?.loose ?? false)
             label: net.modelData.name
@@ -156,6 +160,21 @@ Column {
                 pill: "object"
                 color: Appearance.colour.chosen
             }
+        }
+    }
+
+    SettingsRowFrame {
+        width: root.width
+        visible: root.hiddenCount > 0
+        card: true
+        joinedAbove: true
+        label: `${root.hiddenCount} more`
+        onActivated: root.unrolled = true
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: "expand_more"
+            color: Appearance.colour.textDim
         }
     }
 }

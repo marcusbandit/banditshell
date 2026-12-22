@@ -234,6 +234,7 @@ Singleton {
         codexCache.reload();
         root.probed = false;
         prober.running = true;
+        link.ask("reprobe", [], true);
     }
 
     function list(): void {
@@ -563,6 +564,27 @@ Singleton {
         root.list();
     }
 
+    SharedService {
+        id: link
+
+        name: "assistant"
+        owner: root
+        acts: ["reloadKey", "reprobe"]
+    }
+
+    readonly property bool saving: keySaver.running || keyWriter.running
+
+    function reloadKey(): void {
+        openaiKey.reload();
+    }
+
+    function reprobe(): void {
+        root.signedIn = ({});
+        root.signInCheckedAt = 0;
+        root.probed = false;
+        root.refresh();
+    }
+
     function signOut(): void {
         if (!root.agent || signOutRun.running)
             return;
@@ -578,6 +600,7 @@ Singleton {
         }
         root.setSignedIn(backend, false);
         root.checkNote = `signed out of ${Logic.AGENTS[backend].name}`;
+        link.ask("reprobe", [], true);
     }
 
     function contextRead(kind: string, text: string, question: string, topic: string): void {
@@ -1139,6 +1162,8 @@ Singleton {
             keyWriter.secret = "";
             keyWriter.stdinEnabled = false;
         }
+
+        onExited: link.ask("reloadKey", [], true)
     }
 
     function loadedKey(backend: string, text: string): void {

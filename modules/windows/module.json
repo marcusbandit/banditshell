@@ -13,7 +13,7 @@
     "optional": []
   },
   "provides": {
-    "singletons": [],
+    "singletons": ["WorkshopLayouts"],
     "ipc": []
   },
   "config": {

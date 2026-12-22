@@ -15,12 +15,12 @@ Item {
     readonly property string screen: Settings.screenName
     readonly property string shown: Wallpaper.currentOn(root.screen)
     readonly property bool usable: SettingsState.v("wallOn")
-    readonly property int columns: SettingsView.tiny ? 2 : 4
+    readonly property int columns: root.width < 340 ? 2 : root.width < 700 ? 3 : 4
     readonly property real gap: Appearance.padding.small
-    readonly property real tile: (root.width - Appearance.padding.normal * 2 - (root.columns - 1) * root.gap) / root.columns
+    readonly property real tile: (root.width - (root.columns - 1) * root.gap) / root.columns
 
     width: parent ? parent.width : 0
-    implicitHeight: grid.height + Appearance.padding.small + Appearance.padding.normal
+    implicitHeight: grid.height
 
     HoverHandler {
         onHoveredChanged: if (hovered)
@@ -30,8 +30,6 @@ Item {
     Grid {
         id: grid
 
-        x: Appearance.padding.normal
-        y: Appearance.padding.small
         columns: root.columns
         spacing: root.gap
 
@@ -125,7 +123,7 @@ Item {
 
                 HoverTip {
                     host: wp
-                    text: Wallpaper.nameOf(wp.modelData).toLowerCase()
+                    text: Wallpaper.nameOf(wp.modelData)
                 }
             }
         }

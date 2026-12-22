@@ -159,9 +159,8 @@ Column {
             label: "Custom layout"
             detail: SettingsState.customInUse || (WorkshopLayouts.layouts.length ? WorkshopLayouts.layouts.map(m => m.name).join(" · ") : "nothing drawn yet")
 
-            Button {
+            SettingsButton {
                 anchors.verticalCenter: parent.verticalCenter
-                size: 0
                 icon: "draw"
                 text: "Draw one"
                 visible: !LayoutDraft.editing || LayoutDraft.original !== ""
@@ -190,7 +189,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Appearance.padding.small
 
-                    Button {
+                    SettingsButton {
                         size: 0
                         icon: "play_arrow"
                         text: "Use"
@@ -199,7 +198,7 @@ Column {
                         onClicked: WindowLayouts.use(saved.layoutName)
                     }
 
-                    Button {
+                    SettingsButton {
                         size: 0
                         icon: "edit"
                         text: "Edit"

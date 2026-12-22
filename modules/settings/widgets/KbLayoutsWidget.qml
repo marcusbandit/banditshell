@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import "../catalogue.js" as Catalogue
 
 Column {
     id: root
@@ -38,7 +39,7 @@ Column {
             looseAbove: lay.index > 0 && (layouts.itemAt(lay.index - 1)?.loose ?? false)
             looseBelow: lay.index < layouts.count - 1 ? (layouts.itemAt(lay.index + 1)?.loose ?? false) : adder.loose
             interactive: false
-            label: lay.modelData.name
+            label: Catalogue.sentence(lay.modelData.name)
             detail: lay.index ? SettingsState.layoutSwitchNote : "leads"
             onPointed: SettingsView.hovered = root.row
             lead: Component {
@@ -73,7 +74,7 @@ Column {
                     const at = lay.index;
                     if (root.save(next))
                         SettingsView.drop(`dropped ${gone.name}`, "keyboard", {
-                            label: "undo",
+                            label: "Undo",
                             run: () => {
                                 const back = root.list.slice();
                                 back.splice(at, 0, gone);
@@ -97,9 +98,8 @@ Column {
         label: "Add a layout"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Add"
             onClicked: {
                 const next = root.pool.find(p => !root.list.some(l => l.code === p[1]));

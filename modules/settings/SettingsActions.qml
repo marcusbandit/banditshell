@@ -10,6 +10,8 @@ import "restore.js" as Restore
 Singleton {
     id: root
 
+    readonly property var compositorSync: CompositorSync
+
     function run(act: string, row: var, from: Item): void {
         switch (act) {
         case "testNotif":
@@ -20,13 +22,11 @@ Singleton {
             return SettingsView.drop("launcher forgot what you use · a to z again", "history");
         case "clearClip":
             {
-                const kept = Clipboard.entries.slice();
                 Clipboard.clear();
                 return SettingsView.drop("clipboard cleared", "delete_sweep", {
                     label: "undo",
                     run: () => {
-                        Clipboard.entries = kept.filter(e => e.pinned || !e.file);
-                        Clipboard.save();
+                        Clipboard.restore();
                         SettingsView.drop("put back", "undo");
                     }
                 });
@@ -44,22 +44,19 @@ Singleton {
         case "aiAccount":
             return SettingsState.toggleAssistantAccount();
         case "tour":
-            {
-                const screen = Settings.screenName;
-                Settings.hide();
-                return Panels.open("tour", {
-                    screen: screen
-                });
-            }
+            return Panels.open("tour", {
+                screen: Settings.screenName
+            });
         case "lockNow":
-            Settings.hide();
             return SessionControl.requestLock();
         case "reload":
-            return Quickshell.reload(true);
+            return SettingsState.reloadShell();
         case "rules":
-            Files.installRules();
+            if (!Host.ask("files.installRules", [], true))
+                Files.installRules();
             return SettingsView.drop("window rules read again", "rule");
         case "reread":
+            Host.ask("compositor.refresh", [], true);
             CompositorSync.refresh();
             return SettingsView.drop(`read hyprland again · rounding ${Math.round(Compositor.rounding)} · gaps ${Compositor.gapsOut}`, "sync");
         case "previewReveal":
@@ -77,7 +74,7 @@ Singleton {
         case "exportCfg":
             return root.exportSettings();
         case "importCfg":
-            return SettingsView.openPin("restore", "", "restore settings");
+            return SettingsView.openPin("restore", "", "Restore settings");
         }
         console.warn(`SettingsActions: nothing knows how to ${act}`);
     }

@@ -2,60 +2,76 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import "settings-summon.js" as Summon
+import qs.config
 
 Singleton {
     id: root
 
-    property bool open: false
+    readonly property string appId: "banditshell.settings"
+
+    property bool open: Host.app > 0
     property string screenName: ""
     property string page: "home"
     property string reveal: ""
-    property bool covered: false
+    property bool active: false
+
+    property bool resumed: false
 
     signal summoned(string screen)
 
     function show(screen: string, which: string): void {
-        const span = root.open ? null : Trace.begin("settings open");
-        const seen = root.open && !root.covered && (!screen || screen === root.screenName);
-        root.screenName = screen || root.screenName || Quickshell.screens[0]?.name || "";
-        if (which)
-            root.page = which;
-        root.open = true;
-        if (!seen)
-            root.summoned(root.screenName);
-        Trace.step("shown", span);
-    }
-
-    function hide(): void {
-        const span = root.open ? Trace.begin("settings close") : null;
-        root.open = false;
-        root.covered = false;
-        Trace.step("hidden", span);
-    }
-
-    function toggle(screen: string): void {
-        if (Summon.toggleAction(root.open, root.covered, screen, root.screenName) === "hide")
-            root.hide();
-        else
-            root.show(screen, "");
+        root.openAt(screen, which, "");
     }
 
     function openAt(screen: string, page: string, row: string): void {
-        root.show(screen, page);
+        if (!Host.guest) {
+            root.summoned(screen || (Quickshell.screens[0]?.name ?? ""));
+            root.command(["open", row || page]);
+            return;
+        }
+        if (page)
+            root.page = page;
         root.reveal = row ?? "";
+        const raise = root.open;
+        root.open = true;
+        if (raise)
+            Hypr.focusApp(root.appId);
+    }
+
+    function toggle(screen: string): void {
+        if (!Host.guest) {
+            if (!root.open)
+                root.summoned(screen || (Quickshell.screens[0]?.name ?? ""));
+            root.command(["toggle"]);
+        } else if (root.open && root.active) {
+            root.hide();
+        } else {
+            root.openAt("", "", "");
+        }
+    }
+
+    function hide(): void {
+        if (Host.guest)
+            root.open = false;
+        else if (root.open)
+            root.command(["close"]);
+    }
+
+    function command(words: var): void {
+        Config.flush();
+        Quickshell.execDetached([`${Quickshell.shellDir}/cli/banditshell`, "settings", ...words.filter(word => word)]);
     }
 
     function remember(): void {
-        Relaunch.keep("settings", {
-            open: root.open,
-            screen: root.screenName,
-            page: root.page
-        });
+        if (Host.guest)
+            Relaunch.keep("settings", {
+                process: Quickshell.processId,
+                open: root.open,
+                page: root.page
+            });
     }
 
     onOpenChanged: root.remember()
-    onScreenNameChanged: root.remember()
     onPageChanged: root.remember()
 
     Component.onCompleted: {
@@ -64,12 +80,13 @@ Singleton {
             toggle: args => root.toggle(args.screen ?? ""),
             isOpen: () => root.open
         });
-        const was = Relaunch.recall("settings");
-        if (!was)
+        if (!Host.guest)
             return;
-        if (was.page)
+        const was = Relaunch.recall("settings");
+        root.resumed = was?.process === Quickshell.processId;
+        if (was?.page)
             root.page = was.page;
-        if (was.open && Quickshell.screens.some(s => s.name === was.screen))
-            root.show(was.screen, "");
+        root.open = !root.resumed || was.open;
+        root.remember();
     }
 }

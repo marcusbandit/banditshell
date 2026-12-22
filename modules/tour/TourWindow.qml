@@ -81,8 +81,6 @@ PanelWindow {
         return item ? item.mapToItem(null, item.width, 0).x : 0;
     }
 
-    readonly property real settingsEdge: (win.frame?.barWidth ?? win.band) + Appearance.sizes.settingsWidth + win.gap
-
     readonly property real islandHeight: win.band + (win.shell?.island?.compactHeight ?? Appearance.font.line.small) + win.gap
 
     readonly property var aim: {
@@ -130,15 +128,7 @@ PanelWindow {
                     h: win.corner
                 },
                 sides: ["leftBottom", "above"],
-                avoid: [
-                    {
-                        x: 0,
-                        y: 0,
-                        w: win.settingsEdge,
-                        h: win.height
-                    }
-                ],
-                room: win.width - win.corner - win.gap - win.settingsEdge
+                avoid: []
             };
         }
         return {
@@ -262,7 +252,7 @@ PanelWindow {
             sourceComponent: TourCard {
                 x: glideX.value
                 y: glideY.value + (1 - shown.value) * Appearance.padding.large
-                width: Math.min(implicitWidth, win.bounds.w, Math.max(win.islandWidth, win.aim.room ?? Infinity))
+                width: Math.min(implicitWidth, win.bounds.w)
                 height: implicitHeight
                 opacity: shown.value
                 visible: shown.value > 0.001

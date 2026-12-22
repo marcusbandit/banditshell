@@ -54,16 +54,14 @@ Column {
         spacing: Appearance.padding.small
         visible: !!root.d
 
-        Button {
+        SettingsButton {
             visible: root.st === "blocked"
-            size: 0
             text: "Unblock"
             onClicked: Bluetooth.setBlocked(root.d, false)
         }
 
-        Button {
+        SettingsButton {
             visible: root.st !== "blocked"
-            size: 0
             style: "accent"
             interactive: !root.busy
             text: root.st === "on" ? "Disconnect" : root.st === "near" ? "Pair" : "Connect"
@@ -76,16 +74,14 @@ Column {
             }
         }
 
-        Button {
+        SettingsButton {
             visible: root.st === "on" || root.st === "paired"
-            size: 0
             text: root.d?.trusted ? "Stop trusting" : "Trust"
             onClicked: Bluetooth.setTrusted(root.d, !root.d.trusted)
         }
 
-        Button {
+        SettingsButton {
             visible: root.st === "on" || root.st === "paired"
-            size: 0
             style: "ring"
             text: "Forget"
             onClicked: {
@@ -96,9 +92,8 @@ Column {
             }
         }
 
-        Button {
+        SettingsButton {
             visible: root.st !== "blocked"
-            size: 0
             style: "ring"
             alarm: true
             text: "Block"

@@ -45,7 +45,6 @@ PanelWindow {
 
     readonly property LazyPanel media: mediaLayer
 
-    readonly property LazyPanel settings: settingsLayer
 
     readonly property LazyPanel whatsNew: whatsNewLayer
 
@@ -278,7 +277,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    WlrLayershell.keyboardFocus: win.underFullscreen ? WlrKeyboardFocus.None : (keyringLayer.item?.needsKeyboard ?? false) || (settingsLayer.item?.holdsKeys ?? false) || win.covering || win.claiming || quickLayer.pinned || menuLayer.needsKeyboard || sidebarSheet.open ? WlrKeyboardFocus.Exclusive : mediaLayer.open || menuLayer.wantsEscape || islandLayer.wantsEscape || settingsLayer.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.underFullscreen ? WlrKeyboardFocus.None : (keyringLayer.item?.needsKeyboard ?? false) || win.covering || win.claiming || quickLayer.pinned || menuLayer.needsKeyboard || sidebarSheet.open ? WlrKeyboardFocus.Exclusive : mediaLayer.open || menuLayer.wantsEscape || islandLayer.wantsEscape ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     WlrLayershell.namespace: "banditshell"
 
@@ -343,17 +342,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: settingsLayer.open ? settingsLayer.maskItem : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
             item: whatsNewLayer.open ? whatsNewLayer.maskItem : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: settingsLayer.open ? (settingsLayer.item?.toastMask ?? null) : null
         }
 
         Region {
@@ -539,9 +528,9 @@ PanelWindow {
             anchors.fill: parent
             backdrop: behind
 
-            readable: settingsLayer.open || launcherLayer.reading
+            readable: launcherLayer.reading
 
-            panels: [...body.barBlobs, ...body.lowered([...menuLayer.blobs, ...launcherLayer.blobs, ...wallpaperLayer.blobs, ...launchEdge.blobs, ...quickLayer.blobs, ...sessionLayer.blobs, ...calcLayer.blobs, ...settingsLayer.blobs, ...keyringLayer.blobs]), ...keyboardLayer.blobs, ...tip.blobs, ...body.lowered(settingsCorner.blobs), ...body.lowered(glance.blobs)]
+            panels: [...body.barBlobs, ...body.lowered([...menuLayer.blobs, ...launcherLayer.blobs, ...wallpaperLayer.blobs, ...launchEdge.blobs, ...quickLayer.blobs, ...sessionLayer.blobs, ...calcLayer.blobs, ...keyringLayer.blobs]), ...keyboardLayer.blobs, ...tip.blobs, ...body.lowered(settingsCorner.blobs), ...body.lowered(glance.blobs)]
         }
 
         BandProgress {
@@ -898,28 +887,6 @@ PanelWindow {
 
             panel: MediaController {
                 border: win.border
-            }
-        }
-
-        LazyPanel {
-            id: settingsLayer
-
-            name: "settings"
-            anchors.fill: parent
-            anchors.topMargin: chassis.streamReach
-
-            needed: Settings.open && Settings.screenName === (win.screen?.name ?? "")
-
-            onOpenChanged: if (open)
-                win.closeOthers(settingsLayer)
-
-            panel: SettingsPanel {
-                originX: chassis.barWidth
-                band: win.border
-                backdrop: behind
-                glassAt: Qt.point(0, chassis.streamReach)
-                menuOpen: menuLayer.open
-                yielded: win.panelOpen || menuLayer.open || Prompts.awayIn(settingsLayer.QsWindow.window) || (quickLayer.active && farEdge > win.width - quickLayer.panelWidth)
             }
         }
 

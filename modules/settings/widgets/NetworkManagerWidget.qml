@@ -25,19 +25,17 @@ SettingsRowFrame {
     onPointed: SettingsView.hovered = root.row
     Component.onCompleted: SettingsState.recheckManager()
 
-    Button {
+    SettingsButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.started
-        size: 0
         style: "accent"
         text: "Restart"
         onClicked: SettingsState.restartShell()
     }
 
-    Button {
+    SettingsButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.failed
-        size: 0
         text: "Open the log"
         onClicked: SettingsState.openManagerLog()
     }

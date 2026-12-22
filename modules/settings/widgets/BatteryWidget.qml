@@ -13,16 +13,6 @@ Column {
     spacing: Appearance.stroke.line
 
     SettingsRowFrame {
-        width: root.width
-        visible: !Battery.available
-        card: true
-        off: true
-        icon: "battery_unknown"
-        label: "No battery"
-        detail: "this machine runs on mains · these come back when one shows up"
-    }
-
-    SettingsRowFrame {
         id: charge
 
         width: root.width

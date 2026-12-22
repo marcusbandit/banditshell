@@ -43,6 +43,8 @@ Singleton {
     }
 
     function keep(id: string): void {
+        if (Host.guest)
+            return;
         root.stored = id;
         store.setText(`${id}\n`);
     }

@@ -14,8 +14,17 @@ Singleton {
 
     signal lockRequested
 
+    SharedService {
+        id: link
+
+        name: "session"
+        owner: root
+        acts: ["requestLock"]
+    }
+
     function requestLock(): void {
-        root.lockRequested();
+        if (!link.ask("requestLock", [], true))
+            root.lockRequested();
     }
 
     function lacksLogind(what: string): bool {

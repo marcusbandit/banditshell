@@ -80,10 +80,9 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
 
-                Button {
+                SettingsButton {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: rule.muted
-                    size: 0
                     text: "Unmute"
                     onClicked: Notifications.endMute(rule.modelData)
                 }
@@ -129,9 +128,8 @@ Column {
         label: "Add an app"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Add"
             onClicked: root.adding = !root.adding
         }

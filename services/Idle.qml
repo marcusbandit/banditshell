@@ -44,6 +44,14 @@ Singleton {
 
     readonly property var steps: JSON.parse(root.planText)
 
+    SharedService {
+        id: link
+
+        name: "idle"
+        owner: root
+        keys: ["handler", "handlerTimes", "handlerRead"]
+    }
+
     function run(name: string): void {
         if (name === "lock")
             SessionControl.requestLock();
@@ -96,7 +104,7 @@ Singleton {
 
         property bool rested: false
 
-        enabled: root.napping
+        enabled: root.napping && !Host.guest
         timeout: 1
         respectInhibitors: false
 
@@ -112,6 +120,7 @@ Singleton {
     }
 
     IdleMonitor {
+        enabled: !Host.guest
         timeout: root.presenceSeconds
         respectInhibitors: true
 
@@ -123,7 +132,7 @@ Singleton {
     }
 
     Instantiator {
-        model: root.steps
+        model: Host.guest ? [] : root.steps
 
         delegate: IdleMonitor {
             required property var modelData
@@ -148,7 +157,7 @@ Singleton {
     Process {
         id: handler
 
-        running: true
+        running: !Host.guest
         command: ["pgrep", "-l", "-x", Plan.IDLE_DAEMONS.join("|")]
 
         stdout: StdioCollector {
@@ -159,6 +168,8 @@ Singleton {
     }
 
     onHandlerChanged: {
+        if (Host.guest)
+            return;
         root.handlerTimes = null;
         root.handlerConfig = "";
         root.handlerRead = root.handler !== "hypridle";
@@ -202,11 +213,12 @@ Singleton {
 
     Timer {
         interval: root.handlerRecheckMs
-        running: true
+        running: !Host.guest
         onTriggered: root.recheck()
     }
 
     IdleMonitor {
+        enabled: !Host.guest
         timeout: root.presenceSeconds / 2
         respectInhibitors: true
 

@@ -32,7 +32,7 @@ Column {
         visible: root.list.length === 0
         topPadding: Appearance.padding.small
         bottomPadding: Appearance.padding.normal
-        text: "nothing changed yet. everything you flip shows up here with a way back."
+        text: "Nothing changed yet. everything you flip shows up here with a way back."
         color: Appearance.colour.textFaint
         wrapMode: Text.WordWrap
     }

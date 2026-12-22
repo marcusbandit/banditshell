@@ -21,6 +21,14 @@ Singleton {
 
     readonly property string trouble: root.probed && !root.available ? "no power profile daemon installed · power-profiles-daemon does this" : ""
 
+    SharedService {
+        id: link
+
+        name: "powerProfile"
+        owner: root
+        keys: ["profile"]
+    }
+
     function label(profile: string): string {
         return Logic.labelOf(profile);
     }
@@ -109,7 +117,7 @@ fi
             watcherRestart.restart()
     }
 
-    onAvailableChanged: watcher.running = root.available
+    onAvailableChanged: watcher.running = root.available && !Host.guest
 
     Timer {
         id: watcherRestart
@@ -120,7 +128,7 @@ fi
 
     Timer {
         interval: 30000
-        running: root.available && !watcher.running
+        running: root.available && !Host.guest && !watcher.running
         repeat: true
         onTriggered: root.refresh()
     }

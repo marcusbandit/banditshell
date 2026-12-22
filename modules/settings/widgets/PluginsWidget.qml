@@ -192,14 +192,14 @@ Column {
         Row {
             spacing: Appearance.padding.small
 
-            Button {
+            SettingsButton {
                 size: 0
                 style: "accent"
                 text: "Got it"
                 onClicked: root.dismissIntro()
             }
 
-            Button {
+            SettingsButton {
                 size: 0
                 text: "Open plugins folder"
                 onClicked: root.openFolder()
@@ -221,9 +221,8 @@ Column {
         detail: "the introduction again"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Show"
             onClicked: root.introAgain = true
         }
@@ -243,9 +242,8 @@ Column {
         detail: `a plugin is a folder in ${root.folder.replace(Quickshell.env("HOME"), "~")}`
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Open folder"
             onClicked: root.openFolder()
         }
@@ -283,9 +281,8 @@ Column {
                 onActivated: root.setOn(plugin.modelData.id, !plugin.on)
                 onPointed: SettingsView.hovered = root.row
 
-                Button {
+                SettingsButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 0
                     visible: !!plugin.modelData.error || !!plugin.modelData.crashed
                     text: "Log"
                     onClicked: System.openWith(plugin.modelData.log)

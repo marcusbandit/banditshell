@@ -14,9 +14,10 @@ Item {
     signal committed(string path)
 
     property bool editing: false
+    readonly property bool typing: root.editing || root.path === "" && !root.readOnly
 
-    implicitWidth: root.editing ? field.implicitWidth : shown.implicitWidth
-    implicitHeight: Math.max(shown.implicitHeight, root.editing ? field.implicitHeight : 0)
+    implicitWidth: root.typing ? field.implicitWidth : shown.implicitWidth
+    implicitHeight: Math.max(shown.implicitHeight, root.typing ? field.implicitHeight : 0)
 
     function expand(p: string): string {
         return p.startsWith("~") ? `${Quickshell.env("HOME")}${p.slice(1)}` : p;
@@ -28,7 +29,7 @@ Item {
         Accessible.name: root.Accessible.name
 
         anchors.verticalCenter: parent.verticalCenter
-        visible: !root.editing
+        visible: !root.typing
         path: root.path
         readOnly: root.readOnly
         browseTip: root.browseTip
@@ -45,7 +46,7 @@ Item {
         Accessible.name: root.Accessible.name || "Path"
 
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.editing
+        visible: root.typing
         width: 260
         text: root.path
         onCommitted: t => {

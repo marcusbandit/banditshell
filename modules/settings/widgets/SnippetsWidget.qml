@@ -33,7 +33,7 @@ Column {
         if (root.editing === snippet.id)
             root.editing = "";
         SettingsView.drop(`${snippet.name || "snippet"} removed`, "short_text", {
-            label: "undo",
+            label: "Undo",
             run: () => Snippets.restore(snippet, at)
         });
     }
@@ -78,7 +78,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.6
                 text: form.snippet.name
-                placeholder: "name"
+                placeholder: "Name"
             }
 
             SettingsField {
@@ -88,7 +88,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.4
                 text: form.snippet.keyword
-                placeholder: "keyword"
+                placeholder: "Keyword"
                 mono: true
             }
         }
@@ -141,7 +141,7 @@ Column {
                 StyledText {
                     Accessible.ignored: true
                     visible: !body.text
-                    text: "text to type"
+                    text: "Text to type"
                     color: Appearance.colour.textFaint
                 }
             }
@@ -156,12 +156,11 @@ Column {
             Repeater {
                 model: root.placeholders
 
-                delegate: Button {
+                delegate: SettingsButton {
                     required property string modelData
 
                     text: modelData
                     style: "plate"
-                    size: 0
                     onClicked: {
                         body.insert(body.cursorPosition, `{${modelData}}`);
                         body.forceActiveFocus();
@@ -191,17 +190,15 @@ Column {
                 anchors.right: parent.right
                 spacing: Appearance.padding.small
 
-                Button {
+                SettingsButton {
                     text: "Cancel"
                     style: "bare"
-                    size: 0
                     onClicked: root.editing = ""
                 }
 
-                Button {
+                SettingsButton {
                     text: "Save"
                     style: "accent"
-                    size: 0
                     interactive: form.ready
                     onClicked: form.save()
                 }

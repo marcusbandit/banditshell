@@ -18,7 +18,7 @@ Column {
     width: parent ? parent.width : 0
 
     function nameOf(id: string): string {
-        return (Apps.entryById(id)?.name ?? id).toLowerCase();
+        return Apps.entryById(id)?.name ?? id;
     }
 
     function drop(id: string): void {
@@ -30,7 +30,7 @@ Column {
         else
             Apps.setHidden(entry, false);
         SettingsView.drop(root.starred ? `unstarred ${root.nameOf(id)}` : `${root.nameOf(id)} shows again`, root.starred ? "star" : "visibility", {
-            label: "undo",
+            label: "Undo",
             run: () => root.starred ? Apps.setStarred(entry, true) : Apps.setHidden(entry, true)
         });
     }
@@ -65,7 +65,7 @@ Column {
 
         SettingsChip {
             adder: true
-            text: "add"
+            text: "Add"
             onClicked: {
                 root.adding = !root.adding;
                 if (root.adding)

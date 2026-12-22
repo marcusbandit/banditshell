@@ -64,9 +64,8 @@ Column {
         label: "New folder"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Make"
             onClicked: {
                 Apps.createFolder("new folder");

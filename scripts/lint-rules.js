@@ -29,8 +29,6 @@ const LOOPING_CLOCKS = [
     { file: "modules/media/Scrubber.qml", scope: "infinite", reason: "the scrubber's wave phase" },
     { file: "modules/settings/MiniWorkspaces.qml", scope: "infinite", reason: "a demo clock of the settings scenes" },
     { file: "modules/settings/scenes/SceneClock.qml", scope: "infinite", reason: "the demo clock of the settings scenes" },
-    { file: "modules/settings/scenes/DefaultsScene.qml", scope: "all", reason: "a demo clock of the settings scenes" },
-    { file: "modules/settings/scenes/UsageScene.qml", scope: "all", reason: "a demo clock of the settings scenes" },
     { file: "modules/settings/widgets/ViaWidget.qml", scope: "infinite", reason: "the settings keyboard widget spinner" }
 ];
 
@@ -38,8 +36,6 @@ const COLOUR_DATA = [
     { file: "components/vt.js", reason: "the terminal emulator's xterm ANSI palette and its default foreground and background" },
     { file: "modules/settings/MiniWorkspaces.qml", reason: "the brand colours of the sample apps in the settings workspace mock-up" },
     { file: "modules/settings/catalogue.js", reason: "a sample clipboard entry whose text is a hex colour" },
-    { file: "modules/settings/scenes/FilesScene.qml", reason: "the painted stand-in for an image in the files mock-up" },
-    { file: "modules/settings/scenes/TerminalScene.qml", reason: "the One Dark palette, a named external terminal theme the mock-up shows" },
     { file: "modules/wallpaper/WallpaperPicker.qml", reason: "the fixed colour swatches the wallpaper picker filters by" }
 ];
 
@@ -271,7 +267,8 @@ function readValue(code, from) {
 }
 
 function ruleL1(ctx) {
-    return ctx.scanned.commentLines.map(line => ({ line, detail: "comment" }));
+    const lines = ctx.text.split("\n");
+    return ctx.scanned.commentLines.filter(line => !/^\/\/@ pragma \w/.test(lines[line - 1])).map(line => ({ line, detail: "comment" }));
 }
 
 function ruleL2(ctx) {
@@ -311,8 +308,6 @@ function ruleL3(ctx) {
     const found = [];
     for (const node of nodes) {
         if (allowance) {
-            if (allowance.scope === "all")
-                continue;
             const looping = nodes.some(other => other.open <= node.open && other.close >= node.close && loopsForever(code, other));
             if (looping)
                 continue;

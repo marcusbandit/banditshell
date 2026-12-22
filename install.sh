@@ -153,6 +153,7 @@ build_table() {
     add_step path                          "path_present"                            @path                         2 "banditshell on your PATH: ~/.local/bin/banditshell, when nothing else provides one"
     add_step files-entry                   "files_entry_present"                     @files-entry                  2 "Files in the launcher and the application menus: ~/.local/share/applications/banditshell-files.desktop"
     add_step mixer-entry                   "mixer_entry_present"                     @mixer-entry                  2 "the Volume Mixer in the application menus: ~/.local/share/applications/banditshell-mixer.desktop"
+    add_step settings-entry                "settings_entry_present"                  @settings-entry               2 "Settings in the launcher and the application menus: ~/.local/share/applications/banditshell.settings.desktop"
     add_step home-bin                      "home_bin_present"                        @home-bin                     2 "the command an exec-once line starts the shell with: ~/bin/banditshell"
     add_step lua-api                       "lua_api_present"                         @lua-api                      2 "the Lua module for binds: the shim beside hyprland.lua and the checkout pointer"
     add_step spicy-lyrics                  "spicy_lyrics_present"                    @spicy                        2 "word-timed lyrics: Spicetify and Spicy Lyrics, in Spotify"
@@ -264,6 +265,8 @@ files_entry_present() { app_entry_present banditshell-files.desktop; }
 install_files_entry() { install_app_entry banditshell-files.desktop; }
 mixer_entry_present() { app_entry_present banditshell-mixer.desktop; }
 install_mixer_entry() { install_app_entry banditshell-mixer.desktop; }
+settings_entry_present() { app_entry_present banditshell.settings.desktop; }
+install_settings_entry() { install_app_entry banditshell.settings.desktop; }
 
 HOME_BIN="$HOME/bin"
 
@@ -920,6 +923,7 @@ run_step() {
         @home-bin) install_home_bin && ok=0 ;;
         @files-entry) install_files_entry && ok=0 ;;
         @mixer-entry) install_mixer_entry && ok=0 ;;
+        @settings-entry) install_settings_entry && ok=0 ;;
         @lua-api) install_lua_api && ok=0 ;;
         @helpers) install_helpers && ok=0 ;;
         @spicy) install_spicy_lyrics && ok=0 ;;

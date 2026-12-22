@@ -22,7 +22,7 @@ Column {
         visible: root.keys.length === 0
         card: true
         interactive: false
-        label: root.set === "shell" ? "no binds found" : "no keys set"
+        label: root.set === "shell" ? "No binds found" : "No keys set"
         detail: root.set === "shell" ? "the shell reads them from hyprland’s config" : ""
         onPointed: SettingsView.hovered = root.row
     }

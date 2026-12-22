@@ -18,7 +18,7 @@ Singleton {
 
     property var candidates: []
 
-    readonly property bool wanted: root.enabled && root.watchable && root.dir !== ""
+    readonly property bool wanted: !Host.guest && root.enabled && root.watchable && root.dir !== ""
 
     signal arrived(var names, string dir)
 

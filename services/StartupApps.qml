@@ -216,7 +216,7 @@ Singleton {
     }
 
     function launchSession(): void {
-        if (root.sessionHandled || !HyprConfig.signature || !Config.values.startup.runAutostart)
+        if (Host.guest || root.sessionHandled || !HyprConfig.signature || !Config.values.startup.runAutostart)
             return;
         root.sessionHandled = true;
         const elsewhere = StartupLog.startedElsewhere(root.entries);

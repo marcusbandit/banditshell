@@ -22,6 +22,8 @@ const KNOWN_ENVIRONMENT = [
     /(no such file|does not exist|cannot open|could not open|failed to load|failed to open).*(wallpaper|Pictures\/)/i
 ];
 
+const OUTSIDE_THE_SHELL = ["settingsApp"];
+
 const ANSI = /\x1b\[[0-9;]*m/g;
 
 function stripAnsi(line) {
@@ -63,7 +65,7 @@ function statusCalls(targets) {
     const calls = [];
     for (const target of Object.keys(targets).sort()) {
         const functions = Array.isArray(targets[target]) ? targets[target] : [];
-        if (functions.some(signature => /^status\(\s*\)/.test(signature)))
+        if (!OUTSIDE_THE_SHELL.includes(target) && functions.some(signature => /^status\(\s*\)/.test(signature)))
             calls.push(target);
     }
     return calls;

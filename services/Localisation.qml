@@ -46,8 +46,19 @@ Singleton {
     property string refusedZone: ""
     property string suggestedZone: ""
 
+    property string zoneBefore: ""
+
     signal failed(string why)
     signal zoneMoved(string zone)
+
+    SharedService {
+        id: link
+
+        name: "localisation"
+        owner: root
+        acts: ["setZone", "setLanguage", "setFormats", "setAutomaticZone"]
+        keys: ["locale", "busy", "suggestedZone", "position"]
+    }
 
     function hasLocale(id: string): bool {
         return Rules.hasLocale(root.generated, id);
@@ -58,13 +69,13 @@ Singleton {
     }
 
     function setZone(id: string): void {
-        if (!Clock.validZone(id) || id === Clock.localZone)
+        if (!Clock.validZone(id) || id === Clock.localZone || link.ask("setZone", [id], true))
             return;
         root.change("zone", ["timedatectl", "set-timezone", id]);
     }
 
     function setLanguage(id: string): void {
-        if (Rules.sameLocale(id, Rules.languageOf(root.locale)))
+        if (Rules.sameLocale(id, Rules.languageOf(root.locale)) || link.ask("setLanguage", [id], true))
             return;
         root.change("locale", ["localectl", "set-locale", ...Rules.localeArguments(root.locale, {
                 language: id
@@ -72,7 +83,7 @@ Singleton {
     }
 
     function setFormats(id: string): void {
-        if (Rules.sameLocale(id, Rules.formatsOf(root.locale)))
+        if (Rules.sameLocale(id, Rules.formatsOf(root.locale)) || link.ask("setFormats", [id], true))
             return;
         root.change("locale", ["localectl", "set-locale", ...Rules.localeArguments(root.locale, {
                 formats: id
@@ -88,6 +99,8 @@ Singleton {
             return;
         root.refusedZone = "";
         Config.set("region.autoZone", true);
+        if (link.ask("setAutomaticZone", [true], true))
+            return;
         root.locate(false);
     }
 
@@ -255,7 +268,7 @@ Singleton {
     }
 
     onGeoclueProbedChanged: {
-        if (root.zoneFollowsNetwork)
+        if (root.zoneFollowsNetwork && !Host.guest)
             root.locate(true);
     }
 
@@ -263,6 +276,9 @@ Singleton {
         target: Clock
 
         function onLocalZoneChanged(): void {
+            if (Host.guest && root.zoneBefore)
+                root.zoneMoved(Clock.localZone);
+            root.zoneBefore = Clock.localZone;
             if (Clock.localZone === root.suggestedZone)
                 root.suggestedZone = "";
         }
@@ -272,7 +288,7 @@ Singleton {
         target: NetworkEvents
 
         function onChanged(): void {
-            if (root.zoneFollowsNetwork)
+            if (root.zoneFollowsNetwork && !Host.guest)
                 relocate.restart();
         }
     }

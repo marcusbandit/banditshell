@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const SCAN_DIRS = ["modules", "services", "components", "config", "assets", "scripts", "src", "tests", "previews"];
-const SCAN_FILES = ["shell.qml", "preview.qml", "diablo.qml"];
+const SCAN_FILES = ["shell.qml", "preview.qml", "diablo.qml", "settings.qml"];
 const CODE_DIRS = ["modules", "services", "components", "config", "previews"];
 const OWN_KINDS = ["qml", "services", "js", "components", "assets", "scripts", "tests", "src"];
 const TOP_KEYS = ["name", "summary", "layer", "owns", "requires", "provides", "config"];

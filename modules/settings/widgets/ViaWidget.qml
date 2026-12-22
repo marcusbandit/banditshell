@@ -224,9 +224,8 @@ Item {
                     root.trySample()
             }
 
-            Button {
+            SettingsButton {
                 anchors.verticalCenter: parent.verticalCenter
-                size: 0
                 text: root.choosing === "layout" ? "Close" : "Import"
                 interactive: !root.busy
                 onClicked: root.choose("layout")
@@ -283,9 +282,8 @@ Item {
                 onClicked: Keyboards.clearKeymap()
             }
 
-            Button {
+            SettingsButton {
                 anchors.verticalCenter: parent.verticalCenter
-                size: 0
                 text: root.choosing === "keymap" ? "Close" : "Import"
                 interactive: !root.busy
                 onClicked: root.choose("keymap")

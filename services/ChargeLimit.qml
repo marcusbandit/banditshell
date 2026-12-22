@@ -43,7 +43,17 @@ Singleton {
 
     readonly property string trouble: Logic.trouble(root.situation, root.installCommand)
 
+    SharedService {
+        id: link
+
+        name: "chargeLimit"
+        owner: root
+        keys: ["helper", "helperPath", "current", "refused", "settling", "owed"]
+    }
+
     function request(): void {
+        if (Host.guest)
+            return;
         root.owed = true;
         root.read();
     }
@@ -51,7 +61,7 @@ Singleton {
     function consider(): void {
         if (root.owed && root.current === root.wanted)
             root.owed = false;
-        if (Logic.shouldWrite(root.situation))
+        if (!Host.guest && Logic.shouldWrite(root.situation))
             root.write();
     }
 
@@ -173,7 +183,7 @@ fi
 
         base: 30000
         cap: 600000
-        running: root.supported
+        running: root.supported && !Host.guest
         onDue: root.read()
     }
 }

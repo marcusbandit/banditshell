@@ -41,9 +41,8 @@ SettingsRowFrame {
     detail: root.look[2]
     onPointed: SettingsView.hovered = root.row
 
-    Button {
+    SettingsButton {
         anchors.verticalCenter: parent.verticalCenter
-        size: 0
         style: root.look[5] || "plate"
         text: root.look[3]
         interactive: root.look[4]

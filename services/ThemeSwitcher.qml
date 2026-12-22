@@ -19,8 +19,17 @@ Singleton {
 
     signal finished(string name, bool ok)
 
+    SharedService {
+        id: link
+
+        name: "theme"
+        owner: root
+        acts: ["apply"]
+        keys: ["switching", "target", "neutral"]
+    }
+
     function follow(): void {
-        if (Config.values.themeFromWallpaper)
+        if (Host.guest || Config.values.themeFromWallpaper)
             return;
         const name = ThemeModes.targetFor(Config.values.colour, root.light, root.neutral || Config.values.theme, Themes.activeName, Themes.availableNames);
         if (name !== "")
@@ -60,6 +69,9 @@ Singleton {
             console.warn(`ThemeSwitcher: nothing on this machine renders a theme called ${name}.`);
             return;
         }
+
+        if (link.ask("apply", [name, fresh ?? false], true))
+            return;
 
         root.switching = true;
         root.target = name;

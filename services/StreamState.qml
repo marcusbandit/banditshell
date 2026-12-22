@@ -50,7 +50,7 @@ Singleton {
     property bool flagSeen: false
 
     function follow(event: string): void {
-        if (!Config.writable)
+        if (!Config.writable || Host.guest)
             return;
         const next = StreamFollow.step({ seen: root.flagSeen }, event, root.enabled, root.screen);
         root.flagSeen = next.seen;

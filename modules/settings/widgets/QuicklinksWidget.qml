@@ -30,7 +30,7 @@ Column {
         Config.set("launcher.typing.quicklinks", root.list.filter((l, i) => i !== at));
         root.editing = -1;
         SettingsView.drop(`${link.name} removed`, "link_off", {
-            label: "undo",
+            label: "Undo",
             run: () => {
                 const back = root.list.slice();
                 back.splice(Math.min(at, back.length), 0, link);
@@ -80,7 +80,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.6
                 text: form.link.name
-                placeholder: "name"
+                placeholder: "Name"
             }
 
             SettingsField {
@@ -90,7 +90,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.4
                 text: form.link.keyword
-                placeholder: "keyword"
+                placeholder: "Keyword"
                 mono: true
             }
         }
@@ -126,17 +126,15 @@ Column {
                 anchors.right: parent.right
                 spacing: Appearance.padding.small
 
-                Button {
+                SettingsButton {
                     text: "Cancel"
                     style: "bare"
-                    size: 0
                     onClicked: root.editing = -1
                 }
 
-                Button {
+                SettingsButton {
                     text: "Save"
                     style: "accent"
-                    size: 0
                     interactive: !form.problem
                     onClicked: form.save()
                 }

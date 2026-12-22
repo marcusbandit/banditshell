@@ -210,8 +210,20 @@
     "toggle(): string"
   ],
   "settings": [
+    "act(name: string, body: string): string",
+    "attach(pid: int): string",
     "close(): string",
+    "detach(pid: int): void",
     "open(page: string, screen: string): string",
+    "page(key: string): string",
+    "status(): string",
+    "toggle(): string",
+    "write(key: string, body: string): string"
+  ],
+  "settingsApp": [
+    "asked(): string",
+    "close(): string",
+    "open(page: string): string",
     "page(key: string): string",
     "status(): string",
     "toggle(): string"

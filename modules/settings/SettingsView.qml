@@ -5,78 +5,41 @@ import Quickshell
 import qs.config
 import qs.services
 import "catalogue.js" as Catalogue
+import "places.js" as Places
 
 Singleton {
     id: root
 
     property string current: "home"
 
-    readonly property bool home: root.current === "home"
-    readonly property bool hub: !!Catalogue.CAT_BY_ID[root.current]
-    readonly property var page: root.hub ? null : Catalogue.PAGE_BY_ID[root.current] ?? null
-    readonly property var cat: root.hub ? Catalogue.CAT_BY_ID[root.current] : root.home ? null : Catalogue.CAT_BY_ID[root.page?.cat ?? "connections"]
-    readonly property string title: root.home ? "Home" : root.hub ? root.cat.name : Catalogue.nameOf(root.page, SettingsState)
-    readonly property var hoveredGroup: !root.hub && root.hovered?.page === root.current && root.hovered?.group?.preview ? root.hovered.group : null
-    readonly property string preview: root.hub ? root.cat.preview : root.hoveredGroup?.preview ?? root.page?.preview ?? ""
+    readonly property var place: Places.PLACE_BY_ID[root.current] ?? null
+    readonly property bool home: !root.place
+    readonly property bool part: root.place?.part ?? false
+    readonly property string title: root.place?.name ?? ""
 
     property var hovered: null
     property string lifted: ""
-    property int replays: 0
-
-    onHoveredChanged: if (root.hovered)
-        root.replays++
     property var pin: null
 
     property bool compact: false
     property bool tiny: false
-    property bool fold: false
-    property real foldHeight: 360
 
     property string query: ""
-    property bool searchFocused: false
-    readonly property bool searching: root.query.trim() !== "" || root.searchFocused
 
     property string layoutHover: ""
     property bool sliding: false
 
     property var flash: null
-    property int turn: 0
 
     readonly property bool reduceMotion: SettingsState.v("reduceMotion")
 
-    property bool sceneSeen: true
-
+    property var openSections: ({})
     property var openRows: ({})
-
-    property var tails: ({})
-    property var tailColumns: ({})
-
-    property real scroll: 0
-    property real resumeScroll: 0
-
-    function remember(): void {
-        Relaunch.keep("settingsView", {
-            rows: Object.keys(root.openRows),
-            pin: root.pin,
-            scroll: root.scroll
-        });
-    }
-
-    onOpenRowsChanged: root.remember()
-    onPinChanged: root.remember()
-    onScrollChanged: root.remember()
 
     function takeReveal(): void {
         if (!Settings.reveal)
             return;
-        const found = Catalogue.resolve(Settings.reveal);
-        if (found?.row) {
-            root.query = "";
-            root.openHit({
-                page: Catalogue.PAGE_BY_ID[found.page],
-                row: found.row
-            });
-        }
+        root.go(Settings.reveal);
         Settings.reveal = "";
     }
 
@@ -84,29 +47,53 @@ Singleton {
         if (Settings.page && Settings.page !== root.current)
             root.go(Settings.page);
         Qt.callLater(root.takeReveal);
-        const was = Relaunch.recall("settingsView");
-        if (!was)
-            return;
-        const rows = {};
-        for (const uid of was.rows ?? [])
-            rows[uid] = true;
-        root.openRows = rows;
-        if (Settings.open) {
-            root.pin = was.pin ?? null;
-            root.scroll = was.scroll ?? 0;
-            root.resumeScroll = root.scroll;
-        }
     }
 
-    function go(id: string): void {
-        const target = id === "home" || Catalogue.CAT_BY_ID[id] || Catalogue.PAGE_BY_ID[id] ? id : "home";
-        const span = Settings.open && root.current !== target ? Trace.begin(`settings page ${target}`, "", 150, 1500) : null;
-        root.current = target;
-        root.hovered = null;
-        root.pin = null;
-        root.turn++;
+    function go(name: string): void {
+        const to = Places.resolve(name) ?? Places.resolve("home");
+        if (to.place !== root.current) {
+            root.current = to.place;
+            root.hovered = null;
+            root.pin = null;
+        }
         Settings.page = root.current;
-        Trace.step("switched", span);
+        if (to.section)
+            root.setSection(to.place, to.section, true);
+        if (to.row)
+            root.point(to.row);
+    }
+
+    function openRow(row: var): void {
+        const at = Places.homeOf(row);
+        if (!at)
+            return;
+        root.go(at.place.id);
+        if (at.section)
+            root.setSection(at.place.id, at.section.title, true);
+        root.point(row);
+    }
+
+    function point(row: var): void {
+        for (let r = row; r.parent; r = r.parent)
+            root.setOpen(r.parent.uid, true);
+        root.hovered = row;
+        root.flash = {
+            uid: row.uid,
+            at: Date.now()
+        };
+    }
+
+    function sectionOpen(place: string, title: string): bool {
+        return !!root.openSections[`${place}/${title}`];
+    }
+
+    function setSection(place: string, title: string, open: bool): void {
+        const next = Object.assign({}, root.openSections);
+        if (open)
+            next[`${place}/${title}`] = true;
+        else
+            delete next[`${place}/${title}`];
+        root.openSections = next;
     }
 
     function lift(uid: string, on: bool): void {
@@ -127,32 +114,6 @@ Singleton {
         else
             delete next[uid];
         root.openRows = next;
-    }
-
-    function focusRow(key: string): void {
-        const row = Catalogue.ROWS.find(r => r.page === root.current && (r.k === key || r.w === key));
-        if (!row)
-            return;
-        root.hovered = row;
-        root.flash = {
-            uid: row.uid,
-            at: Date.now()
-        };
-    }
-
-    function openHit(hit: var): void {
-        if (hit.page.id !== root.current)
-            root.go(hit.page.id);
-        let r = hit.row;
-        while (r.parent) {
-            root.setOpen(r.parent.uid, true);
-            r = r.parent;
-        }
-        root.hovered = hit.row;
-        root.flash = {
-            uid: hit.row.uid,
-            at: Date.now()
-        };
     }
 
     signal menuAsked(Item host, real x, real y, var actions, int worn)
@@ -180,15 +141,15 @@ Singleton {
         case "net":
             return p.id || p.title;
         case "scan":
-            return "scan a code";
+            return "Scan a code";
         case "dev":
-            return Bluetooth.deviceAt(p.id)?.name ?? "device";
+            return Bluetooth.deviceAt(p.id)?.name ?? "Device";
         case "key":
-            return p.title ?? "key";
+            return Catalogue.sentence(p.title || "Key");
         case "restore":
-            return "restore settings";
+            return "Restore settings";
         case "workshop":
-            return "layout workshop";
+            return "Layout workshop";
         }
         return "";
     }
@@ -199,27 +160,6 @@ Singleton {
 
     property var toast: null
     property int toastSerial: 0
-
-    function noteTail(uid: string, group: string, width: real): void {
-        if (!uid)
-            return;
-        const had = root.tails[uid];
-        if (width < 0 ? had === undefined : had && had.group === group && had.width === width)
-            return;
-        if (width < 0)
-            delete root.tails[uid];
-        else
-            root.tails[uid] = { group, width };
-        Qt.callLater(root.measureTails);
-    }
-
-    function measureTails(): void {
-        const out = {};
-        for (const t of Object.values(root.tails))
-            out[t.group] = Math.max(out[t.group] ?? 0, t.width);
-        if (JSON.stringify(out) !== JSON.stringify(root.tailColumns))
-            root.tailColumns = out;
-    }
 
     function drop(text: string, icon: string, action: var): void {
         if (icon === "error")

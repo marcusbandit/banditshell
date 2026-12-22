@@ -111,10 +111,9 @@ Column {
         detail: chooser.available ? "" : "browsing needs a file chooser such as zenity · move the file to Downloads instead"
         onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: chooser.available
-            size: 0
             text: "Browse"
             onClicked: root.browse()
         }

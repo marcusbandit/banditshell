@@ -99,14 +99,13 @@ Column {
             Accessible.name: "File path"
 
             anchors.verticalCenter: parent.verticalCenter
-            placeholder: "file path"
+            placeholder: "File path"
             mono: true
             enabled: !Tunnels.importing
         }
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: Tunnels.importing ? "Importing" : "Import"
             interactive: !Tunnels.importing
             onClicked: Tunnels.importFile(pathField.draft)
