@@ -10,6 +10,14 @@ import "../../components/squircle.js" as Squircle
 Item {
     id: root
 
+    readonly property bool pressable: root.flippable && root.ready
+
+    Accessible.role: root.pressable ? Accessible.Button : Accessible.Graphic
+    Accessible.name: root.caption || "QR code"
+    Accessible.description: root.trouble
+    Accessible.onPressAction: if (root.pressable)
+        root.flipped()
+
     property string text: ""
 
     property string caption: ""
@@ -293,6 +301,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 width: parent.width
                 visible: !!root.caption
                 text: root.caption
@@ -310,6 +319,8 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
+                Accessible.name: ""
                 width: parent.width
                 visible: !!root.detail
                 text: root.detail
@@ -327,8 +338,9 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
-            enabled: root.flippable && root.ready
+            enabled: root.pressable
             cursorShape: Qt.PointingHandCursor
             onClicked: root.flipped()
         }

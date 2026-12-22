@@ -12,6 +12,9 @@ import "arc-geometry.js" as Geo
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Arc"
+
     required property real border
 
     property bool engaged: true
@@ -955,6 +958,18 @@ Item {
         }
     }
 
+    function pressSlice(level: int, index: int): void {
+        const item = root.itemsOf(level)[index];
+        if (!item)
+            return;
+        if (item.act || item.page) {
+            root.tap(item);
+        } else if (item.ring) {
+            root.closeTo(level);
+            root.openRing(item.key, index);
+        }
+    }
+
     function release(x: real, y: real): void {
         root.track(x, y);
         const gesture = root.gesture;
@@ -977,12 +992,7 @@ Item {
                 root.cue("cancel");
             root.hide();
         } else if (gesture === "slice" && item && level === root.pressedLevel && root.hover === root.pressedIndex) {
-            if (item.act || item.page) {
-                root.tap(item);
-            } else if (item.ring) {
-                root.closeTo(level);
-                root.openRing(item.key, root.hover);
-            }
+            root.pressSlice(level, root.hover);
         }
         root.pressedLevel = -1;
         root.pressedIndex = -1;
@@ -1127,6 +1137,13 @@ Item {
     MouseArea {
         id: rail
 
+        Accessible.role: Accessible.Button
+        Accessible.name: "Arc"
+        Accessible.onPressAction: if (rail.enabled) {
+            root.committed();
+            root.openAt(rail.y + rail.height / 2);
+        }
+
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: root.grab
@@ -1155,6 +1172,12 @@ Item {
 
     component Wedge: Item {
         id: wedge
+
+        Accessible.ignored: !wedge.item
+        Accessible.role: Accessible.Button
+        Accessible.name: wedge.item?.label ?? ""
+        Accessible.description: wedge.item?.detail ?? ""
+        Accessible.checked: wedge.on
 
         property var cell: null
         property var item: null
@@ -1338,6 +1361,9 @@ Item {
             delegate: Wedge {
                 id: slice
 
+                Accessible.onPressAction: if (root.open)
+                    root.pressSlice(0, slice.index)
+
                 required property int index
 
                 readonly property bool here: root.hoverLevel === 0 && root.hover === slice.index && !root.locked
@@ -1355,6 +1381,9 @@ Item {
 
             delegate: Wedge {
                 id: cellWedge
+
+                Accessible.onPressAction: if (root.open && cellWedge.spec)
+                    root.pressSlice(cellWedge.spec.level, cellWedge.spec.index)
 
                 required property int index
 
@@ -1401,6 +1430,38 @@ Item {
                 anchors.fill: parent
                 opacity: bandFade.value
                 visible: bandFade.value > 0.01
+
+                Item {
+                    id: treeSlider
+
+                    property real value: 0
+                    readonly property real from: 0
+                    readonly property real to: 1
+                    readonly property real stepSize: band.level?.step ?? 0.05
+
+                    anchors.fill: parent
+
+                    Accessible.ignored: !band.level
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: band.level?.label ?? ""
+                    Accessible.description: band.level?.reading ?? ""
+                    Accessible.onIncreaseAction: treeSlider.adjust(1)
+                    Accessible.onDecreaseAction: treeSlider.adjust(-1)
+
+                    function adjust(steps: int): void {
+                        if (root.open && band.level)
+                            root.moveLevel(band.level, band.level.value + steps * treeSlider.stepSize);
+                    }
+
+                    onValueChanged: if (root.open && band.level && Math.abs(treeSlider.value - band.level.value) > 0.0001) {
+                        root.moveLevel(band.level, treeSlider.value);
+                        treeSlider.value = band.level.value;
+                    }
+
+                    Binding on value {
+                        value: band.level?.value ?? 0
+                    }
+                }
 
                 Spring {
                     id: shown
@@ -1519,6 +1580,8 @@ Item {
         MouseArea {
             id: zone
 
+            Accessible.ignored: true
+
             anchors.fill: parent
             enabled: root.open
             hoverEnabled: true
@@ -1582,12 +1645,16 @@ Item {
             spacing: Appearance.padding.normal * root.size
 
             StyledText {
+                Accessible.ignored: true
+
                 font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 text: pill.title
                 color: Appearance.colour.text
             }
 
             StyledText {
+                Accessible.ignored: true
+
                 font.pixelSize: Math.round(Appearance.font.size.small * root.size)
                 visible: pill.note !== ""
                 text: pill.note

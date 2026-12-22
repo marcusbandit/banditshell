@@ -33,12 +33,16 @@ Column {
         Item {
             id: fact
 
+            Accessible.role: Accessible.StaticText
+            Accessible.name: `${fact.modelData[0]}: ${fact.modelData[2] === "secret" ? "hidden" : fact.modelData[1]}`
+
             required property var modelData
 
             width: root.width
             height: value.implicitHeight
 
             StyledText {
+                Accessible.ignored: true
                 text: fact.modelData[0]
                 font.pixelSize: root.textSize
                 color: Appearance.colour.textFaint
@@ -46,6 +50,8 @@ Column {
 
             StyledText {
                 id: value
+
+                Accessible.ignored: true
 
                 x: root.labelWidth + Appearance.padding.large
                 width: root.width - x

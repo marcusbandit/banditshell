@@ -10,6 +10,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Desktop preview"
+
     readonly property real stageHeight: 300
     readonly property color pane: Appearance.colour.pane
 
@@ -265,6 +268,7 @@ Item {
             model: ["sidebar", "windows", "launcher", "clipboard"]
 
             delegate: StyledText {
+                Accessible.ignored: true
                 required property string modelData
                 required property int index
 

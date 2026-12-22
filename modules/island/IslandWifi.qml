@@ -6,6 +6,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Wi-Fi"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1

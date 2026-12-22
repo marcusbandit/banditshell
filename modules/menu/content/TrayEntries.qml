@@ -83,6 +83,8 @@ Column {
                 label: entry.modelData?.text ?? ""
                 icon: root.markOf(entry.modelData)
                 iconSource: entry.modelData?.icon ?? ""
+                checkable: row.icon !== ""
+                checked: entry.modelData?.checkState === Qt.Checked
                 interactive: entry.modelData?.enabled ?? false
                 alarm: TrayRows.leaves(row.label)
                 opens: entry.first

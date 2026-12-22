@@ -9,6 +9,28 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: root.isSection && !root.isBack ? Accessible.StaticText : Accessible.Button
+    Accessible.name: root.isBack ? root.launcher.openedFolder?.name ?? "" : root.isSection ? root.launcher.keyName(root.modelData.section) : root.folder ? root.folderData?.name ?? "" : root.entry?.name ?? ""
+    Accessible.description: root.isBack ? "Back to all apps" : root.newest ? root.newest.summary : root.unread > 0 ? `${root.unread} notifications` : ""
+    Accessible.selected: root.chosen
+    Accessible.onPressAction: root.pressFromTree()
+
+    function pressFromTree(): void {
+        if (pointer.enabled)
+            root.press();
+    }
+
+    function press(): void {
+        if (root.isBack) {
+            root.launcher.leaveFolder();
+            return;
+        }
+
+        root.launcher.answerHolds = false;
+        root.launcher.selected = root.index;
+        root.launcher.accept();
+    }
+
     required property var launcher
 
     required property var modelData
@@ -83,6 +105,8 @@ Item {
     MouseArea {
         id: pointer
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.actionable || root.isBack
 
@@ -147,14 +171,7 @@ Item {
                 root.launcher.askRow(root, mouse.x, mouse.y);
                 return;
             }
-            if (root.isBack) {
-                root.launcher.leaveFolder();
-                return;
-            }
-
-            root.launcher.answerHolds = false;
-            root.launcher.selected = root.index;
-            root.launcher.accept();
+            root.press();
         }
     }
 
@@ -246,6 +263,8 @@ Item {
         InkText {
             id: heading
 
+            Accessible.ignored: true
+
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: heading.inkOffsetY
@@ -285,6 +304,8 @@ Item {
 
         InkText {
             id: headingLabel
+
+            Accessible.ignored: true
 
             anchors.left: parent.left
             anchors.leftMargin: root.launcher.gutter
@@ -411,6 +432,8 @@ Item {
                 InkText {
                     id: unreadCount
 
+                    Accessible.ignored: true
+
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: unreadCount.inkOffsetX
                     anchors.verticalCenterOffset: unreadCount.inkOffsetY
@@ -423,6 +446,8 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
+
             anchors.left: badge.right
             anchors.leftMargin: Appearance.padding.large
 
@@ -445,6 +470,8 @@ Item {
 
         StyledText {
             id: notice
+
+            Accessible.ignored: true
 
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.large

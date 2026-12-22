@@ -7,6 +7,9 @@ import qs.modules.menu.content
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Timers"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1.15

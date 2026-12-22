@@ -5,6 +5,12 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.tip || (root.open ? "Show less" : "Show more")
+    Accessible.checkable: true
+    Accessible.checked: root.open
+    Accessible.onPressAction: root.toggled()
+
     property bool open: false
 
     property string tip: ""

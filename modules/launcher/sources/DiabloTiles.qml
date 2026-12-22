@@ -27,6 +27,23 @@ Flow {
         delegate: Item {
             id: tile
 
+            Accessible.role: Accessible.Button
+            Accessible.name: tile.modelData.name || "Picture"
+            Accessible.description: ({
+                    failed: "Failed, press to try again",
+                    big: "Too big",
+                    empty: "Empty",
+                    uploading: "Uploading"
+                })[tile.modelData.state] ?? ""
+            Accessible.onPressAction: tile.press()
+
+            function press(): void {
+                if (tile.modelData.state === "failed")
+                    Diablo.again(tile.modelData.key);
+                else if (tile.picture)
+                    root.opened(tile.modelData);
+            }
+
             required property var modelData
             readonly property bool picture: Logic.isImage(tile.modelData.type)
             readonly property bool wrong: ["failed", "big", "empty"].includes(tile.modelData.state)
@@ -65,6 +82,8 @@ Flow {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
+
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: tile.modelData.state === "big" ? "Too big" : tile.modelData.state === "empty" ? "Empty" : tile.modelData.name
@@ -84,17 +103,18 @@ Flow {
             }
 
             MouseArea {
+                Accessible.ignored: true
+
                 anchors.fill: parent
                 cursorShape: tile.modelData.state === "failed" || tile.picture ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: {
-                    if (tile.modelData.state === "failed")
-                        Diablo.again(tile.modelData.key);
-                    else if (tile.picture)
-                        root.opened(tile.modelData);
-                }
+                onClicked: tile.press()
             }
 
             SquircleRect {
+                Accessible.role: Accessible.Button
+                Accessible.name: tile.modelData.name ? `Remove ${tile.modelData.name}` : "Remove"
+                Accessible.onPressAction: root.removed(tile.modelData)
+
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: Appearance.padding.hair
@@ -112,6 +132,8 @@ Flow {
 
                 MouseArea {
                     id: closing
+
+                    Accessible.ignored: true
 
                     anchors.fill: parent
                     hoverEnabled: true

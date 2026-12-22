@@ -21,6 +21,10 @@ Item {
 
     signal dismissed
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: root.name
+    Accessible.description: root.sentence
+
     function ask(name: string, sentence: string, verb: string, icon: string, onAnswer: var, rows: var): void {
         root.rows = rows ?? [];
         root.name = name;
@@ -60,6 +64,8 @@ Item {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onClicked: root.close()
         }
@@ -77,6 +83,8 @@ Item {
         strokeWidth: Appearance.stroke.ring
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
         }
 
@@ -94,6 +102,7 @@ Item {
                     width: parent.width
 
                     text: root.name
+                    Accessible.ignored: true
                     font.pixelSize: Files.zoomed(Appearance.font.size.normal)
                     elide: Text.ElideMiddle
                 }

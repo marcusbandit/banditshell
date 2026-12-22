@@ -340,6 +340,9 @@ DeskWidget {
 
                     required property string modelData
 
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: `${root.labelOf(chip.modelData)} ${chipValue.text}`
+
                     spacing: 2
 
                     Row {
@@ -350,12 +353,15 @@ DeskWidget {
                         StyledText {
                             anchors.baseline: chipValue.baseline
                             text: root.labelOf(chip.modelData)
+                            Accessible.ignored: true
                             color: Appearance.colour.textFaint
                             font.pixelSize: Appearance.font.size.small
                         }
 
                         StyledText {
                             id: chipValue
+
+                            Accessible.ignored: true
 
                             text: `${Math.round(root.reading(chip.modelData) * 100)}%`
                             color: Appearance.hued ? root.toneOf(chip.modelData) : Appearance.colour.text
@@ -431,6 +437,11 @@ DeskWidget {
 
                         required property string modelData
 
+                        Accessible.role: Accessible.PageTab
+                        Accessible.selected: pick.chosen
+                        Accessible.onPressAction: if (pick.enabled)
+                            root.showing = pick.modelData
+
                         width: (largeRow.width - largeRow.spacing * (root.meters.length - 1)) / root.meters.length
                         which: modelData
                         chosen: root.showing === modelData
@@ -471,6 +482,9 @@ DeskWidget {
                             readonly property real displayed: hist.length >= 2 ? Load.tipValue(hist, root.phase) : coreCell.core.share
                             readonly property color coreTone: displayed > 0.9 ? Appearance.colour.warning : root.cpuTone
 
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: `Core ${coreCell.core.id} ${coreShare.text}`
+
                             width: (parent.width - parent.columnSpacing * (parent.columns - 1)) / parent.columns
                             height: 54
 
@@ -508,6 +522,8 @@ DeskWidget {
                                 StyledText {
                                     id: coreIdx
 
+                                    Accessible.ignored: true
+
                                     text: coreCell.core.id < 10 ? `0${coreCell.core.id}` : `${coreCell.core.id}`
                                     color: Appearance.colour.textDim
                                     style: Text.Outline
@@ -516,6 +532,9 @@ DeskWidget {
                                 }
 
                                 StyledText {
+                                    id: coreShare
+
+                                    Accessible.ignored: true
                                     anchors.right: parent.right
                                     text: `${Math.round(coreCell.displayed * 100)}%`
                                     color: coreCell.displayed > 0.5 ? coreCell.coreTone : Appearance.colour.textDim
@@ -749,6 +768,9 @@ DeskWidget {
         property var history: []
         property color tone: Appearance.colour.accent
 
+        Accessible.role: Accessible.Graphic
+        Accessible.name: `${block.label} ${block.aside}`
+
         implicitHeight: blockHead.y + blockHead.height + Appearance.padding.hair + 42 + Appearance.padding.hair
 
         SquircleRect {
@@ -768,6 +790,8 @@ DeskWidget {
             StyledText {
                 id: blockLabel
 
+                Accessible.ignored: true
+
                 text: block.label
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
@@ -775,6 +799,8 @@ DeskWidget {
 
             StyledText {
                 id: blockAside
+
+                Accessible.ignored: true
 
                 anchors.right: parent.right
                 text: block.aside
@@ -801,10 +827,15 @@ DeskWidget {
         property string label: ""
         property string value: ""
 
+        Accessible.role: Accessible.StaticText
+        Accessible.name: `${infoRow.label} ${infoRow.value}`
+
         height: Math.max(rowLabel.implicitHeight, rowValue.implicitHeight)
 
         StyledText {
             id: rowLabel
+
+            Accessible.ignored: true
 
             text: infoRow.label
             color: Appearance.colour.textDim
@@ -813,6 +844,8 @@ DeskWidget {
 
         StyledText {
             id: rowValue
+
+            Accessible.ignored: true
 
             anchors.right: parent.right
             text: infoRow.value
@@ -828,6 +861,9 @@ DeskWidget {
         property bool chosen: false
 
         readonly property real inset: Appearance.padding.small
+
+        Accessible.role: Accessible.Graphic
+        Accessible.name: `${root.labelOf(meterView.which)} ${meterValue.text}`
 
         implicitHeight: meterHead.y + meterHead.height + Appearance.padding.hair + 46 + meterView.inset
 
@@ -846,11 +882,15 @@ DeskWidget {
 
             StyledText {
                 text: root.labelOf(meterView.which)
+                Accessible.ignored: true
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
             }
 
             StyledText {
+                id: meterValue
+
+                Accessible.ignored: true
                 text: `${Math.round(root.reading(meterView.which) * 100)}%`
                 color: Appearance.hued ? root.toneOf(meterView.which) : Appearance.colour.text
                 font.pixelSize: Appearance.font.size.normal

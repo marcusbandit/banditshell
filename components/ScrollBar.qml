@@ -43,6 +43,8 @@ Item {
     MouseArea {
         id: drag
 
+        Accessible.ignored: true
+
         property real grip: 0
 
         anchors.fill: parent

@@ -39,6 +39,8 @@ Item {
     MouseArea {
         id: backstop
 
+        Accessible.ignored: true
+
         anchors.left: parent.left
         anchors.right: parent.right
         y: -layout.stride / 2
@@ -86,6 +88,13 @@ Item {
             readonly property bool isActive: layout.active === layout.idAt(pip.index)
             readonly property bool floating: pip.isActive && layout.eclipsed
             readonly property bool isOccupied: (pip.info?.windows?.length ?? 0) > 0
+
+            Accessible.role: Accessible.PageTab
+            Accessible.name: `Workspace ${layout.idAt(pip.index)}`
+            Accessible.selectable: true
+            Accessible.selected: pip.isActive
+            Accessible.onPressAction: if (pip.enabled)
+                Hypr.switchTo(layout.idAt(pip.index))
 
             x: Math.round((root.width - width) / 2)
             y: pip.geom.y

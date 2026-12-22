@@ -7,6 +7,9 @@ import "../../services/weather.js" as Forecast
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Weather"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1.5

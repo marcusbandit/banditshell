@@ -7,6 +7,8 @@ import qs.modules.settings
 SceneGauge {
     id: root
 
+    Accessible.name: "Clock preview"
+
     property double now: Date.now()
 
     Timer {

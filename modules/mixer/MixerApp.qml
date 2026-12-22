@@ -9,6 +9,12 @@ import "../../services/mixer.js" as Logic
 Item {
     id: root
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.name
+    Accessible.description: [root.title, stateText.text].filter(part => part !== "").join(", ")
+    Accessible.selected: root.selected
+    Accessible.onPressAction: root.picked()
+
     required property string appKey
     property bool listening: false
     property bool selected: false
@@ -139,6 +145,8 @@ Item {
                 StyledText {
                     id: nameText
 
+                    Accessible.ignored: true
+
                     width: Math.min(implicitWidth, parent.width)
                     text: root.name
                     color: root.sounding ? Appearance.colour.text : Appearance.colour.textDim
@@ -147,6 +155,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
+
                     anchors.left: nameText.right
                     anchors.leftMargin: Appearance.padding.normal
                     anchors.right: parent.right
@@ -166,6 +176,8 @@ Item {
                 StyledText {
                     id: stateText
 
+                    Accessible.ignored: true
+
                     text: Logic.label(root.state, root.listening)
                     color: root.tone
                     font.pixelSize: Appearance.font.size.small
@@ -174,10 +186,18 @@ Item {
                 Row {
                     id: whereLabel
 
+                    Accessible.ignored: !root.picks
+                    Accessible.role: Accessible.Button
+                    Accessible.name: root.where
+                    Accessible.onPressAction: if (root.picks)
+                        root.chooseDevice()
+
                     visible: root.showsWhere && root.where !== ""
                     spacing: Appearance.padding.hair
 
                     StyledText {
+                        Accessible.ignored: root.picks
+
                         width: Math.max(0, Math.min(implicitWidth, words.width - stateText.width - Appearance.padding.normal - (chevron.visible ? chevron.width + whereLabel.spacing : 0)))
                         text: root.where
                         color: whereHover.hovered && root.picks ? Appearance.colour.text : Appearance.colour.textFaint
@@ -212,6 +232,8 @@ Item {
 
         MixerControls {
             id: controls
+
+            name: root.name
 
             span: root.width
             anchors.right: parent.right

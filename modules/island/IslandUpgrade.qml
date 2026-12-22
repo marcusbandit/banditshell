@@ -8,6 +8,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "System upgrade"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1.5

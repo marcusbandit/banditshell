@@ -35,6 +35,7 @@ FocusScope {
 
     MouseArea {
         anchors.fill: parent
+        Accessible.ignored: true
         cursorShape: Qt.IBeamCursor
         onPressed: input.forceActiveFocus()
     }
@@ -52,6 +53,12 @@ FocusScope {
 
     TextInput {
         id: input
+
+        Accessible.role: Accessible.EditableText
+        Accessible.name: root.placeholder || "Search"
+        Accessible.editable: true
+        Accessible.searchEdit: true
+        Accessible.focusable: true
 
         x: mark.visible ? mark.x + mark.width + Math.round(Appearance.padding.small * root.zoom) : root.inset
         width: (wipe.visible ? wipe.x - Math.round(Appearance.padding.small * root.zoom) : root.width - root.inset) - x
@@ -73,6 +80,7 @@ FocusScope {
         anchors.right: input.right
         anchors.verticalCenter: input.verticalCenter
         visible: input.text === "" && !input.inputMethodComposing
+        Accessible.ignored: true
         text: root.placeholder
         font.pixelSize: root.textSize
         color: Appearance.colour.textFaint
@@ -81,6 +89,10 @@ FocusScope {
 
     Item {
         id: wipe
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Clear"
+        Accessible.onPressAction: root.clear()
 
         x: root.width - width - Math.round(Appearance.padding.small * root.zoom)
         width: Math.round(root.markSize * 1.4)

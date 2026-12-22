@@ -166,6 +166,9 @@ Item {
             Text {
                 id: body
 
+                Accessible.role: Accessible.StaticText
+                Accessible.name: body.text
+
                 width: scroller.width
                 text: Assistant.error ? Assistant.error : root.rewriting ? (Assistant.finished ? Assistant.result.trim() : Assistant.answer) : Markdown.inert(Markdown.flattenHeadings(Assistant.answer.trim()))
                 textFormat: Assistant.error || root.rewriting ? Text.PlainText : Text.MarkdownText

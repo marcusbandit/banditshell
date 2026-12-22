@@ -10,6 +10,12 @@ import qs.modules.controls
 Item {
     id: root
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.wordless ? "(no message)" : root.entry?.summary || root.entry?.body || ""
+    Accessible.description: [root.entry?.appName ?? "", root.age].filter(part => part !== "").join(", ")
+    Accessible.onPressAction: if (root.interactive && !root.leaving)
+        root.tap()
+
     required property var entry
 
     property string density: "alert"
@@ -114,6 +120,15 @@ Item {
     readonly property bool held: root.interactive && (swipe.hovered || swipe.pressed || root.pinned)
 
     property var holding: null
+
+    function tap(): void {
+        if (root.folded)
+            root.countTapped();
+        else if (root.collapsed && root.expandsOnTap)
+            root.expandAsked();
+        else
+            Notifications.activate(root.entry);
+    }
 
     function holdEntry(): void {
         const want = root.held ? root.entry : null;
@@ -267,14 +282,7 @@ Item {
         keepLeaves: root.keepLeaves
         passesWheel: root.passesWheel
 
-        onTapped: {
-            if (root.folded)
-                root.countTapped();
-            else if (root.collapsed && root.expandsOnTap)
-                root.expandAsked();
-            else
-                Notifications.activate(root.entry);
-        }
+        onTapped: root.tap()
         onHeld: root.pin(true)
         onReleased: root.released()
         onKept: root.kept()
@@ -346,6 +354,8 @@ Item {
             StyledText {
                 id: slimTail
 
+                Accessible.ignored: true
+
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.row
@@ -358,6 +368,8 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
+
                 anchors.left: slimMark.right
                 anchors.leftMargin: root.gap
                 anchors.right: slimTail.visible ? slimTail.left : parent.right
@@ -446,6 +458,8 @@ Item {
                     StyledText {
                         id: ageText
 
+                        Accessible.ignored: true
+
                         x: headRow.inline ? Math.min(heading.implicitWidth, heading.width) : headRow.width - width
                         anchors.top: parent.top
                         height: Appearance.font.line.small
@@ -453,11 +467,25 @@ Item {
                         text: headRow.inline && root.age ? `\u2009\u2022\u2009${root.age}` : root.age
                         color: Appearance.colour.textFaint
                         font.family: root.family
-                        opacity: root.roomy && !headRow.inline ? 1 - hushButton.opacity : 1
+                        opacity: root.roomy && !headRow.inline ? 1 - hushButton.shown : 1
                     }
 
                     Item {
                         id: headChip
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.count > 1 ? root.countOpen ? "Show fewer" : `Show all ${root.count}` : root.collapsed ? "Show more" : "Show less"
+                        Accessible.onPressAction: if (headChip.visible)
+                            headChip.toggle()
+
+                        function toggle(): void {
+                            if (root.count > 1)
+                                root.countTapped();
+                            else if (root.collapsed)
+                                root.expandAsked();
+                            else
+                                root.collapseAsked();
+                        }
 
                         readonly property real room: headChip.visible ? headChip.width : 0
 
@@ -476,6 +504,8 @@ Item {
 
                         StyledText {
                             id: chipCount
+
+                            Accessible.ignored: true
 
                             x: Appearance.padding.small
                             anchors.verticalCenter: parent.verticalCenter
@@ -497,17 +527,12 @@ Item {
                         MouseArea {
                             id: chipArea
 
+                            Accessible.ignored: true
+
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.count > 1)
-                                    root.countTapped();
-                                else if (root.collapsed)
-                                    root.expandAsked();
-                                else
-                                    root.collapseAsked();
-                            }
+                            onClicked: headChip.toggle()
                         }
                     }
 
@@ -540,6 +565,8 @@ Item {
 
                     StyledText {
                         id: heading
+
+                        Accessible.ignored: true
 
                         opacity: root.wordsHidden ? 0 : 1
 
@@ -650,6 +677,10 @@ Item {
                             Item {
                                 id: said
 
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: said.modelData.spoken?.who ?? ""
+                                Accessible.description: said.modelData.spoken?.text ?? ""
+
                                 required property var modelData
                                 required property int index
 
@@ -678,6 +709,8 @@ Item {
                                     spacing: Appearance.padding.hair
 
                                     StyledText {
+                                        Accessible.ignored: true
+
                                         width: parent.width
                                         text: said.modelData.spoken?.who ?? ""
                                         font.bold: true
@@ -686,6 +719,8 @@ Item {
                                     }
 
                                     StyledText {
+                                        Accessible.ignored: true
+
                                         width: parent.width
                                         text: said.modelData.spoken?.text ?? ""
                                         color: Appearance.colour.textDim
@@ -731,6 +766,11 @@ Item {
                     Item {
                         id: tally
 
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.countOpen ? "Show fewer" : `Show all ${root.count}`
+                        Accessible.onPressAction: if (tally.visible)
+                            root.countTapped()
+
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         width: tally.visible ? tallyCount.implicitWidth + tallyMark.width + Appearance.padding.small * 2 : 0
@@ -745,6 +785,8 @@ Item {
 
                         StyledText {
                             id: tallyCount
+
+                            Accessible.ignored: true
 
                             x: Appearance.padding.small
                             anchors.verticalCenter: parent.verticalCenter
@@ -766,6 +808,8 @@ Item {
                         MouseArea {
                             id: tallyArea
 
+                            Accessible.ignored: true
+
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
@@ -775,6 +819,8 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
+
                         anchors.left: parent.left
                         anchors.right: tally.visible ? tally.left : parent.right
                         anchors.rightMargin: Appearance.padding.small
@@ -836,6 +882,11 @@ Item {
                         TextInput {
                             id: input
 
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: replyHint.text
+                            Accessible.editable: true
+                            Accessible.focusable: true
+
                             anchors.fill: parent
                             anchors.leftMargin: Appearance.padding.normal
                             anchors.rightMargin: Appearance.padding.normal
@@ -856,6 +907,10 @@ Item {
                             Component.onDestruction: Prompts.release(input)
 
                             StyledText {
+                                id: replyHint
+
+                                Accessible.ignored: true
+
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !input.text && !input.activeFocus
                                 text: root.entry?.replyPlaceholder ?? "Reply"
@@ -874,6 +929,8 @@ Item {
 
                     Button {
                         id: send
+
+                        Accessible.name: "Send reply"
 
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
@@ -961,13 +1018,18 @@ Item {
     component CornerButton: Item {
         id: corner
 
+        Accessible.role: Accessible.Button
+        Accessible.name: corner.title
+        Accessible.checked: corner.on
+        Accessible.onPressAction: if (corner.enabled)
+            corner.clicked()
+
         property string icon: ""
         property string title: ""
         property bool on: false
+        property real shown: 1
 
         signal clicked
-
-        visible: opacity > 0.01
 
         Follow {
             id: cornerScale
@@ -979,40 +1041,50 @@ Item {
 
         Component.onCompleted: cornerScale.snap()
 
-        SquircleRect {
+        Item {
             anchors.fill: parent
-            pill: "object"
-            color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-            scale: cornerScale.value
-        }
+            opacity: corner.shown
+            visible: opacity > 0.01
 
-        Icon {
-            anchors.centerIn: parent
-            name: corner.icon
-            size: Appearance.font.size.small
-            color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
-        }
+            SquircleRect {
+                anchors.fill: parent
+                pill: "object"
+                color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+                scale: cornerScale.value
+            }
 
-        MouseArea {
-            id: cornerArea
+            Icon {
+                anchors.centerIn: parent
+                name: corner.icon
+                size: Appearance.font.size.small
+                color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
+            }
 
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            MouseArea {
+                id: cornerArea
 
-            onClicked: corner.clicked()
-        }
+                Accessible.ignored: true
 
-        FloatingTooltip {
-            x: corner.width - width
-            y: corner.height + gap
-            text: corner.title
-            shown: cornerArea.containsMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onClicked: corner.clicked()
+            }
+
+            FloatingTooltip {
+                x: corner.width - width
+                y: corner.height + gap
+                text: corner.title
+                shown: cornerArea.containsMouse
+            }
         }
     }
 
     CornerButton {
         id: close
+
+        Accessible.ignored: !root.roomy
 
         x: root.drift + root.width - root.tileInset - root.side - width + Appearance.padding.small / 2
         y: root.tileGap + root.pad - Appearance.padding.small / 2
@@ -1020,13 +1092,16 @@ Item {
         height: root.closeSize
         icon: "close"
         title: "Dismiss"
-        opacity: root.roomy ? glow.value : 0
+        shown: root.roomy ? glow.value : 0
 
         onClicked: root.fling(1)
     }
 
     CornerButton {
         id: hushButton
+
+        Accessible.ignored: !root.roomy
+        Accessible.checkable: true
 
         x: close.x - Appearance.padding.small * 1.5 - width
         y: close.y
@@ -1035,7 +1110,7 @@ Item {
         icon: "snooze"
         title: "Remind me or mute"
         on: root.hushing
-        opacity: !root.roomy ? 0 : root.hushing ? 1 : glow.value
+        shown: !root.roomy ? 0 : root.hushing ? 1 : glow.value
 
         onClicked: root.hushing = !root.hushing
     }

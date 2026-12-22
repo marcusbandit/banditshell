@@ -7,6 +7,9 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: SettingsView.pinTitle(root.pin)
+
     readonly property var pin: SettingsView.pin
 
     Column {
@@ -20,6 +23,7 @@ Item {
             height: 36
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - close.width - Appearance.padding.normal
                 text: SettingsView.pinTitle(root.pin)
@@ -30,6 +34,8 @@ Item {
 
             SettingsTool {
                 id: close
+
+                Accessible.name: "Close"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter

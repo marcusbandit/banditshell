@@ -7,6 +7,13 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.app
+    Accessible.description: root.chats.length === 1 ? "1 chat" : `${root.chats.length} chats`
+    Accessible.checkable: true
+    Accessible.checked: root.open
+    Accessible.onPressAction: root.toggled()
+
     property var chats: []
     property bool open: false
     property real contentLead: Appearance.padding.card
@@ -70,6 +77,8 @@ Item {
     MouseArea {
         id: area
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
@@ -95,6 +104,8 @@ Item {
         height: Math.max(Appearance.font.line.small, chip.height)
 
         StyledText {
+            Accessible.ignored: true
+
             anchors.left: parent.left
             anchors.right: chip.left
             anchors.rightMargin: Appearance.padding.small
@@ -122,6 +133,8 @@ Item {
 
             StyledText {
                 id: count
+
+                Accessible.ignored: true
 
                 x: Appearance.padding.small
                 anchors.verticalCenter: parent.verticalCenter
@@ -187,6 +200,8 @@ Item {
                 StyledText {
                     id: nameSize
 
+                    Accessible.ignored: true
+
                     visible: false
                     text: line.chat
                     font.bold: true
@@ -194,6 +209,8 @@ Item {
 
                 StyledText {
                     id: name
+
+                    Accessible.ignored: root.open
 
                     anchors.left: face.right
                     anchors.leftMargin: Appearance.padding.small
@@ -207,6 +224,8 @@ Item {
 
                 StyledText {
                     id: preview
+
+                    Accessible.ignored: root.open
 
                     anchors.left: name.right
                     anchors.leftMargin: Appearance.padding.normal

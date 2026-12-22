@@ -6,6 +6,12 @@ import qs.modules.controls
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.tip.charAt(0).toUpperCase() + root.tip.slice(1)
+    Accessible.checked: root.on
+    Accessible.onPressAction: if (root.enabled)
+        root.clicked()
+
     property string icon: ""
     property string tip: ""
     property bool on: false

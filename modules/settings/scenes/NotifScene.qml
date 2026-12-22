@@ -8,6 +8,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Notification preview"
+
     readonly property real stageHeight: 220
     readonly property int timeout: SettingsState.v("notifTimeout")
     readonly property bool island: SettingsState.v("notifPlace") === "island"
@@ -72,12 +75,14 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         text: "signal"
                         color: Appearance.colour.textFaint
                     }
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     anchors.right: parent.right
                     text: "now"
                     color: Appearance.colour.textFaint
@@ -85,10 +90,12 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 text: "ida"
             }
 
             StyledText {
+                Accessible.ignored: true
                 width: parent.width
                 text: "still on for climbing at 7?"
                 color: Appearance.colour.textDim

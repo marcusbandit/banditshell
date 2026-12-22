@@ -6,6 +6,12 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: root.holder?.kind === "mic" ? Accessible.Button : Accessible.ListItem
+    Accessible.name: root.holder?.name ?? ""
+    Accessible.description: root.holder?.line ?? ""
+    Accessible.onPressAction: if (root.holder?.kind === "mic")
+        root.chosen()
+
     required property var holder
     property real contentLead: Appearance.padding.card
     property bool joinedAbove: false
@@ -56,12 +62,16 @@ Item {
         spacing: Appearance.padding.hair
 
         StyledText {
+            Accessible.ignored: true
+
             width: parent.width
             text: root.holder?.name ?? ""
             elide: Text.ElideRight
         }
 
         StyledText {
+            Accessible.ignored: true
+
             width: parent.width
             text: root.holder?.line ?? ""
             color: Appearance.colour.textDim
@@ -72,6 +82,8 @@ Item {
 
     MouseArea {
         id: area
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         hoverEnabled: true

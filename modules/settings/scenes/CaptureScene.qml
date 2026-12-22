@@ -7,6 +7,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Screenshot preview"
+
     readonly property real stageHeight: 220
     readonly property int outline: SettingsState.v("outline")
 
@@ -112,6 +115,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 id: tag
 
                 anchors.centerIn: parent

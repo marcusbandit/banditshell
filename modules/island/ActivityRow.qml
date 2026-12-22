@@ -7,6 +7,12 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: root.pressable ? Accessible.Button : Accessible.StaticText
+    Accessible.name: root.look.text || (root.look.bars ? "Dictating" : "")
+    Accessible.description: [root.look.detail, root.look.trailing === "text" || root.look.trailing === "actions" ? root.look.trailingText : ""].filter(part => !!part).join(", ")
+    Accessible.onPressAction: if (press.enabled)
+        root.chosen()
+
     required property var activity
 
     property bool lights: false
@@ -96,6 +102,8 @@ Item {
     StyledText {
         id: fit
 
+        Accessible.ignored: true
+
         visible: false
         text: root.look.text ?? ""
     }
@@ -153,6 +161,8 @@ Item {
 
     StyledText {
         id: words
+
+        Accessible.ignored: true
 
         x: root.textX
         anchors.verticalCenter: parent.verticalCenter
@@ -249,6 +259,8 @@ Item {
         StyledText {
             id: tail
 
+            Accessible.ignored: true
+
             anchors.centerIn: parent
             visible: root.look.trailing === "text"
             text: root.look.trailingText ?? ""
@@ -260,6 +272,8 @@ Item {
             visible: root.actions.length > 0
 
             StyledText {
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !!root.actionsTag
                 text: root.actionsTag
@@ -271,6 +285,11 @@ Item {
 
                 Item {
                     id: pill
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: pill.modelData.label
+                    Accessible.onPressAction: if (pillPress.enabled)
+                        root.acted(pill.modelData.name)
 
                     required property var modelData
                     required property int index
@@ -296,6 +315,8 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
+
                         anchors.centerIn: parent
                         visible: !root.iconic
                         text: pill.modelData.label
@@ -313,6 +334,8 @@ Item {
                     MouseArea {
                         id: pillPress
 
+                        Accessible.ignored: true
+
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -326,6 +349,8 @@ Item {
 
     MouseArea {
         id: press
+
+        Accessible.ignored: true
 
         anchors.left: parent.left
         anchors.top: parent.top

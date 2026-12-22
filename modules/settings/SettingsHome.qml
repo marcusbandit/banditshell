@@ -118,6 +118,13 @@ Column {
             delegate: Item {
                 id: tile
 
+                Accessible.role: Accessible.Button
+                Accessible.name: tile.modelData.title
+                Accessible.description: tile.status
+                Accessible.onPressAction: SettingsView.go(tile.modelData.page)
+
+                readonly property string status: String(Catalogue.PAGE_BY_ID[tile.modelData.page]?.status?.(root.s) ?? "")
+
                 required property var modelData
                 required property int index
 
@@ -202,6 +209,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: tile.modelData.title
                         font.weight: Font.DemiBold
@@ -209,9 +217,10 @@ Column {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         visible: text !== ""
-                        text: String(Catalogue.PAGE_BY_ID[tile.modelData.page]?.status?.(root.s) ?? "")
+                        text: tile.status
                         color: Appearance.colour.textFaint
                         elide: Text.ElideRight
                     }
@@ -265,6 +274,7 @@ Column {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 visible: chip.glyph !== ""
                 text: chip.glyph

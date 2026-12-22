@@ -76,6 +76,8 @@ Column {
             SettingsField {
                 id: nameField
 
+                Accessible.name: "Name"
+
                 width: (form.inner - Appearance.padding.small) * 0.6
                 text: form.link.name
                 placeholder: "name"
@@ -83,6 +85,8 @@ Column {
 
             SettingsField {
                 id: keyword
+
+                Accessible.name: "Keyword"
 
                 width: (form.inner - Appearance.padding.small) * 0.4
                 text: form.link.keyword
@@ -93,6 +97,8 @@ Column {
 
         SettingsField {
             id: address
+
+            Accessible.name: "Address"
 
             width: form.inner
             text: form.link.url

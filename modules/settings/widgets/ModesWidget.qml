@@ -35,6 +35,19 @@ Column {
             delegate: Item {
                 id: mode
 
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: mode.modelData.name
+                Accessible.checkable: true
+                Accessible.checked: mode.on
+                Accessible.onPressAction: mode.press()
+                Accessible.onToggleAction: mode.press()
+
+                function press(): void {
+                    SettingsState.setMode(mode.modelData.id);
+                    const n = Object.keys(Modes.was).length;
+                    SettingsView.drop(mode.modelData.id === "none" ? "back to everything as set" : `${mode.modelData.id} mode · ${n} ${n === 1 ? "setting" : "settings"} changed`, mode.modelData.icon);
+                }
+
                 required property var modelData
 
                 readonly property bool on: root.mode === mode.modelData.id
@@ -76,6 +89,7 @@ Column {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: mode.modelData.name
                         color: mode.on ? Appearance.colour.onChosen : hover.hovered ? Appearance.colour.text : Appearance.colour.textDim
@@ -91,11 +105,7 @@ Column {
 
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        SettingsState.setMode(mode.modelData.id);
-                        const n = Object.keys(Modes.was).length;
-                        SettingsView.drop(mode.modelData.id === "none" ? "back to everything as set" : `${mode.modelData.id} mode · ${n} ${n === 1 ? "setting" : "settings"} changed`, mode.modelData.icon);
-                    }
+                    onClicked: mode.press()
                 }
             }
         }

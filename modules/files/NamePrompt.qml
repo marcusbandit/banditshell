@@ -19,6 +19,9 @@ Item {
 
     signal dismissed
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: root.title
+
     function ask(question: string, initial: string, select: int, onAccept: var, check: var, verb: string): void {
         root.title = question;
         root.accepted = onAccept;
@@ -61,6 +64,8 @@ Item {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onClicked: root.close()
         }
@@ -88,6 +93,7 @@ Item {
                 width: parent.width
 
                 text: root.title
+                Accessible.ignored: true
                 font.pixelSize: Files.zoomed(Appearance.font.size.normal)
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 maximumLineCount: 4
@@ -105,6 +111,9 @@ Item {
 
                 TextInput {
                     id: field
+
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: root.title
 
                     anchors.left: parent.left
                     anchors.right: parent.right

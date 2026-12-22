@@ -5,6 +5,8 @@ import qs.services
 import qs.modules.settings
 
 Item {
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Wallpaper preview"
     readonly property real stageHeight: 220
 
     SquircleImage {

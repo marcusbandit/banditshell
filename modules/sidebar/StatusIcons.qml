@@ -173,6 +173,7 @@ Item {
         readonly property string icon: Audio.icon(Audio.volume, Audio.muted)
         readonly property bool active: !Audio.muted && Audio.volume > 0
         readonly property bool alert: Audio.sourceMuted
+        readonly property string state: [Audio.muted ? "muted" : `${Math.round(Audio.volume * 100)}%`, Audio.sourceMuted ? "microphone muted" : ""].filter(part => part !== "").join(", ")
     }
 
     QtObject {
@@ -183,6 +184,7 @@ Item {
         readonly property bool active: Network.linked
         readonly property bool alert: (Network.available && !Network.enabled && !Network.wiredConnected) || Network.stranded
         readonly property bool available: Network.available || Network.wiredAvailable
+        readonly property string state: [Network.wiredConnected ? "Ethernet" : Network.connected ? Network.activeName : !Network.enabled ? "Wi-Fi off" : "not connected", Network.reachLabel()].filter(part => part !== "").join(", ")
     }
 
     QtObject {
@@ -191,6 +193,7 @@ Item {
         readonly property string icon: Bluetooth.statusIcon()
         readonly property bool active: Bluetooth.anyConnected
         readonly property bool available: Bluetooth.available
+        readonly property string state: !Bluetooth.available ? "no adapter" : !Bluetooth.enabled ? "off" : Bluetooth.anyConnected ? `${Bluetooth.connectedDevices.length} connected` : "none connected"
     }
 
     QtObject {
@@ -214,6 +217,7 @@ Item {
         readonly property Component mark: batteryMark
         readonly property bool active: Battery.charging
         readonly property bool warning: Battery.low
+        readonly property string state: `${Battery.percent}%, ${Battery.state}`
     }
 
     QtObject {
@@ -228,6 +232,7 @@ Item {
 
         readonly property string icon: "brightness_6"
         readonly property string tip: Display.levelKnown ? `Brightness ${Math.round(Display.level * 100)}%, scroll to change` : "Brightness"
+        readonly property string state: Display.levelKnown ? `${Math.round(Display.level * 100)}%` : ""
         readonly property bool active: Display.levelKnown
         readonly property bool available: Display.levelKnown
     }
@@ -299,6 +304,8 @@ Item {
 
                 readonly property bool hasMenu: modelData.body !== undefined
 
+                Accessible.name: key.startsWith("plugin:") ? modelData.reading.tip : [modelData.title, modelData.reading.state ?? ""].filter(part => part !== "").join(", ")
+
                 width: column.width
 
                 icon: modelData.reading.icon
@@ -342,6 +349,7 @@ Item {
             property color colour: Appearance.colour.text
 
             text: Keymap.layout
+            Accessible.ignored: true
             color: colour
             font.pixelSize: Appearance.font.size.small
         }

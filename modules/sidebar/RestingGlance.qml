@@ -112,6 +112,11 @@ Item {
             StyledText {
                 id: pillTime
 
+                Accessible.role: Accessible.Button
+                Accessible.name: `Clock, ${pillTime.text}`
+                Accessible.onPressAction: if (pillTime.enabled && pillTime.visible)
+                    root.clockRequested(true)
+
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.clockShown
                 text: TimeFormat.time(clock.date, false)
@@ -136,6 +141,11 @@ Item {
 
         StyledText {
             id: timeTab
+
+            Accessible.role: Accessible.Button
+            Accessible.name: `Clock, ${timeTab.text}`
+            Accessible.onPressAction: if (timeTab.enabled && timeTab.visible)
+                root.clockRequested(true)
 
             x: Math.round(root.frame + Appearance.padding.normal)
             y: Math.round(root.timeTabY + (root.tabHeight - height) / 2)

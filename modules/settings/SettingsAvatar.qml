@@ -6,6 +6,9 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Your picture"
+
     readonly property string login: Quickshell.env("USER") || "you"
 
     implicitWidth: 40
@@ -19,6 +22,7 @@ Item {
     }
 
     StyledText {
+        Accessible.ignored: true
         anchors.centerIn: parent
         visible: !picture.ready
         text: root.login.charAt(0).toUpperCase()

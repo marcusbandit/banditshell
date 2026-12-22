@@ -71,6 +71,7 @@ QtObject {
             kind: "developer",
             answer: answer,
             tool: root.ask.tool,
+            secret: !!answer.secret,
             copyText: answer.copy === null ? (dated ? label : "") : answer.copy,
             label: label,
             detail: answer.secret && root.copyBlocked ? `${answer.detail} · copy off, wl-copy lacks --sensitive` : answer.detail,

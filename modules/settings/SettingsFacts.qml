@@ -15,6 +15,10 @@ Column {
         model: root.facts
 
         delegate: Item {
+            id: fact
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: `${fact.modelData[0]}: ${fact.modelData[1]}`
             required property var modelData
 
             width: root.width
@@ -23,11 +27,14 @@ Column {
             StyledText {
                 id: term
 
+                Accessible.ignored: true
+
                 text: modelData[0]
                 color: Appearance.colour.textFaint
             }
 
             StyledText {
+                Accessible.ignored: true
                 x: term.implicitWidth + Appearance.padding.card
                 width: parent.width - x
                 horizontalAlignment: Text.AlignRight

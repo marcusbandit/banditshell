@@ -7,6 +7,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Sidebar preview"
+
     readonly property real stageHeight: 380
     readonly property bool fills: true
 

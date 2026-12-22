@@ -34,6 +34,7 @@ SettingsRowFrame {
     }
 
     SettingsSlider {
+        Accessible.name: "Volume"
         anchors.verticalCenter: parent.verticalCenter
         value: root.level
         from: 0

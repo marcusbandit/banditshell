@@ -22,6 +22,7 @@ Item {
             icon: "skip_previous",
             action: "previous",
             enabled: !!Media.active?.canGoPrevious,
+            name: "Previous",
             tip: "previous"
         },
         {
@@ -29,12 +30,14 @@ Item {
             action: "toggle",
             enabled: !!Media.active?.canTogglePlaying || !!Media.active?.canPlay || !!Media.active?.canPause,
             primary: true,
+            name: Media.playing ? "Pause" : "Play",
             tip: Media.playing ? "pause" : "play"
         },
         {
             icon: "skip_next",
             action: "next",
             enabled: !!Media.active?.canGoNext,
+            name: "Next",
             tip: "next"
         }
     ]
@@ -45,6 +48,7 @@ Item {
             enabled: Media.canShuffle,
             lit: Media.shuffle,
             small: true,
+            name: "Shuffle",
             tip: Media.shuffle ? "shuffle is on" : "shuffle is off"
         })
 
@@ -54,6 +58,7 @@ Item {
             enabled: Media.canLoop,
             lit: Media.loop !== MprisLoopState.None,
             small: true,
+            name: "Repeat",
             tip: Media.loop === MprisLoopState.Track ? "repeating this track" : Media.loop === MprisLoopState.Playlist ? "repeating the queue" : "not repeating"
         })
 
@@ -93,6 +98,14 @@ Item {
 
             delegate: Item {
                 id: button
+
+                Accessible.role: Accessible.Button
+                Accessible.name: button.modelData.name
+                Accessible.description: button.modelData.enabled ? button.small ? button.modelData.tip : "" : "Unavailable"
+                Accessible.checkable: button.small
+                Accessible.checked: !!button.modelData.lit
+                Accessible.onPressAction: if (button.modelData.enabled)
+                    root.run(button.modelData.action)
 
                 required property var modelData
 
@@ -147,6 +160,8 @@ Item {
 
                 MouseArea {
                     id: press
+
+                    Accessible.ignored: true
 
                     anchors.fill: parent
                     hoverEnabled: true

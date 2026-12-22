@@ -7,6 +7,8 @@ import qs.modules.settings
 SceneGauge {
     id: root
 
+    Accessible.name: "Region preview"
+
     StyledText {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter

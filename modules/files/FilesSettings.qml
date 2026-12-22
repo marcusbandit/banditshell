@@ -13,6 +13,9 @@ Item {
 
     signal dismissed
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: "File browser settings"
+
     function show(): void {
         root.up = true;
         Qt.callLater(root.forceActiveFocus);
@@ -158,6 +161,8 @@ Item {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onClicked: root.close()
         }
@@ -194,6 +199,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: "File browser settings"
+                Accessible.ignored: true
                 font.pixelSize: Files.zoomed(Appearance.font.size.normal)
             }
         }
@@ -244,6 +250,7 @@ Item {
                     label: "View"
 
                     SettingChoice {
+                        label: "View"
                         zoom: Files.magnification
                         choices: [
                             {label: "Icons", value: "icons"},
@@ -293,6 +300,7 @@ Item {
                     label: "Hidden files"
 
                     Toggle {
+                        Accessible.name: "Hidden files"
                         zoom: Files.magnification
                         checked: Files.showHidden
                         onToggled: Files.setShowHidden(!Files.showHidden)
@@ -304,6 +312,7 @@ Item {
                     label: "Search reaches"
 
                     SettingChoice {
+                        label: "Search reaches"
                         zoom: Files.magnification
                         choices: [
                             {label: "This folder", value: "folder"},
@@ -319,6 +328,7 @@ Item {
                     label: "Results from home"
 
                     SettingChoice {
+                        label: "Results from home"
                         zoom: Files.magnification
                         choices: [
                             {label: "List", value: "list"},
@@ -335,6 +345,7 @@ Item {
                     detail: "Also .git, node_modules, keys and other drives in home"
 
                     Toggle {
+                        Accessible.name: "Search caches and the Trash"
                         zoom: Files.magnification
                         checked: FilesFind.everywhere
                         onToggled: Config.set("files.searchEverywhere", !FilesFind.everywhere)
@@ -346,6 +357,7 @@ Item {
                     label: "Sort by"
 
                     SettingChoice {
+                        label: "Sort by"
                         zoom: Files.magnification
                         choices: ["name", "mtime", "size", "kind"].map(value => ({
                                     label: Files.sortWords[value].replace(/^\w/, c => c.toUpperCase()),
@@ -362,6 +374,7 @@ Item {
                     detail: Files.foldersNote
 
                     SettingChoice {
+                        label: "Order"
                         zoom: Files.magnification
                         choices: Files.orderWords.map((words, i) => ({
                                     label: words.replace(/^\w|\b[a-z]\b/g, c => c.toUpperCase()),
@@ -377,6 +390,7 @@ Item {
                     label: "Markdown"
 
                     SettingChoice {
+                        label: "Markdown"
                         zoom: Files.magnification
                         choices: [
                             {label: "Rendered", value: "rendered"},
@@ -404,6 +418,9 @@ Item {
 
                         required property var modelData
 
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: group.modelData.title
+
                         width: body.width
                         spacing: Appearance.padding.small
 
@@ -413,6 +430,8 @@ Item {
 
                             StyledText {
                                 id: heading
+
+                                Accessible.ignored: true
 
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
@@ -494,6 +513,18 @@ Item {
                                 readonly property string id: `${group.modelData.which}:${binding.modelData.chord}`
                                 readonly property bool waiting: root.rebinding === binding.id
 
+                                Accessible.role: Accessible.Button
+                                Accessible.name: root.labels[binding.modelData.action] ?? binding.modelData.action
+                                Accessible.description: chord.text
+                                Accessible.onPressAction: if (binding.enabled)
+                                    binding.begin()
+
+                                function begin(): void {
+                                    root.clash = null;
+                                    root.rebinding = binding.waiting ? "" : binding.id;
+                                    root.forceActiveFocus();
+                                }
+
                                 width: group.width
                                 height: Appearance.sizes.filesRow * 1.2
 
@@ -514,12 +545,15 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     text: root.labels[binding.modelData.action] ?? binding.modelData.action
+                                    Accessible.ignored: true
                                     font.pixelSize: Files.zoomed(Appearance.font.size.small)
                                     elide: Text.ElideRight
                                 }
 
                                 StyledText {
                                     id: chord
+
+                                    Accessible.ignored: true
 
                                     anchors.right: parent.right
                                     anchors.rightMargin: Appearance.padding.normal
@@ -537,11 +571,7 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onClicked: {
-                                        root.clash = null;
-                                        root.rebinding = binding.waiting ? "" : binding.id;
-                                        root.forceActiveFocus();
-                                    }
+                                    onClicked: binding.begin()
                                 }
                             }
                         }

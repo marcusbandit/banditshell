@@ -8,6 +8,16 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Terminal"
+    Accessible.onPressAction: if (root.enabled && root.visible)
+        root.begin()
+
+    function begin(): void {
+        Files.ensureTerminal();
+        Files.focus = "terminal";
+    }
+
     readonly property alias view: view
     readonly property bool focused: Files.focus === "terminal"
 
@@ -105,9 +115,6 @@ Item {
     }
 
     TapHandler {
-        onTapped: {
-            Files.ensureTerminal();
-            Files.focus = "terminal";
-        }
+        onTapped: root.begin()
     }
 }

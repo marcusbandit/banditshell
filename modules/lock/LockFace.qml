@@ -13,6 +13,9 @@ import "../../services/lock-picture.js" as LockPicture
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Lock screen"
+
     property bool active: true
 
     property string output: ""
@@ -474,6 +477,8 @@ Item {
                     }
 
                     Text {
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         anchors.horizontalCenter: parent.horizontalCenter
                         opacity: 0.6 + 0.4 * presence.value
 
@@ -500,6 +505,8 @@ Item {
                         }
 
                         Text {
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
                             anchors.verticalCenter: parent.verticalCenter
                             text: Weather.temperature
                             color: Appearance.colour.textDim
@@ -511,6 +518,8 @@ Item {
                         }
 
                         Text {
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
                             anchors.verticalCenter: parent.verticalCenter
                             text: Weather.summary.toLowerCase()
                             color: Appearance.colour.textFaint
@@ -548,6 +557,9 @@ Item {
             }
 
             Text {
+                Accessible.role: Accessible.StaticText
+                Accessible.name: root.status
+                Accessible.ignored: root.status === ""
                 width: parent.width
                 height: Appearance.font.line.small
                 horizontalAlignment: Text.AlignHCenter

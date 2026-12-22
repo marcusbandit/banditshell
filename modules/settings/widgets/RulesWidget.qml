@@ -102,6 +102,7 @@ Column {
                         height: Appearance.sizes.toggleHeight
 
                         Toggle {
+                            Accessible.name: `${rule.label}, ${field.modelData[1]}`
                             anchors.centerIn: parent
                             enabled: !field.held
                             opacity: field.held ? Appearance.opacity.disabled : 1

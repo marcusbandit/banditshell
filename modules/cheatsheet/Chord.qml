@@ -43,6 +43,7 @@ Item {
                     verticalAlignment: Text.AlignVCenter
 
                     text: part.modelData.text ?? ""
+                    Accessible.ignored: true
                     color: root.color
                 }
 

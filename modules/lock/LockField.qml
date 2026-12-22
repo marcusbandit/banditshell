@@ -8,6 +8,11 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.EditableText
+    Accessible.name: "Password"
+    Accessible.description: "Password, text stays hidden"
+    Accessible.focused: !root.waiting
+
     property int typed: 0
 
     property real gather: 0
@@ -239,6 +244,10 @@ Item {
 
     Item {
         id: tag
+
+        Accessible.role: Accessible.Button
+        Accessible.name: `Keyboard layout ${Keymap.layout}`
+        Accessible.onPressAction: Keymap.next()
 
         anchors.right: parent.right
         anchors.rightMargin: Appearance.padding.small

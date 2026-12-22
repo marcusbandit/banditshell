@@ -4,6 +4,13 @@ import qs.config
 Item {
     id: root
 
+    Accessible.role: Accessible.CheckBox
+    Accessible.focusable: root.keyable
+    Accessible.checkable: true
+    Accessible.checked: root.checked
+    Accessible.onPressAction: root.pressFromTree()
+    Accessible.onToggleAction: root.pressFromTree()
+
     property bool checked: false
 
     signal toggled
@@ -14,6 +21,11 @@ Item {
 
     function press(): void {
         root.toggled();
+    }
+
+    function pressFromTree(): void {
+        if (root.enabled)
+            root.press();
     }
 
     implicitWidth: Math.round(Appearance.sizes.toggleWidth * root.zoom)

@@ -4,6 +4,9 @@ import qs.components
 Segments {
     id: root
 
+    Accessible.name: root.label
+
+    property string label: ""
     property var choices: []
     property var chosen
 

@@ -5,6 +5,8 @@ import qs.config
 Item {
     id: root
 
+    Accessible.ignored: true
+
     property string path: ""
     property bool readOnly: false
     property string browseTip: "pick a folder"
@@ -23,6 +25,8 @@ Item {
     SettingsPath {
         id: shown
 
+        Accessible.name: root.Accessible.name
+
         anchors.verticalCenter: parent.verticalCenter
         visible: !root.editing
         path: root.path
@@ -37,6 +41,8 @@ Item {
 
     SettingsField {
         id: field
+
+        Accessible.name: root.Accessible.name || "Path"
 
         anchors.verticalCenter: parent.verticalCenter
         visible: root.editing

@@ -190,9 +190,15 @@ Item {
 
             readonly property bool hovered: foldMouse.containsMouse
 
+            Accessible.role: Accessible.Button
+            Accessible.name: `${root.folded.length} more tray icons`
+            Accessible.onPressAction: if (folds.enabled && folds.visible)
+                root.requested(root.moreKey, true)
+
             StyledText {
                 anchors.centerIn: parent
                 text: `+${root.folded.length}`
+                Accessible.ignored: true
                 color: folds.hovered ? Appearance.colour.text : Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
             }

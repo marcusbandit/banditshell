@@ -10,6 +10,10 @@ import qs.modules.menu.content
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Calculator"
+    Accessible.ignored: !root.open
+
     required property real originX
 
     readonly property bool open: root.shown
@@ -195,6 +199,8 @@ Item {
 
     MouseArea {
         id: catcher
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         enabled: root.open

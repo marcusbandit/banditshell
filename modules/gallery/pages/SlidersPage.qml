@@ -34,6 +34,7 @@ Item {
         spacing: Appearance.padding.normal
 
         Slider {
+            Accessible.name: "Sample slider"
             width: 320
             from: 0
             to: 1.5

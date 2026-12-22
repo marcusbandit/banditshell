@@ -13,6 +13,9 @@ import "search.js" as Search
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: root.view?.title ?? ""
+
     property string typed: ""
 
     signal leave(var what)
@@ -330,6 +333,12 @@ Item {
         TextInput {
             id: filterInput
 
+            Accessible.role: Accessible.EditableText
+            Accessible.name: filterHint.text || "Filter"
+            Accessible.editable: true
+            Accessible.searchEdit: true
+            Accessible.focusable: true
+
             anchors.left: filterIcon.right
             anchors.leftMargin: Appearance.padding.normal
             anchors.right: pill.visible ? pill.left : parent.right
@@ -349,6 +358,10 @@ Item {
             Keys.onPressed: event => root.fieldKey(event)
 
             StyledText {
+                id: filterHint
+
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !filterInput.text
                 text: root.view?.placeholder ?? ""
@@ -546,6 +559,8 @@ Item {
                     spacing: Appearance.padding.small
 
                     StyledText {
+                        Accessible.ignored: !entry.lacking
+
                         text: entry.lacking ? `${entry.modelData.title} · needed` : entry.modelData.title
                         font.pixelSize: Appearance.font.size.small
                         color: entry.lacking ? Appearance.colour.alarm : Appearance.colour.textFaint
@@ -580,6 +595,12 @@ Item {
                         TextInput {
                             id: input
 
+                            Accessible.ignored: entry.modelData.type !== "text"
+                            Accessible.role: entry.modelData.type === "text" ? Accessible.EditableText : Accessible.Client
+                            Accessible.name: entry.modelData.title
+                            Accessible.editable: true
+                            Accessible.focusable: true
+
                             visible: entry.typing
                             anchors.fill: parent
                             anchors.leftMargin: Appearance.padding.normal
@@ -599,6 +620,8 @@ Item {
                             Keys.onPressed: event => root.fieldKey(event)
 
                             StyledText {
+                                Accessible.ignored: true
+
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !input.text
                                 text: entry.modelData.placeholder
@@ -607,7 +630,21 @@ Item {
                             }
                         }
 
+                        Item {
+                            Accessible.ignored: entry.modelData.type !== "secret"
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: entry.modelData.title
+                            Accessible.description: "Password, text stays hidden"
+                            Accessible.editable: true
+                            Accessible.focused: input.activeFocus
+
+                            anchors.fill: parent
+                        }
+
                         Toggle {
+                            Accessible.ignored: entry.modelData.type !== "toggle"
+                            Accessible.name: entry.modelData.title
+
                             visible: entry.modelData.type === "toggle"
                             anchors.right: parent.right
                             anchors.rightMargin: Appearance.padding.normal
@@ -617,6 +654,9 @@ Item {
                         }
 
                         Segments {
+                            Accessible.ignored: entry.modelData.type !== "choice"
+                            Accessible.name: entry.modelData.title
+
                             visible: entry.modelData.type === "choice"
                             anchors.left: parent.left
                             anchors.leftMargin: Appearance.padding.small

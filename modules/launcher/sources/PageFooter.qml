@@ -42,6 +42,10 @@ Item {
         }
 
         StyledText {
+            Accessible.role: root.note !== "" ? Accessible.Button : Accessible.StaticText
+            Accessible.onPressAction: if (root.note !== "")
+                root.noteTapped()
+
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, parent.width - x)
             text: root.note || root.title
@@ -73,11 +77,19 @@ Item {
         spacing: Appearance.padding.large
 
         Row {
+            Accessible.role: Accessible.Button
+            Accessible.name: root.primary
+            Accessible.description: "Enter"
+            Accessible.onPressAction: if (root.primary !== "")
+                root.primed()
+
             visible: root.primary !== ""
             anchors.verticalCenter: parent.verticalCenter
             spacing: Appearance.padding.small
 
             StyledText {
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.primary
                 font.family: root.family
@@ -109,10 +121,17 @@ Item {
         }
 
         Row {
+            Accessible.role: Accessible.Button
+            Accessible.name: "Actions"
+            Accessible.description: "Ctrl K"
+            Accessible.onPressAction: root.asked()
+
             anchors.verticalCenter: parent.verticalCenter
             spacing: Appearance.padding.small
 
             StyledText {
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Actions"
                 font.family: root.family

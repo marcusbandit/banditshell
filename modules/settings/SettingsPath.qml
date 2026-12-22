@@ -5,6 +5,8 @@ import qs.components
 Row {
     id: root
 
+    Accessible.ignored: true
+
     property string path: ""
     property bool readOnly: false
     property string browseTip: "pick a folder"
@@ -23,6 +25,7 @@ Row {
     }
 
     SettingsTool {
+        Accessible.name: [root.Accessible.name, tip].filter(Boolean).join(", ")
         anchors.verticalCenter: parent.verticalCenter
         icon: root.readOnly ? "open_in_new" : "folder_open"
         tip: root.readOnly ? "open" : root.browseTip

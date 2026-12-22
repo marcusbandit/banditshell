@@ -293,6 +293,8 @@ Loader {
 
                             Text {
                                 text: swatch.modelData
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: swatch.modelData
                                 color: Appearance.colour.text
                                 font.family: Appearance.font.family
                                 font.pixelSize: Appearance.font.size.small
@@ -316,6 +318,8 @@ Loader {
                             width: Appearance.font.size.small * 12
                             elide: Text.ElideRight
                             text: row.modelData.key
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: row.modelData.key
                             color: Appearance.colour.text
                             font.family: Appearance.font.family
                             font.pixelSize: Appearance.font.size.small
@@ -344,6 +348,8 @@ Loader {
                             width: Appearance.font.size.small * 7
                             horizontalAlignment: Text.AlignRight
                             text: row.modelData.rate > 0 ? `${row.modelData.rate}/s  ${row.modelData.worst} ms  ${row.modelData.slow} slow` : row.modelData.rate
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: row.modelData.rate > 0 ? `${row.modelData.rate}/s, ${row.modelData.worst} ms, ${row.modelData.slow} slow` : `${row.modelData.rate}/s`
                             color: row.tone
                             font.family: Appearance.font.family
                             font.pixelSize: Appearance.font.size.small

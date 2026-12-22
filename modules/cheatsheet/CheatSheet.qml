@@ -139,6 +139,10 @@ Item {
         return out;
     }
 
+    function chordWords(mask: int, key: string): string {
+        return root.modNames(mask).concat(key ? [root.keyName(key)] : []).join(" + ");
+    }
+
     function partCells(parts: var): int {
         let n = 0;
         for (const p of parts)
@@ -509,6 +513,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -518,6 +524,8 @@ Item {
 
     Pull {
         id: push
+
+        Accessible.ignored: true
 
         x: card.x
         y: card.y
@@ -540,6 +548,9 @@ Item {
 
     Item {
         id: card
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Hotkeys"
 
         x: root.areaX + (root.areaWidth - root.cardWidth) / 2
         y: root.restY - root.lift
@@ -575,6 +586,8 @@ Item {
                         StyledText {
                             id: title
 
+                            Accessible.ignored: true
+
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -591,6 +604,7 @@ Item {
                             spacing: Appearance.padding.normal
 
                             Segments {
+                                Accessible.name: "View"
                                 options: ["List", "Board"]
                                 current: root.board ? 1 : 0
 

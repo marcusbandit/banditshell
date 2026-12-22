@@ -10,6 +10,10 @@ import qs.modules.controls
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Media"
+    Accessible.ignored: !root.open
+
     required property real border
 
     readonly property bool open: root.shown
@@ -311,6 +315,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -343,6 +349,8 @@ Item {
         opacity: root.grown ? 1 : Math.min(1, reveal.value * 1.6)
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
         }
 
@@ -394,6 +402,12 @@ Item {
 
                     Item {
                         id: artBox
+
+                        Accessible.ignored: !Media.canRaise
+                        Accessible.role: Accessible.Button
+                        Accessible.name: `Open ${Media.app}`
+                        Accessible.onPressAction: if (Media.canRaise)
+                            Media.raise()
 
                         readonly property var from: root.origin?.cover ?? null
                         readonly property point by: root.flight(artBox.from, artBox, false)
@@ -467,6 +481,8 @@ Item {
                                     }
 
                                     StyledText {
+                                        Accessible.ignored: true
+
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: `open ${Media.app}`
                                     }
@@ -475,6 +491,8 @@ Item {
 
                             MouseArea {
                                 id: raise
+
+                                Accessible.ignored: true
 
                                 anchors.fill: parent
                                 hoverEnabled: true
@@ -690,6 +708,20 @@ Item {
                         Item {
                             id: lyricsButton
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Lyrics"
+                            Accessible.description: lyricsButton.tip
+                            Accessible.checkable: true
+                            Accessible.checked: Lyrics.enabled
+                            Accessible.onPressAction: lyricsButton.press()
+
+                            function press(): void {
+                                if (Lyrics.state === "failed")
+                                    Lyrics.retry();
+                                else
+                                    root.toggleLyrics();
+                            }
+
                             readonly property string tip: {
                                 if (!Lyrics.enabled)
                                     return "show lyrics";
@@ -753,15 +785,12 @@ Item {
                             MouseArea {
                                 id: lyricsPress
 
+                                Accessible.ignored: true
+
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (Lyrics.state === "failed")
-                                        Lyrics.retry();
-                                    else
-                                        root.toggleLyrics();
-                                }
+                                onClicked: lyricsButton.press()
                             }
 
                             HoverTip {

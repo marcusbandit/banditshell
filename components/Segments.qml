@@ -6,6 +6,9 @@ import qs.config
 Item {
     id: root
 
+    Accessible.role: Accessible.Grouping
+    Accessible.focusable: root.keyable
+
     property var options: []
 
     property int current: 0
@@ -123,6 +126,18 @@ Item {
             required property string modelData
             required property int index
 
+            Accessible.role: Accessible.RadioButton
+            Accessible.name: seg.modelData
+            Accessible.checkable: true
+            Accessible.checked: seg.index === root.current
+            Accessible.onPressAction: seg.pickFromTree()
+            Accessible.onToggleAction: seg.pickFromTree()
+
+            function pickFromTree(): void {
+                if (root.enabled)
+                    root.picked(seg.index);
+            }
+
             readonly property real covered: root.connected ? pick.value : seg.width > 0 ? Math.max(0, 1 - Math.abs(slide.value - seg.x) / seg.width) : 0
             readonly property real round: root.height / 2
             readonly property real seamRound: Appearance.button.seamRadius
@@ -168,6 +183,7 @@ Item {
             StyledText {
                 id: label
 
+                Accessible.ignored: true
                 anchors.fill: parent
                 leftPadding: root.swatchRoom
 

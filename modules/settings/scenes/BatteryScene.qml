@@ -9,6 +9,9 @@ import "battery.js" as Sim
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Battery preview"
+
     readonly property real stageHeight: 260
 
     readonly property bool present: Battery.available
@@ -167,6 +170,7 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
             id: now
 
             anchors.right: parent.right

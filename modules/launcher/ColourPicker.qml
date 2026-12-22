@@ -10,6 +10,9 @@ import "../../services/colours.js" as Colours
 Item {
     id: root
 
+    Accessible.role: Accessible.Grouping
+    Accessible.name: "Colour picker"
+
     property string seed: ""
 
     property real hue: 0
@@ -246,6 +249,8 @@ Item {
         MouseArea {
             id: pointer
 
+            Accessible.ignored: true
+
             property string grabbed: ""
 
             anchors.fill: parent
@@ -282,18 +287,21 @@ Item {
             model: [
                 {
                     name: "H",
+                    words: "Hue",
                     value: () => root.hue,
                     text: () => `${Math.round(root.hue * 360)}°`,
                     set: v => root.change(v, root.saturation, root.lightness)
                 },
                 {
                     name: "S",
+                    words: "Saturation",
                     value: () => root.saturation,
                     text: () => `${Math.round(root.saturation * 100)}%`,
                     set: v => root.change(root.hue, v, root.lightness)
                 },
                 {
                     name: "L",
+                    words: "Lightness",
                     value: () => root.lightness,
                     text: () => `${Math.round(root.lightness * 100)}%`,
                     set: v => root.change(root.hue, root.saturation, v)
@@ -311,6 +319,8 @@ Item {
                 StyledText {
                     id: name
 
+                    Accessible.ignored: true
+
                     anchors.verticalCenter: parent.verticalCenter
                     width: Appearance.font.size.normal * 1.5
                     text: level.modelData.name
@@ -320,6 +330,8 @@ Item {
 
                 Slider {
                     id: slider
+
+                    Accessible.name: level.modelData.words
 
                     anchors.left: name.right
                     anchors.right: amount.left

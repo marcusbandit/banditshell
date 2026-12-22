@@ -83,6 +83,7 @@ Item {
         spacing: Appearance.padding.normal
 
         Segments {
+            Accessible.name: "View"
             anchors.horizontalCenter: parent.horizontalCenter
             options: ["color", "states"]
             current: ["color", "states"].indexOf(page.tab)

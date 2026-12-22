@@ -8,6 +8,14 @@ import qs.services
 Item {
     id: root
 
+    Accessible.ignored: root.gap
+    Accessible.role: root.seekable ? Accessible.Button : Accessible.StaticText
+    Accessible.name: root.modelData.text ?? ""
+    Accessible.description: root.modelData.lead?.length && root.modelData.back?.length ? root.modelData.back.map(word => word.text).join(" ") : ""
+    Accessible.selected: root.focused
+    Accessible.onPressAction: if (pointer.enabled)
+        root.picked(root.modelData.start)
+
     required property var modelData
     required property int index
 
@@ -148,6 +156,8 @@ Item {
 
     MouseArea {
         id: pointer
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         hoverEnabled: true

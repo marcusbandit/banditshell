@@ -69,6 +69,11 @@ Item {
             delegate: Item {
                 id: area
 
+                Accessible.role: Accessible.Button
+                Accessible.name: `Region ${area.modelData.id}`
+                Accessible.selected: area.chosen
+                Accessible.onPressAction: root.picked(area.modelData.id)
+
                 required property var modelData
 
                 readonly property bool leaf: area.modelData.kind !== "split"
@@ -92,6 +97,7 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     x: Appearance.padding.small
                     y: Appearance.padding.hair
                     width: parent.width - Appearance.padding.small * 2
@@ -181,6 +187,7 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => {

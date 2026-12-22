@@ -14,6 +14,9 @@ import "../../../services/wifilist.js" as WifiList
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Wi-Fi"
+
     property string typed: ""
     property string query: ""
     property string selection: ""
@@ -140,7 +143,7 @@ Item {
             return [];
         const open = !Network.secured(Network.active);
         const trouble = Network.cardTrouble;
-        const password = open ? ["Password", "None", "dim"] : Network.secret ? ["Password", Network.secret] : ["Password", trouble || "Reading", trouble ? "alarm" : "dim"];
+        const password = open ? ["Password", "None", "dim"] : Network.secret ? ["Password", Network.secret, "secret"] : ["Password", trouble || "Reading", trouble ? "alarm" : "dim"];
         return [password, ["Security", Network.securityLabel(Network.active).toUpperCase()]];
     }
 

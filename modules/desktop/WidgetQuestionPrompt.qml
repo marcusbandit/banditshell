@@ -104,6 +104,8 @@ Item {
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -112,6 +114,9 @@ Item {
 
     GlassPanel {
         id: panel
+
+        Accessible.role: Accessible.Dialog
+        Accessible.name: `${root.job?.widgetLabel || "Widget"} question`
 
         x: root.panelX
         y: root.panelY
@@ -122,6 +127,8 @@ Item {
         backdrop: root.backdrop
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
         }
@@ -161,6 +168,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.job?.widgetLabel || "Widget"
+                        Accessible.ignored: true
                         color: Appearance.colour.text
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -182,6 +190,11 @@ Item {
                     spacing: Appearance.padding.hair
 
                     Item {
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Open thread in T3 Code"
+                        Accessible.onPressAction: if (root.widget)
+                            WidgetEditor.openThread(root.widget.key)
+
                         visible: !!(root.job?.link)
                         width: Math.round(Appearance.font.iconSize * 1.5)
                         height: width
@@ -218,6 +231,10 @@ Item {
                     }
 
                     Item {
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Close"
+                        Accessible.onPressAction: root.dismiss()
+
                         width: Math.round(Appearance.font.iconSize * 1.5)
                         height: width
 
@@ -308,6 +325,7 @@ Item {
                                         required property var modelData
 
                                         text: optBtn.modelData.label
+                                        Accessible.description: optBtn.interactive ? optBtn.modelData.description || "" : "Unavailable"
                                         style: "plate"
                                         size: 0
                                         checkable: true
@@ -343,6 +361,8 @@ Item {
                                 }
 
                                 MouseArea {
+                                    Accessible.ignored: true
+
                                     anchors.fill: parent
                                     cursorShape: Qt.IBeamCursor
                                     onPressed: mouse => {
@@ -353,6 +373,10 @@ Item {
 
                                 TextInput {
                                     id: answerInput
+
+                                    Accessible.role: Accessible.EditableText
+                                    Accessible.name: qItem.modelData.question
+                                    Accessible.description: qItem.opts.length > 0 ? "Or type a custom answer" : "Type your answer"
 
                                     anchors.left: parent.left
                                     anchors.right: parent.right
@@ -381,6 +405,7 @@ Item {
                                     anchors.right: answerInput.right
                                     anchors.verticalCenter: answerInput.verticalCenter
                                     visible: answerInput.text === "" && !answerInput.inputMethodComposing
+                                    Accessible.ignored: true
                                     text: qItem.opts.length > 0 ? "Or type a custom answer..." : "Type your answer..."
                                     color: Appearance.colour.textFaint
                                     font.pixelSize: Appearance.font.size.small

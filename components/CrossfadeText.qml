@@ -4,6 +4,7 @@ import qs.config
 Item {
     id: root
 
+    property bool echo: false
     property string text: ""
     property color color: Appearance.colour.text
     property int pixelSize: Appearance.font.size.small
@@ -43,6 +44,8 @@ Item {
     StyledText {
         id: a
 
+        Accessible.ignored: root.echo || root.flip || a.text === ""
+
         width: root.width
         color: root.color
         font.pixelSize: root.pixelSize
@@ -56,6 +59,8 @@ Item {
 
     StyledText {
         id: b
+
+        Accessible.ignored: root.echo || !root.flip || b.text === ""
 
         width: root.width
         color: root.color

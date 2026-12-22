@@ -65,6 +65,7 @@ Column {
             }
 
             SettingsSlider {
+                Accessible.name: app.label
                 anchors.verticalCenter: parent.verticalCenter
                 value: app.level
                 from: 0

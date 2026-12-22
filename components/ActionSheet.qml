@@ -273,6 +273,7 @@ Item {
         anchors.fill: parent
         enabled: root.open
 
+        Accessible.ignored: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: root.close()
     }
@@ -342,6 +343,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
+            Accessible.ignored: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
         }
 

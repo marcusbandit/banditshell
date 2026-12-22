@@ -5,6 +5,8 @@ import qs.components
 Row {
     id: root
 
+    Accessible.ignored: true
+
     property real value: 0
     property real from: 0
     property real to: 1
@@ -16,6 +18,7 @@ Row {
     spacing: 2
 
     SettingsTool {
+        Accessible.name: [root.Accessible.name, "less"].filter(Boolean).join(", ")
         anchors.verticalCenter: parent.verticalCenter
         icon: "remove"
         repeats: true
@@ -33,6 +36,7 @@ Row {
     }
 
     SettingsTool {
+        Accessible.name: [root.Accessible.name, "more"].filter(Boolean).join(", ")
         anchors.verticalCenter: parent.verticalCenter
         icon: "add"
         repeats: true

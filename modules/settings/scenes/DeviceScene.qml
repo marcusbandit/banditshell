@@ -10,6 +10,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Bluetooth preview"
+
     readonly property var connected: Bluetooth.connectedDevices
     readonly property var near: Bluetooth.strangers.slice(0, 4)
     readonly property real stageHeight: Math.max(220, list.implicitHeight + Appearance.padding.large * 2)

@@ -632,6 +632,64 @@ function ruleL9(ctx) {
     return found.concat(regexes.filter(r => /\(\?<[=!]/.test(r.body) && !found.some(f => f.line === r.line && f.detail === "regex lookbehind")).map(r => ({ line: r.line, detail: "regex lookbehind" })));
 }
 
+function enclosingBlock(code, block) {
+    let depth = 0;
+    for (let i = block.start - 1; i >= 0; i--) {
+        if (code[i] === "}")
+            depth++;
+        else if (code[i] === "{" && depth-- === 0)
+            return { open: i, close: matchingBrace(code, i) };
+    }
+    return null;
+}
+
+const PRESS_HANDLER = /(?:^|[;{\s])on(?:Clicked|Pressed|Released|DoubleClicked|PressAndHold|PositionChanged|Tapped|SingleTapped|DoubleTapped|LongPressed|Pulled|Finished)\s*:/;
+const TREE_PLACE = /(?:^|[;{\s])Accessible\.(?:role|ignored)\s*:/;
+const TREE_NAME = /(?:^|[;{\s])Accessible\.(?:name|ignored)\s*:/;
+
+function namedElsewhere(code, outer) {
+    if (!outer)
+        return false;
+    if (!enclosingBlock(code, { start: outer.open }))
+        return true;
+    const header = /(component\s+\w+\s*:\s*)?\b([\w.]+)\s*$/.exec(code.slice(0, outer.open));
+    if (!header || header[1] || header[2] === "StyledText")
+        return !!header;
+    const source = new RegExp(`component\\s+${header[2]}\\s*:\\s*[\\w.]+\\s*\\{`).exec(code);
+    if (!source)
+        return false;
+    const open = source.index + source[0].length - 1;
+    return TREE_NAME.test(ownLevel(code, { open, close: matchingBrace(code, open) }));
+}
+
+function ruleL19(ctx) {
+    const { code, at } = ctx.scanned;
+    const found = [];
+    for (const block of objectBlocks(code, "MouseArea|TapHandler|Pull", at)) {
+        const own = ownLevel(code, block);
+        if (!PRESS_HANDLER.test(own))
+            continue;
+        const outer = TREE_PLACE.test(own) ? null : enclosingBlock(code, block);
+        const place = outer ? ownLevel(code, outer) : own;
+        if (!TREE_PLACE.test(place))
+            found.push({ line: block.line, detail: `${block.type} takes presses, but neither it nor the item around it has an Accessible.role (or Accessible.ignored)` });
+        else if (!TREE_NAME.test(place) && !namedElsewhere(code, outer))
+            found.push({ line: block.line, detail: `${block.type} takes presses for an item with an Accessible.role but no Accessible.name` });
+    }
+    for (const block of objectBlocks(code, "TextInput|TextEdit", at)) {
+        const own = ownLevel(code, block);
+        if (!TREE_PLACE.test(own) || !TREE_NAME.test(own))
+            found.push({ line: block.line, detail: `${block.type} has no Accessible.role and Accessible.name` });
+    }
+    for (const block of objectBlocks(code, "Toggle|Slider|Segments|Button", at)) {
+        const own = ownLevel(code, block);
+        const worded = block.type === "Button" && /(?:^|[;{\s])text\s*:/.test(own) && !/(?:^|[;{\s])text\s*:\s*""/.test(ownLevel(ctx.scanned.plain, block));
+        if (!worded && !TREE_NAME.test(own))
+            found.push({ line: block.line, detail: `${block.type} has no words of its own, so it needs an Accessible.name` });
+    }
+    return found.sort((a, b) => a.line - b.line);
+}
+
 function isQmlOrJs(file) {
     return file.endsWith(".qml") || file.endsWith(".js");
 }
@@ -658,7 +716,8 @@ const RULES = [
     { id: "L15", reason: "QtWebSockets and QtMultimedia are optional, so only a file loaded with Loader.source or Qt.createComponent imports them: never a singleton, never a type another file names. A machine without one then loses that one feature instead of the whole shell (#96).", appliesTo: () => false, check: null, whole: true },
     { id: "L16", reason: "Clocks are WallClock from qs.components, never Quickshell's SystemClock: it reschedules in local time and fires every millisecond through the hour the clocks go back (#136).", appliesTo: f => f.endsWith(".qml"), check: ruleL16 },
     { id: "L17", reason: "A file that imports Quickshell.Networking cannot name the shell's Network singleton: the module's own Network type takes the name, and every call on it throws (#280).", appliesTo: f => f.endsWith(".qml"), check: ruleL17 },
-    { id: "L18", reason: "Only services/Apps.qml reads DesktopEntries.applications, and only when DesktopEntries.applicationsChanged fires. A rescan rebuilds that list one row at a time, so a binding on it reruns hundreds of times per rescan and freezes the shell (#342).", appliesTo: isQmlOrJs, check: ruleL18 }
+    { id: "L18", reason: "Only services/Apps.qml reads DesktopEntries.applications, and only when DesktopEntries.applicationsChanged fires. A rescan rebuilds that list one row at a time, so a binding on it reruns hundreds of times per rescan and freezes the shell (#342).", appliesTo: isQmlOrJs, check: ruleL18 },
+    { id: "L19", reason: "Everything a person can press, drag or type in has an Accessible.role and Accessible.name, or Accessible.ignored when it is only a catcher, so the shell can be read as text without a screenshot (docs/architecture/accessible-tree.md).", appliesTo: f => f.endsWith(".qml") && /^(components|modules|installer)\/|^diablo\.qml$/.test(f), check: ruleL19 }
 ];
 
 function ruleById(id) {

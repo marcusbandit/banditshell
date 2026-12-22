@@ -9,6 +9,10 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Notifications"
+    Accessible.ignored: !root.any
+
     required property real inset
 
     readonly property real panelWidth: Appearance.sizes.notificationWidth

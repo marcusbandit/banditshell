@@ -235,6 +235,8 @@ Item {
     }
 
     Pull {
+        Accessible.ignored: true
+
         x: panel.x
         y: panel.y
         width: panel.width

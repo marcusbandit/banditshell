@@ -28,6 +28,40 @@
       ]
     },
     {
+      "id": "2026-12-22-accessible-controls",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Screen readers and AI agents can now read every control in the shell",
+          "go": "panel settings open access"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-limits-1a29bc0a4fe",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Daily bars over 100% are now metallic gold, richer each saved day"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-limits-1a29bbb1e8a",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Daily now stays at its full 379%, and extra days glow brighter neon"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-limits-1a29ba75282",
       "date": "2026-12-22",
       "changes": [

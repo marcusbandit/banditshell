@@ -7,6 +7,9 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.PopupMenu
+    Accessible.name: "Menu"
+
     property var actions: []
     property int selected: 0
     property int worn: -1
@@ -161,6 +164,14 @@ Item {
                 readonly property bool worn: root.worn === cell.index
                 readonly property bool nests: !!cell.modelData.children?.length || !!cell.modelData.pane
 
+                Accessible.role: Accessible.MenuItem
+                Accessible.name: cell.modelData.label ?? ""
+                Accessible.description: cell.modelData.keys ?? ""
+                Accessible.checkable: root.worn >= 0
+                Accessible.checked: cell.worn
+                Accessible.selected: cell.chosen
+                Accessible.onPressAction: root.clicked(cell.index)
+
                 readonly property real lead: root.lead(cell.index)
                 readonly property bool headed: root.headed(cell.index)
 
@@ -234,6 +245,7 @@ Item {
                     StyledText {
                         id: keys
 
+                        Accessible.ignored: true
                         anchors.right: parent.right
                         anchors.rightMargin: root.inset
                         anchors.verticalCenter: parent.verticalCenter
@@ -264,6 +276,7 @@ Item {
                         elide: Text.ElideRight
 
                         text: cell.modelData.label
+                        Accessible.ignored: true
                         font.pixelSize: root.textSize
 
                         color: labelTone.value

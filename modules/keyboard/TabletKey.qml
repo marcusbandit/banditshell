@@ -7,15 +7,25 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.name
+    Accessible.checkable: root.latches
+    Accessible.checked: root.latched
+    Accessible.onPressAction: if (root.enabled)
+        root.fired()
+
     property real units: 1
     property real pitch: 0
     property real rowPitch: 0
     property real seam: 0
 
     property string label: ""
+    property string name: root.label
     property string icon: ""
 
     property string tone: "letter"
+
+    property bool latches: false
 
     property bool latched: false
 
@@ -58,6 +68,8 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
+
             anchors.fill: parent
             anchors.leftMargin: Appearance.padding.small
             anchors.rightMargin: Appearance.padding.small

@@ -149,6 +149,7 @@ Column {
         onActivated: choice.flipped()
 
         Toggle {
+            Accessible.name: choice.label
             checked: choice.on
             onToggled: choice.flipped()
         }
@@ -172,6 +173,11 @@ Column {
         property string tip: ""
 
         signal activated
+
+        Accessible.role: Accessible.Button
+        Accessible.name: tool.tip.charAt(0).toUpperCase() + tool.tip.slice(1)
+        Accessible.onPressAction: if (tool.enabled)
+            tool.activated()
 
         readonly property bool keyable: true
 
@@ -397,6 +403,7 @@ Column {
             Toggle {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Network.managerRunning
+                Accessible.name: "Wi-Fi"
                 checked: Network.enabled
                 onToggled: Network.setEnabled(!Network.enabled)
             }
@@ -577,6 +584,9 @@ Column {
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
 
+                                Accessible.role: Accessible.Graphic
+                                Accessible.name: entry.modelData.known ? `${Network.securityLabel(entry.modelData)}, saved` : Network.securityLabel(entry.modelData)
+
                                 visible: Network.secured(entry.modelData)
 
                                 name: entry.modelData.known ? "key" : Network.enterprise(entry.modelData) ? "badge" : "lock"
@@ -589,6 +599,8 @@ Column {
 
                             SignalBars {
                                 anchors.verticalCenter: parent.verticalCenter
+                                Accessible.role: Accessible.Graphic
+                                Accessible.name: `Signal ${Network.percent(entry.modelData)}%`
                                 strength: Network.percent(entry.modelData)
                                 activeColour: entry.modelData.connected ? Appearance.huedOr(Appearance.hue.network, Appearance.colour.text) : Appearance.colour.textDim
 

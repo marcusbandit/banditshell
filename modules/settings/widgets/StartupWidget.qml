@@ -50,6 +50,7 @@ Column {
             }
 
             Toggle {
+                Accessible.name: app.label
                 anchors.verticalCenter: parent.verticalCenter
                 checked: !!app.modelData.on
                 onToggled: root.change({

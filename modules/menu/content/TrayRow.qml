@@ -8,6 +8,18 @@ import qs.modules.controls
 Item {
     id: root
 
+    Accessible.role: root.checkable ? Accessible.CheckBox : Accessible.Button
+    Accessible.name: root.label
+    Accessible.description: root.detail
+    Accessible.focusable: root.keyable
+    Accessible.checkable: root.checkable
+    Accessible.checked: root.checked
+    Accessible.onPressAction: if (root.interactive && root.visible)
+        root.press()
+
+    property bool checkable: false
+    property bool checked: false
+
     property string label: ""
     property string detail: ""
     property string icon: ""
@@ -126,6 +138,7 @@ Item {
         StyledText {
             id: title
 
+            Accessible.ignored: true
             width: parent.width
             text: root.label
             color: ink.value
@@ -133,6 +146,7 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
             width: parent.width
             visible: !!text
             text: root.detail

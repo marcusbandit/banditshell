@@ -10,6 +10,10 @@ Item {
     id: root
 
     property string title: ""
+
+    Accessible.role: Accessible.Pane
+    Accessible.name: root.title || "Menu"
+
     property Component body: null
 
     property string key: ""
@@ -330,6 +334,8 @@ Item {
 
                 StyledText {
                     id: heading
+
+                    Accessible.ignored: true
 
                     x: page.headingMarked ? headingMark.width + Appearance.padding.small : 0
                     visible: page.titled

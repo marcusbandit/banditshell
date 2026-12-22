@@ -6,6 +6,14 @@ import qs.config
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: [root.text, root.detail].filter(part => part !== "").join(" ")
+    Accessible.description: root.interactive ? "" : "Unavailable"
+    Accessible.focusable: root.keyable
+    Accessible.checkable: root.checkable
+    Accessible.checked: root.checked
+    Accessible.onPressAction: root.pressFromTree()
+
     property string text: ""
     property string detail: ""
     property string icon: ""
@@ -29,6 +37,11 @@ Item {
             root.toggled();
         else
             root.clicked();
+    }
+
+    function pressFromTree(): void {
+        if (root.interactive && root.enabled)
+            root.press();
     }
 
     property bool alarm: false
@@ -178,6 +191,7 @@ Item {
         StyledText {
             id: label
 
+            Accessible.ignored: true
             anchors.verticalCenter: parent.verticalCenter
             visible: root.hasText
             width: visible ? Math.min(implicitWidth, root.width - root.padX * 2 - root.markSpan - root.detailSpan) : 0
@@ -193,6 +207,7 @@ Item {
         StyledText {
             id: detailLabel
 
+            Accessible.ignored: true
             anchors.verticalCenter: parent.verticalCenter
             visible: root.detailSpan > 0
             text: `\u00a0${root.detail}`

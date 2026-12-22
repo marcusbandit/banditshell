@@ -290,6 +290,8 @@ Item {
     MouseArea {
         id: backstop
 
+        Accessible.ignored: true
+
         x: 0
         y: 0
         width: root.width
@@ -364,6 +366,13 @@ Item {
 
             readonly property string name: root.barName(bar.entry)
             readonly property var classes: root.barClasses(bar.entry)
+
+            Accessible.role: Accessible.Button
+            Accessible.name: bar.name || "Scratchpad"
+            Accessible.checkable: true
+            Accessible.checked: bar.open
+            Accessible.onPressAction: if (bar.enabled)
+                Hypr.toggleSpecial(bar.entry.name)
 
             x: Math.round((root.width - width) / 2)
             y: root.barY(bar.index)
@@ -499,6 +508,23 @@ Item {
 
             readonly property bool covered: slotItem.isActive && layout.eclipsed
 
+            Accessible.role: Accessible.PageTab
+            Accessible.name: `Workspace ${slotItem.info.id}`
+            Accessible.selectable: true
+            Accessible.selected: slotItem.isActive
+            Accessible.ignored: slotItem.index >= layout.count
+            Accessible.onPressAction: if (slotItem.enabled)
+                slotItem.press(null)
+
+            function press(mark: var): void {
+                if (mark && !slotItem.isActive)
+                    Hypr.switchTo(slotItem.info.id);
+                if (mark)
+                    Hypr.focusClient(slotItem.info.windows.find(w => Hypr.classOf(w) === mark.cls && Hypr.isFocused(w)) ?? mark.client);
+                else
+                    Hypr.switchTo(slotItem.info.id);
+            }
+
             function markUnder(point: point): var {
                 const x = point.x - (cell.width - root.slot) / 2;
                 if (slotItem.covered || x < 0 || x > root.slot)
@@ -541,13 +567,7 @@ Item {
                 onReleased: mouse => {
                     if (layout.scrubRelease())
                         return;
-                    const mark = slotItem.markUnder(slotMouse.mapToItem(cell, mouse.x, mouse.y));
-                    if (mark && !slotItem.isActive)
-                        Hypr.switchTo(slotItem.info.id);
-                    if (mark)
-                        Hypr.focusClient(slotItem.info.windows.find(w => Hypr.classOf(w) === mark.cls && Hypr.isFocused(w)) ?? mark.client);
-                    else
-                        Hypr.switchTo(slotItem.info.id);
+                    slotItem.press(slotItem.markUnder(slotMouse.mapToItem(cell, mouse.x, mouse.y)));
                 }
 
                 onCanceled: layout.scrubCancel()
@@ -611,6 +631,12 @@ Item {
                         opacity: coverFade.value
 
                         readonly property string title: row.count > 1 ? `${Apps.nameFor(row.appClass)} (${row.count})` : (row.modelData.client?.title || row.modelData.client?.lastIpcObject?.title || Apps.nameFor(row.appClass))
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: row.title
+                        Accessible.selected: row.lit
+                        Accessible.onPressAction: if (row.enabled)
+                            slotItem.press(slotItem.covered ? null : row.modelData)
 
                         HoverTip {
                             text: slotItem.covered ? "" : row.title
@@ -693,6 +719,7 @@ Item {
                 opacity: Math.max(0, (growth.value - 0.4) / 0.6)
 
                 text: `${tag.modelData.count}`
+                Accessible.ignored: true
                 color: tag.onActive ? Appearance.colour.onChosen : Appearance.colour.text
             }
         }
@@ -717,6 +744,8 @@ Item {
             readonly property var classes: root.barClasses(pad.entry)
 
             readonly property real shown: reveal.value
+
+            Accessible.ignored: true
 
             function reach(from: real, to: real): real {
                 return from + (to - from) * pad.shown;

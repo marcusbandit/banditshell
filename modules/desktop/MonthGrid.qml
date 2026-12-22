@@ -73,11 +73,13 @@ Column {
 
             Arrow {
                 icon: "chevron_left"
+                Accessible.name: "Previous month"
                 onClicked: root.page(-1)
             }
 
             Arrow {
                 icon: "chevron_right"
+                Accessible.name: "Next month"
                 onClicked: root.page(1)
             }
         }
@@ -103,6 +105,7 @@ Column {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: TimeFormat.weekNumber(modelData.rowStart)
+                    Accessible.name: `Week ${text}`
                     color: Appearance.colour.textFaint
                 }
             }
@@ -122,6 +125,7 @@ Column {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: TimeFormat.weekdayInitial(modelData)
+                    Accessible.ignored: true
                     color: Appearance.colour.textFaint
                 }
             }
@@ -135,6 +139,10 @@ Column {
                     required property var modelData
 
                     readonly property bool today: day.modelData.key === root.todayKey
+
+                    Accessible.role: Accessible.Cell
+                    Accessible.name: TimeFormat.dateText(day.modelData.date, "headline") ?? ""
+                    Accessible.selected: day.today
 
                     width: root.cell
                     height: root.rowHeight
@@ -151,6 +159,7 @@ Column {
                     StyledText {
                         anchors.centerIn: parent
                         text: day.modelData.day
+                        Accessible.ignored: true
                         font.weight: day.today ? Font.Bold : Font.Normal
                         color: day.today ? Appearance.colour.ink : day.modelData.inMonth ? Appearance.colour.text : Appearance.colour.textFaint
                         opacity: day.modelData.inMonth || day.today ? 1 : 0.5
@@ -166,6 +175,10 @@ Column {
         property string icon: ""
 
         signal clicked
+
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: if (arrow.enabled)
+            arrow.clicked()
 
         width: Math.round(root.cell * 0.9)
         height: arrow.width

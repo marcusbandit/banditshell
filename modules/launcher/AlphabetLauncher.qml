@@ -47,6 +47,14 @@ LauncherConcept {
         return "";
     }
 
+    function keyName(key: string): string {
+        if (key === root.star)
+            return "Favourites";
+        if (key === root.vault)
+            return "Hidden";
+        return key;
+    }
+
     readonly property var byLetter: {
         const out = {};
         for (const entry of Apps.visible) {
@@ -565,6 +573,8 @@ LauncherConcept {
             MouseArea {
                 id: rail
 
+                Accessible.ignored: true
+
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -609,6 +619,13 @@ LauncherConcept {
                     delegate: Item {
                         id: mark
 
+                        Accessible.ignored: !rail.enabled
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.keyName(mark.modelData)
+                        Accessible.selected: mark.active
+                        Accessible.onPressAction: if (rail.enabled && !query.text)
+                            root.markSection(mark.modelData)
+
                         required property string modelData
                         required property int index
 
@@ -627,6 +644,8 @@ LauncherConcept {
 
                         InkText {
                             id: letter
+
+                            Accessible.ignored: true
 
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: letter.inkOffsetX
@@ -669,6 +688,8 @@ LauncherConcept {
 
                 InkText {
                     id: discLetter
+
+                    Accessible.ignored: true
 
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: discLetter.inkOffsetX
@@ -715,6 +736,10 @@ LauncherConcept {
                 }
 
                 StyledText {
+                    id: hint
+
+                    Accessible.ignored: true
+
                     anchors.left: searchGlyph.right
                     anchors.leftMargin: Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
@@ -726,6 +751,12 @@ LauncherConcept {
 
                 TextInput {
                     id: query
+
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: hint.text
+                    Accessible.editable: true
+                    Accessible.searchEdit: true
+                    Accessible.focusable: true
 
                     anchors.left: searchGlyph.right
                     anchors.leftMargin: Appearance.padding.normal
@@ -826,6 +857,9 @@ LauncherConcept {
 
                 GlideList {
                     id: list
+
+                    Accessible.role: Accessible.List
+                    Accessible.name: "Apps"
 
                     width: well.width
                     anchors.verticalCenter: well.verticalCenter

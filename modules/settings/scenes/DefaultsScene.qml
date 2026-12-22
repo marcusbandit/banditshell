@@ -12,6 +12,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Default apps preview"
+
     readonly property real stageHeight: 240
 
     property int turn: 0
@@ -164,6 +167,7 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, opens.width * 0.6 - 46)
                     text: root.kind.thing
@@ -201,6 +205,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.appName
                 color: Appearance.colour.textDim

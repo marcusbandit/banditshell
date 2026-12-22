@@ -7,6 +7,9 @@ import "../../../services/notes.js" as Logic
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Quick note"
+
     property string typed: ""
     property string query: ""
     property string selection: ""

@@ -9,6 +9,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Media"
+
     property bool watched: false
 
     signal expand
@@ -53,6 +56,12 @@ Item {
 
             Item {
                 id: cover
+
+                Accessible.ignored: !Media.canRaise
+                Accessible.role: Accessible.Button
+                Accessible.name: `Open ${Media.app}`
+                Accessible.onPressAction: if (Media.canRaise)
+                    Media.raise()
 
                 width: root.artSize
                 height: root.artSize
@@ -103,6 +112,8 @@ Item {
 
                 MouseArea {
                     id: raise
+
+                    Accessible.ignored: true
 
                     anchors.fill: parent
                     hoverEnabled: true
@@ -186,6 +197,8 @@ Item {
             MouseArea {
                 id: wordsPress
 
+                Accessible.ignored: true
+
                 anchors.fill: words
                 anchors.margins: -Appearance.padding.small
                 hoverEnabled: true
@@ -203,6 +216,10 @@ Item {
 
                 Item {
                     id: grow
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Open full player"
+                    Accessible.onPressAction: root.expand()
 
                     anchors.right: parent.right
                     anchors.rightMargin: -(width - Appearance.font.iconSize) / 2
@@ -229,6 +246,8 @@ Item {
 
                     MouseArea {
                         id: growPress
+
+                        Accessible.ignored: true
 
                         anchors.fill: parent
                         hoverEnabled: true
