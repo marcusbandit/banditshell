@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.widgets
 import qs.modules.settings.window
 import "widgets"
 import "../../places.js" as Places
@@ -16,7 +17,7 @@ Column {
     PageGroup {
         width: root.width
 
-        WidgetShelf {
+        WidgetPickerWidget {
             width: parent.width
             row: Places.rowFor("w:widgetPicker")
         }
