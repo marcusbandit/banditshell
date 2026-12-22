@@ -34,22 +34,24 @@ MapBlock {
         }
     }
 
-    NumberAnimation {
+    FrameAnimation {
         id: drain
 
         property real left: 1
 
         function play(): void {
+            drain.left = 1;
             if (root.focused && !Appearance.still)
                 drain.restart();
         }
 
-        target: drain
-        property: "left"
-        from: 1
-        to: 0
-        duration: SettingsState.v("notifTimeout") * 1000
-        onStopped: drain.left = 1
+        onTriggered: {
+            drain.left -= drain.frameTime / Math.max(1, SettingsState.v("notifTimeout"));
+            if (drain.left > 0 && root.focused)
+                return;
+            drain.stop();
+            drain.left = 1;
+        }
     }
 
     SquircleRect {
