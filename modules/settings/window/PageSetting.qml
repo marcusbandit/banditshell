@@ -7,6 +7,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Grouping
+    Accessible.name: root.label
+
     property var row: ({})
     property string label: Catalogue.labelOf(root.row)
     property string reading: ""
