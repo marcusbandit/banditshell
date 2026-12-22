@@ -51,13 +51,19 @@ Item {
 
     property bool dropping: false
 
+    property real docking: 0
+
+    function docks(key: string): bool {
+        return key.startsWith("tray:");
+    }
+
     readonly property real cornerRadius: Appearance.rounding.large
 
     readonly property int configuredWidth: Appearance.sizes.menuWidth
 
-    property real widthHint: 0
-
-    readonly property real fullWidth: Math.max(root.configuredWidth, root.widthHint + Appearance.padding.large * 2)
+    readonly property real fullWidth: root.shownPage?.fullWidth ?? root.configuredWidth
+    readonly property real pagePadding: root.shownPage?.padding ?? Appearance.padding.large
+    readonly property real minHeight: root.shownPage?.docked ? 0 : Appearance.sizes.menuMinHeight
 
     property real available: Appearance.sizes.menuMaxHeight
 
@@ -69,20 +75,25 @@ Item {
     property bool unsized: false
 
     implicitWidth: fullWidth
-    implicitHeight: Math.max(Appearance.sizes.menuMinHeight, Math.min(Math.min(Appearance.sizes.menuMaxHeight, available), pageHeight + Appearance.padding.large * 2))
+    implicitHeight: Math.max(root.minHeight, Math.min(Math.min(Appearance.sizes.menuMaxHeight, available), pageHeight + root.pagePadding * 2))
 
     width: root.dropping ? widen.value : widen.value * reveal
-    height: root.dropping ? grow.value * reveal : grow.value
+    height: grow.value * (root.dropping ? reveal : 1 - root.docking * (1 - reveal))
     visible: reveal > 0
 
     onFullWidthChanged: if (root.reveal === 0)
-        widen.snap()
+        root.jump(widen, root.fullWidth)
+
+    function jump(travel: Travel, to: real): void {
+        travel.velocity = 0;
+        travel.value = to;
+    }
 
     Component.onCompleted: widen.snap()
 
     onImplicitHeightChanged: if (root.unsized) {
         root.unsized = false;
-        grow.value = root.implicitHeight;
+        root.jump(grow, root.implicitHeight);
     }
 
     onRevealChanged: if (root.reveal === 1)
@@ -122,6 +133,8 @@ Item {
         if (page) {
             page.pageTitle = root.title;
             page.pageKey = root.key;
+            if (root.key !== "")
+                page.docked = root.docks(root.key);
 
             if (!page.warm && (page.heldKey !== root.key || page.pageBody !== root.body)) {
                 page.holds = false;
@@ -139,9 +152,15 @@ Item {
         fade.value = closed ? 1 : 0;
         fade.target = 1;
         root.unsized = closed;
+        if (closed && page?.docked)
+            Qt.callLater(root.hold);
         root.prevSlot = root.slot;
         root.slot = next;
         root.opening = root.key !== "";
+    }
+
+    function hold(): void {
+        root.unsized = false;
     }
 
     property bool opening: false
@@ -151,18 +170,16 @@ Item {
     onKeyChanged: if (root.key === "")
         root.opening = false
 
-    Follow {
+    Travel {
         id: grow
 
         target: root.implicitHeight
-        speed: Appearance.animation.resizeSpeed
     }
 
-    Follow {
+    Travel {
         id: widen
 
         target: root.fullWidth
-        speed: Appearance.animation.resizeSpeed
     }
 
     Follow {
@@ -233,9 +250,15 @@ Item {
                     onTriggered: page.believed = page.live
                 }
 
-                x: Appearance.padding.large
-                y: Appearance.padding.large
-                width: root.fullWidth - Appearance.padding.large * 2
+                property bool docked: false
+
+                readonly property real padding: page.docked ? Appearance.padding.normal : Appearance.padding.large
+                readonly property real wanted: page.widthHint + page.padding * 2
+                readonly property real fullWidth: page.docked ? Math.max(root.configuredWidth * 0.55, Math.min(root.configuredWidth, page.wanted)) : Math.max(root.configuredWidth, page.wanted)
+
+                x: page.padding
+                y: page.padding
+                width: page.fullWidth - page.padding * 2
 
                 implicitHeight: view.y + view.contentHeight - view.ringRoom
 
@@ -248,15 +271,10 @@ Item {
                 onImplicitHeightChanged: if (current)
                     root.pageHeight = implicitHeight
 
-                readonly property real widthHint: bodyLoader.item && bodyLoader.item.menuWidthHint !== undefined ? bodyLoader.item.menuWidthHint : 0
-
-                onWidthHintChanged: if (current)
-                    root.widthHint = Math.max(0, widthHint)
+                readonly property real widthHint: bodyLoader.item && bodyLoader.item.menuWidthHint !== undefined ? Math.max(0, bodyLoader.item.menuWidthHint) : 0
 
                 onCurrentChanged: if (current) {
                     root.shownPage = page;
-
-                    root.widthHint = Math.max(0, widthHint);
 
                     root.pageHeight = implicitHeight;
 
@@ -265,7 +283,7 @@ Item {
 
                 onPageBodyChanged: view.contentY = 0
 
-                readonly property bool titled: page.pageTitle !== ""
+                readonly property bool titled: page.pageTitle !== "" && !page.docked
 
                 readonly property color headingHue: Appearance.hue.of(page.pageKey)
 
@@ -337,10 +355,10 @@ Item {
                     readonly property real ringRoom: Appearance.padding.hair
 
                     x: -view.ringRoom
-                    y: (page.titled ? rule.y + rule.height + Appearance.padding.normal : Appearance.padding.normal) - view.ringRoom
+                    y: (page.titled ? rule.y + rule.height + Appearance.padding.normal : page.docked ? 0 : Appearance.padding.normal) - view.ringRoom
                     width: page.width + view.ringRoom * 2
 
-                    height: Math.max(0, root.implicitHeight - Appearance.padding.large * 2 - y + view.ringRoom)
+                    height: Math.max(0, root.implicitHeight - page.padding * 2 - y + view.ringRoom)
 
                     contentHeight: bodyLoader.height + view.ringRoom * 2
 

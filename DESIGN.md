@@ -2236,11 +2236,21 @@ their menu and settings; the desktop widget is the one place they live. The rail
 tray instead, small: one mark per app, drawn to the rail's width. At rest the whole tray is grey,
 and it takes its colours while the pointer is on it. Grey is a loss of saturation and not a tint,
 because an app draws its unread badge into its picture and a tint wipes the badge out. It works
-the way the Windows tray does: a press, left or right, opens the app's menu beside the icon, picking
+the way the Windows tray does: a press, left or right, opens the app's menu, picking
 an entry closes it, and so does a press anywhere else, which that press spends. Only an app with no
 menu opens on a press. The rows behind `+N` answer the same way. The tray takes at most the top third of the rail or
 `sidebar.tray.max` icons; the rest sit behind a `+N`. With the clock at `rail top` it starts under
 the clock.
+
+**TRAY MENUS ARE DOCKED, same day.** A tray menu always sits in the top left corner, where the rail
+meets the top edge, and only its size changes: opening grows it out of that corner, going to
+another icon resizes it, and entries that arrive late move the far edges and nothing else. The
+plate stays on the icon whose menu is open, because the menu no longer stands beside it. The menu
+is as wide as its longest entry, up to the menu width. The app's name is its first row and opens
+the app. Rows are short and grouped like the action sheet's, the app's separators become the gaps
+between groups, and every label starts on the line the app's name starts on, with marks, checks
+and the app's own icons in one column before it. Those icons are grey until their row is hovered,
+as the tray is.
 
 **BARE, same day, the rest of the promise.** `edge.bare` is the chrome's master switch: the
 chassis draws nothing on any screen (a full-window hole, zero inset, zero radius, no

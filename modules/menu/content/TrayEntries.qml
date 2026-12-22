@@ -4,16 +4,28 @@ import QtQuick
 import Quickshell
 import qs.config
 import qs.components
-import qs.modules.controls
+import "tray-menu.js" as TrayRows
 
 Column {
     id: root
 
     property var menu: null
 
-    spacing: 0
+    property var opened: null
 
-    property int opened: -1
+    readonly property var rows: TrayRows.tidy([...opener.children.values])
+    readonly property int count: root.rows.shown.length
+
+    property real branchWidth: 0
+
+    readonly property real naturalWidth: {
+        let widest = root.opened ? root.branchWidth : 0;
+        for (let i = 0; i < repeater.count; i++)
+            widest = Math.max(widest, repeater.itemAt(i)?.rowWidth ?? 0);
+        return widest;
+    }
+
+    spacing: 0
 
     QsMenuOpener {
         id: opener
@@ -21,16 +33,32 @@ Column {
         menu: root.menu
     }
 
-    function pick(entry: var): void {
-        entry?.triggered();
+    function choose(entry: var): void {
+        if (entry.hasChildren) {
+            root.opened = root.opened === entry ? null : entry;
+            return;
+        }
+        entry.triggered();
         root.QsWindow.window?.menus?.hide();
     }
 
-    readonly property var entries: [...opener.children.values]
+    function markOf(entry: var): string {
+        const on = entry?.checkState === Qt.Checked;
+        switch (entry?.buttonType) {
+        case QsMenuButtonType.CheckBox:
+            return on ? "check_box" : "check_box_outline_blank";
+        case QsMenuButtonType.RadioButton:
+            return on ? "radio_button_checked" : "radio_button_unchecked";
+        default:
+            return "";
+        }
+    }
 
     Repeater {
+        id: repeater
+
         model: ScriptModel {
-            values: root.entries
+            values: root.rows.shown
         }
 
         delegate: Column {
@@ -39,52 +67,36 @@ Column {
             required property var modelData
             required property int index
 
-            readonly property bool divider: entry.modelData?.isSeparator ?? false
             readonly property bool branch: entry.modelData?.hasChildren ?? false
-            readonly property bool showing: root.opened === entry.index
-            readonly property int button: entry.modelData?.buttonType ?? QsMenuButtonType.None
-            readonly property bool ticked: entry.modelData?.checkState === Qt.Checked
+            readonly property bool showing: root.opened === entry.modelData
+            readonly property bool first: entry.index === 0 || (root.rows.apart[entry.index] ?? false) || root.rows.shown[entry.index - 1] === root.opened
+            readonly property bool last: entry.index === root.count - 1 || (root.rows.apart[entry.index + 1] ?? false)
+            readonly property real rowWidth: row.naturalWidth
 
-            width: parent.width
-            spacing: 0
+            width: root.width
+            topPadding: entry.index === 0 ? 0 : root.rows.apart[entry.index] ? Appearance.padding.small : Appearance.stroke.line
 
-            Separator {
+            TrayRow {
+                id: row
+
                 width: entry.width
-                visible: entry.divider
-            }
-
-            MenuRow {
-                width: entry.width
-                visible: !entry.divider
-
-                iconSource: entry.modelData?.icon ?? ""
                 label: entry.modelData?.text ?? ""
+                icon: root.markOf(entry.modelData)
+                iconSource: entry.modelData?.icon ?? ""
                 interactive: entry.modelData?.enabled ?? false
+                alarm: TrayRows.leaves(row.label)
+                opens: entry.first
+                closes: entry.last || entry.showing
+                trailingIcon: entry.branch ? "expand_more" : ""
+                trailingTurn: turn.value
 
-                onActivated: {
-                    if (entry.branch)
-                        root.opened = entry.showing ? -1 : entry.index;
-                    else
-                        root.pick(entry.modelData);
-                }
+                onActivated: root.choose(entry.modelData)
 
-                Toggle {
-                    visible: entry.button === QsMenuButtonType.CheckBox
-                    checked: entry.ticked
-                    onToggled: root.pick(entry.modelData)
-                }
+                Follow {
+                    id: turn
 
-                Icon {
-                    visible: entry.button === QsMenuButtonType.RadioButton
-                    name: entry.ticked ? "radio_button_checked" : "radio_button_unchecked"
-                    color: entry.ticked ? Appearance.colour.chosen : Appearance.colour.textFaint
-                }
-
-                Expander {
-                    visible: entry.branch
-                    open: entry.showing
-                    tip: "more"
-                    onToggled: root.opened = entry.showing ? -1 : entry.index
+                    target: entry.showing ? 180 : 0
+                    speed: Appearance.animation.revealSpeed
                 }
             }
 
@@ -92,13 +104,31 @@ Column {
                 width: entry.width
                 open: entry.showing
 
-                Loader {
+                Item {
                     width: parent.width
-                    source: entry.showing ? "TrayEntries.qml" : ""
+                    height: branchLoader.height + Appearance.padding.small * 2
 
-                    onLoaded: {
-                        item.menu = Qt.binding(() => entry.modelData);
-                        item.width = Qt.binding(() => width);
+                    Loader {
+                        id: branchLoader
+
+                        property bool kept: false
+
+                        y: Appearance.padding.small
+                        width: parent.width
+                        source: entry.showing || branchLoader.kept ? "TrayEntries.qml" : ""
+
+                        onLoaded: {
+                            branchLoader.kept = true;
+                            item.menu = Qt.binding(() => entry.modelData);
+                            item.width = Qt.binding(() => branchLoader.width);
+                        }
+
+                        Binding {
+                            target: root
+                            property: "branchWidth"
+                            value: (branchLoader.item?.naturalWidth ?? 0) + Appearance.padding.large
+                            when: entry.showing
+                        }
                     }
                 }
             }

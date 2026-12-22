@@ -35,7 +35,7 @@ Item {
 
     readonly property bool pinned: root.pinnedKey !== "" && root.pinnedKey === root.currentKey
 
-    readonly property bool closesOnPressAway: root.pinned && root.currentKey.startsWith("tray:")
+    readonly property bool closesOnPressAway: root.pinned && panel.docks(root.currentKey)
 
     property bool sawPointer: false
 
@@ -82,6 +82,8 @@ Item {
     property real requestedCentre: 0
 
     property bool fromTop: false
+
+    property bool docked: false
 
     property string currentKey: ""
     property string currentTitle: ""
@@ -143,8 +145,11 @@ Item {
             panel.swap();
         root.requestedCentre = at;
         root.fromTop = fromTop;
-        if (wasClosed || turned)
+        root.docked = panel.docks(key);
+        if (wasClosed || turned) {
             centre.snap();
+            dock.snap();
+        }
         if (wasClosed)
             root.sawPointer = root.shellHovered;
         reveal.target = 1;
@@ -216,6 +221,13 @@ Item {
         target: root.clampCentre(root.requestedCentre)
     }
 
+    Travel {
+        id: dock
+
+        target: root.docked ? 1 : 0
+        epsilon: 0.002
+    }
+
     Follow {
         id: reveal
         speed: Appearance.animation.revealSpeed
@@ -253,10 +265,11 @@ Item {
         available: root.height - root.inset * 2
         reveal: reveal.value
         dropping: root.fromTop
+        docking: dock.value
 
         x: root.fromTop ? centre.value - width / 2 : root.originX
 
-        y: root.fromTop ? 0 : centre.value - height / 2
+        y: root.fromTop ? 0 : root.inset + (centre.value - height / 2 - root.inset) * (1 - dock.value)
 
         HoverHandler {
             id: pointer

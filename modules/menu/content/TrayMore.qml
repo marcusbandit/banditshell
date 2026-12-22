@@ -1,11 +1,12 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import qs.config
 import qs.components
 import qs.services
-import qs.modules.controls
 
-Column {
+Item {
     id: root
 
     property var items: []
@@ -14,54 +15,99 @@ Column {
 
     readonly property bool open: !!root.picked && root.items.includes(root.picked)
 
-    spacing: Appearance.padding.small
+    readonly property real listWidth: {
+        let widest = 0;
+        for (let i = 0; i < apps.count; i++)
+            widest = Math.max(widest, apps.itemAt(i)?.naturalWidth ?? 0);
+        return widest;
+    }
 
-    Repeater {
-        model: root.items
+    readonly property real menuWidthHint: root.open ? Math.max(back.naturalWidth, sheet.menuWidthHint) : root.listWidth
 
-        delegate: MenuRow {
-            id: row
+    implicitHeight: root.open ? menu.implicitHeight : list.implicitHeight
 
-            required property var modelData
+    onOpenChanged: {
+        arrive.value = 0;
+        arrive.target = 1;
+    }
 
-            width: root.width
-            visible: !root.open
-            label: Tray.nameOf(row.modelData)
-            detail: Tray.detailOf(row.modelData)
-            askable: true
+    function choose(item: var): void {
+        if (Tray.hasMenu(item) || !Tray.activate(item))
+            root.picked = item;
+        else
+            root.QsWindow.window?.menus?.hide();
+    }
 
-            mark: Component {
-                AppMark {
-                    size: Appearance.sizes.trayIcon
-                    spec: Tray.markFor(row.modelData)
-                    fits: AppIcons.fits
-                    onMeasured: (path, box) => AppIcons.recordFit(path, box)
-                    color: Appearance.colour.textDim
+    Follow {
+        id: arrive
+
+        target: 1
+        value: 1
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.005
+    }
+
+    Column {
+        id: list
+
+        width: root.width
+        visible: !root.open
+        opacity: arrive.value
+        spacing: Appearance.stroke.line
+
+        Repeater {
+            id: apps
+
+            model: ScriptModel {
+                values: root.items
+            }
+
+            delegate: TrayRow {
+                id: app
+
+                required property var modelData
+                required property int index
+
+                width: root.width
+                label: Tray.nameOf(app.modelData)
+                opens: app.index === 0
+                closes: app.index === root.items.length - 1
+
+                mark: Component {
+                    AppMark {
+                        spec: Tray.markFor(app.modelData)
+                        fits: AppIcons.fits
+                        onMeasured: (path, box) => AppIcons.recordFit(path, box)
+                    }
                 }
-            }
 
-            onActivated: {
-                if (Tray.hasMenu(row.modelData) || !Tray.activate(row.modelData))
-                    root.picked = row.modelData;
-                else
-                    root.QsWindow.window?.menus?.hide();
+                onActivated: root.choose(app.modelData)
             }
-
-            onAsked: root.picked = row.modelData
         }
     }
 
-    MenuRow {
-        width: root.width
-        visible: root.open
-        icon: "arrow_back"
-        label: "All tray icons"
-        onActivated: root.picked = null
-    }
+    Column {
+        id: menu
 
-    TrayMenu {
         width: root.width
         visible: root.open
-        item: root.open ? root.picked : null
+        opacity: arrive.value
+        spacing: Appearance.padding.small
+
+        TrayRow {
+            id: back
+
+            width: root.width
+            icon: "arrow_back"
+            label: "All tray icons"
+            onActivated: root.picked = null
+        }
+
+        TrayMenu {
+            id: sheet
+
+            width: root.width
+            item: root.open ? root.picked : null
+        }
     }
 }

@@ -17,6 +17,8 @@ Item {
 
     property bool menusShown: false
 
+    property string openKey: ""
+
     property real pullSpan: 0
 
     property string modeIcon: ""
@@ -258,6 +260,7 @@ Item {
 
         onRequested: key => root.requested(key)
         menusShown: root.menusShown
+        openKey: root.openKey
     }
 
     Loader {

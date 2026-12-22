@@ -3,55 +3,52 @@ import Quickshell
 import qs.config
 import qs.components
 import qs.services
-import qs.modules.controls
 
 Column {
     id: root
 
     property var item: null
 
+    readonly property real menuWidthHint: Math.max(head.naturalWidth, entries.naturalWidth)
+
     spacing: Appearance.padding.small
 
-    StyledText {
-        width: parent.width
-        leftPadding: Appearance.padding.normal
-        visible: !!text
-        text: Tray.detailOf(root.item)
-        color: Appearance.colour.textFaint
-        font.pixelSize: Appearance.font.size.small
-        wrapMode: Text.WordWrap
-    }
+    TrayRow {
+        id: head
 
-    MenuRow {
-        width: parent.width
-        visible: !!root.item && !root.item.onlyMenu
-        icon: "open_in_full"
-        label: "Show it"
+        width: root.width
+        heads: true
+        interactive: !!root.item && !root.item.onlyMenu
+        label: Tray.nameOf(root.item)
+        detail: Tray.detailOf(root.item)
+        trailingIcon: head.interactive ? "open_in_new" : ""
+
+        mark: Component {
+            AppMark {
+                spec: Tray.markFor(root.item)
+                fits: AppIcons.fits
+                onMeasured: (path, box) => AppIcons.recordFit(path, box)
+            }
+        }
+
         onActivated: {
             Tray.activate(root.item);
             root.QsWindow.window?.menus?.hide();
         }
     }
 
-    Separator {
-        width: parent.width
-        visible: entries.entries.length > 0
-    }
-
     TrayEntries {
         id: entries
 
-        width: parent.width
+        width: root.width
+        visible: entries.count > 0
         menu: root.item?.menu ?? null
     }
 
     StyledText {
-        width: parent.width
-        leftPadding: Appearance.padding.normal
-        visible: !entries.entries.length && (root.item?.onlyMenu ?? false)
+        x: head.labelX
+        visible: !entries.count && (root.item?.onlyMenu ?? false)
         text: "nothing here yet"
         color: Appearance.colour.textFaint
-        font.pixelSize: Appearance.font.size.small
-        wrapMode: Text.WordWrap
     }
 }

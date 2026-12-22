@@ -573,6 +573,7 @@ PanelWindow {
             expansion: chassis.railOpen
 
             menusShown: menuLayer.open
+            openKey: menuLayer.currentKey
 
             pullSpan: Math.hypot(win.width, win.height)
 

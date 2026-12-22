@@ -19,9 +19,13 @@ Item {
 
     property bool menusShown: false
 
+    property string openKey: ""
+
+    readonly property string plateKey: root.hoveredKey || (root.items.some(i => i.key === root.openKey) ? root.openKey : "")
+
     property real room: Infinity
 
-    onHoveredKeyChanged: root.markItem(root.hoveredKey)
+    onPlateKeyChanged: root.markItem(root.plateKey)
 
     property int markedIndex: 0
 
@@ -40,7 +44,7 @@ Item {
         if (i < 0)
             return;
 
-        const cold = lit.value < 0.01;
+        const cold = plate.value < 0.01;
         root.markedIndex = i;
         if (cold)
             slide.snap();
@@ -58,6 +62,14 @@ Item {
 
         speed: Appearance.animation.revealSpeed
         target: root.hoveredKey ? 1 : 0
+        epsilon: 0.005
+    }
+
+    Follow {
+        id: plate
+
+        speed: Appearance.animation.revealSpeed
+        target: root.plateKey ? 1 : 0
         epsilon: 0.005
     }
 
@@ -124,7 +136,7 @@ Item {
         height: Appearance.sizes.traySlot
         radius: Appearance.rounding.normal
         color: Appearance.colour.fillStrong
-        opacity: lit.value
+        opacity: plate.value
     }
 
     Column {
