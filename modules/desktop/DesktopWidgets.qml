@@ -85,6 +85,51 @@ PanelWindow {
         DesktopLayout.displace(win.output, moved);
     }
 
+    function report(): void {
+        const items = {};
+        for (const w of win.widgets)
+            if (w.visible && w.restHeight > 0)
+                items[w.key] = {
+                    x: Math.round(w.restRect.x),
+                    y: Math.round(w.restRect.y),
+                    width: Math.round(w.restRect.width),
+                    height: Math.round(w.restRect.height)
+                };
+        if (win.output && win.width > 0)
+            Desk.tell(win.output, {
+                width: Math.round(win.width),
+                height: Math.round(win.height),
+                gap: win.grid.gap,
+                items
+            });
+    }
+
+    function arrange(spots: var): void {
+        if (win.carried || !DesktopLayout.loaded)
+            return;
+        const moving = win.widgets.filter(w => w.visible && w.restHeight > 0 && spots?.[w.key]);
+        if (!moving.length)
+            return;
+        win.settle();
+        const taken = win.widgets.filter(w => w.visible && w.restHeight > 0 && !moving.includes(w)).map(w => w.restRect);
+        for (const w of moving) {
+            const at = spots[w.key];
+            const free = Placement.freeSpot(Number(at.x) || 0, Number(at.y) || 0, w.restBox.width, w.restBox.height, taken, win.grid);
+            DesktopLayout.place(win.output, w.key, Placement.placeAt(free.x, free.y, w.restBox.width, w.restBox.height, win.area));
+            taken.push(Qt.rect(free.x, free.y, w.restBox.width, w.restBox.height));
+            win.touch(w.key);
+        }
+    }
+
+    Connections {
+        target: Desk
+
+        function onArranged(screen: string, spots: var): void {
+            if (screen === win.output)
+                win.arrange(spots);
+        }
+    }
+
     function closeAll(except: Item): void {
         if (!except) {
             win.editingWidget = null;
@@ -270,7 +315,10 @@ PanelWindow {
         win.closeAll(null);
         sheet.close();
     }
-    onRestRectsChanged: tidy.restart()
+    onRestRectsChanged: {
+        tidy.restart();
+        Qt.callLater(win.report);
+    }
     onHomeRectsChanged: tidy.restart()
     onCarriedChanged: if (win.carried)
         gridLines.card = win.carried

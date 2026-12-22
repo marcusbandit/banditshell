@@ -162,6 +162,12 @@ const PAGES_SOURCE = {
             { t: "The island", rows: [
                 { icon: "download_done", label: "Downloads", k: "islandDownloads", kind: "toggle", cfg: "island.downloads", state: s => s.v("islandDownloads") ? "says when a file lands" : "says nothing", kw: "island finished downloads announce" },
                 { icon: "music_note", label: "Now playing", k: "islandMusic", kind: "toggle", cfg: "island.nowPlaying", state: s => s.v("islandMusic") ? "shows a new track unless its app is in front" : "only when you go up to it", kw: "island now playing track change music song" },
+                { icon: "volume_up", label: "Volume and brightness", k: "islandLevels", kind: "toggle", cfg: "island.levels", kw: "island osd volume brightness level change pop up" },
+                { icon: "screenshot_region", label: "Screenshots", k: "islandShots", kind: "toggle", cfg: "island.moments.screenshot", kw: "island screenshot taken copy edit" },
+                { icon: "content_copy", label: "Copied text", k: "islandCopied", kind: "toggle", cfg: "island.moments.copied", kw: "island clipboard copied text picture" },
+                { icon: "mic", label: "Mic and camera", k: "islandPrivacy", kind: "toggle", cfg: "island.moments.privacy", kw: "island privacy recording microphone camera screen in use" },
+                { icon: "bluetooth", label: "Bluetooth", k: "islandBluetooth", kind: "toggle", cfg: "island.moments.bluetooth", kw: "island bluetooth device connected headphones battery" },
+                { icon: "wifi", label: "Wi-Fi trouble", k: "islandWifi", kind: "toggle", cfg: "island.moments.wifi", kw: "island wifi network failed could not join" },
                 { icon: "hourglass_bottom", label: "Show updates for", k: "islandGlance", kind: "step", min: 2, max: 30, unit: " s", cfg: "island.glanceSeconds", kw: "island notice glance time" },
                 { icon: "width", label: "Island width", k: "islandWidth", kind: "slider", min: 360, max: 600, step: 10, fmt: v => `${Math.round(v)} px`, cfg: "island.width", kw: "island width size wide narrow" },
                 { icon: "height", label: "Island list height", k: "islandList", kind: "slider", min: 40, max: 90, step: 5, fmt: v => `${Math.round(v)}%`, cfg: "island.listHeight", kw: "island notification list height tall screen" }
@@ -472,6 +478,12 @@ const PAGES_SOURCE = {
                     { icon: "alarm", label: "Reminders", k: "widgetReminders", kind: "toggle", cfg: "widgets.reminders", dis: s => !s.v("widgetsOn"), kw: "desktop widget reminders diablo countdown timer alarm due" }
                 ] }
             ] },
+            { t: "Build queue", rows: [
+                { icon: "link", label: "Build queue address", k: "buildQueueUrl", kind: "text", mono: true, placeholder: "Automatic", cfg: "widgets.buildQueueUrl", dis: s => !s.v("widgetsOn") || !s.v("widgetBuildQueue"), kw: "desktop widget build queue buildwatch server url" }
+            ] },
+            { t: "GitHub Actions", rows: [
+                { icon: "book", label: "Repositories", k: "actionRepos", kind: "text", mono: true, placeholder: "Automatic", cfg: "widgets.actionRepos", bad: s => !repoNames(s.v("actionRepos")).every(isRepo), state: s => repoNames(s.v("actionRepos")).every(isRepo) ? "" : "write each one as owner/name", dis: s => !s.v("widgetsOn") || !s.v("widgetActionRuns"), kw: "desktop widget github actions repos watch workflow runs" }
+            ] },
             { t: "Edit widget", rows: [
                 { icon: "auto_awesome", label: "Claude model", k: "widgetEditClaudeModel", kind: "text", mono: true, placeholder: "off", cfg: "widgets.edit.claudeModel", dis: s => !s.v("widgetsOn"), kw: "edit widget ai claude opus sonnet model feedback" },
                 { icon: "tune", label: "Claude effort", k: "widgetEditClaudeEffort", kind: "choice", o: ["low", "medium", "high", ["xhigh", "extra high"], "max"], cfg: "widgets.edit.claudeEffort", dis: s => !s.v("widgetsOn") || !String(s.v("widgetEditClaudeModel") || "").trim(), kw: "edit widget ai claude effort thinking level" },
@@ -489,9 +501,12 @@ const PAGES_SOURCE = {
             { t: "Do not disturb", rows: [
                 { icon: "do_not_disturb_on", label: "Do not disturb", k: "dnd", kind: "toggle", cfg: "notifications.quiet", state: s => s.quietNote, kw: "dnd focus", layer: [
                     { icon: "timer_off", label: "Silence ends", k: "dndUntil", kind: "choice", o: ["in an hour", "at 18:00", "tomorrow", ["off by hand", "when turned off"]], cfg: "notifications.quietUntil", state: s => s.quietEndsNote },
-                    { icon: "alarm", label: "Let alarms through", k: "dndAlarms", kind: "toggle", cfg: "notifications.letAlarms" }
+                    { icon: "alarm", label: "Let alarms through", k: "dndAlarms", kind: "toggle", cfg: "notifications.letAlarms", kw: "do not disturb alarms timers ring" },
+                    { icon: "priority_high", label: "Let urgent ones through", k: "dndUrgent", kind: "toggle", cfg: "notifications.criticalThrough", kw: "do not disturb critical important notification" }
                 ] },
-                { icon: "bedtime", label: "Quiet every night", k: "dndNightly", kind: "toggle", cfg: "notifications.nightly", state: s => s.nightWindow, kw: "do not disturb schedule" }
+                { icon: "bedtime", label: "Quiet every night", k: "dndNightly", kind: "toggle", cfg: "notifications.nightly", state: s => s.nightWindow, kw: "do not disturb schedule" },
+                { icon: "bedtime", label: "Quiet from", k: "nightFrom", kind: "slider", min: 0, max: 1425, step: 15, fmtS: (s, v) => s.minuteText(v), cfg: "notifications.nightFrom", dis: s => !s.v("dndNightly"), kw: "do not disturb schedule night start sleep" },
+                { icon: "wb_twilight", label: "Quiet until", k: "nightTo", kind: "slider", min: 0, max: 1425, step: 15, fmtS: (s, v) => s.minuteText(v), cfg: "notifications.nightTo", dis: s => !s.v("dndNightly"), kw: "do not disturb schedule night end morning" }
             ] }
         ]
     },
@@ -509,7 +524,7 @@ const PAGES_SOURCE = {
                 { kind: "w", w: "clocks", kw: "world clocks" }
             ] },
             { t: "Calendar", rows: [
-                { icon: "swipe", label: "Swiping right goes", k: "rightForward", kind: "seg", o: [[true, "forward"], [false, "back"]], cfg: "calendar.rightGoesForward", kw: "calendar scroll direction" }
+                { icon: "swipe", label: "Swipe right in calendar", k: "rightForward", kind: "seg", o: [[true, "forward"], [false, "back"]], cfg: "calendar.rightGoesForward", kw: "calendar scroll direction" }
             ] },
             { t: "Weather", rows: [
                 { icon: "partly_cloudy_day", label: "Show weather", k: "weatherShow", kind: "toggle", cfg: "weather.show", state: s => s.v("weatherShow") ? "beside the clock in the island" : "off", kw: "weather temperature forecast island" },
@@ -518,7 +533,7 @@ const PAGES_SOURCE = {
                 { icon: "update", label: "Refresh every", k: "weatherMinutes", kind: "step", min: 5, max: 180, step: 5, unit: " min", cfg: "weather.minutes", dis: s => !s.v("weatherShow"), kw: "weather refresh interval" }
             ] },
             { t: "Ask", rows: [
-                { icon: "smart_toy", label: "Cloud helper", k: "cloud", kind: "text", mono: true, cfg: "clock.cloud", kw: "clock ai helper command" },
+                { icon: "smart_toy", label: "Helper command", k: "cloud", kind: "text", mono: true, cfg: "clock.cloud", kw: "clock ai helper command" },
                 { icon: "timer", label: "Helper wait time", k: "cloudSeconds", kind: "step", min: 10, max: 600, step: 10, unit: " s", cfg: "clock.cloudSeconds" }
             ] }
         ]
@@ -826,6 +841,34 @@ function idleHeld(s, role) {
     if (!s.idleHandled)
         return null;
     return s.idleTime(role) || (s.idleRead ? "not shown" : "");
+}
+
+function modeChange(key, value) {
+    switch (key) {
+        case "dnd":
+            return { icon: "do_not_disturb_on", text: "Quiet" };
+        case "dndAlarms":
+            return { icon: "alarm", text: "Alarms ring" };
+        case "notifPopups":
+            return { icon: "stacks", text: `${value} at once` };
+        case "profile":
+            return { icon: "bolt", text: value === "fast" ? "Fast power" : sentence(String(value)) };
+        case "stream":
+            return { icon: "visibility_off", text: "Streamer mode" };
+        case "warmth":
+            return { icon: "nightlight", text: `Night light ${value}%` };
+        case "level":
+            return { icon: "brightness_medium", text: `Brightness ${value}%` };
+    }
+    return { icon: "tune", text: labelOf(ROW_BY_KEY[key]) };
+}
+
+function repoNames(text) {
+    return String(text ?? "").split(/[\s,]+/).filter(Boolean);
+}
+
+function isRepo(name) {
+    return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(name);
 }
 
 function placeOffer(s) {
