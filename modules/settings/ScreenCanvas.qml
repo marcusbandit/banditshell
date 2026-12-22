@@ -631,7 +631,7 @@ FocusScope {
             color: footer.clash ? Appearance.colour.alarm : footer.asking || footer.pending ? Appearance.colour.text : Appearance.colour.textFaint
             text: {
                 if (footer.asking)
-                    return `keep these screens? going back in ${SettingsState.confirmLeft} s`;
+                    return `Keep these screens? Going back in ${SettingsState.confirmLeft} s`;
                 if (footer.clash)
                     return `${root.trouble.clash[0].join(" and ")} overlap · move one`;
                 if (footer.pending && root.trouble.loose.length)
