@@ -678,8 +678,20 @@ test("L18 flags DesktopEntries.applications outside services/Apps.qml", () => {
     assert.deepStrictEqual(lines("services/Apps.qml", text, "L18"), []);
 });
 
+test("L19 flags a press, a field or a wordless control the accessible tree cannot name", () => {
+    const l19 = text => lines("modules/a/A.qml", text, "L19");
+    assert.deepStrictEqual(l19("Item {\n    MouseArea {\n        onClicked: root.go()\n    }\n}"), [2]);
+    assert.deepStrictEqual(l19("Item {\n    Accessible.role: Accessible.Button\n    MouseArea {\n        onClicked: root.go()\n    }\n}"), []);
+    assert.deepStrictEqual(l19("Item {\n    Accessible.role: Accessible.Pane\n    Item {\n        TapHandler { onTapped: root.go() }\n    }\n}"), [4]);
+    assert.deepStrictEqual(l19("Item {\n    MouseArea {\n        Accessible.ignored: true\n        onPressed: root.close()\n    }\n}"), []);
+    assert.deepStrictEqual(l19("Item {\n    MouseArea { hoverEnabled: true }\n}"), []);
+    assert.deepStrictEqual(l19("Item {\n    TextInput {\n        Accessible.role: Accessible.EditableText\n    }\n}"), [2]);
+    assert.deepStrictEqual(l19("Row {\n    Button { icon: \"close\" }\n    Button { text: \"Close\" }\n    Toggle { checked: true }\n    Toggle { Accessible.name: \"Wi-Fi\" }\n}"), [2, 4]);
+    assert.deepStrictEqual(lines("previews/A.qml", "Item {\n    Toggle {}\n}", "L19"), []);
+});
+
 test("every rule has an id in order and a reason", () => {
-    assert.deepStrictEqual(lintRules.RULES.map(r => r.id), Array.from({ length: 18 }, (_, i) => `L${i + 1}`));
+    assert.deepStrictEqual(lintRules.RULES.map(r => r.id), Array.from({ length: 19 }, (_, i) => `L${i + 1}`));
     for (const rule of lintRules.RULES)
         assert.ok(rule.reason.length > 20, rule.id);
 });

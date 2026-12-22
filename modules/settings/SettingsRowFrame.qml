@@ -5,6 +5,15 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: root.interactive ? Accessible.Button : Accessible.Grouping
+    Accessible.name: root.label
+    Accessible.description: [root.detail, root.pending].filter(part => part !== "").join(", ")
+    Accessible.selected: root.selected
+    Accessible.onPressAction: {
+        if (root.interactive && !root.off)
+            root.activated();
+    }
+
     property string icon: ""
     property real iconFill: 0
     property color iconColour: root.selected ? Appearance.colour.text : Appearance.colour.textDim

@@ -7,6 +7,12 @@ import "secret-marks.js" as SecretMarks
 Item {
     id: root
 
+    Accessible.role: Accessible.EditableText
+    Accessible.name: root.placeholder || "Password"
+    Accessible.description: "Password, hidden from this tree"
+    Accessible.editable: true
+    Accessible.focused: field.activeFocus
+
     property string placeholder: ""
 
     property bool busy: false
@@ -110,6 +116,8 @@ Item {
 
     TextInput {
         id: field
+
+        Accessible.ignored: true
 
         readonly property bool typable: true
 

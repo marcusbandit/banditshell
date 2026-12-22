@@ -21,6 +21,37 @@ Item {
 
     signal moved(real value)
 
+    Accessible.ignored: true
+
+    Item {
+        id: treeSlider
+
+        property real value: 0
+        readonly property real from: root.from
+        readonly property real to: root.to
+        readonly property real stepSize: root.step
+
+        anchors.fill: parent
+
+        Accessible.role: Accessible.Slider
+        Accessible.name: root.Accessible.name
+        Accessible.focusable: root.keyable
+        Accessible.onIncreaseAction: treeSlider.adjust(1)
+        Accessible.onDecreaseAction: treeSlider.adjust(-1)
+
+        function adjust(steps: int): void {
+            if (root.enabled)
+                root.adjust(steps);
+        }
+
+        onValueChanged: if (root.enabled && Math.abs(treeSlider.value - root.value) > 0.0001)
+            root.ask(treeSlider.value)
+
+        Binding on value {
+            value: root.value
+        }
+    }
+
     readonly property bool keyable: root.enabled
     readonly property string adjusts: "horizontal"
 

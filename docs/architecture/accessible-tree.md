@@ -1,0 +1,51 @@
+# The accessible tree: the shell as text
+
+Every window of the shell can be read as a tree of text: what each control is,
+what it is called, what state it is in and where it sits. Qt serves it over
+AT-SPI, the Linux accessibility bus, to a screen reader or to an agent that
+would rather not look at a screenshot. Nothing is served while
+`org.a11y.Status IsEnabled` is false, which is the default on a desktop with no
+screen reader running.
+
+Lint rule L19 (`scripts/lint-rules.js`) fails a control that has no place in it.
+
+## What is already done for you
+
+| Component | What it says about itself | What the call site adds |
+| --- | --- | --- |
+| `StyledText` | its text | nothing, or `Accessible.ignored: true` when a named control around it already says the same words |
+| `Button` | its `text` and `detail`, checked, unavailable | `Accessible.name` when it only has an icon |
+| `Toggle`, `Slider`, `Segments` | role, state, value, how to change it | always `Accessible.name`, the words of the row it sits in |
+| `SearchField` | its placeholder and its text | nothing |
+| `MenuRow`, `SettingsRowFrame`, `ActionMenu` | label, detail, selected | nothing |
+| `SecretField` | its placeholder, never its text | nothing |
+| `Icon` | nothing, a glyph is not a word | nothing |
+
+## A control you draw yourself
+
+Put the role on the item that is the control, not on its `MouseArea`:
+
+    Item {
+        id: tile
+
+        Accessible.role: Accessible.Button
+        Accessible.name: tile.label
+        Accessible.onPressAction: tile.press()
+
+The press action runs the same function a click runs, with the same guards: a
+control that ignores a click while it is disabled ignores the press too.
+
+- The name is the words on screen. With only an icon, it is what the control
+  does, in two or three words: `Close`, `Next track`.
+- State goes in `Accessible.checked` or `Accessible.selected`, never in the
+  name.
+- A `MouseArea` that only catches clicks, drags or hovers gets
+  `Accessible.ignored: true`. So does a label inside a control that already
+  carries the same words.
+- A panel's outermost item is an `Accessible.Pane` (a dialog is an
+  `Accessible.Dialog`) with the panel's name.
+- A secret never enters the tree. Its `TextInput` is `Accessible.ignored`, and
+  the item around it carries the role and the name. Leave
+  `Accessible.passwordEdit` off: Qt then drops the name as well.
+- Setting `Accessible.name` where a component is used replaces the name the
+  component gives itself.

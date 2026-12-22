@@ -4,6 +4,9 @@ import qs.config
 Text {
     id: root
 
+    Accessible.role: Accessible.StaticText
+    Accessible.name: root.text
+
     font.family: Appearance.font.family
 
     font.pixelSize: Appearance.font.size.small
