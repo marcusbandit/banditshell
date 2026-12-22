@@ -249,6 +249,12 @@ Singleton {
         Config.set("notifications.rules", Rules.withRule(root.rules, key, changes));
     }
 
+    function clearRule(key: string): void {
+        const next = Object.assign({}, root.rules);
+        delete next[key];
+        Config.set("notifications.rules", next);
+    }
+
     function keyForApp(text: string): string {
         const want = String(text ?? "").trim().toLowerCase();
         if (!want)

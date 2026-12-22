@@ -11,6 +11,7 @@ import "../../services/dictation-events.js" as DictationEvents
 import "screens.js" as Screens
 import "settings-store.js" as Store
 import "../../config/files-zoom.js" as FilesZoom
+import "../../services/quick-set.js" as Quick
 
 Singleton {
     id: root
@@ -60,7 +61,7 @@ Singleton {
     property var linked: []
 
     function share(): void {
-        root.linked = [Assistant, Clipboard, Clock, DarkMode, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
+        root.linked = [Assistant, Clipboard, Clock, DarkMode, Desk, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
     }
 
     function reloadShell(): void {
@@ -126,6 +127,18 @@ Singleton {
                 read: v => (v || []).join(" "),
                 write: v => String(v).trim().split(/\s+/).filter(Boolean)
             },
+            quickOrder: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            quickHidden: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            barScreens: {
+                read: v => Catalogue.screensRead(v),
+                write: v => Catalogue.screensWritten(v)
+            },
             termColours: {
                 read: v => v === "theme" ? "theme" : JSON.stringify(v) === JSON.stringify(Config.defaults.files.terminal.palette) ? "one dark" : "custom",
                 write: v => v === "theme" ? "theme" : Config.defaults.files.terminal.palette
@@ -165,6 +178,18 @@ Singleton {
             dndUntil: {
                 read: v => Notifications.endsLabel(v),
                 write: v => Notifications.deadlineFor(v)
+            },
+            nightFrom: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            nightTo: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            actionRepos: {
+                read: v => (Array.isArray(v) ? v : [v]).filter(Boolean).join(", "),
+                write: v => Catalogue.repoNames(v)
             },
             rules: {
                 read: v => v,
@@ -237,6 +262,7 @@ Singleton {
             workspaceSlide: "anim.workspaceSlide",
             sidebarW: "sidebar.width",
             railWidth: "sidebar.railWidth",
+            barScreens: "sidebar.perScreen",
             sbStyle: "sidebar.style",
             sbGlance: "sidebar.glance",
             sbBright: "sidebar.status.brightness",
@@ -250,6 +276,8 @@ Singleton {
             widgetBuildQueue: "widgets.buildQueue",
             widgetActionRuns: "widgets.actionRuns",
             widgetReminders: "widgets.reminders",
+            buildQueueUrl: "widgets.buildQueueUrl",
+            actionRepos: "widgets.actionRepos",
             widgetEditClaudeModel: "widgets.edit.claudeModel",
             widgetEditClaudeEffort: "widgets.edit.claudeEffort",
             widgetEditGeminiModel: "widgets.edit.geminiModel",
@@ -346,6 +374,12 @@ Singleton {
             notifPlace: "notifications.placement",
             islandDownloads: "island.downloads",
             islandMusic: "island.nowPlaying",
+            islandLevels: "island.levels",
+            islandShots: "island.moments.screenshot",
+            islandCopied: "island.moments.copied",
+            islandPrivacy: "island.moments.privacy",
+            islandBluetooth: "island.moments.bluetooth",
+            islandWifi: "island.moments.wifi",
             islandGlance: "island.glanceSeconds",
             islandWidth: "island.width",
             islandList: "island.listHeight",
@@ -354,7 +388,10 @@ Singleton {
             dnd: "notifications.quiet",
             dndUntil: "notifications.quietUntil",
             dndAlarms: "notifications.letAlarms",
+            dndUrgent: "notifications.criticalThrough",
             dndNightly: "notifications.nightly",
+            nightFrom: "notifications.nightFrom",
+            nightTo: "notifications.nightTo",
             rules: "notifications.rules",
             alerts: "sound.alerts",
             alertSet: "sound.alertSet",
@@ -404,6 +441,12 @@ Singleton {
             sheetBoard: "cheatsheet.board",
             touchEdges: "control.touchEdges",
             arcEdge: "arc.enabled",
+            quickOrder: "quick.order",
+            quickHidden: "quick.hidden",
+            quickSliders: "quick.sliders",
+            quickEdge: "quick.edge",
+            quickEdgeLength: "screen.grabFraction",
+            quickLinger: "screen.linger",
             arcSounds: "arc.sounds",
             arcSize: "arc.size",
             gestureFeel: "control.pullCommit",
@@ -1517,6 +1560,8 @@ Singleton {
     readonly property int neutral: Display.neutral
 
     readonly property string followDetail: `rounding ${Math.round(Compositor.rounding)} · gaps ${Compositor.gapsOut}`
+
+    readonly property var screenNames: Quickshell.screens.map(s => s.name)
 
     readonly property var specialNames: Hypr.specials.map(s => s.label)
     readonly property bool hasBattery: Battery.available

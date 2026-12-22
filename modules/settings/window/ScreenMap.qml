@@ -50,13 +50,13 @@ Item {
     }
 
     readonly property var drawn: ({
-            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "specialsShown", "tray", "trayMax"],
+            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "barScreens", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "specialsShown", "tray", "trayMax"],
             launcher: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
-            notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "islandWidth", "islandList", "islandMusic", "islandDownloads"],
-            widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
+            notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "dndAlarms", "dndUrgent", "nightFrom", "nightTo", "alertSet", "alertVol", "islandWidth", "islandList", "islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"],
+            widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders", "weatherShow", "weatherUnits"],
             windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
             wallpaper: ["wallOn", "wallAnim", "wallTransition", "wallReveal"],
-            quick: ["arcEdge", "arcSize", "arcSounds"],
+            quick: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
             colours: ["scheme", "oled", "fontBase", "largerText", "font", "iconFont", "iconScale", "accent", "hues", "surface", "surfaceAlpha"]
         })
 
@@ -212,14 +212,15 @@ Item {
             rest: Qt.rect(root.across * 0.78 - root.gap, widgets.fromTop, root.across * 0.22, root.down * 0.62 - widgets.fromTop)
         }
 
-        MapArc {
-            id: arc
+        MapQuick {
+            id: quick
 
             readonly property real wide: root.unit * 18 + (root.named ? word.full + root.gap * 1.5 : 0)
             readonly property real tall: root.unit * 36
+            readonly property real broad: Math.max(root.unit * 20, root.named ? word.full + root.gap * 2 : 0)
 
             map: root
-            rest: Qt.rect(root.across - arc.wide, root.down - arc.tall - root.gap * 0.6, arc.wide, arc.tall)
+            rest: quick.arc ? Qt.rect(root.across - quick.wide, root.down - quick.tall - root.gap * 0.6, quick.wide, quick.tall) : Qt.rect(root.across - quick.broad, root.down * 0.68, quick.broad, root.down * 0.32 - root.gap)
 
             MapLabel {
                 id: word

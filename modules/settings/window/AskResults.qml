@@ -93,7 +93,7 @@ Item {
                     required property var modelData
                     required property int index
 
-                    readonly property bool widget: hit.modelData.row.kind === "fact" || hit.modelData.row.kind === "w" && hit.modelData.row.w !== "volume"
+                    readonly property bool widget: ["fact", "board"].includes(hit.modelData.row.kind) || hit.modelData.row.kind === "w" && hit.modelData.row.w !== "volume"
 
                     width: body.width
                     height: cell.height

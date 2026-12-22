@@ -149,6 +149,12 @@ Singleton {
         return Qt.rgba(grey + (c.r - grey) * keep, grey + (c.g - grey) * keep, grey + (c.b - grey) * keep, alpha);
     }
 
+    Binding {
+        target: root.colour
+        property: "onChosen"
+        value: root.colour.ink
+    }
+
     readonly property QtObject colour: QtObject {
 
         readonly property color surface: root.glassAt(root.config.colour.surface, root.surfaceAlpha)
@@ -162,9 +168,6 @@ Singleton {
         readonly property color chosen: root.colour.text
 
         property color onChosen
-
-        onInkChanged: root.colour.onChosen = root.colour.ink
-        Component.onCompleted: root.colour.onChosen = root.colour.ink
 
         readonly property color text: root.veil(root.labelAlphas[0])
         readonly property color textDim: root.veil(root.labelAlphas[1])

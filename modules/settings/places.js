@@ -4,11 +4,9 @@
 const PARTS = [
     {
         id: "sidebar", name: "Sidebar", icon: "dock_to_right", kw: "bar rail dock",
-        top: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent"],
+        top: ["sidebar", "railWidth", "barScreens", "tray", "trayMax", "iconMode", "persistent", "sbUpdate", "sbSound", "sbGlance", "sbClock", "sbClockSize", "sbDate", "sbBatt"],
         more: [
-            { t: "Clock and date", rows: ["sbClock", "sbClockSize", "sbDate"] },
-            { t: "Icons", rows: ["sbUpdate", "sbSound", "sbBatt", "specialsShown"] },
-            { t: "Tray", rows: ["tray", "trayMax"] }
+            { t: "More", rows: ["specialsShown"] }
         ]
     },
     {
@@ -35,23 +33,23 @@ const PARTS = [
     },
     {
         id: "notifications", name: "Notifications", icon: "notifications", kw: "popups island alerts quiet",
-        top: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly"],
+        top: ["notifPlace", "notifTimeout", "notifPopups", "dnd", "dndNightly", "nightFrom", "nightTo", "w:modes"],
         more: [
-            { t: "Sounds", rows: ["alertSet", "alertVol"] },
-            { t: "By app", rows: ["notifHistory", "w:rules"] },
-            { t: "Top island", from: ["notifications", "The island"] },
-            { t: "Modes", rows: ["w:modes"] }
+            { t: "By app", rows: ["w:rules", "notifHistory"] },
+            { t: "Sounds", rows: ["alerts", "alertSet", "alertVol"] },
+            { t: "Top island", rows: ["islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"] },
+            { t: "Island size and time", rows: ["islandGlance", "islandWidth", "islandList"] }
         ]
     },
     {
         id: "widgets", name: "Widgets", icon: "widgets", kw: "desktop cards",
         top: ["w:widgetPicker", "widgetsOn", "widgetsShown"],
         more: [
-            { t: "Weather", from: ["clock", "Weather"] },
-            { t: "Alarms and timers", from: ["clock", "Alarms"] },
-            { t: "Other time zones", from: ["clock", "Other time zones"] },
-            { t: "Calendar", from: ["clock", "Calendar"] },
-            { t: "Clock helper", from: ["clock", "Ask"] },
+            { t: "Clock", rows: ["w:clocks", "rightForward"] },
+            { t: "Weather", rows: ["weatherPlace", "weatherUnits", "weatherMinutes", "weatherShow"] },
+            { t: "Build queue", from: ["widgets", "Build queue"] },
+            { t: "GitHub Actions", from: ["widgets", "GitHub Actions"] },
+            { t: "Alarms and timers", rows: ["snooze", "ring", "catchUp", "timerMax", "alarmMax", "cloud", "cloudSeconds"] },
             { t: "Editing with AI", from: ["widgets", "Edit widget"] }
         ]
     },
@@ -72,7 +70,7 @@ const PARTS = [
     },
     {
         id: "quick", name: "Quick settings", icon: "tune", kw: "quick controls panel right edge arc pie radial tiles",
-        top: ["arcEdge", "arcSize", "arcSounds"],
+        top: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
         more: []
     }
 ];
