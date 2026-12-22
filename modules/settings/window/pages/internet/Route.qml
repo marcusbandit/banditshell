@@ -77,7 +77,7 @@ PagePane {
             RouteWords {
                 width: root.third
                 name: "Computer"
-                state: root.joined ? Network.ipAddress : ""
+                state: root.joined ? Network.carrierAddress : ""
             }
 
             RouteWords {
@@ -128,11 +128,11 @@ PagePane {
 
         SettingsButton {
             width: acts.cell
-            visible: Network.ipAddress !== ""
+            visible: Network.carrierAddress !== ""
             icon: "content_copy"
             text: "Copy IP"
             onClicked: {
-                Network.copyAddress();
+                System.copyText(Network.carrierAddress);
                 SettingsView.drop("address copied", "content_copy");
             }
         }

@@ -1083,7 +1083,7 @@ Singleton {
         case "hz":
             return spec ? `${Math.round(+(spec.mode.split("@")[1] ?? 0))}` : "";
         case "scale":
-            return spec ? Math.round(spec.scale * 100) / 100 : 1;
+            return spec ? Math.round(spec.scale * 10000) / 10000 : 1;
         case "rot":
             return spec ? (spec.transform % 4) * 90 : 0;
         case "vrr":
@@ -1150,7 +1150,8 @@ Singleton {
                 const rates = root.modesOf(name).filter(m => m.w === wh[0] && m.h === wh[1]).map(m => m.hz);
                 rates.sort((a, b) => Math.abs(a - hz) - Math.abs(b - hz));
                 return root.stageSize(name, {
-                    mode: Monitors.modeString(wh[0], wh[1], rates[0] ?? hz)
+                    mode: Monitors.modeString(wh[0], wh[1], rates[0] ?? hz),
+                    scale: Screens.cleanScale(wh[0], wh[1], spec.scale) || 1
                 });
             }
         case "hz":
@@ -1456,6 +1457,11 @@ Singleton {
                 out.push(p);
         }
         return out;
+    }
+
+    readonly property var scales: {
+        const rect = Screens.rectOf(Monitors.selected, root.stagedSpec(Monitors.selected));
+        return Screens.scaleChoices(rect.pw, rect.ph);
     }
 
     readonly property var resolutions: {

@@ -60,6 +60,13 @@ Column {
         readonly property var ask: Bluetooth.question
         readonly property var code: Bluetooth.displayed
         readonly property string digits: asking.ask?.code || asking.code?.code || ""
+        property string typed: ""
+
+        function agree(): void {
+            asking.typed = answer.draft;
+            if (Bluetooth.answer(true, asking.typed))
+                answer.clear();
+        }
 
         Accessible.role: Accessible.Dialog
         Accessible.name: asking.ask?.title ?? asking.code?.title ?? ""
@@ -70,8 +77,11 @@ Column {
         color: Appearance.colour.fillStrong
         rim: 1
 
-        onAskChanged: if (asking.ask?.field)
-            answer.take()
+        onAskChanged: {
+            asking.typed = "";
+            if (asking.ask?.field)
+                answer.take();
+        }
 
         Column {
             id: body
@@ -116,6 +126,9 @@ Column {
                 height: SettingsLook.control
                 visible: !!asking.ask?.field
                 placeholder: asking.ask?.field === "PIN" ? "PIN" : "Code"
+                text: asking.typed
+                onCommitted: text => asking.typed = text
+                onAccepted: asking.agree()
             }
 
             Row {
@@ -131,10 +144,7 @@ Column {
                 SettingsButton {
                     style: "accent"
                     text: asking.ask?.yes ?? ""
-                    onClicked: {
-                        if (Bluetooth.answer(true, answer.draft))
-                            answer.clear();
-                    }
+                    onClicked: asking.agree()
                 }
             }
         }

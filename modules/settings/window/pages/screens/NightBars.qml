@@ -21,7 +21,7 @@ Item {
     readonly property int to: root.mode === "set times" ? SettingsState.v("warmTo") : root.bounded ? root.minuteOf(root.span.end) : 0
     readonly property bool timed: root.mode === "set times" ? root.from !== root.to : root.mode === "sunset" && root.bounded
     readonly property color warm: Appearance.blend(Appearance.colour.text, SettingsLook.orange, 0.35 + 0.65 * root.target)
-    readonly property real target: root.timed && !Display.warm ? (Display.neutral - Display.lastWarm) / Math.max(1, Display.neutral - Display.warmest) : root.strength
+    readonly property real target: root.timed && (Display.easing || !Display.warm) ? (Display.neutral - Display.lastWarm) / Math.max(1, Display.neutral - Display.warmest) : root.strength
 
     function minuteOf(at: real): int {
         const when = new Date(at);

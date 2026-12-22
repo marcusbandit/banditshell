@@ -19,6 +19,7 @@ Item {
     property color placeholderColour: Appearance.colour.textFaint
 
     signal committed(string text)
+    signal accepted(string text)
     signal stepped(int by)
 
     readonly property alias editing: input.activeFocus
@@ -97,7 +98,11 @@ Item {
             }
         }
 
-        onAccepted: root.choose(root.pick || input.text)
+        onAccepted: {
+            const chosen = root.pick || input.text;
+            root.choose(chosen);
+            root.accepted(chosen);
+        }
 
         Keys.onUpPressed: event => {
             event.accepted = root.steps;

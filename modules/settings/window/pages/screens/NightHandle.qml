@@ -15,11 +15,12 @@ Item {
     property int minutes: 0
     property bool shown: true
     property bool still: false
+    property bool closing: false
     property var row: Places.rowFor(root.setting)
 
     readonly property bool keyable: root.shown && !root.still
     readonly property string adjusts: "horizontal"
-    readonly property real at: Evening.placeOf(root.minutes) * root.room
+    readonly property real at: (root.closing ? Evening.endPlaceOf(root.minutes) : Evening.placeOf(root.minutes)) * root.room
 
     function adjust(steps: int): void {
         SettingsState.set(root.setting, Evening.turn(root.minutes + steps * 15));
@@ -85,7 +86,7 @@ Item {
         cursorShape: Qt.SizeHorCursor
         onPositionChanged: mouse => {
             if (pointer.pressed)
-                SettingsState.set(root.setting, Evening.minutesAt(root.mapToItem(root.parent, mouse.x, 0).x / root.room, 15));
+                SettingsState.set(root.setting, Evening.dragged(root.mapToItem(root.parent, mouse.x, 0).x / root.room, 15, root.closing));
         }
     }
 }

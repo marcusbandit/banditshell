@@ -88,7 +88,7 @@ Singleton {
         name: "display"
         owner: root
         acts: ["setLevel", "setWarmth", "setDisplayLevel", "retryDetect"]
-        keys: ["level", "kelvin", "lastWarm", "displays", "displayLevels", "ddcutilMissing"]
+        keys: ["level", "kelvin", "lastWarm", "displays", "displayLevels", "ddcutilMissing", "easing"]
     }
 
     function status(): string {

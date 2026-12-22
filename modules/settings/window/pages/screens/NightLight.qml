@@ -150,7 +150,7 @@ PagePane {
             setting: "warmFrom"
             label: "Warm from"
             room: night.width
-            shown: bars.timed
+            shown: root.mode === "set times" || bars.timed
             still: root.mode !== "set times"
             minutes: bars.from
         }
@@ -158,8 +158,9 @@ PagePane {
         NightHandle {
             setting: "warmTo"
             label: "Warm until"
+            closing: true
             room: night.width
-            shown: bars.timed
+            shown: root.mode === "set times" || bars.timed
             still: root.mode !== "set times"
             minutes: bars.to
         }

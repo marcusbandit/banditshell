@@ -410,7 +410,7 @@ function failureReason(kind) {
     return JOIN_REASONS[kind] || "Something went wrong while joining";
 }
 
-function parseAddresses(text) {
+function parseAddresses(text, name) {
     let list = [];
     try {
         list = JSON.parse(text);
@@ -419,6 +419,8 @@ function parseAddresses(text) {
     }
     const found = { v4: "", v6: "" };
     for (const device of Array.isArray(list) ? list : []) {
+        if (name && device?.ifname !== name)
+            continue;
         for (const info of device?.addr_info ?? []) {
             if (!info?.local || info.scope === "link" || info.scope === "host")
                 continue;
