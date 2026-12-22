@@ -165,14 +165,17 @@ Column {
         }
     }
 
-    Loader {
-        active: root.editing !== -1
-        visible: active
-        width: root.width
+    Repeater {
+        model: root.editing === -1 ? [] : [root.editing]
 
-        sourceComponent: Editor {
-            link: root.list[root.editing] ?? root.blank
-            at: root.editing
+        delegate: Editor {
+            id: open
+
+            required property int modelData
+
+            width: root.width
+            link: root.list[open.modelData] ?? root.blank
+            at: open.modelData
         }
     }
 }

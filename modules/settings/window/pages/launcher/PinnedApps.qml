@@ -20,10 +20,13 @@ PagePane {
     property bool adding: false
 
     function drop(entry: var): void {
+        const since = Apps.starred[entry.id];
         Apps.setStarred(entry, false);
         SettingsView.drop(`${entry.name} unpinned`, "keep_off", {
             label: "Undo",
-            run: () => Apps.setStarred(entry, true)
+            run: () => Config.set("launcher.starred", Object.assign({}, Apps.starred, {
+                    [entry.id]: since
+                }))
         });
     }
 

@@ -23,6 +23,9 @@ Item {
             [Qt.Key_PageDown]: "page_down",
             [Qt.Key_Print]: "print",
             [Qt.Key_Insert]: "insert",
+            [Qt.Key_Escape]: "escape",
+            [Qt.Key_BracketLeft]: "bracketleft",
+            [Qt.Key_BracketRight]: "bracketright",
             [Qt.Key_Slash]: "slash",
             [Qt.Key_Comma]: "comma",
             [Qt.Key_Period]: "period",
@@ -41,7 +44,7 @@ Item {
             return String.fromCharCode(48 + k - Qt.Key_0);
         if (k >= Qt.Key_F1 && k <= Qt.Key_F24)
             return `f${k - Qt.Key_F1 + 1}`;
-        return root.named[k] ?? (event.text || "").toLowerCase().trim();
+        return root.named[k] ?? (event.text || "").replace(/[\u0000-\u001f\u007f]/g, "").toLowerCase().trim();
     }
 
     Keys.onPressed: event => {

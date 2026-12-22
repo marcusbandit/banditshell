@@ -120,11 +120,6 @@ Column {
             DayNight {
                 width: parent.width
             }
-
-            PageRows {
-                width: parent.width
-                refs: ["fromWall"]
-            }
         }
     }
 

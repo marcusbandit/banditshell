@@ -21,7 +21,6 @@ RecentWidget 1.0 RecentWidget.qml
 RulesWidget 1.0 RulesWidget.qml
 ShortcutsWidget 1.0 ShortcutsWidget.qml
 SnippetsWidget 1.0 SnippetsWidget.qml
-SpecialsWidget 1.0 SpecialsWidget.qml
 StartupWidget 1.0 StartupWidget.qml
 ThemeEditorWidget 1.0 ThemeEditorWidget.qml
 ThemesWidget 1.0 ThemesWidget.qml

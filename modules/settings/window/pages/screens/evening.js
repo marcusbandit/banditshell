@@ -21,5 +21,5 @@ function placeOf(minutes) {
 
 function minutesAt(place, step) {
     const kept = Math.max(0, Math.min(1, place));
-    return turn(Math.round((kept * DAY + DAY / 2) / step) * step);
+    return turn(Math.min(DAY - step, Math.round(kept * DAY / step) * step) + DAY / 2);
 }

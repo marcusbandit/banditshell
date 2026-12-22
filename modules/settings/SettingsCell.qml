@@ -108,9 +108,9 @@ Loader {
             StyledText {
                 id: words
 
-                x: Appearance.padding.normal
+                x: 20
                 y: Appearance.padding.small
-                width: parent.width - Appearance.padding.normal * 2
+                width: parent.width - 40
                 text: Catalogue.sentence(String(Catalogue.val(root.row.text, SettingsState) ?? ""))
                 color: Appearance.colour.textFaint
                 wrapMode: Text.WordWrap

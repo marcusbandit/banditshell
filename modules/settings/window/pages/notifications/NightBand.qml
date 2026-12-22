@@ -21,10 +21,9 @@ Item {
     }
 
     function put(next: var): void {
-        if (next.from !== root.from)
-            SettingsState.set("nightFrom", next.from);
-        if (next.to !== root.to)
-            SettingsState.set("nightTo", next.to);
+        const ends = [["nightFrom", next.from], ["nightTo", next.to]];
+        for (const [key, value] of next.from === root.to ? ends.reverse() : ends)
+            SettingsState.set(key, value);
     }
 
     height: 84

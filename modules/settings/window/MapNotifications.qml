@@ -301,7 +301,7 @@ MapBlock {
                     required property var modelData
 
                     x: modelData.at * line.width
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: (line.height - height) / 2
                     width: modelData.width * line.width
                     height: 14
                     pill: "place"

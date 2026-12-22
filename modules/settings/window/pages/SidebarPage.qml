@@ -186,10 +186,4 @@ Column {
             joinedAbove: true
         }
     }
-
-    PageFold {
-        width: root.width
-        home: root.place
-        named: "More"
-    }
 }

@@ -272,10 +272,10 @@ Item {
                 required property int index
 
                 readonly property var stage: root.stages[stop.index]
-                readonly property bool set: stop.stage.minutes > 0
+                readonly property bool set: (stop.stage?.minutes ?? 0) > 0
 
                 x: line.inset + (line.travel - (root.stages.length - 1) * line.knob * 1.08) * where.value + stop.index * line.knob * 1.08
-                anchors.verticalCenter: parent.verticalCenter
+                y: (line.height - height) / 2
                 width: line.knob
                 height: line.knob
                 radius: Math.max(6, root.unit * 2.4)
@@ -284,12 +284,12 @@ Item {
                 Even {
                     id: where
 
-                    target: Away.shareOf(stop.stage.minutes)
+                    target: Away.shareOf(stop.stage?.minutes ?? 0)
                 }
 
                 Icon {
                     anchors.centerIn: parent
-                    name: stop.stage.icon
+                    name: stop.stage?.icon ?? ""
                     fill: 1
                     size: line.knob * 0.62
                     color: stop.set ? SettingsLook.inkOn(Appearance.colour.chosen) : Appearance.colour.textDim

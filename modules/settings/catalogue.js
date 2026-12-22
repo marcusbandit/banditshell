@@ -111,7 +111,7 @@ const PAGES_SOURCE = {
         groups: [
             { away: s => !!s.networkMissing, rows: [
                 { icon: "lan", label: "Ethernet", k: "wired", kind: "toggle", state: s => s.v("wired") || s.wiredMissing ? s.wiredDetail : "off", dis: s => s.wiredMissing, kw: "wired connection", layer: [
-                        { icon: "autorenew", label: "Join Ethernet automatically", k: "wiredAuto", kind: "toggle", state: s => s.v("wiredAuto") ? "" : "waits to be told" }
+                        { icon: "autorenew", label: "Connect to Ethernet automatically", k: "wiredAuto", kind: "toggle", state: s => s.v("wiredAuto") ? "" : "waits to be told" }
                     ] }
             ] }
         ]
@@ -186,7 +186,7 @@ const PAGES_SOURCE = {
                 { icon: "volume_up", label: "Volume and brightness", k: "islandLevels", kind: "toggle", cfg: "island.levels", kw: "island osd volume brightness level change pop up" },
                 { icon: "screenshot_region", label: "Screenshots", k: "islandShots", kind: "toggle", cfg: "island.moments.screenshot", kw: "island screenshot taken copy edit" },
                 { icon: "content_copy", label: "Copied text", k: "islandCopied", kind: "toggle", cfg: "island.moments.copied", kw: "island clipboard copied text picture" },
-                { icon: "mic", label: "Mic and camera", k: "islandPrivacy", kind: "toggle", cfg: "island.moments.privacy", kw: "island privacy recording microphone camera screen in use" },
+                { icon: "mic", label: "Microphone and camera", k: "islandPrivacy", kind: "toggle", cfg: "island.moments.privacy", kw: "island privacy recording microphone camera screen in use" },
                 { icon: "bluetooth", label: "Bluetooth", k: "islandBluetooth", kind: "toggle", cfg: "island.moments.bluetooth", kw: "island bluetooth device connected headphones battery" },
                 { icon: "wifi", label: "Wi-Fi trouble", k: "islandWifi", kind: "toggle", cfg: "island.moments.wifi", kw: "island wifi network failed could not join" },
                 { icon: "hourglass_bottom", label: "Show updates for", k: "islandGlance", kind: "step", min: 2, max: 30, unit: " s", cfg: "island.glanceSeconds", kw: "island notice glance time" },
@@ -251,7 +251,6 @@ const PAGES_SOURCE = {
                 { kind: "w", w: "themeEditor", kw: "theme editor studio custom colours create own theme save" },
                 { icon: "light_mode", label: "Light theme", k: "lightTheme", kind: "choice", o: s => s.themeChoices, cfg: "colour.lightTheme", kw: "theme light mode day set as light theme" },
                 { icon: "bedtime", label: "Dark theme", k: "darkTheme", kind: "choice", o: s => s.themeChoices, cfg: "colour.darkTheme", kw: "theme dark mode night set as dark theme" },
-                { icon: "colorize", label: "Match wallpaper colour", k: "fromWall", kind: "toggle", cfg: "themeFromWallpaper", state: s => s.v("fromWall") ? s.wallName : "", kw: "theme from wallpaper" },
                 { icon: "format_color_fill", label: "Highlight strength", k: "accent", kind: "seg", o: [["dim", "soft"], ["mid", "normal"], ["bright", "strong"]], swatches: true, cfg: "colour.accent", kw: "accent strength dim mid bright" },
                 { icon: "colors", label: "Colour coding", k: "hues", kind: "seg", o: [["off", "off"], ["panels", "panels"], ["everywhere", "everywhere"]], cfg: "colour.hues", kw: "colour coding hues colourful icons system colours network bluetooth sound brightness memory processor flat grey" },
                 { icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, state: s => s.v("oled") && !s.lightShell ? "black while OLED black is on" : "", cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
@@ -315,20 +314,17 @@ const PAGES_SOURCE = {
         id: "sidebar", name: "Sidebar", icon: "side_navigation",
         groups: [
             { rows: [
-                { icon: "side_navigation", label: "Show it", k: "sidebar", kind: "toggle", cfg: "sidebar.enabled", keys: "shell:screen.sidebar.toggle" },
+                { icon: "side_navigation", label: "Show sidebar", k: "sidebar", kind: "toggle", cfg: "sidebar.enabled", keys: "shell:screen.sidebar.toggle" },
                 { icon: "width", label: "Width", k: "railWidth", kind: "slider", min: 18, max: 44, fmt: v => `${Math.round(v)} px`, cfg: "sidebar.railWidth", state: s => s.v("sidebar") ? "" : "the sidebar is off", dis: s => !s.v("sidebar"), kw: "sidebar bar size bigger smaller wide thin narrow" },
                 { icon: "desktop_windows", label: "Screens with a sidebar", k: "barScreens", kind: "board", cfg: "sidebar.perScreen", away: s => s.screenNames.length < 2, state: s => s.v("sidebar") ? "" : "the sidebar is off", dis: s => !s.v("sidebar"), fmt: v => v ? v.replace(/=/g, " ") : "all", kw: "sidebar bar monitor screen hide off per screen" },
                 { icon: "schedule", label: "Clock and battery", k: "sbGlance", kind: "choice", o: [["rail", "bottom of sidebar"], ["rail top", "top of sidebar"], ["top", "floating top bar"], ["tabs", "tabs beside sidebar"], ["wide", "wider sidebar"], ["off", "off"]], cfg: "sidebar.glance", state: s => s.v("sidebar") ? "" : "the sidebar is off", dis: s => !s.v("sidebar"), kw: "clock time battery glance rest resting place where rail bottom top pill tabs wide wider" },
             ] },
             { t: "Workspaces", rows: [
                 { icon: "palette", label: "App icons", k: "iconMode", kind: "seg", o: ["colour", ["mono", "single colour"]], cfg: "sidebar.workspaces.iconMode", kw: "tray notification app icons colour single mono" },
-                { icon: "filter_5", label: "Workspaces always shown", k: "persistent", kind: "step", min: 1, max: 10, cfg: "sidebar.workspaces.persistent", fmt: v => `${v}`, kw: "always-shown workspaces" },
-                { icon: "stacks", label: "Special workspaces", k: "specialsShown", kind: "toggle", cfg: "sidebar.workspaces.rack", state: s => s.specialNames.join(" · ") || "none yet", kw: "scratchpad special", layer: [
-                    { kind: "w", w: "specials" }
-                ] }
+                { icon: "filter_5", label: "Workspaces always shown", k: "persistent", kind: "step", min: 1, max: 10, cfg: "sidebar.workspaces.persistent", fmt: v => `${v}`, kw: "always-shown workspaces" }
             ] },
             { t: "Clock and date", rows: [
-                { icon: "schedule", label: "Clock", k: "sbClock", kind: "seg", o: ["stacked", "one line", "off"], cfg: "sidebar.clock.style", state: s => s.v("sbGlance") === "off" ? "the clock is hidden" : "", dis: s => s.v("sbGlance") === "off", kw: "sidebar clock style rail rest compact stacked one line hide" },
+                { icon: "schedule", label: "Clock", k: "sbClock", kind: "seg", o: s => ["rail", "rail top"].includes(s.v("sbGlance")) ? ["stacked", "one line", "off"] : [[s.v("sbClock") === "stacked" ? "stacked" : "one line", "on"], "off"], cfg: "sidebar.clock.style", state: s => s.v("sbGlance") === "off" ? "the clock is hidden" : "", dis: s => s.v("sbGlance") === "off", kw: "sidebar clock style rail rest compact stacked one line hide" },
                 { icon: "format_size", label: "Clock size", k: "sbClockSize", kind: "seg", o: ["small", "large"], cfg: "sidebar.clock.size", state: s => s.v("sbGlance") === "off" || s.v("sbClock") === "off" ? "the clock is hidden" : ["rail", "rail top"].includes(s.v("sbGlance")) ? "" : "only in the sidebar", dis: s => !["rail", "rail top"].includes(s.v("sbGlance")) || s.v("sbClock") === "off", kw: "sidebar clock size big small large rail rest compact" },
                 { icon: "calendar_today", label: "Date", k: "sbDate", kind: "seg", o: [["day and month", "14 Oct"], ["day", "14"], ["off", "off"]], cfg: "sidebar.clock.date", state: s => s.v("sbGlance") === "off" || s.v("sbClock") === "off" ? "the clock is hidden" : ["rail", "rail top"].includes(s.v("sbGlance")) ? "" : "only in the sidebar", dis: s => !["rail", "rail top"].includes(s.v("sbGlance")) || s.v("sbClock") === "off", kw: "sidebar calendar date hide" }
             ] },
@@ -386,7 +382,7 @@ const PAGES_SOURCE = {
             ] },
             { t: "From the shell", rows: [
                 { icon: "history", label: "Recent documents", k: "shellRecent", kind: "toggle", cfg: "launcher.shell.recent", kw: "recent documents files opened results" },
-                { icon: "keyboard", label: "Keybinds", k: "shellKeys", kind: "toggle", cfg: "launcher.shell.keys", kw: "keybinds shortcuts hotkeys results" },
+                { icon: "keyboard", label: "Shortcuts", k: "shellKeys", kind: "toggle", cfg: "launcher.shell.keys", kw: "keybinds shortcuts hotkeys results" },
                 { icon: "bolt", label: "Shell actions", k: "shellActions", kind: "toggle", cfg: "launcher.shell.actions", kw: "actions commands results shell" },
                 { icon: "inventory_2", label: "Tray apps", k: "shellTray", kind: "toggle", cfg: "launcher.shell.tray", kw: "tray apps background results" },
                 { icon: "layers", label: "Special workspaces", k: "shellWorkspaces", kind: "toggle", cfg: "launcher.shell.workspaces", kw: "special workspaces scratchpad results" }
@@ -538,9 +534,9 @@ const PAGES_SOURCE = {
             ] },
             { t: "Do not disturb", rows: [
                 { icon: "do_not_disturb_on", label: "Do not disturb", k: "dnd", kind: "toggle", cfg: "notifications.quiet", state: s => s.quietNote, kw: "dnd focus", layer: [
-                    { icon: "timer_off", label: "Silence ends", k: "dndUntil", kind: "choice", o: ["in an hour", "at 18:00", "tomorrow", ["off by hand", "when turned off"]], cfg: "notifications.quietUntil", state: s => s.quietEndsNote },
+                    { icon: "timer_off", label: "Quiet ends", k: "dndUntil", kind: "choice", o: ["in an hour", "at 18:00", "tomorrow", ["off by hand", "when turned off"]], cfg: "notifications.quietUntil", state: s => s.quietEndsNote },
                     { icon: "alarm", label: "Let alarms through", k: "dndAlarms", kind: "toggle", cfg: "notifications.letAlarms", kw: "do not disturb alarms timers ring" },
-                    { icon: "priority_high", label: "Let urgent ones through", k: "dndUrgent", kind: "toggle", cfg: "notifications.criticalThrough", kw: "do not disturb critical important notification" }
+                    { icon: "priority_high", label: "Allow urgent notifications", k: "dndUrgent", kind: "toggle", cfg: "notifications.criticalThrough", kw: "do not disturb critical important notification" }
                 ] },
                 { icon: "bedtime", label: "Quiet every night", k: "dndNightly", kind: "toggle", cfg: "notifications.nightly", state: s => s.nightWindow, kw: "do not disturb schedule" },
                 { icon: "bedtime", label: "Quiet from", k: "nightFrom", kind: "slider", min: 0, max: 1425, step: 15, fmtS: (s, v) => s.minuteText(v), cfg: "notifications.nightFrom", dis: s => !s.v("dndNightly"), kw: "do not disturb schedule night start sleep" },
@@ -823,7 +819,7 @@ const PAGES_SOURCE = {
                 { icon: "splitscreen_top", label: "Sliders", k: "quickSliders", kind: "seg", o: ["top", "bottom"], cfg: "quick.sliders", state: s => s.v("arcEdge") ? "only in the panel" : "", dis: s => s.v("arcEdge"), kw: "quick controls volume brightness night light levels above below" },
                 { icon: "right_panel_open", label: "Open from the edge", k: "quickEdge", kind: "toggle", cfg: "quick.edge", state: s => s.v("arcEdge") ? "only in the panel" : "", dis: s => s.v("arcEdge"), kw: "quick controls panel right edge hover swipe" },
                 { icon: "height", label: "Length along the edge", k: "quickEdgeLength", kind: "slider", min: 0.1, max: 1, step: 0.05, fmt: v => `${Math.round(v * 100)}%`, cfg: "screen.grabFraction", state: s => !s.v("arcEdge") && !s.v("quickEdge") ? "the edge is off" : "", dis: s => !s.v("arcEdge") && !s.v("quickEdge"), kw: "quick controls arc right edge grab strip area" },
-                { icon: "timer", label: "Stay after a volume change", k: "quickLinger", kind: "slider", min: 0, max: 5000, step: 200, fmt: v => v > 0 ? `${(v / 1000).toFixed(1)} s` : "never opens", cfg: "screen.linger", state: s => s.v("arcEdge") ? "only in the panel" : "", dis: s => s.v("arcEdge"), kw: "quick controls panel volume brightness level popup osd linger seconds" },
+                { icon: "timer", label: "Stay after volume change", k: "quickLinger", kind: "slider", min: 0, max: 5000, step: 200, fmt: v => v > 0 ? `${(v / 1000).toFixed(1)} s` : "never opens", cfg: "screen.linger", state: s => s.v("arcEdge") ? "only in the panel" : "", dis: s => s.v("arcEdge"), kw: "quick controls panel volume brightness level popup osd linger seconds" },
                 { icon: "volume_up", label: "Arc sounds", k: "arcSounds", kind: "toggle", cfg: "arc.sounds", state: s => s.v("arcEdge") ? "" : "only on the arc", dis: s => !s.v("arcEdge"), kw: "arc feedback clicks ticks sounds" },
                 { icon: "open_in_full", label: "Arc size", k: "arcSize", kind: "slider", min: 1, max: 2, step: 0.1, fmt: v => `${Math.round(v * 100)}%`, cfg: "arc.size", state: s => s.v("arcEdge") ? "" : "only on the arc", dis: s => !s.v("arcEdge"), kw: "arc size bigger larger scale" }
             ] },

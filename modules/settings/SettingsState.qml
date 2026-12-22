@@ -45,7 +45,8 @@ Singleton {
 
     property bool storing: false
 
-    readonly property bool saving: saver.running || root.storing || HyprConfig.applying || Object.keys(Monitors.queued).length > 0 || Hotspot.dirty || Hotspot.working || Assistant.saving
+    readonly property bool working: HyprConfig.applying || Object.keys(Monitors.queued).length > 0 || Network.enrollingName !== "" || Network.hiddenBusy
+    readonly property bool saving: saver.running || root.storing || root.working || Hotspot.dirty || Hotspot.working || Assistant.saving
 
     SharedService {
         id: link
@@ -233,7 +234,6 @@ Singleton {
             reduceMotion: "access.lessMotion",
             largerText: "access.largerText",
             contrast: "access.moreContrast",
-            fromWall: "themeFromWallpaper",
             scheme: "colour.mode",
             oled: "colour.oled",
             accent: "colour.accent",
@@ -290,7 +290,6 @@ Singleton {
             persistent: "sidebar.workspaces.persistent",
             trayMax: "sidebar.tray.max",
             tray: "sidebar.tray.enabled",
-            specialsShown: "sidebar.workspaces.rack",
             sbClock: "sidebar.clock.style",
             sbClockSize: "sidebar.clock.size",
             sbClockWide: "sidebar.clock.wideStyle",
@@ -943,6 +942,9 @@ Singleton {
     property bool denied: false
 
     function set(k: string, value: var): void {
+        const nightEnd = k === "nightFrom" ? "nightTo" : k === "nightTo" ? "nightFrom" : "";
+        if (nightEnd && value === root.v(nightEnd))
+            return;
         const before = root.v(k);
         if (JSON.stringify(before) === JSON.stringify(value)) {
             if (k === "scheme")
@@ -1608,7 +1610,6 @@ Singleton {
 
     readonly property var screenNames: Quickshell.screens.map(s => s.name)
 
-    readonly property var specialNames: Hypr.specials.map(s => s.label)
     readonly property bool hasBattery: Battery.available
     readonly property bool hasLid: Lid.present
     readonly property bool hibernatePossible: Suspension.hibernatePossible
@@ -2312,7 +2313,7 @@ Singleton {
         return TimeFormat.clock(Math.floor(minutes / 60), minutes % 60);
     }
 
-    readonly property string brightnessMissing: Display.brightnessReady ? "" : Display.ddcutilMissing ? "needs ddcutil" : "no screen here answers"
+    readonly property string brightnessMissing: Display.brightnessReady ? "" : Display.ddcutilMissing ? "needs ddcutil" : "no screen responds"
 
     readonly property string scheduleDetail: {
         const mode = Config.values.screen.schedule;

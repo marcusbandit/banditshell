@@ -21,8 +21,6 @@ Grid {
     spacing: SettingsLook.gap
 
     function pick(name: string): void {
-        if (SettingsState.v("fromWall"))
-            SettingsState.set("fromWall", false);
         SettingsState.set("theme", name);
     }
 

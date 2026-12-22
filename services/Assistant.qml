@@ -223,6 +223,8 @@ Singleton {
         root.agentStep = step;
         root.agentStepFor = root.backend;
         root.trouble = "";
+        if (link.ask("inTerminal", [step, script], false))
+            return;
         agentTerminal.command = [root.terminal, `${script} || { echo; printf 'Press Enter to close. '; read _; }`];
         agentTerminal.running = true;
     }
@@ -569,7 +571,11 @@ Singleton {
 
         name: "assistant"
         owner: root
-        acts: ["reloadKey", "reprobe"]
+        acts: ["reloadKey", "reprobe", "inTerminal"]
+        keys: ["agentStep"]
+
+        onTaken: if (root.agentStep === "" && root.agentStepFor !== "")
+            root.terminalClosed()
     }
 
     readonly property bool saving: keySaver.running || keyWriter.running

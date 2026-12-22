@@ -13,18 +13,6 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "Settings opens on a colour map of your screen: press a part to edit",
-          "go": "panel settings open sidebar"
-        },
-        {
-          "type": "features",
-          "severity": "minor",
-          "text": "The picture in Settings shows every change as you make it",
-          "go": "panel settings open launcher"
-        },
-        {
-          "type": "features",
-          "severity": "minor",
           "text": "Live preview keeps the real launcher open while you edit it",
           "go": "panel settings open launcher"
         },
@@ -39,6 +27,83 @@
           "severity": "minor",
           "text": "Every setting is one or two presses away, in 15 plain places",
           "go": "panel settings open"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Choose which quick settings appear and drag them into order",
+          "go": "panel settings open quick"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Turn desktop widgets on or off and drag to reorder them",
+          "go": "panel settings open widgets"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "See your shortcuts on a keyboard and swap keys that clash",
+          "go": "panel settings open input"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Set lock, screen-off and sleep times on one timeline",
+          "go": "panel settings open power"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Make a theme by dragging colours and pick fonts with live previews",
+          "go": "panel settings open colours"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Drag a wallpaper to choose which part shows",
+          "go": "panel settings open wallpaper"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Add quicklinks, snippets and aliases on the Launcher page",
+          "go": "panel settings open launcher"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Choose which notices the top island shows",
+          "go": "panel settings open notifications"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Send each app's sound to its own speaker",
+          "go": "panel settings open sound"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Set brightness separately for each screen",
+          "go": "panel settings open screens"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Pair Bluetooth devices and enter PIN codes in Settings",
+          "go": "panel settings open bluetooth"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The hotspot can be turned on from Settings again"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Animation time now changes all movement",
+          "go": "panel settings open windows"
         }
       ],
       "impact": {

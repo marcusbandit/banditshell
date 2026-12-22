@@ -13,7 +13,7 @@ function shareOf(minutes) {
 }
 
 function minutesAt(share) {
-    return wrap(NOON + Math.round(Math.max(0, Math.min(1, share)) * DAY / STEP) * STEP);
+    return wrap(NOON + Math.min(DAY - STEP, Math.round(Math.max(0, Math.min(1, share)) * DAY / STEP) * STEP));
 }
 
 function lengthOf(from, to) {

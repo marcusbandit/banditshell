@@ -19,7 +19,7 @@ PagePane {
     readonly property int bars: Network.bars(Network.active)
     readonly property string middle: root.wired ? "Ethernet" : root.joined ? Network.activeName : root.joining ? Network.connectingName || "Ethernet" : Network.enabled ? "Not connected" : "Wi-Fi is off"
     readonly property string quality: root.wired ? "Connected" : root.joined ? `${["Very weak", "Weak", "Fair", "Good", "Strong"][root.bars]}, ${Math.round(Network.activeStrength)}%` : root.joining ? "Connecting" : ""
-    readonly property string reach: !root.joined ? "" : !root.checked ? "Not checked" : Network.captive ? "Sign in needed" : root.stuck ? "No answer" : root.online ? "Online" : "Checking"
+    readonly property string reach: !root.joined ? "" : !root.checked ? "Not checked" : Network.captive ? "Sign-in needed" : root.stuck ? "No response" : root.online ? "Online" : "Checking"
     readonly property real station: Math.min(76, root.width * 0.14)
     readonly property real third: (root.width - root.pad * 2) / 3
 

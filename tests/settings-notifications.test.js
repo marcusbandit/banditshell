@@ -19,7 +19,7 @@ test("the night line runs from noon to noon in quarter hours", () => {
     assert.strictEqual(Night.shareOf(0), 0.5);
     assert.strictEqual(Night.minutesAt(0.5), 0);
     assert.strictEqual(Night.minutesAt(0.5 + 7 / 1440), 0);
-    assert.strictEqual(Night.minutesAt(1), 720);
+    assert.strictEqual(Night.minutesAt(1), 705);
 });
 
 test("the two ends of the night never meet, since equal times hold nothing", () => {

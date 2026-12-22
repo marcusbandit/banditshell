@@ -98,7 +98,7 @@ Item {
         }
         onReleased: {
             if (!pointer.lifted)
-                return root.press();
+                return pointer.containsMouse ? root.press() : undefined;
             pointer.lifted = false;
             root.dropped();
         }

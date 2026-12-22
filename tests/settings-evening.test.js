@@ -27,5 +27,5 @@ test("the line runs noon to noon and a drag lands on the quarter hour", () => {
     assert.strictEqual(placeOf(720), 0);
     assert.strictEqual(minutesAt(0.5, 15), 0);
     assert.strictEqual(minutesAt(placeOf(1267), 15), 1260);
-    assert.strictEqual(minutesAt(1, 15), 720);
+    assert.strictEqual(minutesAt(1, 15), 705);
 });

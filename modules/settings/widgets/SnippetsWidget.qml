@@ -235,13 +235,16 @@ Column {
         }
     }
 
-    Loader {
-        active: root.editing !== ""
-        visible: active
-        width: root.width
+    Repeater {
+        model: root.editing === "" ? [] : [root.editing]
 
-        sourceComponent: Editor {
-            snippet: root.list.find(s => s?.id === root.editing) ?? root.blank
+        delegate: Editor {
+            id: open
+
+            required property string modelData
+
+            width: root.width
+            snippet: root.list.find(s => s?.id === open.modelData) ?? root.blank
         }
     }
 }

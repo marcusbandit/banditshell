@@ -131,7 +131,7 @@ Column {
     }
 
     Heading {
-        text: "Cut at the edges"
+        text: "Cropped at the edges"
     }
 
     Shelf {

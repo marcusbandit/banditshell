@@ -31,6 +31,7 @@ Singleton {
     property var current: null
     property var held: ({})
     property int round: 0
+    property bool leaving: false
 
     readonly property bool busy: root.current !== null || root.asks.length > 0
 
@@ -94,9 +95,10 @@ Singleton {
         else if (said.startsWith("refused: "))
             root.refused(said.slice(9), "");
         if (root.asks.length)
-            root.next();
-        else
-            settle.restart();
+            return root.next();
+        settle.restart();
+        if (root.leaving)
+            root.leave();
     }
 
     function act(name: string, body: string): string {
@@ -207,18 +209,27 @@ Singleton {
     }
 
     function rejoin(): void {
+        root.leaving = false;
         root.attachedTo = "";
         root.greeted = "";
         watched.reload();
     }
 
     function leave(): void {
-        if (root.guest && root.shell)
+        root.leaving = root.busy;
+        if (root.guest && root.shell && !root.leaving)
             Quickshell.execDetached(["timeout", "10", "qs", "ipc", "--pid", String(root.shell), "call", "settings", "detach", String(Quickshell.processId)]);
     }
 
     onServingChanged: if (root.serving)
         root.put()
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: root.sharing
+        onTriggered: root.present()
+    }
 
     Timer {
         id: publisher

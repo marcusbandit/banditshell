@@ -50,7 +50,7 @@ Item {
     }
 
     readonly property var drawn: ({
-            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "barScreens", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "specialsShown", "tray", "trayMax"],
+            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "barScreens", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "tray", "trayMax"],
             launcher: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
             notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "dndAlarms", "dndUrgent", "nightFrom", "nightTo", "alertSet", "alertVol", "islandWidth", "islandList", "islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"],
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders", "weatherShow", "weatherUnits"],

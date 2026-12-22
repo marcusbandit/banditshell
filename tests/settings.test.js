@@ -74,7 +74,6 @@ function fakeState(values) {
         formatChoices: [["da_DK.UTF-8", "Denmark"]],
         dateChoices: [["slashes", "14/10/2026"]],
         branches: ["main"],
-        specialNames: [],
         pendingNote: () => ""
     }, {
         get: (target, key) => key in target ? target[key] : typeof key === "string" ? (NUMERIC.has(key) ? 3 : key === "hasBattery" || key === "healthKnown" ? true : "x") : undefined
@@ -124,6 +123,8 @@ test("every page name the old settings knew still leads somewhere", () => {
     for (const alias of ["network", "sound", "theme", "keybinds", "tray", "idle"])
         assert.ok(Places.PLACE_BY_ID[Places.resolve(alias).place], alias);
     assert.strictEqual(Places.resolve("home").place, "home");
+    assert.strictEqual(Places.resolve("vpn").section, "VPN");
+    assert.strictEqual(Places.resolve("shortcuts").place, "input");
     assert.strictEqual(Places.resolve("nonsense"), null);
 });
 

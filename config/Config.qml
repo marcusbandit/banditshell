@@ -1263,6 +1263,13 @@ Singleton {
             root.adopt(result.values);
     }
 
+    function reread(): void {
+        if (root.saving)
+            return;
+        root.lastWritten = "";
+        file.reload();
+    }
+
     function adopt(next: var): void {
         const before = root.tree;
         root.tree = next;

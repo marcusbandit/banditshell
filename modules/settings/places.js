@@ -5,9 +5,7 @@ const PARTS = [
     {
         id: "sidebar", name: "Sidebar", icon: "dock_to_right", kw: "bar rail dock",
         top: ["sidebar", "railWidth", "barScreens", "tray", "trayMax", "iconMode", "persistent", "sbUpdate", "sbSound", "sbGlance", "sbClock", "sbClockSize", "sbDate", "sbBatt"],
-        more: [
-            { t: "More", rows: ["specialsShown"] }
-        ]
+        more: []
     },
     {
         id: "launcher", name: "Launcher", icon: "search", kw: "search menu apps start",
@@ -108,7 +106,7 @@ const COMPUTER = [
         id: "colours", name: "Colour and text", icon: "palette", kw: "theme look appearance",
         top: ["scheme", "oled", "w:themes", "w:themeEditor", "surface", "surfaceAlpha", "hues", "fontBase", "font", "iconFont", "iconScale", "accent"],
         more: [
-            { t: "Day and night themes", rows: ["lightTheme", "darkTheme", "fromWall"] },
+            { t: "Day and night themes", rows: ["lightTheme", "darkTheme"] },
             { t: "Accessibility", from: ["access", ""] }
         ]
     },
@@ -158,7 +156,7 @@ const COMPUTER = [
     }
 ];
 
-const FORMER = Object.assign(Object.create(null), { arc: "quick" });
+const FORMER = Object.assign(Object.create(null), { arc: "quick", vpn: "w:tunnels", shortcuts: "w:keys:0" });
 const PLACES = PARTS.concat(COMPUTER);
 const PLACE_BY_ID = Object.create(null);
 const HOME_OF = {};

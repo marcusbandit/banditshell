@@ -27,7 +27,7 @@ Item {
     }
 
     Accessible.role: Accessible.EditableText
-    Accessible.name: "Try the repeat"
+    Accessible.name: "Test key repeat"
 
     height: 64
 

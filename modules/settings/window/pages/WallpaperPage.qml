@@ -46,7 +46,7 @@ Column {
 
     PageGroup {
         width: root.width
-        title: "Moving pictures"
+        title: "Animated wallpapers"
 
         PageRows {
             width: parent.width

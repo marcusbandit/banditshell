@@ -130,6 +130,8 @@ Column {
         const mine = root.entry;
         const was = mine.combo;
         const keys = Config.values.files.keys;
+        if (other && was && which === "files" && !/\b(ctrl|alt)\b/.test(was))
+            return SettingsView.drop("files keys need ctrl or alt", "warning");
         const said = SettingsKeys.rebind(`${which}:${mine.id}`, combo);
         if (!other && said)
             return SettingsView.drop(said, "warning");

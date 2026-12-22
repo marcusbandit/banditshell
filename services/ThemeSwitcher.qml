@@ -29,7 +29,7 @@ Singleton {
     }
 
     function follow(): void {
-        if (Host.guest || Config.values.themeFromWallpaper)
+        if (Host.guest)
             return;
         const name = ThemeModes.targetFor(Config.values.colour, root.light, root.neutral || Config.values.theme, Themes.activeName, Themes.availableNames);
         if (name !== "")

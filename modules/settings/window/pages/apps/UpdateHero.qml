@@ -37,7 +37,7 @@ PagePane {
             return Update.error;
         if (Update.resultPending && Update.resultText)
             return Update.resultText;
-        return [Update.version, root.looked ? `looked at ${TimeFormat.time(Update.checkedAt, false)}` : ""].filter(Boolean).join(", ");
+        return [Update.version, Update.paused ? `on ${Update.headBranch === "HEAD" ? "no branch" : Update.headBranch}` : "", root.looked ? `looked at ${TimeFormat.time(Update.checkedAt, false)}` : ""].filter(Boolean).join(", ");
     }
 
     joinedBottom: true
@@ -71,7 +71,7 @@ PagePane {
 
         StyledText {
             width: parent.width
-            text: Update.checking ? "Looking for updates" : Update.headline
+            text: Update.checking ? "Looking for updates" : Update.paused && !Update.busy && !root.bad ? "Updates are paused" : Update.headline
             wrapMode: Text.WordWrap
             font.pixelSize: Appearance.font.size.large
             font.weight: Font.Bold

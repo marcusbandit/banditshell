@@ -91,7 +91,7 @@ ShellRoot {
 
         onTriggered: {
             root.waited += 1;
-            if (root.waited >= 40 || (root.waited >= 4 && root.settled))
+            if (root.waited >= (SettingsState.working ? 300 : 40) || (root.waited >= 4 && root.settled))
                 Qt.quit();
         }
     }

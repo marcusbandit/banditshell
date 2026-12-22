@@ -19,7 +19,7 @@ Knob {
         SettingsTool {
             x: 2
             anchors.verticalCenter: parent.verticalCenter
-            Accessible.name: "Scale, smaller"
+            Accessible.name: "Decrease scale"
             icon: "remove"
             tip: "smaller"
             enabled: root.before >= 0
@@ -36,7 +36,7 @@ Knob {
             anchors.right: parent.right
             anchors.rightMargin: 2
             anchors.verticalCenter: parent.verticalCenter
-            Accessible.name: "Scale, larger"
+            Accessible.name: "Increase scale"
             icon: "add"
             tip: "larger"
             enabled: root.next >= 0

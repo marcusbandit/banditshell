@@ -127,6 +127,6 @@ Column {
         joinedBelow: root.joinedBelow
         interactive: false
         icon: "notifications_off"
-        label: "No app has sent one yet"
+        label: "No app has sent a notification yet"
     }
 }

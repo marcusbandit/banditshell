@@ -11,7 +11,11 @@ Column {
     property bool joinedAbove: false
     property bool joinedBelow: false
 
-    readonly property var shown: root.rows.filter(r => Catalogue.present(r, SettingsState) && Catalogue.present(r.group, SettingsState))
+    readonly property var wanted: root.rows.filter(r => Catalogue.present(r, SettingsState) && Catalogue.present(r.group, SettingsState))
+    property var shown: []
+
+    onWantedChanged: if (root.wanted.length !== root.shown.length || root.wanted.some((r, i) => r !== root.shown[i]))
+        root.shown = root.wanted
 
     spacing: 2
 

@@ -25,6 +25,11 @@ Column {
     readonly property var list: root.unrolled ? root.around : root.around.filter((n, i) => i < root.most || n.known || n.name === root.asking)
     readonly property int hiddenCount: root.around.length - root.list.length
 
+    readonly property bool answered: root.asking !== "" && Network.networks.some(n => n.name === root.asking && n.connected)
+
+    onAnsweredChanged: if (root.answered)
+        root.asking = ""
+
     width: parent ? parent.width : 0
 
     Component.onCompleted: Network.setViewing(root, true)
@@ -47,7 +52,7 @@ Column {
 
     function stateOf(n: var): string {
         if (n.connected)
-            return Network.captive ? "Connected, sign in needed" : "Connected";
+            return Network.captive ? "Connected, sign-in needed" : "Connected";
         if (Network.connectingName === n.name || Network.enrollingName === n.name)
             return "Connecting";
         if (Network.failedName === n.name)

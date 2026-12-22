@@ -126,7 +126,11 @@ Column {
             SettingsField {
                 id: word
 
+                property string kept: ""
+
                 Accessible.name: "Alias"
+                text: word.kept
+                onCommitted: chosen => word.kept = chosen
                 width: form.inner
                 placeholder: "Alias"
                 mono: true
