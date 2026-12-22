@@ -61,7 +61,7 @@ Singleton {
     property var linked: []
 
     function share(): void {
-        root.linked = [Assistant, Clipboard, Clock, DarkMode, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
+        root.linked = [Assistant, Clipboard, Clock, DarkMode, Desk, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
     }
 
     function reloadShell(): void {
@@ -167,6 +167,18 @@ Singleton {
                 read: v => Notifications.endsLabel(v),
                 write: v => Notifications.deadlineFor(v)
             },
+            nightFrom: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            nightTo: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            actionRepos: {
+                read: v => (Array.isArray(v) ? v : [v]).filter(Boolean).join(", "),
+                write: v => Catalogue.repoNames(v)
+            },
             rules: {
                 read: v => v,
                 write: v => Array.isArray(v) ? Notifications.rulesFromList(v) : v
@@ -252,6 +264,8 @@ Singleton {
             widgetBuildQueue: "widgets.buildQueue",
             widgetActionRuns: "widgets.actionRuns",
             widgetReminders: "widgets.reminders",
+            buildQueueUrl: "widgets.buildQueueUrl",
+            actionRepos: "widgets.actionRepos",
             widgetEditClaudeModel: "widgets.edit.claudeModel",
             widgetEditClaudeEffort: "widgets.edit.claudeEffort",
             widgetEditGeminiModel: "widgets.edit.geminiModel",
@@ -357,6 +371,12 @@ Singleton {
             notifPlace: "notifications.placement",
             islandDownloads: "island.downloads",
             islandMusic: "island.nowPlaying",
+            islandLevels: "island.levels",
+            islandShots: "island.moments.screenshot",
+            islandCopied: "island.moments.copied",
+            islandPrivacy: "island.moments.privacy",
+            islandBluetooth: "island.moments.bluetooth",
+            islandWifi: "island.moments.wifi",
             islandGlance: "island.glanceSeconds",
             islandWidth: "island.width",
             islandList: "island.listHeight",
@@ -365,7 +385,10 @@ Singleton {
             dnd: "notifications.quiet",
             dndUntil: "notifications.quietUntil",
             dndAlarms: "notifications.letAlarms",
+            dndUrgent: "notifications.criticalThrough",
             dndNightly: "notifications.nightly",
+            nightFrom: "notifications.nightFrom",
+            nightTo: "notifications.nightTo",
             rules: "notifications.rules",
             alerts: "sound.alerts",
             alertSet: "sound.alertSet",

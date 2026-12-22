@@ -19,6 +19,7 @@
     ],
     "services": [
       "DebugViews",
+      "Desk",
       "FileDialogs",
       "Focus",
       "Host",
@@ -41,7 +42,7 @@
     "js": [
       "modules/panel/hitboxes.js",
       "services/colours.js",
-      "services/desktop-entries.js",
+      "services/desk.js", "services/desktop-entries.js",
       "services/host.js",
       "services/dies-with-shell.js",
       "services/notify.js",
@@ -79,7 +80,7 @@
       "tests/cli.test.js",
       "tests/debug-views.test.js",
       "tests/configuration.test.js",
-      "tests/desktop-entries.test.js",
+      "tests/desk.test.js", "tests/desktop-entries.test.js",
       "tests/drag-resist.test.js",
       "tests/engine-compat.test.js",
       "tests/files-zoom.test.js",
@@ -125,6 +126,7 @@
       "Config",
       "ControlTuning",
       "DebugViews",
+      "Desk",
       "FileDialogs",
       "Focus",
       "Host",

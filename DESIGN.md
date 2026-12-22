@@ -510,7 +510,9 @@ caelestia (Quickshell lets them coexist). Momentum beats the grand plan.
   - **Every place in settings has its own page.** `window/pages/<Place>Page.qml` lays out a
     place, `window/pictures/<Place>Picture.qml` draws a computer place in the monitor. Pages are
     built from `PageGroup`, `PageRows`, `PagePane` and `PageFold`, and a test fails when a page
-    drops a setting `places.js` gives it.
+    drops a setting `places.js` gives it. A control of the page's own sits in a `PageSetting`,
+    which carries the row, its reset and the search flash; a choice shown as a picture is a
+    `PageChoice`. A page's own parts live in `window/pages/<place>/`.
   - **The Monocraft constraint is load-bearing.** Pixel-font stems are one device pixel, so
     anti-aliasing has nothing to work with and mid-tones turn text to mush. Pixel text goes a bright
     stop on a dark one. **Never on a mid tone.** That is why the panel is the darkest ramp stop and
@@ -883,6 +885,9 @@ banditshell/
 │   │                            override follow. No QML in it, tested in node
 │   ├── Tray.qml                 StatusNotifierItem host: what runs without a window
 │   ├── AppIcons.qml             what each app looks like: seen, picked, suggested
+│   ├── Desk.qml                 where the desktop widgets sit on each screen,
+│   │                            told by the shell, moved by the settings app
+│   ├── desk.js                  the widgets' columns, their order and a move
 │   ├── DesktopIndex.qml         every installed desktop entry read once: its
 │   │                            name, icon, Exec program, MimeType and
 │   │                            categories, which Quickshell's own list leaves
