@@ -12,6 +12,7 @@ import "../../services/dictation-events.js" as DictationEvents
 import "screens.js" as Screens
 import "settings-store.js" as Store
 import "../../config/files-zoom.js" as FilesZoom
+import "../../services/quick-set.js" as Quick
 
 Singleton {
     id: root
@@ -126,6 +127,18 @@ Singleton {
             cloud: {
                 read: v => (v || []).join(" "),
                 write: v => String(v).trim().split(/\s+/).filter(Boolean)
+            },
+            quickOrder: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            quickHidden: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            barScreens: {
+                read: v => Catalogue.screensRead(v),
+                write: v => Catalogue.screensWritten(v)
             },
             termColours: {
                 read: v => v === "theme" ? "theme" : JSON.stringify(v) === JSON.stringify(Config.defaults.files.terminal.palette) ? "one dark" : "custom",
@@ -251,6 +264,7 @@ Singleton {
             workspaceSlide: "anim.workspaceSlide",
             sidebarW: "sidebar.width",
             railWidth: "sidebar.railWidth",
+            barScreens: "sidebar.perScreen",
             sbStyle: "sidebar.style",
             sbGlance: "sidebar.glance",
             sbBright: "sidebar.status.brightness",
@@ -438,6 +452,12 @@ Singleton {
             sheetBoard: "cheatsheet.board",
             touchEdges: "control.touchEdges",
             arcEdge: "arc.enabled",
+            quickOrder: "quick.order",
+            quickHidden: "quick.hidden",
+            quickSliders: "quick.sliders",
+            quickEdge: "quick.edge",
+            quickEdgeLength: "screen.grabFraction",
+            quickLinger: "screen.linger",
             arcSounds: "arc.sounds",
             arcSize: "arc.size",
             gestureFeel: "control.pullCommit",
@@ -1559,6 +1579,8 @@ Singleton {
     readonly property int neutral: Display.neutral
 
     readonly property string followDetail: `rounding ${Math.round(Compositor.rounding)} · gaps ${Compositor.gapsOut}`
+
+    readonly property var screenNames: Quickshell.screens.map(s => s.name)
 
     readonly property var specialNames: Hypr.specials.map(s => s.label)
     readonly property bool hasBattery: Battery.available

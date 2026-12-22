@@ -40,6 +40,13 @@ test("a calm machine shows nothing", () => {
     assert.deepStrictEqual(Anomalies.list({}), []);
 });
 
+test("an update button set to always stays, dimly, and gives way first", () => {
+    const [mark] = Anomalies.list(Object.assign({}, calm, { updateMode: "always" }));
+    assert.deepStrictEqual([mark.key, mark.tone, mark.opens], ["update", "dim", { menu: "update" }]);
+    assert.deepStrictEqual(keys({ updateMode: "always", vpn: true }, 1), ["vpn"]);
+    assert.deepStrictEqual(keys({ updateMode: "never", update: "available" }), []);
+});
+
 test("battery shows under twenty percent and not at twenty", () => {
     assert.deepStrictEqual(keys({ batteryPercent: 19 }), ["battery"]);
     assert.deepStrictEqual(keys({ batteryPercent: 20 }), []);

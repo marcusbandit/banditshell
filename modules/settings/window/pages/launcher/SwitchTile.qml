@@ -16,7 +16,7 @@ SettingsTile {
     readonly property bool on: !!SettingsState.v(root.row.k)
     readonly property bool off: !!root.row.dis?.(SettingsState)
     readonly property bool lit: root.plated && root.on
-    readonly property color ink: root.lit ? SettingsLook.inkOn(Appearance.colour.chosen) : Appearance.colour.text
+    readonly property color ink: root.lit ? Appearance.colour.onChosen : Appearance.colour.text
     readonly property bool flashing: SettingsView.flash?.uid === root.row.uid
 
     function flip(): void {

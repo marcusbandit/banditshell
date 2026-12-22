@@ -26,7 +26,7 @@ Item {
         default property alias drawing: stage.data
 
         readonly property bool on: root.value === style.choice
-        readonly property color ink: style.on ? SettingsLook.inkOn(Appearance.colour.chosen) : Appearance.colour.text
+        readonly property color ink: style.on ? Appearance.colour.onChosen : Appearance.colour.text
         readonly property color pale: Qt.alpha(style.ink, 0.28)
         readonly property bool keyable: true
 

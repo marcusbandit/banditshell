@@ -43,7 +43,7 @@ Item {
 
             readonly property var words: String(card.modelData[1]).split(", ")
             readonly property bool on: SettingsState.v("aiBackend") === card.modelData[0]
-            readonly property color ink: card.on ? SettingsLook.inkOn(Appearance.colour.chosen) : Appearance.colour.text
+            readonly property color ink: card.on ? Appearance.colour.onChosen : Appearance.colour.text
             readonly property int spot: card.index % root.columns
             readonly property int line: Math.floor(card.index / root.columns)
             readonly property bool keyable: !root.off
