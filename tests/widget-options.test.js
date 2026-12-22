@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.resolve(__dirname, "../services/widget-options.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Options = new Function(`${src}\nreturn { gridKey, resolve, cleanStore, withOption };`)();
+const Options = new Function(`${src}\nreturn { gridKey, chipKey, grouped, opensGroup, resolve, cleanStore, withOption };`)();
 
 const rows = [
     { kind: "toggle", key: "names", label: "Names", value: true },
@@ -43,6 +43,28 @@ test("a choice keeps a saved value only when it is one of the choices", () => {
 
 test("grid keys read column then row", () => {
     assert.strictEqual(Options.gridKey("windows", "medium", "session"), "windows.medium.session");
+});
+
+test("chips save one switch each under the row's key", () => {
+    const chips = [{ kind: "chips", key: "provider", choices: [{ key: "one", label: "One", value: true }, { key: "two", label: "Two", value: false }] }];
+    assert.strictEqual(Options.chipKey("provider", "one"), "provider.one");
+    assert.deepStrictEqual(Options.resolve(chips, undefined), { "provider.one": true, "provider.two": false });
+    assert.deepStrictEqual(Options.resolve(chips, { "provider.one": false, "provider.two": "yes" }), { "provider.one": false, "provider.two": false });
+});
+
+test("rows named after a model sit together under its name and keep their keys", () => {
+    const lines = [{ key: "w", label: "Weekly" }, { key: "w:a", label: "Weekly · Model A" }, { key: "s:b", label: "5-hour · Model B" }, { key: "s:a", label: "5-hour · model a", value: { large: true } }];
+    assert.deepStrictEqual(Options.grouped(lines), [
+        { key: "w", label: "Weekly" },
+        { key: "w:a", label: "Weekly", group: "Model A" },
+        { key: "s:a", label: "5-hour", value: { large: true }, group: "Model A" },
+        { key: "s:b", label: "5-hour", group: "Model B" }
+    ]);
+});
+
+test("a grid group opens once, on its first row", () => {
+    const lines = [{ key: "a" }, { key: "b", group: "Extra" }, { key: "c", group: "Extra" }, { key: "d", group: "More" }];
+    assert.deepStrictEqual(lines.map((_, i) => Options.opensGroup(lines, i)), [false, true, false, true]);
 });
 
 test("cleanStore keeps plain values per widget and drops the rest", () => {

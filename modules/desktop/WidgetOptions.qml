@@ -32,7 +32,8 @@ Item {
     readonly property bool hasStates: rows.count > 0
     readonly property bool hasOptions: root.optionRows.length > 0
     readonly property real indent: root.hasStates ? root.dot + Appearance.padding.normal : 0
-    readonly property real lineHeight: Math.max(Appearance.font.line.small, Appearance.sizes.toggleHeight) + Appearance.padding.small * 2
+    readonly property real lineHeight: Math.max(Appearance.font.line.small, Appearance.sizes.toggleHeight) + Appearance.padding.small
+    readonly property real boxSize: Appearance.sizes.toggleHeight
     readonly property real span: {
         let w = Math.max(background.natural, WidgetEditor.available ? editRow.natural : 0);
         for (let i = 0; i < rows.count; i++) {
@@ -100,12 +101,16 @@ Item {
             width: root.span
         }
 
-        Repeater {
-            id: options
+        Column {
+            visible: root.hasOptions
 
-            model: root.optionRows
+            Repeater {
+                id: options
 
-            OptionRow {}
+                model: root.optionRows
+
+                OptionRow {}
+            }
         }
 
         Separator {
@@ -119,7 +124,7 @@ Item {
             readonly property real natural: root.indent + backgroundLabel.implicitWidth + Appearance.padding.large + toggle.implicitWidth
 
             width: root.span
-            height: Math.max(backgroundLabel.implicitHeight, toggle.implicitHeight) + Appearance.padding.small * 2
+            height: root.lineHeight
 
             StyledText {
                 id: backgroundLabel
@@ -127,7 +132,17 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.indent
                 text: "Hide background until hover"
-                color: Appearance.colour.textDim
+                color: backgroundHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
+            }
+
+            HoverHandler {
+                id: backgroundHover
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: toggle.press()
             }
 
             Toggle {
@@ -260,29 +275,77 @@ Item {
         readonly property var columns: option.modelData.columns ?? []
         readonly property var lines: option.modelData.rows ?? []
         readonly property real column: {
-            let w = Appearance.sizes.toggleWidth;
+            let w = root.boxSize;
             for (const c of option.columns)
                 w = Math.max(w, Math.ceil(ink.advanceWidth(c.label)));
             return w + Appearance.padding.normal;
         }
         readonly property real lineLabel: {
-            let w = 0;
+            let w = Math.ceil(ink.advanceWidth(option.modelData.label ?? ""));
             for (const l of option.lines)
                 w = Math.max(w, Math.ceil(ink.advanceWidth(l.label)));
             return w;
         }
-        readonly property real natural: option.kind === "toggle" ? root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionToggle.implicitWidth : option.kind === "choice" ? root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionChoice.implicitWidth : option.kind === "grid" ? root.indent + option.lineLabel + Appearance.padding.large + option.columns.length * option.column : 0
+        readonly property real groupLabel: {
+            let w = 0;
+            for (const l of option.lines)
+                w = Math.max(w, Math.ceil(ink.advanceWidth(l.group ?? "")));
+            return w;
+        }
+        readonly property real natural: {
+            switch (option.kind) {
+            case "toggle":
+                return root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionToggle.implicitWidth;
+            case "choice":
+                return root.indent + optionLabel.implicitWidth + Appearance.padding.large + optionChoice.implicitWidth;
+            case "chips":
+                return chips.natural;
+            case "grid":
+                return root.indent + Math.max(option.groupLabel, option.lineLabel + Appearance.padding.large + option.columns.length * option.column);
+            }
+            return 0;
+        }
+        readonly property real tall: {
+            switch (option.kind) {
+            case "separator":
+                return Appearance.padding.small * 2 + 1;
+            case "grid":
+                return table.implicitHeight;
+            case "chips":
+                return chips.height + Appearance.padding.small;
+            case "choice":
+                return Math.max(root.lineHeight, optionChoice.height + Appearance.padding.small);
+            case "toggle":
+                return root.lineHeight;
+            }
+            return 0;
+        }
 
         function columnX(index: int): real {
             return option.width - (option.columns.length - index) * option.column;
         }
 
         width: root.span
-        height: option.kind === "separator" ? 1 : option.kind === "grid" ? table.implicitHeight : option.kind === "choice" ? Math.max(root.lineHeight, optionChoice.height) : option.kind === "" ? 0 : root.lineHeight
+        height: option.tall
 
         Separator {
             visible: option.kind === "separator"
+            anchors.verticalCenter: parent.verticalCenter
             width: parent.width
+        }
+
+        HoverHandler {
+            id: optionHover
+
+            enabled: option.kind === "toggle"
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: option.kind === "toggle"
+            visible: enabled
+            cursorShape: Qt.PointingHandCursor
+            onClicked: optionToggle.press()
         }
 
         StyledText {
@@ -292,7 +355,7 @@ Item {
             x: root.indent
             anchors.verticalCenter: parent.verticalCenter
             text: option.modelData.label ?? ""
-            color: Appearance.colour.textDim
+            color: optionHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
         }
 
         Toggle {
@@ -319,16 +382,63 @@ Item {
             onPicked: index => root.choose(option.modelData.key, optionChoice.choices[index].value)
         }
 
+        Row {
+            id: chips
+
+            readonly property var choices: option.kind === "chips" ? option.modelData.choices ?? [] : []
+            readonly property real natural: {
+                let w = Math.max(0, chips.choices.length - 1) * chips.spacing;
+                for (let i = 0; i < chipList.count; i++)
+                    w += chipList.itemAt(i)?.implicitWidth ?? 0;
+                return w;
+            }
+            readonly property real spare: chips.choices.length > 0 ? Math.max(0, option.width - chips.natural) / chips.choices.length : 0
+
+            visible: option.kind === "chips"
+            spacing: Appearance.button.seam
+
+            Repeater {
+                id: chipList
+
+                model: chips.choices
+
+                Button {
+                    id: chip
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property string key: Options.chipKey(option.modelData.key, chip.modelData.key)
+
+                    width: chip.implicitWidth + chips.spare
+                    size: 0
+                    text: chip.modelData.label
+                    icon: chip.checked ? "check" : "add"
+                    checkable: true
+                    checked: root.valueOf(chip.key) === true
+                    radiusLeft: chip.index > 0 ? Appearance.button.seamRadius : -1
+                    radiusRight: chip.index < chips.choices.length - 1 ? Appearance.button.seamRadius : -1
+                    onToggled: root.choose(chip.key, !chip.checked)
+                }
+            }
+        }
+
         Column {
             id: table
 
             visible: option.kind === "grid"
             width: parent.width
-            spacing: Appearance.padding.small
 
             Item {
                 width: parent.width
                 height: root.lineHeight
+
+                StyledText {
+                    x: root.indent
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: option.modelData.label ?? ""
+                    color: Appearance.colour.text
+                }
 
                 Repeater {
                     model: option.columns
@@ -350,42 +460,94 @@ Item {
             Repeater {
                 model: option.lines
 
-                Item {
+                Column {
                     id: line
 
                     required property var modelData
+                    required property int index
 
                     width: table.width
-                    height: root.lineHeight
 
-                    StyledText {
-                        x: root.indent
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: line.modelData.label
-                        color: Appearance.colour.textDim
+                    Item {
+                        visible: Options.opensGroup(option.lines, line.index)
+                        width: line.width
+                        height: root.lineHeight + Appearance.padding.small
+
+                        StyledText {
+                            x: root.indent
+                            y: parent.height - height - Appearance.padding.small / 2
+                            text: line.modelData.group ?? ""
+                            color: Appearance.colour.text
+                        }
                     }
 
-                    Repeater {
-                        model: option.columns
+                    Item {
+                        width: line.width
+                        height: root.lineHeight
 
-                        Item {
-                            id: cell
+                        HoverHandler {
+                            id: lineHover
+                        }
 
-                            required property var modelData
-                            required property int index
+                        StyledText {
+                            x: root.indent
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: line.modelData.label
+                            color: lineHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
+                        }
 
-                            readonly property string key: Options.gridKey(option.modelData.key, cell.modelData.key, line.modelData.key)
+                        Repeater {
+                            model: option.columns
 
-                            x: option.columnX(cell.index)
-                            width: option.column
-                            height: line.height
+                            Item {
+                                id: cell
 
-                            Toggle {
-                                id: cellToggle
+                                required property var modelData
+                                required property int index
 
-                                anchors.centerIn: parent
-                                checked: root.valueOf(cell.key) === true
-                                onToggled: root.choose(cell.key, !cellToggle.checked)
+                                readonly property string key: Options.gridKey(option.modelData.key, cell.modelData.key, line.modelData.key)
+                                readonly property bool checked: root.valueOf(cell.key) === true
+
+                                x: option.columnX(cell.index)
+                                width: option.column
+                                height: root.lineHeight
+
+                                Follow {
+                                    id: lit
+
+                                    target: cell.checked ? 1 : 0
+                                    speed: Appearance.animation.snapSpeed
+                                    epsilon: 0.01
+                                    startsAtTarget: true
+                                }
+
+                                SquircleRect {
+                                    anchors.centerIn: parent
+                                    width: root.boxSize
+                                    height: root.boxSize
+                                    radius: Math.round(root.boxSize / 3)
+                                    color: Appearance.blend(press.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.fill, Appearance.colour.chosen, lit.value)
+                                    stroke: Appearance.blend(press.containsMouse ? Appearance.colour.textDim : Appearance.colour.textFaint, Appearance.colour.chosen, lit.value)
+                                    strokeWidth: Appearance.stroke.ring
+                                    scale: press.pressed ? Appearance.press.glyph : 1
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: "check"
+                                        size: Math.round(root.boxSize * 0.8)
+                                        color: Appearance.colour.onChosen
+                                        opacity: lit.value
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: press
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.choose(cell.key, !cell.checked)
+                                }
                             }
                         }
                     }

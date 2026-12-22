@@ -268,7 +268,10 @@ the widget off the desk while that state lasts. `placement.js` `restOf()` holds 
   keeps its cells and any neighbour it now crowds is pushed aside until the space frees.
 - Now playing's idle face is a music note in place of the cover and "Nothing playing", with no
   controls. Idle means nothing has played: a browser tab nobody played is still never shown.
-- Widgets without states show only the background toggle in Widget options.
+- Widgets without states show only the background toggle in Widget options, below any options of
+  their own. A widget declares those in `options`, one row per kind: `toggle`, `choice` (one of
+  several), `chips` (several switches side by side, saved as `<key>.<choice>`), `grid` (a table of
+  checkboxes, whose rows may share a `group` heading) and `separator`.
 
 The Size pane previews every form with invented data, so an empty queue or a silent player
 still shows what each size holds. A widget lists it in `samples`, keyed by state (`""` for a
