@@ -7,7 +7,7 @@ import "../../components/wheel-pass.js" as WheelPass
 Item {
     id: root
 
-    property string colour: "#808080"
+    required property string colour
 
     signal moved(string colour)
 
@@ -21,13 +21,13 @@ Item {
 
     readonly property real turn: pointer.pressed ? root.held : ((root.parts.h / (2 * Math.PI)) % 1 + 1) % 1
 
-    function at(turn: real): string {
+    function tinted(turn: real): string {
         return Scheme.fromLch(root.parts.l, root.chroma, turn * 2 * Math.PI);
     }
 
     function ask(turn: real): void {
         root.held = Math.max(0, Math.min(0.999, turn));
-        root.moved(root.at(root.held).toUpperCase());
+        root.moved(root.tinted(root.held).toUpperCase());
     }
 
     function adjust(steps: int): void {
@@ -68,7 +68,7 @@ Item {
                 bottomLeftRadius: topLeftRadius
                 topRightRadius: index === strip.count - 1 ? 6 : 0
                 bottomRightRadius: topRightRadius
-                color: root.at((index + 0.5) / strip.count)
+                color: root.tinted((index + 0.5) / strip.count)
             }
         }
     }
