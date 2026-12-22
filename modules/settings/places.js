@@ -56,19 +56,17 @@ const PARTS = [
     },
     {
         id: "windows", name: "Windows", icon: "web_asset", kw: "corners borders tiling",
-        top: ["follow", "rounding", "power", "border", "pushBorders", "anim"],
+        top: ["rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "follow", "w:winLayouts", "anim", "workspaceSlide"],
         more: [
-            { t: "Layout", rows: ["w:winLayouts"] },
-            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent", "workspaceSlide"] },
+            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent"] },
             { t: "Screen edges", rows: ["roundOuter", "fullscreenEdge", "bare", "menuW"] }
         ]
     },
     {
         id: "wallpaper", name: "Wallpaper", icon: "image", kw: "background picture",
-        top: ["w:walls", "wallTarget", "wallTransition", "wallAnim"],
+        top: ["wallTarget", "w:walls", "w:wallPlace", "wallTransition", "wallReveal", "act:installCutout", "wallAnim", "wallAudio"],
         more: [
-            { t: "Reveal", rows: ["wallReveal", "act:installCutout"] },
-            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir", "wallAudio"] }
+            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir"] }
         ]
     },
     {
@@ -110,13 +108,9 @@ const COMPUTER = [
     },
     {
         id: "colours", name: "Colour and text", icon: "palette", kw: "theme look appearance",
-        top: ["scheme", "oled", "w:themes", "fontBase", "font"],
+        top: ["scheme", "oled", "w:themes", "w:themeEditor", "surface", "surfaceAlpha", "hues", "fontBase", "font", "iconFont", "iconScale", "accent"],
         more: [
-            { t: "Icons", rows: ["iconFont", "iconScale"] },
-            { t: "Accent colour", rows: ["accent", "hues", "fromWall"] },
-            { t: "Panels", rows: ["surface", "surfaceAlpha"] },
-            { t: "Day and night themes", rows: ["lightTheme", "darkTheme"] },
-            { t: "Make a theme", rows: ["w:themeEditor"] },
+            { t: "Day and night themes", rows: ["lightTheme", "darkTheme", "fromWall"] },
             { t: "Accessibility", from: ["access", ""] }
         ]
     },

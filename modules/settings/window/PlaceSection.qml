@@ -10,6 +10,7 @@ Column {
     property var section: null
     property string place: ""
     property string title: ""
+    property Component content: null
 
     readonly property bool open: SettingsView.sectionOpen(root.place, root.section.title)
     readonly property int count: root.section.rows.filter(r => Catalogue.present(r, SettingsState) && Catalogue.present(r.group, SettingsState)).length
@@ -93,8 +94,14 @@ Column {
             width: root.width
             active: root.open || unroll.value > 0
 
-            sourceComponent: SettingsRows {
-                rows: root.section.rows
+            sourceComponent: root.content ?? plain
+
+            Component {
+                id: plain
+
+                SettingsRows {
+                    rows: root.section.rows
+                }
             }
         }
     }

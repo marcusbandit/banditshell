@@ -54,16 +54,17 @@ Item {
             launcher: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
             notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "dndAlarms", "dndUrgent", "nightFrom", "nightTo", "alertSet", "alertVol", "islandWidth", "islandList", "islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"],
             widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders", "weatherShow", "weatherUnits"],
-            windows: ["rounding", "power", "border", "pushBorders", "layout", "roundOuter", "bare", "menuW"],
-            wallpaper: ["wallOn", "wallFit"],
-            quick: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"]
+            windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
+            wallpaper: ["wallOn", "wallAnim", "wallTransition", "wallReveal"],
+            quick: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
+            colours: ["scheme", "oled", "fontBase", "largerText", "font", "iconFont", "iconScale", "accent", "hues", "surface", "surfaceAlpha"]
         })
 
     readonly property bool told: {
         if (!root.recent || root.subject === "")
             return false;
-        if (!Places.PLACE_BY_ID[root.subject]?.part)
-            return root.subject === "colours";
+        if (!root.drawn[root.subject])
+            return false;
         return !root.drawn[root.subject].includes(root.recent) && !(root.subject === "launcher" && launcher.results.some(r => r.key === root.recent));
     }
 

@@ -8,7 +8,7 @@
     "js": ["services/theme-modes.js", "services/theme-editor.js"],
     "assets": ["assets/applications/banditshell.settings.desktop"],
     "scripts": ["scripts/pointing-devices.py"],
-    "tests": ["tests/pointing-devices.test.js", "tests/theme-modes.test.js", "tests/theme-editor.test.js", "tests/restore.test.js", "tests/settings-store.test.js", "tests/settings.test.js", "tests/settings-pages.test.js", "tests/settings-page-logic.test.js", "tests/settings-notifications.test.js", "tests/settings-launcher.test.js"]
+    "tests": ["tests/pointing-devices.test.js", "tests/theme-modes.test.js", "tests/theme-editor.test.js", "tests/restore.test.js", "tests/settings-store.test.js", "tests/settings.test.js", "tests/settings-pages.test.js", "tests/settings-page-logic.test.js", "tests/settings-notifications.test.js", "tests/settings-launcher.test.js", "tests/settings-scenes.test.js"]
   },
   "requires": {
     "packages": ["core", "compositor", "display", "clock", "clipboard", "apps", "audio", "network", "wallpaper"],
