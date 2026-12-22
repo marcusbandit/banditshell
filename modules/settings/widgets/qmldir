@@ -30,6 +30,5 @@ UsageWidget 1.0 UsageWidget.qml
 ViaWidget 1.0 ViaWidget.qml
 VolumeWidget 1.0 VolumeWidget.qml
 WallsWidget 1.0 WallsWidget.qml
-WidgetPickerWidget 1.0 WidgetPickerWidget.qml
 WinLayoutsWidget 1.0 WinLayoutsWidget.qml
 WsStylesWidget 1.0 WsStylesWidget.qml

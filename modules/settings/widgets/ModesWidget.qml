@@ -7,101 +7,145 @@ import qs.services
 import qs.modules.settings
 import "../catalogue.js" as Catalogue
 
-Column {
+Grid {
     id: root
 
     property var row: ({})
 
     readonly property string mode: SettingsState.v("mode")
-    readonly property int columns: SettingsView.tiny ? 3 : 5
-    readonly property real cell: (root.width - (root.columns - 1) * Appearance.padding.small) / root.columns
+    readonly property var modes: Catalogue.MODES.filter(m => m.id !== "none")
+    readonly property real cell: (root.width - (root.columns - 1) * root.spacing) / root.columns
+
+    function pick(mode: var): void {
+        const off = root.mode === mode.id;
+        SettingsState.setMode(off ? "none" : mode.id);
+        SettingsView.drop(off ? "back to everything as set" : `${mode.name} mode on`, mode.icon);
+    }
 
     width: parent ? parent.width : 0
-    topPadding: Appearance.padding.small
+    columns: 2
+    spacing: SettingsLook.gap
 
-    Grid {
-        columns: root.columns
-        spacing: Appearance.padding.small
-        bottomPadding: Appearance.padding.small
+    Repeater {
+        model: root.modes
 
-        Repeater {
-            model: Catalogue.MODES
+        delegate: Item {
+            id: mode
 
-            delegate: Item {
-                id: mode
+            required property var modelData
+            required property int index
 
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: mode.modelData.name
-                Accessible.checkable: true
-                Accessible.checked: mode.on
-                Accessible.onPressAction: mode.press()
-                Accessible.onToggleAction: mode.press()
+            readonly property bool on: root.mode === mode.modelData.id
+            readonly property color ink: mode.on ? SettingsLook.inkOn(Appearance.colour.chosen) : Appearance.colour.text
+            readonly property var changes: Object.keys(mode.modelData.set).map(k => Catalogue.modeChange(k, mode.modelData.set[k]))
+            readonly property bool keyable: true
 
-                function press(): void {
-                    SettingsState.setMode(mode.modelData.id);
-                    const n = Object.keys(Modes.was).length;
-                    SettingsView.drop(mode.modelData.id === "none" ? "back to everything as set" : `${mode.modelData.id} mode · ${n} ${n === 1 ? "setting" : "settings"} changed`, mode.modelData.icon);
-                }
+            function press(): void {
+                root.pick(mode.modelData);
+            }
 
-                required property var modelData
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: `${name.text}, ${mode.changes.map(c => c.text).join(", ")}`
+            Accessible.checkable: true
+            Accessible.checked: mode.on
+            Accessible.focusable: true
+            Accessible.onPressAction: mode.press()
+            Accessible.onToggleAction: mode.press()
 
-                readonly property bool on: root.mode === mode.modelData.id
+            width: root.cell
+            height: 64 + root.modes.filter((m, i) => Math.floor(i / 2) === Math.floor(mode.index / 2)).reduce((most, m) => Math.max(most, Object.keys(m.set).length), 0) * 28 + 12
 
-                width: root.cell
-                height: Appearance.padding.card * 2 + Appearance.icon.large + 4 + 4 + Appearance.font.line.small
+            FocusMark {
+                shown: mode.activeFocus
+            }
 
-                FollowColour {
-                    id: tone
+            SquircleRect {
+                anchors.fill: parent
+                radius: Appearance.rounding.normal
+                color: Appearance.blend(tap.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.fill, Appearance.colour.chosen, lit.value)
+                rim: mode.on ? 0 : 0.7
 
-                    target: tap.pressed && !mode.on ? Appearance.colour.fillStronger : hover.hovered && !mode.on ? Appearance.colour.fillStrong : Appearance.colour.fill
+                Follow {
+                    id: lit
+
+                    target: mode.on ? 1 : 0
                     speed: Appearance.animation.revealSpeed
+                    epsilon: Appearance.animation.fadeEpsilon
+                    startsAtTarget: true
                 }
+            }
 
-                SquircleRect {
-                    anchors.fill: parent
-                    radius: Appearance.rounding.large
-                    color: tone.value
+            Icon {
+                id: glyph
 
-                    SquircleRect {
-                        anchors.fill: parent
-                        radius: Appearance.rounding.large
-                        color: SettingsLook.hue
-                        visible: mode.on
+                x: 16
+                y: 18
+                name: mode.modelData.icon
+                size: 24
+                fill: mode.on ? 1 : 0
+                color: mode.ink
+            }
+
+            StyledText {
+                id: name
+
+                Accessible.ignored: true
+                x: glyph.x + glyph.width + 10
+                width: mode.width - x - 12
+                anchors.verticalCenter: glyph.verticalCenter
+                text: Catalogue.sentence(mode.modelData.name)
+                elide: Text.ElideRight
+                font.weight: Font.DemiBold
+                color: mode.ink
+            }
+
+            Column {
+                x: 16
+                y: 60
+
+                Repeater {
+                    model: mode.changes
+
+                    delegate: Item {
+                        id: change
+
+                        required property var modelData
+
+                        width: mode.width - 28
+                        height: 28
+
+                        Icon {
+                            id: sign
+
+                            x: 3
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: change.modelData.icon
+                            size: 18
+                            color: mode.ink
+                            opacity: 0.72
+                        }
+
+                        StyledText {
+                            Accessible.ignored: true
+                            x: glyph.width + 10
+                            width: parent.width - x
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: change.modelData.text
+                            elide: Text.ElideRight
+                            color: mode.ink
+                            opacity: 0.72
+                        }
                     }
                 }
+            }
 
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 4
+            MouseArea {
+                id: tap
 
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: mode.modelData.icon
-                        size: Appearance.icon.large
-                        fill: mode.on ? 1 : 0
-                        color: mode.on ? SettingsLook.inkOn(SettingsLook.hue) : Appearance.colour.textFaint
-                        bottomPadding: 4
-                    }
-
-                    StyledText {
-                        Accessible.ignored: true
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: mode.modelData.name
-                        color: mode.on ? SettingsLook.inkOn(SettingsLook.hue) : hover.hovered ? Appearance.colour.text : Appearance.colour.textDim
-                    }
-                }
-
-                HoverHandler {
-                    id: hover
-                }
-
-                MouseArea {
-                    id: tap
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mode.press()
-                }
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mode.press()
             }
         }
     }

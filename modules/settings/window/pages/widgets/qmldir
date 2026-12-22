@@ -1,0 +1,5 @@
+module qs.modules.settings.window.pages.widgets
+ShownFace 1.0 ShownFace.qml
+WidgetFace 1.0 WidgetFace.qml
+WidgetShelf 1.0 WidgetShelf.qml
+WidgetTile 1.0 WidgetTile.qml

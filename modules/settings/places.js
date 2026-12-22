@@ -35,23 +35,23 @@ const PARTS = [
     },
     {
         id: "notifications", name: "Notifications", icon: "notifications", kw: "popups island alerts quiet",
-        top: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly"],
+        top: ["notifPlace", "notifTimeout", "notifPopups", "dnd", "dndNightly", "nightFrom", "nightTo", "w:modes"],
         more: [
-            { t: "Sounds", rows: ["alertSet", "alertVol"] },
-            { t: "By app", rows: ["notifHistory", "w:rules"] },
-            { t: "Top island", from: ["notifications", "The island"] },
-            { t: "Modes", rows: ["w:modes"] }
+            { t: "By app", rows: ["w:rules", "notifHistory"] },
+            { t: "Sounds", rows: ["alerts", "alertSet", "alertVol"] },
+            { t: "Top island", rows: ["islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"] },
+            { t: "Island size and time", rows: ["islandGlance", "islandWidth", "islandList"] }
         ]
     },
     {
         id: "widgets", name: "Widgets", icon: "widgets", kw: "desktop cards",
         top: ["w:widgetPicker", "widgetsOn", "widgetsShown"],
         more: [
-            { t: "Weather", from: ["clock", "Weather"] },
-            { t: "Alarms and timers", from: ["clock", "Alarms"] },
-            { t: "Other time zones", from: ["clock", "Other time zones"] },
-            { t: "Calendar", from: ["clock", "Calendar"] },
-            { t: "Clock helper", from: ["clock", "Ask"] },
+            { t: "Clock", rows: ["w:clocks", "rightForward"] },
+            { t: "Weather", rows: ["weatherPlace", "weatherUnits", "weatherMinutes", "weatherShow"] },
+            { t: "Build queue", from: ["widgets", "Build queue"] },
+            { t: "GitHub Actions", from: ["widgets", "GitHub Actions"] },
+            { t: "Alarms and timers", rows: ["snooze", "ring", "catchUp", "timerMax", "alarmMax", "cloud", "cloudSeconds"] },
             { t: "Editing with AI", from: ["widgets", "Edit widget"] }
         ]
     },
