@@ -291,7 +291,7 @@ test("the daily bar counts every saved day in full, however many days are left",
     assert.deepEqual([6, 5, 3, 0].map(surplusWith), [0, 1, 3, 6]);
 });
 
-test("every saved day makes the surplus colour brighter, and never red", () => {
+test("every saved day turns a richer, brighter gold until it is pure, and never red", () => {
     const luminance = ({ hue, saturation, lightness }) => {
         const channel = n => {
             const k = (n + hue * 12) % 12;
@@ -300,17 +300,19 @@ test("every saved day makes the surplus colour brighter, and never red", () => {
         };
         return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
     };
-    for (const [hue, saturation, lightness] of [[0.041, 0.63, 0.6], [0.699, 0.49, 0.65]]) {
-        let last = luminance({ hue, saturation, lightness });
-        for (const level of [1, 2, 3, 4]) {
-            const tone = Logic.surplusTone(hue, saturation, lightness, level, false);
-            assert.equal(tone.saturation, 1);
-            assert.ok(tone.hue > 30 / 360 && tone.hue < 300 / 360);
-            assert.ok(luminance(tone) > last * 1.05, `level ${level} is brighter`);
-            last = luminance(tone);
+    for (const light of [false, true]) {
+        const tones = [1, 2, 3, 4, 5, 6].map(level => Logic.goldTone(level, light));
+        for (const tone of tones)
+            for (const part of [tone.shine, tone.body, tone.dusk, tone.shade])
+                assert.ok(part.hue > 30 / 360 && part.hue < 60 / 360);
+        for (let i = 1; i < tones.length; i++) {
+            assert.ok(tones[i].body.saturation > tones[i - 1].body.saturation);
+            assert.ok(tones[i].gleam > tones[i - 1].gleam);
+            assert.ok(luminance(tones[i].body) > luminance(tones[i - 1].body), `level ${i + 1} is brighter`);
         }
+        assert.deepEqual(Logic.goldTone(9, light), tones[5]);
+        assert.deepEqual(Logic.goldTone(NaN, light), tones[0]);
     }
-    assert.deepEqual(Logic.surplusTone(-1, 0, 1, 6, false), Logic.surplusTone(0.041, 0.63, 0.6, 4, false));
 });
 
 test("unionIds keeps the provider order and drops repeats", () => {
