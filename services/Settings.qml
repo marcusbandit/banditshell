@@ -7,7 +7,7 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property string appId: "banditshell.settings"
+    readonly property string appId: Host.appId
 
     property bool open: Host.app > 0
     property string screenName: ""

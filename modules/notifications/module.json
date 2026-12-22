@@ -4,7 +4,7 @@
   "layer": 3,
   "owns": {
     "qml": ["modules/ipc/NotificationsIpc.qml", "modules/notifications", "previews/NotificationPreview.qml"],
-    "services": ["AlertSounds", "ChatNetworks", "AppNotifications", "NotificationBrief", "NotificationEntry", "Notifications"],
+    "services": ["AlertSounds", "ChatNetworks", "AppNotifications", "NotificationBrief", "NotificationEntry", "Notifications", "SampleNotifications"],
     "js": ["services/chat-networks.js", "services/notification-popups.js", "services/notification-rules.js", "services/notification-search.js", "services/notification-shelf.js", "services/notification-store.js", "services/notification-timing.js", "services/quiet-hours.js"],
     "assets": ["assets/sounds"],
     "scripts": ["scripts/alert-sounds.py", "scripts/beeper-chats.py", "scripts/beeper-connect.py"],

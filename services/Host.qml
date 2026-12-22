@@ -10,6 +10,8 @@ Singleton {
 
     readonly property bool guest: Quickshell.env("BANDITSHELL_APP") === "settings"
 
+    readonly property string appId: "banditshell.settings"
+
     property bool serving: false
 
     readonly property string path: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/banditshell-shared.json`
@@ -127,17 +129,22 @@ Singleton {
             publisher.restart();
     }
 
+    function present(): bool {
+        if (!root.app)
+            return false;
+        alive.path = "";
+        alive.path = `/proc/${root.app}/cmdline`;
+        if (alive.text())
+            return true;
+        root.app = 0;
+        root.left();
+        return false;
+    }
+
     function publish(): void {
         if (!root.serving)
             return;
-        if (root.app) {
-            alive.path = "";
-            alive.path = `/proc/${root.app}/cmdline`;
-            if (!alive.text()) {
-                root.app = 0;
-                root.left();
-            }
-        }
+        root.present();
         store.path = "";
         store.path = root.path;
         const owner = Logic.parse(store.text());

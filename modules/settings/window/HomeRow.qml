@@ -17,6 +17,7 @@ SettingsRowFrame {
     readonly property real room: Math.min(SettingsLook.controlWidth, root.width - SettingsLook.pad * 2)
 
     card: true
+    labelMin: 240
 
     lead: Component {
         SettingsPlate {
@@ -50,7 +51,7 @@ SettingsRowFrame {
 
         sourceComponent: SettingsSegments {
             Accessible.name: root.label
-            width: root.room
+            width: Math.min(root.width - SettingsLook.pad * 2, Math.max(root.room, implicitWidth))
             hue: root.hue
             single: true
             options: root.options.map(o => o.name)

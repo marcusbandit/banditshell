@@ -64,8 +64,27 @@ PanelWindow {
 
     readonly property var panels: [launcherLayer, wallpaperLayer, sessionLayer, cheatLayer, calcLayer, mediaLayer, whatsNewLayer]
 
-    readonly property bool panelOpen: win.panels.some(panel => panel.open)
-    readonly property bool covering: win.panels.some(panel => panel.open && panel !== mediaLayer && !(panel === launcherLayer && launcherLayer.aside))
+    readonly property bool panelOpen: win.panels.some(panel => panel.taken ?? panel.open)
+    readonly property bool covering: win.panels.some(panel => (panel.taken ?? panel.open) && panel !== mediaLayer && !(panel === launcherLayer && launcherLayer.aside))
+
+    readonly property string screenName: win.screen?.name ?? ""
+    readonly property bool holdsLauncher: LivePreview.holds("launcher", win.screenName) && !win.underFullscreen
+    readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName)
+    readonly property bool holdsArc: LivePreview.holds("arc", win.screenName) && !win.underFullscreen
+    readonly property bool stageFree: win.holdsLauncher && !win.panels.some(panel => panel.open)
+
+    onStageFreeChanged: if (win.stageFree)
+        staging.restart()
+    onHoldsLauncherChanged: if (!win.holdsLauncher)
+        launcherLayer.unstage()
+
+    Timer {
+        id: staging
+
+        interval: 120
+        onTriggered: if (win.stageFree)
+            launcherLayer.stage()
+    }
 
     property bool claiming: false
 
@@ -114,7 +133,7 @@ PanelWindow {
     readonly property string memoryKey: `screen ${win.screen?.name ?? ""}`
 
     readonly property var remembered: ({
-            panel: Object.keys(win.named).find(name => win.named[name].open) ?? "",
+            panel: Object.keys(win.named).find(name => win.named[name].taken ?? win.named[name].open) ?? "",
             menu: menuLayer.pinned ? menuLayer.currentKey : "",
             keyboard: keyboardLayer.open,
             quickControls: quickLayer.pinned,
@@ -302,7 +321,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: launcherLayer.open && !launcherLayer.aside ? launcherLayer.maskItem : null
+            item: launcherLayer.taken && !launcherLayer.aside ? launcherLayer.maskItem : null
         }
 
         Region {
@@ -362,12 +381,12 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare ? null : islandLayer.grabItem
+            item: Appearance.bare || win.holdsNotifications ? null : islandLayer.grabItem
         }
 
         Region {
             intersection: Intersection.Combine
-            item: corner.any ? corner.maskItem : null
+            item: corner.any && !win.holdsNotifications ? corner.maskItem : null
         }
 
         Region {
@@ -402,12 +421,12 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: arcLoader.item?.active ? arcLoader.item.maskItem : null
+            item: arcLoader.item?.active && !win.holdsArc ? arcLoader.item.maskItem : null
         }
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || !win.arcEngaged ? null : (arcLoader.item?.grabItem ?? null)
+            item: Appearance.bare || !win.arcEngaged || win.holdsArc ? null : (arcLoader.item?.grabItem ?? null)
         }
 
         Region {
@@ -784,7 +803,7 @@ PanelWindow {
             originX: chassis.barWidth
             inset: win.launcherAbove ? fullscreenBorder.ring : win.border
 
-            onOpenChanged: if (open)
+            onTakenChanged: if (taken)
                 win.closeOthers(launcherLayer)
         }
 
@@ -990,7 +1009,7 @@ PanelWindow {
             holeWidth: chassis.holeWidth
             holeHeight: chassis.holeHeight
 
-            blocked: keyboardLayer.open || launcherLayer.open || wallpaperLayer.open || sessionLayer.open || cheatLayer.open || calcLayer.open || menuLayer.open
+            blocked: keyboardLayer.open || launcherLayer.taken || wallpaperLayer.open || sessionLayer.open || cheatLayer.open || calcLayer.open || menuLayer.open
         }
 
         Island {
@@ -1037,6 +1056,7 @@ PanelWindow {
             sourceComponent: Arc {
                 border: win.border
                 engaged: win.arcEngaged
+                held: win.holdsArc
 
                 onCommitted: win.closeOthers(arcLoader.item)
                 onPageWanted: key => quickLayer.openPage(key, false)

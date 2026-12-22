@@ -1031,6 +1031,11 @@ banditshell/
 │   ├── Clipboard.qml            what has been copied, and what each of them IS;
 │   │                            runs its own wl-paste watcher, because the type
 │   │                            list is the only place "file" differs from "text"
+│   ├── LivePreview.qml          the part the settings app asks the shell to hold open:
+│   │                            launcher, notifications, widgets or arc. Held means drawn
+│   │                            only: no input mask, no keyboard, nothing closed for it,
+│   │                            and gone when the app closes or dies. SampleNotifications
+│   │                            fills the popups with invented ones meanwhile
 │   ├── Settings.qml             opens the settings app from the shell, and in
 │   │                            the app holds its page and a row to reveal
 │   ├── Power.qml                the ways a session can end, and how each is done
@@ -1736,8 +1741,8 @@ banditshell/
 │   │   │                        recent changes with undo, in state/settings.json.
 │   │   │                        Screen changes are staged and go out on Apply;
 │   │   │                        a new picture asks to be kept, or goes back
-│   │   ├── SettingsView.qml     which place is up, the hovered row, the pinned
-│   │   │                        detail, the open sections, the search
+│   │   ├── SettingsView.qml     which place is up, the pinned detail, the open
+│   │   │                        sections, the search, whether live preview is on
 │   │   ├── SettingsActions.qml  what the buttons do
 │   │   ├── SettingsKeys.qml     shell binds and Files keys as rows, and rebinding
 │   │   ├── ScreenCanvas.qml     the screens to drag: guides, nudges, the ghost of
@@ -1746,12 +1751,17 @@ banditshell/
 │   │   ├── SettingsEntry.qml    a row driven by a catalogue row; SettingsRowFrame
 │   │   │                        is the row itself, wrapping its control when tight
 │   │   ├── window/              the window: SettingsApp is the one tree,
-│   │   │   │                    DesktopStage the user's own desktop drawn live
-│   │   │   │                    from the config with each part a thing to press
-│   │   │   │                    (Stage*.qml), ComputerTiles the eight tiles under
-│   │   │   │                    it, PlacePage a place's rows, AskField and
-│   │   │   │                    AskResults the search on top. Opening a part zooms
-│   │   │   │                    the same desktop in; nothing is swapped
+│   │   │   │                    ScreenMap the picture of the screen: a MapBlock
+│   │   │   │                    per part (Map*.qml), each drawn from its own
+│   │   │   │                    settings, and MapPlace for the computer's places.
+│   │   │   │                    Opening a part sends the others off the picture;
+│   │   │   │                    a press on it, or beside it, goes back. A change
+│   │   │   │                    the drawing cannot show is named on it. HomeRows
+│   │   │   │                    the rows under it, PlacePage a place's rows,
+│   │   │   │                    SettingsFooter the undo and the live preview
+│   │   │   │                    switch, AskField and AskResults the search
+│   │   ├── SettingsLook.qml     the one set of sizes and the hue of each place;
+│   │   │                        SettingsPlate is the icon plate that wears it
 │   │   ├── widgets/             rows that need more than one control
 │   │   ├── pins/                details in a drawer over the page: network, scan,
 │   │   │                        device, key (with a recorder)

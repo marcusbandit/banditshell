@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.config
@@ -18,7 +19,10 @@ PanelWindow {
     readonly property bool bare: Hypr.windowsOn(win.output) === 0
     readonly property var windowRects: Hypr.shownClientsOn(win.screen).map(c => c.lastIpcObject).filter(o => o?.at && o?.size && o.mapped !== false && !o.hidden).map(o => Qt.rect(o.at[0] - (win.screen?.x ?? 0), o.at[1] - (win.screen?.y ?? 0), o.size[0], o.size[1]))
     readonly property bool wanted: Config.loaded && DesktopLayout.loaded && win.cfg.enabled && !Hypr.fullscreenOn(win.output)
-    readonly property bool showing: win.wanted && (win.cfg.shown !== "empty" || win.bare)
+    readonly property bool held: LivePreview.holds("widgets", win.output)
+    readonly property bool lifted: win.held && backing.settled
+    readonly property var settingsRects: win.lifted ? LivePreview.windowsOn(win.screen) : []
+    readonly property bool showing: win.wanted && (win.held || win.cfg.shown !== "empty" || win.bare)
     readonly property bool live: win.showing || shown.value > 0.002
 
     readonly property real margin: Math.max(Compositor.gapsOut, Appearance.padding.large)
@@ -253,10 +257,11 @@ PanelWindow {
         right: true
     }
 
-    color: "black"
+    color: win.lifted ? "transparent" : "black"
+    surfaceFormat.opaque: false
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.layer: win.lifted ? WlrLayer.Top : win.held ? WlrLayer.Bottom : WlrLayer.Background
     WlrLayershell.namespace: "banditshell-desktop"
     WlrLayershell.keyboardFocus: !win.typing ? WlrKeyboardFocus.None : win.claiming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
@@ -270,7 +275,7 @@ PanelWindow {
         gridLines.card = win.carried
 
     mask: Region {
-        item: win.live ? catcher : null
+        item: win.live && !win.held ? catcher : null
     }
 
     Timer {
@@ -306,7 +311,68 @@ PanelWindow {
 
     WallpaperLayer {
         anchors.fill: parent
+        visible: !win.lifted
         output: win.output
+    }
+
+    LazyLoader {
+        id: backing
+
+        property bool settled: false
+
+        active: win.held
+        onActiveChanged: if (!backing.active)
+            backing.settled = false
+
+        PanelWindow {
+            screen: win.screen
+            color: "black"
+            exclusiveZone: 0
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.namespace: "banditshell-desktop"
+            mask: Region {}
+
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            WallpaperLayer {
+                anchors.fill: parent
+                output: win.output
+            }
+
+            Timer {
+                interval: 300
+                running: true
+                onTriggered: backing.settled = true
+            }
+        }
+    }
+
+    Item {
+        id: around
+
+        anchors.fill: parent
+        visible: false
+        layer.enabled: win.settingsRects.length > 0
+
+        Repeater {
+            model: win.settingsRects
+
+            delegate: SquircleRect {
+                required property rect modelData
+
+                x: modelData.x
+                y: modelData.y
+                width: modelData.width
+                height: modelData.height
+                color: "white"
+            }
+        }
     }
 
     GlassSource {
@@ -474,6 +540,12 @@ PanelWindow {
         Window.onActiveChanged: if (desk.Window.active)
             win.claiming = false
         opacity: shown.value
+        layer.enabled: win.settingsRects.length > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskInverted: true
+            maskSource: around
+        }
 
         ClockWidget {
             id: clock

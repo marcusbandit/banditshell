@@ -8,9 +8,10 @@ Singleton {
     id: root
 
     readonly property int head: 80
+    readonly property int foot: 64
     readonly property int row: 80
     readonly property int control: 40
-    readonly property int controlWidth: 288
+    readonly property int controlWidth: 248
     readonly property int plate: 44
     readonly property int glyph: 24
     readonly property int gap: 8

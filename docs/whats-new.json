@@ -19,6 +19,18 @@
         {
           "type": "features",
           "severity": "minor",
+          "text": "The picture in Settings shows every change as you make it",
+          "go": "panel settings open launcher"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Live preview keeps the real launcher open while you edit it",
+          "go": "panel settings open launcher"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
           "text": "Type what you want in Settings, or ask your AI to change it",
           "go": "panel settings open"
         },

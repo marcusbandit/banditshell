@@ -62,7 +62,7 @@ Item {
     readonly property real leadWidth: leadSlot.visible ? leadSlot.width + root.gapX : 0
     readonly property real inner: root.width - root.padX * 2
     readonly property real trailWidth: trail.implicitWidth
-    readonly property real labelMin: 150
+    property real labelMin: 150
     readonly property real need: Math.ceil(Math.max(labelInk.advanceWidth, Math.min(root.labelMin, detailInk.advanceWidth)))
     readonly property bool wrapped: root.trailWidth > 0 && root.leadWidth + root.need + root.gapX + root.trailWidth > root.inner
 

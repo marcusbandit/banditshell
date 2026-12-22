@@ -15,10 +15,13 @@ Item {
     property bool live: true
     property bool seen: true
 
-    readonly property color pane: Appearance.colour.pane
-    readonly property color edge: root.big || root.lit ? Qt.alpha(Appearance.colour.chosen, Appearance.opacity.trail) : Appearance.colour.fillStronger
-    readonly property real edgeWidth: root.big || root.lit ? 1.5 : 1
-    readonly property real winRadius: root.big ? Appearance.rounding.small : 3
+    property bool backed: true
+    property real pace: 1
+    property real winPower: Appearance.rounding.power
+    property color pane: Appearance.colour.pane
+    property color edge: root.big || root.lit ? Qt.alpha(Appearance.colour.chosen, Appearance.opacity.trail) : Appearance.colour.fillStronger
+    property real edgeWidth: root.big || root.lit ? 1.5 : 1
+    property real winRadius: root.big ? Appearance.rounding.small : 3
 
     readonly property var frames: ({
             dwindle: [
@@ -58,7 +61,7 @@ Item {
 
         seen: root.seen
 
-        duration: 4800
+        duration: 4800 * root.pace
         live: root.live && root.visible
     }
 
@@ -67,7 +70,7 @@ Item {
 
         seen: root.seen
 
-        duration: 9000
+        duration: 9000 * root.pace
         still: 0
         live: root.live && root.visible && root.layout === "custom"
     }
@@ -86,6 +89,7 @@ Item {
         id: box
 
         anchors.fill: parent
+        visible: root.backed
         radius: root.big ? Appearance.rounding.normal : 6
         color: Appearance.colour.fill
     }
@@ -109,6 +113,7 @@ Item {
                 opacity: f.o
                 scale: f.s
                 radius: root.winRadius
+                cornerPower: root.winPower
                 color: root.pane
                 stroke: root.edge
                 strokeWidth: root.edgeWidth
@@ -144,6 +149,7 @@ Item {
                     width: 0.44 * root.width
                     height: 0.88 * root.height
                     radius: root.winRadius
+                    cornerPower: root.winPower
                     color: root.pane
                     stroke: root.edge
                     strokeWidth: root.edgeWidth
@@ -187,6 +193,7 @@ Item {
                 width: 0.45 * root.width
                 height: 0.88 * root.height
                 radius: root.winRadius
+                cornerPower: root.winPower
                 color: root.pane
                 stroke: root.edge
                 strokeWidth: root.edgeWidth
@@ -248,6 +255,7 @@ Item {
                                 width: body.width
                                 height: body.height
                                 radius: root.winRadius
+                                cornerPower: root.winPower
                                 color: modelData[1] === 1 ? Appearance.blend(root.pane, Appearance.colour.accent, 0.12) : modelData[1] === 2 ? Appearance.blend(root.pane, Appearance.colour.paper, 0.06) : root.pane
                                 stroke: Appearance.colour.fillStronger
                                 strokeWidth: Appearance.stroke.line
@@ -288,6 +296,7 @@ Item {
                     rotation: -8 + 18 * swing
                     scale: 0.92 + 0.16 * swing
                     radius: root.winRadius
+                    cornerPower: root.winPower
                     topLeftRadius: modelData[3] === "leaf" ? height * 0.4 : modelData[3] === "leafBack" ? 6 : root.winRadius
                     bottomRightRadius: modelData[3] === "leaf" ? height * 0.4 : modelData[3] === "leafBack" ? 6 : root.winRadius
                     topRightRadius: modelData[3] === "leaf" ? 6 : modelData[3] === "leafBack" ? height * 0.4 : root.winRadius

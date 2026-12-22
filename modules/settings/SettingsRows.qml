@@ -15,8 +15,14 @@ Column {
 
     spacing: 2
 
+    property int made: 0
+
+    function cellAt(i: int): SettingsCell {
+        return root.made > 0 ? cells.itemAt(i) : null;
+    }
+
     function neighbour(i: int): bool {
-        const cell = cells.itemAt(i);
+        const cell = root.cellAt(i);
         return !!cell && cell.tiled && cell.shown && !cell.trails;
     }
 
@@ -29,6 +35,8 @@ Column {
         id: cells
 
         model: root.shown
+        onItemAdded: root.made += 1
+        onItemRemoved: root.made += 1
 
         delegate: SettingsCell {
             id: cell
@@ -42,8 +50,8 @@ Column {
             last: cell.index === root.shown.length - 1
             joinedAbove: cell.index === 0 ? root.joinedAbove : root.neighbour(cell.index - 1)
             joinedBelow: cell.index === root.shown.length - 1 ? root.joinedBelow : root.neighbour(cell.index + 1)
-            looseAbove: cell.index > 0 && (cells.itemAt(cell.index - 1)?.loose ?? false)
-            looseBelow: cells.itemAt(cell.index + 1)?.loose ?? false
+            looseAbove: cell.index > 0 && (root.cellAt(cell.index - 1)?.loose ?? false)
+            looseBelow: root.cellAt(cell.index + 1)?.loose ?? false
         }
     }
 }

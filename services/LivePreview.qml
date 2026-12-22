@@ -1,0 +1,62 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import qs.config
+
+Singleton {
+    id: root
+
+    property string part: ""
+    property string screen: ""
+
+    readonly property bool on: root.part !== "" && !Host.guest && !root.elsewhere
+
+    readonly property bool elsewhere: {
+        const windows = [].concat(...Object.values(Hypr.clients)).filter(c => Hypr.classOf(c) === Host.appId);
+        return windows.length > 0 && !windows.some(c => root.inView(c));
+    }
+
+    function inView(client: var): bool {
+        return Quickshell.screens.some(s => Hypr.shownClientsOn(s).includes(client));
+    }
+
+    function windowsOn(screen: var): var {
+        return Hypr.shownClientsOn(screen).filter(c => Hypr.classOf(c) === Host.appId).map(c => c.lastIpcObject).filter(o => o?.at && o?.size).map(o => Qt.rect(o.at[0] - (screen?.x ?? 0), o.at[1] - (screen?.y ?? 0), o.size[0], o.size[1]));
+    }
+
+    function holds(part: string, screen: string): bool {
+        return root.on && root.part === part && root.screen === screen;
+    }
+
+    function show(part: string, screen: string): void {
+        if (link.ask("show", [part, screen], true))
+            return;
+        root.screen = screen;
+        root.part = part;
+    }
+
+    SharedService {
+        id: link
+
+        name: "livePreview"
+        owner: root
+        acts: ["show"]
+    }
+
+    Connections {
+        target: Host
+
+        function onLeft(): void {
+            root.part = "";
+        }
+    }
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: root.part !== "" && !Host.guest
+        onTriggered: if (!Host.present())
+            root.part = ""
+    }
+}

@@ -9,6 +9,9 @@ Item {
 
     required property string part
     required property ScreenMap map
+    required property rect rest
+    property rect opened: root.rest
+    property point leaves: Qt.point(0, 1)
 
     property bool present: true
     property bool plain: false
@@ -19,29 +22,77 @@ Item {
     property real bottomRight: root.radius
 
     readonly property var place: Places.PLACE_BY_ID[root.part]
-    readonly property bool hot: root.map.pointed === root.part
-    readonly property bool lit: root.map.subject === "" || root.map.subject === root.part || root.hot
+    readonly property bool focused: root.map.subject === root.part
+    readonly property bool away: root.map.alone && !root.focused
+    readonly property bool hot: root.map.pointed === root.part && !root.away
+    readonly property real focal: focusing.value
     readonly property color hue: SettingsLook.hueOf(root.part)
-    readonly property color skin: Appearance.blend(root.map.ghost, root.hue, glow.value)
-    readonly property color ink: root.lit ? SettingsLook.inkOn(root.hue) : Appearance.colour.textDim
+    readonly property color skin: root.present ? root.hue : Appearance.blend(root.map.empty, root.hue, 0.18)
+    readonly property color ink: root.present ? SettingsLook.inkOn(root.hue) : Appearance.colour.text
     readonly property color faint: Qt.alpha(root.ink, 0.22)
+    readonly property color outline: root.hot ? Appearance.colour.text : root.present ? "transparent" : root.hue
+    readonly property real outlineWidth: root.hot ? 3 : root.present ? 0 : 2
+
+    readonly property rect aim: root.focused ? root.opened : root.rest
 
     default property alias content: inside.data
 
     Accessible.role: Accessible.Button
     Accessible.name: root.place.name
-    Accessible.selected: root.map.subject === root.part
+    Accessible.selected: root.focused
+    Accessible.ignored: root.away
     Accessible.onPressAction: root.map.picked(root.part)
 
-    opacity: root.present ? 1 : 0.6
+    x: atX.value * root.map.across + root.leaves.x * leaving.value * root.map.across * 0.12
+    y: atY.value * root.map.down + root.leaves.y * leaving.value * root.map.down * 0.12
+    width: atWidth.value * root.map.across
+    height: atHeight.value * root.map.down
+    opacity: 1 - leaving.value
+    visible: opacity > 0
+    enabled: !root.away
 
-    Follow {
-        id: glow
-
-        target: root.lit ? 1 : 0
+    component Place: Follow {
         speed: Appearance.animation.revealSpeed
-        epsilon: Appearance.animation.fadeEpsilon
+        epsilon: 0.0005
         startsAtTarget: true
+    }
+
+    Place {
+        id: atX
+
+        target: root.aim.x / root.map.across
+    }
+
+    Place {
+        id: atY
+
+        target: root.aim.y / root.map.down
+    }
+
+    Place {
+        id: atWidth
+
+        target: root.aim.width / root.map.across
+    }
+
+    Place {
+        id: atHeight
+
+        target: root.aim.height / root.map.down
+    }
+
+    Place {
+        id: leaving
+
+        target: root.away ? 1 : 0
+        epsilon: 0.004
+    }
+
+    Place {
+        id: focusing
+
+        target: root.focused ? 1 : 0
+        epsilon: 0.004
     }
 
     SquircleRect {
@@ -52,24 +103,8 @@ Item {
         bottomLeftRadius: root.bottomLeft
         bottomRightRadius: root.bottomRight
         color: root.skin
-    }
-
-    Item {
-        id: inside
-
-        anchors.fill: parent
-    }
-
-    SquircleRect {
-        anchors.fill: parent
-        visible: root.hot && !root.plain
-        topLeftRadius: root.topLeft
-        topRightRadius: root.topRight
-        bottomLeftRadius: root.bottomLeft
-        bottomRightRadius: root.bottomRight
-        color: "transparent"
-        stroke: Appearance.colour.text
-        strokeWidth: 3
+        stroke: root.outline
+        strokeWidth: root.outlineWidth
     }
 
     MouseArea {
@@ -81,5 +116,11 @@ Item {
         onExited: if (root.map.pointed === root.part)
             root.map.pointed = ""
         onClicked: root.map.picked(root.part)
+    }
+
+    Item {
+        id: inside
+
+        anchors.fill: parent
     }
 }

@@ -20,7 +20,8 @@ FocusScope {
     readonly property bool home: SettingsView.home
     readonly property bool part: SettingsView.part
 
-    readonly property real room: root.height - root.head - root.margin
+    readonly property real foot: SettingsLook.foot
+    readonly property real room: root.height - root.head - root.foot - root.margin
     readonly property bool beside: root.width >= 1360 && root.width > root.height * 1.25
     readonly property real shape: Math.max(1.6, Math.min(2.2, root.aspect))
     readonly property real side: Math.min(SettingsLook.column, Math.max(600, root.width * 0.31))
@@ -37,11 +38,10 @@ FocusScope {
     readonly property real edge: (root.width - root.spread) / 2
 
     readonly property rect far: Qt.rect(root.beside ? root.edge : (root.width - root.shownWidth) / 2, root.beside ? root.head + (Math.min(root.room, SettingsLook.tallest) - root.shownHeight) / 2 : root.head - homeScroll.contentY, root.shownWidth, root.shownHeight)
-    readonly property real closeHeight: Math.min(Math.max(root.room * 0.32, SettingsLook.named / root.shape), Math.min(SettingsLook.column, root.width - root.margin * 2) / root.shape)
+    readonly property real closeHeight: Math.min(root.room * 0.4, (root.width - root.margin * 2) / root.shape)
     readonly property rect close: root.beside ? root.far : Qt.rect((root.width - root.closeHeight * root.shape) / 2, root.head, root.closeHeight * root.shape, root.closeHeight)
 
     readonly property real near: nearing.value
-    readonly property real away: leaving.value
 
     focus: true
 
@@ -61,19 +61,10 @@ FocusScope {
     Travel {
         id: nearing
 
-        target: root.part ? 1 : 0
+        target: root.home ? 0 : 1
         speed: Appearance.animation.travelSpeed * 0.65
         epsilon: 0.0005
         Component.onCompleted: nearing.snap()
-    }
-
-    Follow {
-        id: leaving
-
-        target: !root.home && !root.part && !root.beside ? 1 : 0
-        speed: Appearance.animation.revealSpeed
-        epsilon: 0.002
-        startsAtTarget: true
     }
 
     Keys.onPressed: event => {
@@ -118,7 +109,7 @@ FocusScope {
 
         y: 0
         width: root.width
-        height: root.height
+        height: root.height - root.foot
         contentHeight: rows.y + rows.height + root.margin
         interactive: root.home
         boundsBehavior: Flickable.StopAtBounds
@@ -161,11 +152,9 @@ FocusScope {
         y: root.mix(root.far.y, root.close.y)
         width: root.mix(root.far.width, root.close.width)
         height: root.mix(root.far.height, root.close.height)
-        subject: root.part ? SettingsView.current : ""
-        opacity: 1 - root.away
-        visible: opacity > 0
-        enabled: root.home || root.part || root.beside
-        onPicked: part => SettingsView.go(part)
+        subject: root.home ? "" : SettingsView.current
+        onPicked: part => SettingsView.go(part === SettingsView.current ? "home" : part)
+        onCleared: SettingsView.go("home")
     }
 
     Binding {
@@ -182,9 +171,9 @@ FocusScope {
         property var place: SettingsView.place
 
         x: root.beside ? root.edge + root.shownWidth + root.margin : 0
-        y: root.part && !root.beside ? root.close.y + root.close.height + root.margin : root.head
+        y: !root.beside ? root.close.y + root.close.height + root.margin : root.head
         width: root.beside ? root.side : root.width
-        height: root.height - y
+        height: root.height - root.foot - y
         active: !root.home
 
         sourceComponent: PlacePage {
@@ -223,7 +212,6 @@ FocusScope {
         height: root.head
 
         readonly property real askWidth: root.narrow ? (root.width - root.margin * 2) - (backer.visible ? 52 : 0) : Math.min(620, root.width - 2 * Math.max(260, backer.width + root.margin * 2))
-        readonly property real sideRoom: (root.width - bar.askWidth) / 2 - root.margin - 16
 
         MouseArea {
             id: backer
@@ -265,10 +253,11 @@ FocusScope {
         }
     }
 
-    UndoChip {
-        x: root.narrow ? (root.width - width) / 2 : root.width - root.margin - width
-        y: root.narrow ? root.height - height - 16 : (root.head - height) / 2
-        room: root.narrow ? (root.width - root.margin * 2) : bar.sideRoom
+    SettingsFooter {
+        width: root.width
+        height: root.foot
+        y: root.height - height
+        margin: root.margin
         z: 5
     }
 
@@ -289,7 +278,7 @@ FocusScope {
         y: bar.height - 6
         z: 7
         width: ask.width
-        tallest: root.height - y - 24
+        tallest: root.height - root.foot - y - 24
     }
 
     PinDrawer {

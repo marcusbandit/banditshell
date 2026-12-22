@@ -65,6 +65,7 @@ singleton Levels 1.0 Levels.qml
 singleton Lid 1.0 Lid.qml
 singleton LinkPreviews 1.0 LinkPreviews.qml
 singleton ListeningPorts 1.0 ListeningPorts.qml
+singleton LivePreview 1.0 LivePreview.qml
 singleton Localisation 1.0 Localisation.qml
 singleton Lock 1.0 Lock.qml
 Lookup 1.0 Lookup.qml
@@ -105,6 +106,7 @@ singleton PushedRows 1.0 PushedRows.qml
 singleton RecentDocuments 1.0 RecentDocuments.qml
 singleton Relaunch 1.0 Relaunch.qml
 singleton Reminders 1.0 Reminders.qml
+singleton SampleNotifications 1.0 SampleNotifications.qml
 singleton ScreenRecorder 1.0 ScreenRecorder.qml
 singleton Screenshots 1.0 Screenshots.qml
 singleton ScriptCommands 1.0 ScriptCommands.qml

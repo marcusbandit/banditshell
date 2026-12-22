@@ -25,6 +25,25 @@ Singleton {
 
     property string query: ""
 
+    property bool live: false
+    readonly property string liveOn: root.live && root.part && Settings.open ? root.current : ""
+
+    onLiveOnChanged: root.showLive()
+
+    function showLive(): void {
+        if (Host.guest && Host.shell)
+            LivePreview.show(root.liveOn, Settings.screenName);
+    }
+
+    Connections {
+        target: Host
+
+        function onAttachedToChanged(): void {
+            if (root.liveOn)
+                root.showLive();
+        }
+    }
+
     property string layoutHover: ""
     property var drawing: null
 
@@ -186,6 +205,11 @@ Singleton {
 
     Connections {
         target: Settings
+
+        function onScreenNameChanged(): void {
+            if (root.liveOn)
+                root.showLive();
+        }
 
         function onPageChanged(): void {
             if (Settings.page && Settings.page !== root.current)

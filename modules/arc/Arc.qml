@@ -23,8 +23,26 @@ Item {
     signal flashed(string key)
     signal committed
 
+    property bool held: false
+
     onEngagedChanged: if (!root.engaged)
         root.hide()
+    onHeldChanged: root.hold()
+    onHeightChanged: if (root.held)
+        root.hold()
+
+    function hold(): void {
+        if (root.held && root.engaged) {
+            root.originY = root.height / 2;
+            root.open = true;
+            grace.stop();
+        } else if (root.open && !root.held && root.wasHeld) {
+            root.hide();
+        }
+        root.wasHeld = root.held;
+    }
+
+    property bool wasHeld: false
 
     readonly property real size: Number.isFinite(Config.values.arc.size) ? Math.max(1, Config.values.arc.size) : 1.5
     readonly property real unit: Appearance.sizes.rowHeight / 42 * root.size
@@ -729,7 +747,7 @@ Item {
     }
 
     function hide(): void {
-        root.open = false;
+        root.open = root.held && root.engaged;
         root.pressing = false;
         root.locked = false;
         root.lockFrom = -1;
