@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "services/mixer.js"), "utf8");
-const M = new Function(src + "\nreturn { isPlumbing, identity, title, group, byName, state, label, headline, summary, meter, routeCommand, volumeOf, mutedAll };")();
+const M = new Function(src + "\nreturn { isPlumbing, identity, title, group, byName, state, label, headline, summary, meter, volumeOf, mutedAll };")();
 const audio = fs.readFileSync(path.join(ROOT, "services/audio.js"), "utf8");
 const { isMeter } = new Function(audio + "\nreturn { isMeter };")();
 
@@ -121,11 +121,6 @@ test("volume is the loudest stream; muted only when every stream is", () => {
     assert.strictEqual(M.volumeOf(s), 0.9);
     assert.strictEqual(M.mutedAll(s), false);
     assert.strictEqual(M.mutedAll([]), false);
-});
-
-test("routing sets or clears the stream's target in the default metadata", () => {
-    assert.deepStrictEqual(M.routeCommand(42, "alsa_output.usb"), ["pw-metadata", "-n", "default", "42", "target.object", "alsa_output.usb"]);
-    assert.deepStrictEqual(M.routeCommand(42, ""), ["pw-metadata", "-n", "default", "-d", "42", "target.object"]);
 });
 
 test("apps sort by their shown name", () => {

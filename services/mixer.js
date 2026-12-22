@@ -187,10 +187,3 @@ function meter(peak) {
 function percent(v) {
     return Math.round((Number(v) || 0) * 100) + "%";
 }
-
-function routeCommand(id, sinkName) {
-    if (sinkName)
-        return ["pw-metadata", "-n", "default", String(id), "target.object", sinkName];
-    return ["pw-metadata", "-n", "default", "-d", String(id), "target.object"];
-}
-
