@@ -6,6 +6,7 @@ import qs.config
 import qs.components
 import qs.services
 import qs.modules.settings
+import qs.modules.settings.window.pages.launcher
 
 Column {
     id: root
@@ -25,7 +26,7 @@ Column {
     readonly property var placeholders: ["date", "time", "clipboard", "cursor"]
 
     width: parent ? parent.width : 0
-    spacing: Appearance.stroke.line
+    spacing: SettingsLook.gap
 
     function drop(snippet: var): void {
         const at = root.list.findIndex(s => s?.id === snippet.id);
@@ -38,7 +39,7 @@ Column {
         });
     }
 
-    component Editor: Column {
+    component Editor: EditorPane {
         id: form
 
         property var snippet: root.blank
@@ -58,15 +59,6 @@ Column {
             SettingsView.drop(`${nameField.draft.trim()} saved`, "short_text", null);
             root.editing = "";
         }
-
-        width: root.width
-        spacing: Appearance.padding.small
-        topPadding: Appearance.padding.small
-        bottomPadding: Appearance.padding.normal
-        leftPadding: Appearance.padding.normal
-        rightPadding: Appearance.padding.normal
-
-        readonly property real inner: form.width - form.leftPadding - form.rightPadding
 
         Row {
             spacing: Appearance.padding.small
@@ -206,101 +198,50 @@ Column {
         }
     }
 
-    SettingsRowFrame {
-        id: empty
+    Shelf {
+        id: shelf
 
-        width: root.width
-        visible: root.list.length === 0 && root.editing !== "new"
-        card: true
-        joinedBelow: true
-        looseBelow: adder.loose
-        interactive: false
-        icon: "short_text"
-        label: "No snippets yet"
-    }
-
-    Repeater {
-        id: snippets
-
-        model: ScriptModel {
-            values: root.list.filter(s => !!s?.id)
-            objectProp: "id"
-        }
-
-        delegate: Column {
-            id: entry
-
-            required property var modelData
-            required property int index
-
-            readonly property bool open: root.editing === entry.modelData.id
-            readonly property string preview: Snippets.preview(entry.modelData)
-            readonly property bool loose: line.loose
-
-            width: root.width
-
-            SettingsRowFrame {
-                id: line
-
-                width: root.width
-                card: true
-                joinedAbove: entry.index > 0 && !(snippets.itemAt(entry.index - 1)?.open ?? true)
-                joinedBelow: !entry.open
-                looseAbove: entry.index > 0 && (snippets.itemAt(entry.index - 1)?.loose ?? false)
-                looseBelow: entry.index < snippets.count - 1 ? (snippets.itemAt(entry.index + 1)?.loose ?? false) : adder.loose
-                icon: "short_text"
-                label: entry.modelData.name || entry.preview
-                detail: entry.modelData.keyword ? `${entry.modelData.keyword} · ${entry.preview}` : entry.preview
-                selected: entry.open
-                onActivated: root.editing = entry.open ? "" : entry.modelData.id
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "edit"
-                    tip: entry.open ? "close" : "edit"
-                    on: entry.open
-                    onClicked: root.editing = entry.open ? "" : entry.modelData.id
-                }
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "close"
-                    tip: "remove"
-                    onClicked: root.drop(entry.modelData)
-                }
+        Repeater {
+            model: ScriptModel {
+                values: root.list.filter(s => !!s?.id)
+                objectProp: "id"
             }
 
-            Loader {
-                active: entry.open
-                visible: active
-                width: root.width
+            delegate: ShelfTile {
+                id: tile
 
-                sourceComponent: Editor {
-                    snippet: entry.modelData
-                }
+                required property var modelData
+
+                readonly property string preview: Snippets.preview(tile.modelData)
+
+                width: shelf.cell
+                lines: 3
+                keyword: tile.modelData.keyword ?? ""
+                title: tile.modelData.name || tile.preview
+                body: tile.modelData.text ?? ""
+                selected: root.editing === tile.modelData.id
+                onPressed: root.editing = tile.selected ? "" : tile.modelData.id
+                onRemoved: root.drop(tile.modelData)
             }
         }
-    }
 
-    SettingsRowFrame {
-        id: adder
-
-        width: root.width
-        card: true
-        joinedAbove: snippets.count > 0 ? !(snippets.itemAt(snippets.count - 1)?.open ?? true) : empty.visible
-        looseAbove: snippets.count > 0 ? (snippets.itemAt(snippets.count - 1)?.loose ?? false) : empty.loose
-        interactive: root.editing !== "new"
-        icon: "add"
-        label: "Add a snippet"
-        selected: root.editing === "new"
-        onActivated: root.editing = "new"
+        ShelfTile {
+            width: shelf.cell
+            lines: root.list.length ? 3 : 1
+            adder: true
+            title: "Add a snippet"
+            selected: root.editing === "new"
+            onPressed: root.editing = selected ? "" : "new"
+        }
     }
 
     Loader {
-        active: root.editing === "new"
+        active: root.editing !== ""
         visible: active
         width: root.width
 
-        sourceComponent: Editor {}
+        sourceComponent: Editor {
+            snippet: root.list.find(s => s?.id === root.editing) ?? root.blank
+        }
     }
 }

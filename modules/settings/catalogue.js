@@ -353,7 +353,7 @@ const PAGES_SOURCE = {
                 { icon: "trending_flat", label: "Follow moved windows", k: "followSent", kind: "toggle", cfg: "windows.follow", state: s => s.v("followSent") ? "you go with it" : "you stay put" }
             ] },
             { t: "Panel widths", rows: [
-                { icon: "search", label: "Width", k: "launcherW", kind: "slider", min: 600, max: 1200, step: 20, fmt: v => `${v} px`, cfg: "launcher.width", kw: "panel sizes" },
+                { icon: "search", label: "Width", k: "launcherW", kind: "slider", min: 600, max: 1200, step: 20, fmt: v => `${v} px`, cfg: "launcher.width", away: s => s.v("concept") !== "list", kw: "panel sizes" },
                 { icon: "menu", label: "Menu width", k: "menuW", kind: "slider", min: 320, max: 560, step: 10, fmt: v => `${v} px`, cfg: "menu.width", kw: "panel sizes" }
             ] }
         ]
@@ -363,13 +363,16 @@ const PAGES_SOURCE = {
         groups: [
             { t: "Layout", rows: [
                 { icon: "view_agenda", label: "Style", k: "concept", kind: "seg", o: ["list", "alphabet"], cfg: "launcher.concept", kw: "launcher layout" },
-                { icon: "vertical_align_center", label: "Search position", k: "searchAt", kind: "slider", min: 0, max: 1, step: 0.01, ends: ["top", "bottom"], fmtS: (s, v) => placedText(v, s.launcherPlaced ?? -1), cfg: "launcher.list.searchAt", dis: s => s.v("concept") !== "list", kw: "launcher position height vertical move up down raise lower top centre center search bar" },
+                { icon: "vertical_align_center", label: "Search position", k: "searchAt", kind: "slider", min: 0, max: 1, step: 0.01, ends: ["top", "bottom"], fmtS: (s, v) => placedText(v, s.launcherPlaced ?? -1), cfg: "launcher.list.searchAt", away: s => s.v("concept") !== "list", kw: "launcher position height vertical move up down raise lower top centre center search bar" },
                 { icon: "desktop_windows", label: "Open on", k: "launcherScreen", kind: "choice", o: s => [["", "The focused screen"]].concat(s.monitorNames.map(m => [m, m])), cfg: "launcher.screen", kw: "launcher screen monitor display open on primary multi monitor pin" },
                 { icon: "keyboard_return", label: "Escape key", k: "launcherEscape", kind: "seg", o: [["back", "step back"], ["close", "close"]], cfg: "launcher.escape", kw: "escape esc key close step back launcher" },
                 { icon: "push_pin", label: "Show pinned", k: "listPinned", kind: "toggle", cfg: "launcher.list.pinned", dis: s => s.v("concept") !== "list", kw: "pinned favourites quick launch grid icons" },
                 { icon: "schedule", label: "Show recent items", k: "listRecents", kind: "toggle", cfg: "launcher.list.recents", dis: s => s.v("concept") !== "list", kw: "recent apps launcher icons" },
                 { icon: "animation", label: "Animate preview", k: "animatePreview", kind: "toggle", cfg: "launcher.animatePreview", dis: s => s.v("concept") !== "list", kw: "preview peek card animate resize frame motion" },
-                { icon: "photo_size_select_large", label: "Icon size", k: "launcherIcon", kind: "slider", min: 18, max: 48, step: 2, fmt: v => `${v} px`, cfg: "launcher.iconSize", kw: "launcher icon size" },
+                { icon: "photo_size_select_large", label: "Icon size", k: "launcherIcon", kind: "slider", min: 18, max: 48, step: 2, fmt: v => `${v} px`, cfg: "launcher.iconSize", away: s => s.v("concept") !== "list", kw: "launcher icon size" },
+                { icon: "photo_size_select_large", label: "Icon size", k: "alphabetIcon", kind: "slider", min: 24, max: 64, step: 2, fmt: v => `${v} px`, cfg: "launcher.alphabet.icon", away: s => s.v("concept") === "list", kw: "launcher alphabet icon size" },
+                { icon: "search", label: "Width", k: "alphabetW", kind: "slider", min: 520, max: 1100, step: 20, fmt: v => `${v} px`, cfg: "launcher.alphabet.width", away: s => s.v("concept") === "list", kw: "launcher alphabet panel sizes" },
+                { icon: "star", label: "Favourites at the top", k: "alphabetFavourites", kind: "step", min: 0, max: 14, cfg: "launcher.alphabet.favourites", fmt: v => v ? `${v}` : "none", away: s => s.v("concept") === "list", kw: "launcher alphabet favourites starred pinned count" },
                 { icon: "trending_up", label: "Habit fades over", k: "halfLife", kind: "step", min: 1, max: 60, unit: " days", cfg: "launcher.halfLifeDays", extra: { icon: "history", tip: "forget what it learned", act: "forgetHabit" }, kw: "app ranking by habit" }
             ] },
             { t: "Search results", rows: [
@@ -378,6 +381,13 @@ const PAGES_SOURCE = {
                 { icon: "currency_exchange", label: "Currency", k: "currency", kind: "choice", o: s => s.currencies, cfg: "launcher.currency", state: s => s.ratesNote, kw: "currency money exchange rates convert" },
                 { icon: "find_in_page", label: "Search inside files", k: "contents", kind: "toggle", cfg: "launcher.contents", kw: "search inside files contents text ripgrep grep" },
                 { icon: "travel_explore", label: "Search engine", k: "webSearch", kind: "choice", o: [["https://duckduckgo.com/?q=%s", "DuckDuckGo"], ["https://www.google.com/search?q=%s", "Google"], ["https://www.bing.com/search?q=%s", "Bing"], ["https://search.brave.com/search?q=%s", "Brave"], ["https://www.startpage.com/do/search?q=%s", "Startpage"], ["https://www.ecosia.org/search?q=%s", "Ecosia"], ["https://kagi.com/search?q=%s", "Kagi"]], cfg: "launcher.webSearch", kw: "web search engine google duckduckgo bing" }
+            ] },
+            { t: "From the shell", rows: [
+                { icon: "history", label: "Recent documents", k: "shellRecent", kind: "toggle", cfg: "launcher.shell.recent", kw: "recent documents files opened results" },
+                { icon: "keyboard", label: "Keybinds", k: "shellKeys", kind: "toggle", cfg: "launcher.shell.keys", kw: "keybinds shortcuts hotkeys results" },
+                { icon: "bolt", label: "Shell actions", k: "shellActions", kind: "toggle", cfg: "launcher.shell.actions", kw: "actions commands results shell" },
+                { icon: "inventory_2", label: "Tray apps", k: "shellTray", kind: "toggle", cfg: "launcher.shell.tray", kw: "tray apps background results" },
+                { icon: "layers", label: "Special workspaces", k: "shellWorkspaces", kind: "toggle", cfg: "launcher.shell.workspaces", kw: "special workspaces scratchpad results" }
             ] },
             { t: "When nothing fits", rows: [
                 { icon: "travel_explore", label: "Web search", k: "fallbackWeb", kind: "toggle", cfg: "launcher.fallbacks.web", kw: "fallback web search" },
@@ -401,6 +411,7 @@ const PAGES_SOURCE = {
                 { icon: "terminal", label: "Script folders", k: "scriptsFolder", kind: "text", mono: true, cfg: "launcher.powerTools.scriptsFolder", placeholder: "~/.config/banditshell/scripts, ~/scripts", kw: "script commands raycast scripts folder folders directory" },
                 { icon: "folder_code", label: "Project folders", k: "projectFolders", kind: "text", mono: true, cfg: "launcher.powerTools.projectFolders", placeholder: "~/Projects, ~/Work", kw: "projects git repositories code folders" },
                 { icon: "account_tree", label: "Project folder depth", k: "projectDepth", kind: "step", min: 1, max: 4, cfg: "launcher.powerTools.projectDepth", fmt: v => v === 1 ? "1 level" : `${v} levels`, kw: "projects search depth" },
+                { icon: "folder_off", label: "Leave out folders", k: "projectSkip", kind: "text", mono: true, cfg: "launcher.powerTools.projectSkip", placeholder: "_archive, old", kw: "projects folders hide skip exclude archive" },
                 { icon: "description", label: "Note folders", k: "noteFolders", kind: "text", mono: true, cfg: "launcher.powerTools.noteFolders", placeholder: "~/Obsidian, ~/Notes", kw: "notes obsidian vaults folders" },
                 { icon: "visibility_off", label: "Leave out vaults", k: "noteSkip", kind: "text", mono: true, cfg: "launcher.powerTools.noteSkip", placeholder: "Archive, ~/Obsidian/Work", kw: "notes obsidian vaults hide skip private exclude" },
                 { icon: "note_add", label: "New notes go to", k: "noteVault", kind: "choice", o: s => s.noteVaults, cfg: "launcher.powerTools.noteVault", kw: "notes obsidian vault new note default" },
@@ -462,6 +473,7 @@ const PAGES_SOURCE = {
                 { icon: "verified_user", label: "AI connection", kind: "button", btn: "Check", act: "aiCheck", state: s => s.aiCheckNote, dis: s => !s.v("aiOn"), kw: "ai check connection test sign in account claude codex chatgpt subscription" },
                 { icon: "login", label: "AI account", kind: "button", btn: s => s.aiSignedIn ? "Sign out" : "Sign in", act: "aiAccount", state: s => s.aiAccountNote, dis: s => !s.v("aiOn") || s.v("aiBackend") !== "claude" && s.v("aiBackend") !== "codex", kw: "ai sign in out login logout account claude codex chatgpt subscription" },
                 { icon: "key", label: "API key", k: "aiKey", kind: "secret", dis: s => !s.v("aiOn") || s.v("aiBackend") !== "openai", kw: "ai api key token secret openai" },
+                { icon: "link", label: "Ollama address", k: "aiOllama", kind: "text", mono: true, cfg: "launcher.ai.ollamaAddress", placeholder: "http://localhost:11434", dis: s => !s.v("aiOn") || s.v("aiBackend") !== "ollama", kw: "ai ollama server address host port local network" },
                 { icon: "link", label: "Server address", k: "aiAddress", kind: "text", mono: true, cfg: "launcher.ai.openaiAddress", state: s => s.aiAddressNote, dis: s => !s.v("aiOn") || s.v("aiBackend") !== "openai", kw: "ai api address url endpoint base url openrouter groq lm studio llama.cpp" }
             ] }
         ]
