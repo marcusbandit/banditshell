@@ -3,14 +3,14 @@ import QtQuick.Shapes
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.scenes
 import qs.modules.settings.window
 import qs.services
 import "../../../../../components/squircle.js" as Squircle
 
-Item {
+RoundFrame {
     id: root
 
-    property real corner: Appearance.rounding.normal - 4
     readonly property real zoom: 3
     readonly property bool bare: SettingsState.v("bare")
     readonly property real frame: (root.bare ? 0 : SettingsState.v("border")) * root.zoom
@@ -21,8 +21,6 @@ Item {
     readonly property real outer: SettingsState.v("roundOuter") ? (SettingsState.v("rounding") + SettingsState.v("borderSize")) * root.zoom : 0
     readonly property color edge: SettingsState.v("pushBorders") ? Appearance.colour.accent : SettingsLook.line
     readonly property rect window: Qt.rect(root.frame, root.frame, root.width * 0.72 - root.frame - root.gap, root.height)
-
-    clip: true
 
     SquircleRect {
         width: sheet.width
@@ -68,17 +66,6 @@ Item {
                 path: `${Squircle.path(sheet.width, sheet.height, root.outer, 0, 0, 0, root.power)} ${Squircle.path(sheet.width, sheet.height, root.bend, 0, 0, 0, root.power, root.frame, root.frame)}`
             }
         }
-    }
-
-    layer.enabled: true
-    layer.effect: ShaderEffect {
-        property real corner: root.corner
-        property real power: Appearance.rounding.power
-        property vector2d extent: Qt.vector2d(root.width, root.height)
-        property vector4d crop: Qt.vector4d(0, 0, 1, 1)
-        property vector4d notch: Qt.vector4d(0, 0, 0, 0)
-
-        fragmentShader: Qt.resolvedUrl("../../../../../components/cutoutsquircle.frag.qsb")
     }
 
     component Pane: SquircleRect {
