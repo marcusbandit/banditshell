@@ -23,6 +23,7 @@ Item {
         id: pointer
 
         parent: root.watched
+        enabled: root.followsPointer
 
         onPointChanged: {
             const at = pointer.point.scenePosition;
