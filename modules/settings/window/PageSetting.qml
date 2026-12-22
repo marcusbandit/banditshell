@@ -123,7 +123,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             size: 30
             icon: "restart_alt"
-            tip: `reset to ${String(Catalogue.show(root.row, SettingsState.defaultOf(root.key), SettingsState)) || "empty"}`
+            tip: root.changed ? `reset to ${String(Catalogue.show(root.row, SettingsState.defaultOf(root.key), SettingsState)) || "empty"}` : ""
             enabled: root.changed
             visible: opacity > 0
             opacity: undoShown.value
