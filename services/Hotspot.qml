@@ -113,8 +113,7 @@ Singleton {
         root.failure = "";
         root.dirty = true;
         abandon.restart();
-        if (root.profileExists)
-            apply.restart();
+        apply.restart();
     }
 
     function refresh(): void {
@@ -180,7 +179,7 @@ Singleton {
                 return apply.restart();
             if (root.blocker)
                 return;
-            commands.run(root.active ? HotspotLogic.restartCommands(root.details()) : HotspotLogic.editCommands(root.details()));
+            commands.run(root.active ? HotspotLogic.restartCommands(root.details()) : root.profileExists ? HotspotLogic.editCommands(root.details()) : HotspotLogic.createCommands(root.details()));
         }
     }
 

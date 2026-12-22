@@ -1,0 +1,3 @@
+module qs.modules.settings.window.pages.windows
+CornerStudy 1.0 CornerStudy.qml
+DropCards 1.0 DropCards.qml

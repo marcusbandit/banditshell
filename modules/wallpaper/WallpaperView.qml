@@ -12,6 +12,8 @@ Item {
 
     property bool playing: false
     property bool audible: false
+    property bool plain: false
+    property size sampled: Qt.size(0, 0)
 
     readonly property string wanted: Wallpaper.shownOn(root.output)
 
@@ -183,8 +185,9 @@ Item {
         WallpaperTransitionRun {
             id: run
 
-            screenWidth: Math.round(slot.width * Screen.devicePixelRatio)
-            screenHeight: Math.round(slot.height * Screen.devicePixelRatio)
+            plain: root.plain
+            screenWidth: root.sampled.width || Math.round(slot.width * Screen.devicePixelRatio)
+            screenHeight: root.sampled.height || Math.round(slot.height * Screen.devicePixelRatio)
 
             onSettledChanged: {
                 if (!run.settled)

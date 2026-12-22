@@ -113,7 +113,8 @@ Item {
 
             anchors.fill: parent
             visible: root.card
-            color: Appearance.colour.tile
+            color: Appearance.colour.fill
+            rim: root.joinedAbove || root.joinedBelow ? 0 : 0.7
             joinedTop: root.joinedAbove
             joinedBottom: root.joinedBelow
             looseAbove: root.looseAbove

@@ -13,6 +13,7 @@ FocusScope {
 
     property string screen: ""
     property real aspect: 16 / 9
+    property size desk: Qt.size(root.width, root.height)
 
     readonly property bool narrow: root.width < 820
     readonly property real margin: root.narrow ? 12 : SettingsLook.margin
@@ -23,7 +24,7 @@ FocusScope {
     readonly property real foot: SettingsLook.foot
     readonly property real room: root.height - root.head - root.foot - root.margin
     readonly property bool beside: root.width >= 1360 && root.width > root.height * 1.25
-    readonly property real shape: Math.max(1.6, Math.min(2.2, root.aspect))
+    readonly property real shape: shaped.value
     readonly property real side: Math.min(SettingsLook.column, Math.max(600, root.width * 0.31))
 
     readonly property real shownHeight: {
@@ -56,6 +57,17 @@ FocusScope {
             ask.leave();
         else if (!root.home)
             SettingsView.go("home");
+    }
+
+    Travel {
+        id: shaped
+
+        readonly property bool whole: SettingsView.current === "wallpaper"
+
+        target: Math.max(shaped.whole ? 0.5 : 1.6, Math.min(shaped.whole ? 3.6 : 2.2, root.aspect))
+        speed: Appearance.animation.travelSpeed * 0.65
+        epsilon: 0.0005
+        Component.onCompleted: shaped.snap()
     }
 
     Travel {
@@ -92,6 +104,12 @@ FocusScope {
         }
     }
 
+    SettingsGlass {
+        anchors.fill: parent
+        screen: root.screen
+        desk: root.desk
+    }
+
     MouseArea {
         Accessible.ignored: true
         anchors.fill: parent
@@ -110,6 +128,7 @@ FocusScope {
         y: 0
         width: root.width
         height: root.height - root.foot
+        clip: true
         contentHeight: rows.y + rows.height + root.margin
         interactive: root.home
         boundsBehavior: Flickable.StopAtBounds
@@ -152,6 +171,7 @@ FocusScope {
         y: root.mix(root.far.y, root.close.y)
         width: root.mix(root.far.width, root.close.width)
         height: root.mix(root.far.height, root.close.height)
+        aspect: root.aspect
         subject: root.home ? "" : SettingsView.current
         onPicked: part => SettingsView.go(part === SettingsView.current ? "home" : part)
         onCleared: SettingsView.go("home")
@@ -198,10 +218,12 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    SettingsGlass {
         width: root.width
         height: root.head
-        color: Appearance.colour.surfaceSolid
+        screen: root.screen
+        desk: root.desk
+        at: Qt.point((root.desk.width - root.width) / 2, (root.desk.height - root.height) / 2)
         visible: homeScroll.contentY > 0 && root.home
     }
 
@@ -231,8 +253,9 @@ FocusScope {
 
             SquircleRect {
                 anchors.fill: parent
-                radius: Appearance.rounding.normal
-                color: backer.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.tile
+                pill: "object"
+                rim: 1
+                color: backer.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
             }
 
             Icon {

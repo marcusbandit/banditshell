@@ -1,0 +1,10 @@
+module qs.modules.settings.window.pages.screens
+Brightness 1.0 Brightness.qml
+Desk 1.0 Desk.qml
+Knob 1.0 Knob.qml
+NightBars 1.0 NightBars.qml
+NightHandle 1.0 NightHandle.qml
+NightLight 1.0 NightLight.qml
+PickKnob 1.0 PickKnob.qml
+ScaleKnob 1.0 ScaleKnob.qml
+TurnKnob 1.0 TurnKnob.qml

@@ -70,7 +70,9 @@ PanelWindow {
     readonly property string screenName: win.screen?.name ?? ""
     readonly property bool holdsLauncher: LivePreview.holds("launcher", win.screenName) && !win.underFullscreen
     readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName) && corner.sampled
-    readonly property bool holdsArc: LivePreview.holds("arc", win.screenName) && !win.underFullscreen
+    readonly property bool holdsQuick: LivePreview.holds("quick", win.screenName) && !win.underFullscreen
+    readonly property bool holdsArc: win.holdsQuick && win.arcEngaged
+    readonly property bool holdsPanel: win.holdsQuick && !win.arcEngaged && !quickLayer.pinned
     readonly property bool stageFree: win.holdsLauncher && !win.panels.some(panel => panel.open)
 
     onStageFreeChanged: if (win.stageFree)
@@ -411,12 +413,12 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: quickLayer.active ? quickLayer.maskItem : null
+            item: quickLayer.active && !win.holdsPanel ? quickLayer.maskItem : null
         }
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || win.arcEngaged ? null : quickLayer.grabItem
+            item: Appearance.bare || win.arcEngaged || win.holdsPanel ? null : quickLayer.grabItem
         }
 
         Region {
@@ -1041,6 +1043,7 @@ PanelWindow {
             border: win.border
             edgeless: win.arcEngaged
             hushed: win.arcEngaged
+            shownOff: win.holdsPanel
 
             onPinnedChanged: if (pinned)
                 win.closeOthers(quickLayer)

@@ -162,21 +162,12 @@ Singleton {
     }
 
     function deviceOf(app: var): var {
-        const node = app?.nodes?.[0] ?? null;
-        if (!node)
-            return null;
-        const groups = Pipewire.linkGroups.values;
-        if (app.listening) {
-            const feed = groups.find(g => g.target === node && g.source && !g.source.isStream);
-            return feed?.source ?? null;
-        }
-        const out = groups.find(g => g.source === node && g.target?.isSink && !g.target.isStream);
-        return out?.target ?? null;
+        return Audio.deviceOf(app?.nodes?.[0] ?? null);
     }
 
     function route(app: var, sink: var): void {
         for (const n of app?.nodes ?? [])
-            Quickshell.execDetached(Logic.routeCommand(n.id, sink?.name ?? ""));
+            Audio.route(n, sink);
     }
 
     readonly property var soundingApps: root.outputApps.filter(a => root.stateOf(a) === "sound")

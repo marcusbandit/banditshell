@@ -1,0 +1,15 @@
+module qs.modules.settings.window.pages.launcher
+AiServices 1.0 AiServices.qml
+EditorPane 1.0 EditorPane.qml
+LauncherSheet 1.0 LauncherSheet.qml
+singleton LauncherStage 1.0 LauncherStage.qml
+MiniGrid 1.0 MiniGrid.qml
+MiniRow 1.0 MiniRow.qml
+MiniText 1.0 MiniText.qml
+PinnedApps 1.0 PinnedApps.qml
+Shelf 1.0 Shelf.qml
+ShelfTile 1.0 ShelfTile.qml
+SkippedApps 1.0 SkippedApps.qml
+StyleChoice 1.0 StyleChoice.qml
+SwitchGrid 1.0 SwitchGrid.qml
+SwitchTile 1.0 SwitchTile.qml

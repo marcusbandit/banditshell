@@ -131,3 +131,9 @@ test("OLED black turns the ramp up to the panel shade pure black and leaves the 
     assert.strictEqual(oled.mid, "#7fb3d4");
     assert.strictEqual(theme.ramp[0], "#08090b");
 });
+
+test("no colour named on-something is bound where it is declared, since QML drops that binding and leaves it black", () => {
+    const text = fs.readFileSync(path.join(ROOT, "config/Appearance.qml"), "utf8");
+    assert.deepStrictEqual(text.match(/property color on[A-Z]\w*:.*/g) ?? [], []);
+    assert.match(text, /property: "onChosen"\s+value: root\.colour\.ink/);
+});

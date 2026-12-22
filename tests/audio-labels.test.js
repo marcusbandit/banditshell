@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const src = fs.readFileSync(path.join(path.resolve(__dirname, ".."), "services/audio.js"), "utf8");
-const { uniqueLabels } = new Function(src + "\nreturn { uniqueLabels };")();
+const { uniqueLabels, routeCommand } = new Function(src + "\nreturn { uniqueLabels, routeCommand };")();
 
 test("two outputs with the same profile name get their card name added", () => {
     const labels = uniqueLabels([
@@ -39,4 +39,9 @@ test("twins are numbered by name, so the order devices appear in does not swap t
     const b = { key: "alsa_output.usb-2", label: "Analog Stereo", card: "USB Headset" };
     assert.deepStrictEqual(uniqueLabels([a, b]), uniqueLabels([b, a]));
     assert.strictEqual(uniqueLabels([b, a])["alsa_output.usb-1"], "Analog Stereo · USB Headset 1");
+});
+
+test("routing sets or clears the stream's target in the default metadata", () => {
+    assert.deepStrictEqual(routeCommand(42, "alsa_output.usb"), ["pw-metadata", "-n", "default", "42", "target.object", "alsa_output.usb"]);
+    assert.deepStrictEqual(routeCommand(42, ""), ["pw-metadata", "-n", "default", "-d", "42", "target.object"]);
 });

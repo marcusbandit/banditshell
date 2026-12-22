@@ -12,11 +12,11 @@ function lib(file, names, deps) {
     return new Function(...Object.keys(given), `${src}\nreturn { ${names.join(", ")} };`)(...Object.values(given));
 }
 
-const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
+const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "screensRead", "screensWritten", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
 const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf"], { Catalogue });
 const Ask = lib(path.join(SETTINGS, "ask.js"), ["search", "every", "hitFor"], { Catalogue, Places });
 const Asking = lib(path.join(SETTINGS, "asking.js"), ["prompt", "read"], { Catalogue, Places });
-const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit"]);
+const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit", "cleanScale", "scaleChoices"]);
 const Boards = lib(path.join(SETTINGS, "boards.js"), ["BOARDS", "SAMPLE_VIA", "kle", "extent", "rects", "board", "lit", "struck", "fromSheet"]);
 const Frames = lib(path.join(SETTINGS, "scenes/keyframes.js"), ["bezier", "STANDARD", "ARRIVE", "BACK", "at", "pulse", "steps"]);
 
@@ -74,7 +74,6 @@ function fakeState(values) {
         formatChoices: [["da_DK.UTF-8", "Denmark"]],
         dateChoices: [["slashes", "14/10/2026"]],
         branches: ["main"],
-        specialNames: [],
         pendingNote: () => ""
     }, {
         get: (target, key) => key in target ? target[key] : typeof key === "string" ? (NUMERIC.has(key) ? 3 : key === "hasBattery" || key === "healthKnown" ? true : "x") : undefined
@@ -124,6 +123,8 @@ test("every page name the old settings knew still leads somewhere", () => {
     for (const alias of ["network", "sound", "theme", "keybinds", "tray", "idle"])
         assert.ok(Places.PLACE_BY_ID[Places.resolve(alias).place], alias);
     assert.strictEqual(Places.resolve("home").place, "home");
+    assert.strictEqual(Places.resolve("vpn").section, "VPN");
+    assert.strictEqual(Places.resolve("shortcuts").place, "input");
     assert.strictEqual(Places.resolve("nonsense"), null);
 });
 
@@ -302,7 +303,7 @@ test("values read the way the rows say them", () => {
     assert.strictEqual(Catalogue.show(row("volStep"), 0.05, s), "5%");
     assert.strictEqual(Catalogue.format(row("snooze"), 9, s), "9 min");
     assert.strictEqual(Catalogue.format(row("surfaceAlpha"), 0.12, s), "12%");
-    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "cut");
+    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "instant");
     assert.strictEqual(Catalogue.format(row("mouseSpeed"), 0, s), "as is");
     assert.strictEqual(Catalogue.format(row("warmth"), 0, s), "off");
 });
@@ -450,6 +451,24 @@ test("a desktop without a battery or a lid hides what it can't use", () => {
     assert.ok(Catalogue.ROW_BY_KEY.lowAction.dis(having(false)));
 });
 
+test("every scale on offer leaves whole pixels on the screen, so Hyprland keeps it", () => {
+    for (const [w, h] of [[1920, 1080], [1920, 1200], [2560, 1440], [3440, 1440], [3840, 2160], [5120, 1440], [1366, 768]]) {
+        const choices = Screens.scaleChoices(w, h);
+        assert.ok(choices.some(c => c[0] === 1) && choices.some(c => c[0] === 2), `${w}x${h}`);
+        for (const [scale] of choices) {
+            const kept = Math.round(scale * 120) / 120;
+            for (const side of [w / kept, h / kept])
+                assert.ok(Math.abs(side - Math.round(side)) < 1e-6, `${w}x${h} at ${scale}`);
+        }
+    }
+    assert.deepStrictEqual(Screens.scaleChoices(3840, 2160).map(c => c[1]), ["75%", "100%", "125%", "150%", "167%", "200%"]);
+});
+
+test("a scale moves to the nearest one the new resolution can hold", () => {
+    assert.strictEqual(Screens.cleanScale(1920, 1080, 1.5), 1.5);
+    assert.strictEqual(Screens.cleanScale(2560, 1440, 1.5), 1.6);
+});
+
 test("screen rows that wait for apply say so", () => {
     for (const k of ["scr:on", "scr:mirror", "scr:res", "scr:hz", "scr:scale", "scr:rot", "scr:vrr"]) {
         const r = Catalogue.ROWS.find(x => x.k === k);
@@ -548,11 +567,11 @@ test("every mode setting can be written by the panel", () => {
 
 test("settings Hyprland owns are served by the state: not stored, read and written by case", () => {
     const state = fs.readFileSync(STATE, "utf8");
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "layout"]) {
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize", "layout"]) {
         assert.ok(!(k in CONFIG_BACKED), `${k} is stored in config.json`);
         assert.strictEqual(state.split(`case "${k}":`).length - 1, 2, `${k} should be one case in v() and one in write()`);
     }
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick"])
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize"])
         assert.ok(Catalogue.ROW_BY_KEY[k], `${k} has a row`);
 });
 
@@ -650,4 +669,11 @@ test("every desktop widget has a switch that greys out with the column", () => {
     assert.deepStrictEqual(cards.map(r => r.cfg.split(".")[1]).sort(), Object.keys(lookup(DEFAULTS, "widgets")).filter(k => typeof lookup(DEFAULTS, `widgets.${k}`) === "boolean" && k !== "enabled").sort());
     for (const r of cards)
         assert.ok(r.dis({ v: k => k === "widgetsOn" ? false : true }), r.k);
+});
+
+test("screens without a sidebar read and write back unchanged", () => {
+    const own = { "DP-9": false, "HDMI-A-9": true };
+    assert.deepStrictEqual(Catalogue.screensWritten(Catalogue.screensRead(own)), own);
+    assert.strictEqual(Catalogue.screensRead({}), "");
+    assert.deepStrictEqual(Catalogue.screensWritten(""), {});
 });

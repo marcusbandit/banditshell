@@ -4,7 +4,7 @@
   "layer": 2,
   "owns": {
     "services": ["AppIcons", "Apps", "DefaultApps", "DesktopIndex", "LauncherMemory", "Launching", "StartupApps"],
-    "js": ["services/app-scope.js", "services/default-apps.js", "services/launcher-memory.js", "services/startup-apps.js"],
+    "js": ["services/app-scope.js", "services/default-apps.js", "services/launcher-aliases.js", "services/launcher-memory.js", "services/startup-apps.js"],
     "tests": ["tests/app-scope.test.js", "tests/default-apps.test.js", "tests/fixtures/apps", "tests/launcher-memory.test.js", "tests/startup-apps.test.js"]
   },
   "requires": {

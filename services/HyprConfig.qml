@@ -211,8 +211,7 @@ Singleton {
             }, b);
 
             if (!bind.dynamic) {
-                const em = /^hl\.dsp\.exec_cmd\("((?:[^"\\]|\\.)*)"$/.exec(bind.expr);
-                bind.cmd = em ? HyprlandLua.luaUnescape(em[1]) : "";
+                bind.cmd = HyprlandLua.execCommand(bind.expr);
                 bind.action = bind.description || HyprlandLua.describeExpr(bind.expr, root.actionRows) || bind.expr;
             } else {
                 bind.action = "";

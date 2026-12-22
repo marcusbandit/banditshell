@@ -37,3 +37,9 @@ function isMeter(props) {
         return true;
     return String(p["application.name"] ?? "") === "Quickshell Peak Detect" || String(p["media.name"] ?? "") === "Peak detect";
 }
+
+function routeCommand(id, sinkName) {
+    if (sinkName)
+        return ["pw-metadata", "-n", "default", String(id), "target.object", sinkName];
+    return ["pw-metadata", "-n", "default", "-d", String(id), "target.object"];
+}

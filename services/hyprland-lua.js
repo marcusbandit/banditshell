@@ -1208,12 +1208,17 @@ function actionDescription(id, rows) {
     return best ? best.description : "";
 }
 
+function execCommand(expr) {
+    const exec = /^hl\.dsp\.exec_cmd\("((?:[^"\\]|\\.)*)"\)$/.exec(String(expr ?? "").trim());
+    return exec ? luaUnescape(exec[1]) : "";
+}
+
 function describeExpr(expr, actions) {
     const e = String(expr ?? "").trim();
 
-    const exec = /^hl\.dsp\.exec_cmd\("((?:[^"\\]|\\.)*)"\)$/.exec(e);
-    if (exec)
-        return luaUnescape(exec[1]);
+    const command = execCommand(e);
+    if (command)
+        return command;
 
     const named = namedAction(e);
     if (named && actions) {

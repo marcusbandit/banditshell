@@ -13,8 +13,16 @@ MapBlock {
     readonly property real frame: root.bare ? 0 : SettingsState.v("border") * root.map.zoom
     readonly property real bend: root.bare ? 0 : SettingsState.v("rounding") * root.map.zoom * 1.4
     readonly property real power: SettingsState.v("power")
-    readonly property bool menu: SettingsState.changes[0]?.k === "menuW" && root.focused
-    readonly property string layout: SettingsState.v("layout")
+    readonly property string layout: SettingsView.layoutHover || SettingsState.v("layout")
+    readonly property string scene: !root.focused ? "layout" : ({
+            anim: "pace",
+            edgeLift: "lift",
+            dropMode: "drop",
+            followSent: "send",
+            workspaceSlide: "slide",
+            fullscreenEdge: "full",
+            menuW: "menu"
+        })[root.map.recent] ?? "layout"
 
     part: "windows"
     plain: true
@@ -22,65 +30,36 @@ MapBlock {
     radius: Math.max(root.map.unit * 2 * (1 - root.focal), root.bend)
     opened: Qt.rect(0, 0, root.map.across, root.map.down)
 
-    SquircleRect {
-        anchors.fill: parent
-        visible: root.focal > 0
-        opacity: root.focal
-        radius: SettingsState.v("roundOuter") ? root.map.corner : 0
-        color: root.bare ? "transparent" : root.skin
-
-        SquircleRect {
-            anchors.fill: parent
-            anchors.margins: root.frame
-            radius: root.bend
-            cornerPower: root.power
-            color: root.map.empty
-        }
-    }
-
     Loader {
-        readonly property string key: `${root.layout} ${SettingsState.v("anim")} ${SettingsState.v("reduceMotion")}`
-
         anchors.fill: parent
-        anchors.margins: root.frame
         active: root.focal > 0
         opacity: root.focal
-        onKeyChanged: {
-            active = false;
-            active = Qt.binding(() => root.focal > 0);
-        }
 
-        sourceComponent: LayoutMini {
+        sourceComponent: WindowScene {
+            scene: root.scene
             layout: root.layout
-            backed: false
-            pane: root.hue
-            edge: SettingsState.v("pushBorders") && SettingsState.v("sourceEdits") ? Appearance.colour.text : "transparent"
-            edgeWidth: 3
-            winRadius: root.bend
-            winPower: root.power
-            pace: SettingsState.v("anim") / 220
-        }
-    }
-
-    SquircleRect {
-        x: root.frame
-        y: root.frame
-        width: SettingsState.v("menuW") * root.map.zoom
-        height: root.map.down * 0.7
-        visible: opacity > 0
-        opacity: root.menu ? 1 : 0
-        topLeftRadius: root.bend
-        topRightRadius: 0
-        bottomLeftRadius: 0
-        bottomRightRadius: root.bend
-        color: Appearance.blend(root.hue, root.ink, 0.25)
-
-        Icon {
-            x: root.map.gap
-            y: root.map.gap
-            name: "menu"
-            size: 24
-            color: root.ink
+            options: ({
+                    on: SettingsState.v("edgeLift"),
+                    mode: SettingsState.v("dropMode"),
+                    follow: SettingsState.v("followSent"),
+                    slide: SettingsState.v("reduceMotion") ? 0 : SettingsState.v("workspaceSlide"),
+                    tried: SettingsState.changes[0]?.t ?? 0
+                })
+            passes: root.scene === "layout" ? 1 : 3
+            detailed: true
+            frame: root.frame
+            gap: SettingsState.v("gapsIn") * root.map.zoom
+            bend: root.bend
+            outer: SettingsState.v("roundOuter") ? root.map.corner : 0
+            power: root.power
+            lineWidth: Math.max(1, SettingsState.v("borderSize") * root.map.zoom * 1.4)
+            line: SettingsLook.line
+            lineFront: SettingsState.v("pushBorders") ? Appearance.colour.accent : SettingsLook.line
+            menuWidth: SettingsState.v("menuW") * root.map.zoom
+            ringOver: SettingsState.v("fullscreenEdge")
+            pane: SettingsLook.pane
+            skin: root.skin
+            ink: root.ink
         }
     }
 
@@ -92,6 +71,7 @@ MapBlock {
 
             required property int index
 
+            readonly property bool front: pane.index === 0 && root.map.subject === "colours" && SettingsState.v("pushBorders")
             readonly property real split: Math.round(root.height * 0.62)
 
             y: pane.index ? pane.split + root.map.gap / 2 : 0
@@ -101,8 +81,8 @@ MapBlock {
             opacity: 1 - root.focal
             radius: root.radius
             color: root.skin
-            stroke: root.outline
-            strokeWidth: root.outlineWidth
+            stroke: pane.front && !root.hot ? Appearance.colour.accent : root.outline
+            strokeWidth: pane.front ? 2 : root.outlineWidth
 
             SquircleRect {
                 id: strip
@@ -142,16 +122,5 @@ MapBlock {
                 }
             }
         }
-    }
-
-    MapLabel {
-        x: root.width * 0.04 + root.frame + root.map.gap
-        y: root.height * 0.06 + root.frame + root.map.gap
-        visible: opacity > 0
-        opacity: root.focal
-        part: "windows"
-        named: root.map.named
-        ink: root.ink
-        glyph: 26
     }
 }

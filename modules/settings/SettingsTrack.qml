@@ -24,7 +24,7 @@ Item {
 
     readonly property real span: Math.max(0.0001, root.to - root.from)
     readonly property real fraction: Math.max(0, Math.min(1, (root.value - root.from) / root.span))
-    readonly property real thumb: 10
+    readonly property real thumb: 20
     readonly property real travel: Math.max(1, root.width - root.thumb)
     readonly property bool marked: root.warnAbove > root.from && root.warnAbove < root.to
 
@@ -95,17 +95,17 @@ Item {
     }
 
     SquircleRect {
-        x: root.at + 9
+        x: root.at
         width: Math.max(0, root.width - x)
-        height: 8
+        height: 6
         anchors.verticalCenter: parent.verticalCenter
         pill: "object"
         color: Appearance.colour.fillStrong
     }
 
     SquircleRect {
-        width: Math.max(0, root.at - 9)
-        height: 8
+        width: root.at
+        height: 6
         anchors.verticalCenter: parent.verticalCenter
         pill: "object"
         color: root.hue
@@ -125,15 +125,17 @@ Item {
         x: root.at - width / 2
         anchors.verticalCenter: parent.verticalCenter
         width: root.thumb
-        height: grip.value
-        radius: 5
+        height: width
+        scale: grip.value
+        pill: "object"
         color: root.hue
     }
 
     Follow {
         id: grip
 
-        target: pointer.pressed ? 30 : pointer.containsMouse ? 27 : 24
+        epsilon: Appearance.animation.fadeEpsilon
+        target: pointer.pressed ? 1.2 : pointer.containsMouse ? 1.1 : 1
         startsAtTarget: true
     }
 

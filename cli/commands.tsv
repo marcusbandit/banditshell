@@ -206,7 +206,7 @@ rule	dev password ssh,agent,gpg,login,keyring,new,confirm,sudo,service,root,wron
 verb	help	this list; banditshell help <command> for one
 rule	help @command
 values	theme	rendered slate
-values	page	home sidebar launcher notifications widgets windows wallpaper arc internet sound screens colours bluetooth input power apps wifi wired vpn output mic mixer alerts light colour type shape clipboard modes clock screentime keyboard shortcuts pointer tablet pen battery powermode lock defaults startup files terminal capture region access updates shell about
+values	page	home sidebar launcher notifications widgets windows wallpaper quick internet sound screens colours bluetooth input power apps wifi wired vpn output mic mixer alerts light colour type shape clipboard modes clock screentime keyboard shortcuts pointer tablet pen battery powermode lock defaults startup files terminal capture region access updates shell about
 values	layer	letters more
 values	package	action-runs agent-limits apps arc audio bar build-queue calculator capture cheatsheet clipboard clock compositor core desktop display events files host island keyboard launcher launcher-ai launcher-devops launcher-online launcher-shell launcher-system launcher-tools lock media mixer network notifications password pen plugin-status power quickcontrols reminders screentime session settings stream tour updates wallpaper windows
 values	rule	L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19

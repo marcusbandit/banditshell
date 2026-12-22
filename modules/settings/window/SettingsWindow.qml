@@ -18,6 +18,7 @@ FloatingWindow {
     SettingsApp {
         anchors.fill: parent
         screen: root.screen?.name ?? ""
+        desk: root.screen ? Qt.size(Math.max(root.width, root.screen.width), Math.max(root.height, root.screen.height)) : Qt.size(root.width, root.height)
         aspect: root.screen ? root.screen.width / Math.max(1, root.screen.height) : 16 / 9
     }
 }

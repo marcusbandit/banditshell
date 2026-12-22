@@ -159,6 +159,10 @@ Singleton {
     Connections {
         target: Host
 
+        function onArrived(): void {
+            root.cancel();
+        }
+
         function onLeft(): void {
             root.cancel();
         }

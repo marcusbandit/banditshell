@@ -49,6 +49,21 @@ Column {
         }
     }
 
+    SettingsRowFrame {
+        width: parent.width
+        visible: Bluetooth.canWake(root.d) && (root.st === "on" || root.st === "paired")
+        card: true
+        label: "Wake this computer"
+        onActivated: Bluetooth.setWakeAllowed(root.d, !root.d.wakeAllowed)
+
+        Toggle {
+            Accessible.name: "Wake this computer"
+            anchors.verticalCenter: parent.verticalCenter
+            checked: !!root.d?.wakeAllowed
+            onToggled: Bluetooth.setWakeAllowed(root.d, !root.d.wakeAllowed)
+        }
+    }
+
     Flow {
         width: parent.width
         spacing: Appearance.padding.small

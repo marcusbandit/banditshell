@@ -4,6 +4,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.settings
+import qs.modules.settings.window.pages.launcher
 import "../../../services/quicklinks.js" as Quicklinks
 
 Column {
@@ -23,7 +24,7 @@ Column {
         })
 
     width: parent ? parent.width : 0
-    spacing: Appearance.stroke.line
+    spacing: SettingsLook.gap
 
     function drop(at: int): void {
         const link = root.list[at];
@@ -39,7 +40,7 @@ Column {
         });
     }
 
-    component Editor: Column {
+    component Editor: EditorPane {
         id: form
 
         property var link: root.blank
@@ -60,15 +61,6 @@ Column {
             SettingsView.drop(`${form.draft.name} saved`, "link", null);
             root.editing = -1;
         }
-
-        width: root.width
-        spacing: Appearance.padding.small
-        topPadding: Appearance.padding.small
-        bottomPadding: Appearance.padding.normal
-        leftPadding: Appearance.padding.normal
-        rightPadding: Appearance.padding.normal
-
-        readonly property real inner: form.width - form.leftPadding - form.rightPadding
 
         Row {
             spacing: Appearance.padding.small
@@ -142,85 +134,48 @@ Column {
         }
     }
 
-    Repeater {
-        id: links
+    Shelf {
+        id: shelf
 
-        model: root.list
+        Repeater {
+            model: root.list
 
-        delegate: Column {
-            id: entry
+            delegate: ShelfTile {
+                id: tile
 
-            required property var modelData
-            required property int index
+                required property var modelData
+                required property int index
 
-            readonly property bool open: root.editing === entry.index
-            readonly property bool loose: line.loose
-
-            width: root.width
-
-            SettingsRowFrame {
-                id: line
-
-                width: root.width
-                card: true
-                joinedAbove: entry.index > 0 && !(links.itemAt(entry.index - 1)?.open ?? true)
-                joinedBelow: !entry.open
-                looseAbove: entry.index > 0 && (links.itemAt(entry.index - 1)?.loose ?? false)
-                looseBelow: entry.index < links.count - 1 ? (links.itemAt(entry.index + 1)?.loose ?? false) : adder.loose
-                icon: Quicklinks.takes(entry.modelData) ? "travel_explore" : "link"
-                label: entry.modelData.name
-                detail: `${Quicklinks.cleanKeyword(entry.modelData.keyword)} · ${Quicklinks.hostOf(entry.modelData.url)}`
-                selected: entry.open
-                onActivated: root.editing = entry.open ? -1 : entry.index
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "edit"
-                    tip: entry.open ? "close" : "edit"
-                    on: entry.open
-                    onClicked: root.editing = entry.open ? -1 : entry.index
-                }
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "close"
-                    tip: "remove"
-                    onClicked: root.drop(entry.index)
-                }
+                width: shelf.cell
+                keyword: Quicklinks.cleanKeyword(tile.modelData.keyword)
+                title: tile.modelData.name
+                body: Quicklinks.hostOf(tile.modelData.url)
+                selected: root.editing === tile.index
+                onPressed: root.editing = tile.selected ? -1 : tile.index
+                onRemoved: root.drop(tile.index)
             }
+        }
 
-            Loader {
-                active: entry.open
-                visible: active
-                width: root.width
-
-                sourceComponent: Editor {
-                    link: entry.modelData
-                    at: entry.index
-                }
-            }
+        ShelfTile {
+            width: shelf.cell
+            adder: true
+            title: "Add a quicklink"
+            selected: root.editing === root.adding
+            onPressed: root.editing = selected ? -1 : root.adding
         }
     }
 
-    SettingsRowFrame {
-        id: adder
+    Repeater {
+        model: root.editing === -1 ? [] : [root.editing]
 
-        width: root.width
-        card: true
-        joinedAbove: links.count > 0 && !(links.itemAt(links.count - 1)?.open ?? true)
-        looseAbove: links.count > 0 && (links.itemAt(links.count - 1)?.loose ?? false)
-        interactive: root.editing !== root.adding
-        icon: "add_link"
-        label: "Add a quicklink"
-        selected: root.editing === root.adding
-        onActivated: root.editing = root.adding
-    }
+        delegate: Editor {
+            id: open
 
-    Loader {
-        active: root.editing === root.adding
-        visible: active
-        width: root.width
+            required property int modelData
 
-        sourceComponent: Editor {}
+            width: root.width
+            link: root.list[open.modelData] ?? root.blank
+            at: open.modelData
+        }
     }
 }

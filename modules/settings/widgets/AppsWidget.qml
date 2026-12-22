@@ -23,7 +23,6 @@ Column {
         interactive: false
         icon: "music_off"
         label: "Nothing is playing"
-        detail: "apps show up here while they make sound"
     }
 
     Repeater {

@@ -27,8 +27,17 @@ Item {
     function stage(): void {
         root.staged = true;
         const concept = root.build();
-        concept.show("");
+        concept.show(LivePreview.words);
         concept.restoreTo = "";
+    }
+
+    Connections {
+        target: LivePreview
+
+        function onWordsChanged(): void {
+            if (root.staged && root.concept?.input)
+                root.concept.input.text = LivePreview.words;
+        }
     }
 
     function takeOver(): void {

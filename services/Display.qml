@@ -88,7 +88,7 @@ Singleton {
         name: "display"
         owner: root
         acts: ["setLevel", "setWarmth", "setDisplayLevel", "retryDetect"]
-        keys: ["level", "kelvin", "lastWarm", "displays", "displayLevels"]
+        keys: ["level", "kelvin", "lastWarm", "displays", "displayLevels", "ddcutilMissing", "easing"]
     }
 
     function status(): string {
@@ -216,11 +216,13 @@ Singleton {
     }
 
     function setDisplayLevel(display: var, v: real): void {
-        if (!display?.index || link.ask("setDisplayLevel", [display, v], true))
+        if (!display?.index)
             return;
         const levels = Object.assign({}, root.displayLevels);
         levels[display.index] = Brightness.clamp(v, Config.values.launcher.systemControls?.lowestBrightness);
         root.displayLevels = levels;
+        if (link.ask("setDisplayLevel", [display, v], false))
+            return;
         root.markPending([display.index]);
     }
 

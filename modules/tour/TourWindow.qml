@@ -18,7 +18,7 @@ PanelWindow {
     readonly property var frame: win.shell?.frame ?? null
 
     readonly property var flags: ({
-            launcher: win.shell?.launcher?.open ?? false,
+            launcher: win.shell?.launcher?.taken ?? false,
             island: win.shell?.island?.expanded ?? false,
             sidebar: win.shell?.menus?.open ?? false,
             files: Files.windowOpen,

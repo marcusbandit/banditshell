@@ -100,7 +100,7 @@ Singleton {
             SettingsState.refused("turn on Edit Hyprland files first", "shell");
             return "";
         }
-        const clash = root.shell.find(k => k.combo === combo && k.id !== id);
+        const clash = root.shell.find(k => k.combo === combo && k.id !== id && (k.bind.submap ?? "") === (entry.bind.submap ?? ""));
         const b = entry.bind;
         HyprConfig.updateBind(b.id, {
             chord: root.toChord(combo),

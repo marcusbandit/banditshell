@@ -741,6 +741,17 @@ Singleton {
                 headphones: ""
             },
 
+            quick: {
+
+                order: ["network", "bluetooth", "sound", "power", "quiet", "awake", "microphone", "dark", "record", "vpn", "volume", "brightness", "nightlight"],
+
+                hidden: [],
+
+                sliders: "bottom",
+
+                edge: true
+            },
+
             arc: {
                 enabled: false,
 
@@ -1250,6 +1261,13 @@ Singleton {
         const result = Configuration.assign(root.tree, pairs, root.literals);
         if (root.loaded && !result.refused && result.changed.length)
             root.adopt(result.values);
+    }
+
+    function reread(): void {
+        if (root.saving)
+            return;
+        root.lastWritten = "";
+        file.reload();
     }
 
     function adopt(next: var): void {

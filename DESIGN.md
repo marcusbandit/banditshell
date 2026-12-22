@@ -500,14 +500,19 @@ caelestia (Quickshell lets them coexist). Momentum beats the grand plan.
     hued icon keeps its colour there; a page that is off or closed drops it. `colour.hues` picks `off`, `panels` (the default: the rail stays grey
     at rest and an icon takes its hue under the pointer) or `everywhere` (the rail wears them at
     rest too). Code asks `Appearance.huedOr(hue, plain)` so `off` is exactly the old look.
-  - **Settings is the one place colour fills a shape.** Decided 2026-12-22 in #1117, after the
-    owner could not tell the parts of the grey picture apart. The app's front page is a drawn map
-    of the screen, not a miniature of the real desktop: seven flat blocks in a monitor, each in
-    its own hue with its icon and name on it (`window/ScreenMap.qml`). A place's page wears the
-    same hue on its heading, sliders, switches and chosen segments, and greys the other blocks.
-    `SettingsLook.qml` holds every size and hue the app uses; a new control takes its height,
-    plate and gap from there. The map keeps the monitor's shape between 16:10 and 22:10 and is
-    never cropped.
+  - **Settings wears the shell's own look.** Decided 2026-12-22 in #1129, after coloured blocks
+    read as another app. The window is smoked wallpaper glass (`window/SettingsGlass.qml`), rows
+    are `fill` panes, whatever is on or chosen is the white `chosen` plate, icon buttons are round
+    pills, and a place's hue sits on its icon and nowhere else. The front page is a drawn map of
+    the screen (`window/ScreenMap.qml`): glass panes with a hairline edge over the real wallpaper,
+    in a dark monitor. `SettingsLook.qml` holds every size, line and pane colour. The map keeps
+    the monitor's shape between 16:10 and 22:10 and is never cropped.
+  - **Every place in settings has its own page.** `window/pages/<Place>Page.qml` lays out a
+    place, `window/pictures/<Place>Picture.qml` draws a computer place in the monitor. Pages are
+    built from `PageGroup`, `PageRows`, `PagePane` and `PageFold`, and a test fails when a page
+    drops a setting `places.js` gives it. A control of the page's own sits in a `PageSetting`,
+    which carries the row, its reset and the search flash; a choice shown as a picture is a
+    `PageChoice`. A page's own parts live in `window/pages/<place>/`.
   - **The Monocraft constraint is load-bearing.** Pixel-font stems are one device pixel, so
     anti-aliasing has nothing to work with and mid-tones turn text to mush. Pixel text goes a bright
     stop on a dark one. **Never on a mid tone.** That is why the panel is the darkest ramp stop and
@@ -880,6 +885,9 @@ banditshell/
 │   │                            override follow. No QML in it, tested in node
 │   ├── Tray.qml                 StatusNotifierItem host: what runs without a window
 │   ├── AppIcons.qml             what each app looks like: seen, picked, suggested
+│   ├── Desk.qml                 where the desktop widgets sit on each screen,
+│   │                            told by the shell, moved by the settings app
+│   ├── desk.js                  the widgets' columns, their order and a move
 │   ├── DesktopIndex.qml         every installed desktop entry read once: its
 │   │                            name, icon, Exec program, MimeType and
 │   │                            categories, which Quickshell's own list leaves
@@ -1462,12 +1470,16 @@ banditshell/
 │   │                            2026-10-09 (not mounted in ShellWindow), kept
 │   │                            because the QuickControls edge grew out of it
 │   ├── quickcontrols/
-│   │   └── QuickControls.qml    the right edge's whole answer: one card, three
-│   │                            rows - sound, brightness, warmth - each an
-│   │                            icon, a slider, a live value. The edge grab
-│   │                            rail keeps the volume's drag and wheel, so
-│   │                            the old muscle memory still works; the
-│   │                            warmth row wears the colour it sets
+│   │   └── QuickControls.qml    the right edge's whole answer: tiles, switches
+│   │                            and sliders. `quick.hidden`, `quick.order` and
+│   │                            `quick.sliders` say which show and where;
+│   │                            `services/QuickSet.qml` works that out once
+│   │                            for the panel, the arc and the settings page.
+│   │                            Missing hardware stays out, an odd last
+│   │                            switch fills its row, and a panel with
+│   │                            nothing left shows everything. The edge rail
+│   │                            keeps the volume's drag and wheel, and
+│   │                            `quick.edge` turns it off
 │   ├── stream/
 │   │   ├── StreamPanel.qml      a band across the stream screen's top: a
 │   │   │                        portrait screen has height to spare and no

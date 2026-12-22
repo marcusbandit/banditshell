@@ -1,0 +1,4 @@
+module qs.modules.settings.window.pages.quick
+BoardItem 1.0 BoardItem.qml
+OpensCard 1.0 OpensCard.qml
+PanelBoard 1.0 PanelBoard.qml

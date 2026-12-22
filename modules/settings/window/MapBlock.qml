@@ -15,6 +15,7 @@ Item {
 
     property bool present: true
     property bool plain: false
+    property bool stays: false
     property real radius: Math.max(6, root.map.unit * 2)
     property real topLeft: root.radius
     property real topRight: root.radius
@@ -27,11 +28,11 @@ Item {
     readonly property bool hot: root.map.pointed === root.part && !root.away
     readonly property real focal: focusing.value
     readonly property color hue: SettingsLook.hueOf(root.part)
-    readonly property color skin: root.present ? root.hue : Appearance.blend(root.map.empty, root.hue, 0.18)
-    readonly property color ink: root.present ? SettingsLook.inkOn(root.hue) : Appearance.colour.text
-    readonly property color faint: Qt.alpha(root.ink, 0.22)
-    readonly property color outline: root.hot ? Appearance.colour.text : root.present ? "transparent" : root.hue
-    readonly property real outlineWidth: root.hot ? 3 : root.present ? 0 : 2
+    readonly property color skin: root.present ? SettingsLook.pane : Qt.alpha(SettingsLook.pane, 0.3)
+    readonly property color ink: root.present ? Appearance.colour.text : Appearance.colour.textDim
+    readonly property color faint: Qt.alpha(Appearance.colour.text, 0.2)
+    readonly property color outline: root.hot ? Appearance.colour.text : SettingsLook.line
+    readonly property real outlineWidth: root.hot ? 2 : 1
 
     readonly property rect aim: root.focused ? root.opened : root.rest
 
@@ -47,7 +48,7 @@ Item {
     y: atY.value * root.map.down + root.leaves.y * leaving.value * root.map.down * 0.12
     width: atWidth.value * root.map.across
     height: atHeight.value * root.map.down
-    opacity: 1 - leaving.value
+    opacity: root.stays ? 1 : 1 - leaving.value
     visible: opacity > 0
     enabled: !root.away
 
@@ -84,7 +85,7 @@ Item {
     Place {
         id: leaving
 
-        target: root.away ? 1 : 0
+        target: root.away && !root.stays ? 1 : 0
         epsilon: 0.004
     }
 

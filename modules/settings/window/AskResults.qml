@@ -16,7 +16,8 @@ Item {
 
     readonly property string text: SettingsView.query.trim()
     readonly property bool open: root.text !== ""
-    readonly property var hits: root.open ? Ask.search(root.text, 5, r => Catalogue.present(r, SettingsState) && Catalogue.present(r.group, SettingsState)) : []
+    property var hits: []
+    readonly property var found: root.open ? Ask.search(root.text, 5, r => Catalogue.present(r, SettingsState) && Catalogue.present(r.group, SettingsState)) : []
     readonly property bool asks: SettingsAsk.available
     readonly property int count: root.hits.length + (root.asks ? 1 : 0)
     readonly property string part: {
@@ -25,6 +26,8 @@ Item {
     }
 
     onTextChanged: root.current = 0
+    onFoundChanged: if (root.found.length !== root.hits.length || root.found.some((hit, i) => hit.row !== root.hits[i].row))
+        root.hits = root.found
 
     function step(by: int): void {
         root.current = Math.max(0, Math.min(root.count - 1, root.current + by));
@@ -93,7 +96,7 @@ Item {
                     required property var modelData
                     required property int index
 
-                    readonly property bool widget: hit.modelData.row.kind === "fact" || hit.modelData.row.kind === "w" && hit.modelData.row.w !== "volume"
+                    readonly property bool widget: ["fact", "board"].includes(hit.modelData.row.kind) || hit.modelData.row.kind === "w" && hit.modelData.row.w !== "volume"
 
                     width: body.width
                     height: cell.height

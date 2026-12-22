@@ -15,6 +15,8 @@ Item {
 
     property bool on: false
 
+    property bool plated: false
+
     signal toggled
 
     Accessible.role: Accessible.CheckBox
@@ -57,6 +59,14 @@ Item {
         speed: Appearance.animation.revealSpeed
         epsilon: Appearance.animation.fadeEpsilon
         startsAtTarget: true
+    }
+
+    SquircleRect {
+        anchors.fill: parent
+        visible: root.plated
+        pill: "object"
+        color: Appearance.colour.fill
+        rim: 1
     }
 
     FocusMark {

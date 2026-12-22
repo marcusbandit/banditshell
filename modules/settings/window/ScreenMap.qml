@@ -24,13 +24,16 @@ Item {
     readonly property real unit: glass.height / 100
     readonly property real zoom: glass.width / 1600
     readonly property real corner: Math.max(8, root.height * 0.02)
-    readonly property color casing: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.34)
+    property real aspect: 16 / 9
+    readonly property color casing: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.ink, 0.35)
+    readonly property color stand: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.text, 0.2)
     readonly property color empty: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.06)
     readonly property real gap: Math.max(6, root.unit * 2.6)
     readonly property real titled: Math.max(30, root.unit * 9)
     readonly property string screen: Settings.screenName
     readonly property real labelX: launcher.start
     readonly property real labelRoom: launcher.room
+    readonly property real labelEnd: quick.rest.x - root.gap
 
     readonly property var openRows: {
         const place = Places.PLACE_BY_ID[root.subject];
@@ -48,20 +51,21 @@ Item {
     }
 
     readonly property var drawn: ({
-            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "specialsShown", "tray", "trayMax"],
+            sidebar: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent", "barScreens", "sbClock", "sbClockSize", "sbDate", "sbUpdate", "sbSound", "sbBatt", "tray", "trayMax"],
             launcher: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
-            notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "islandWidth", "islandList", "islandMusic", "islandDownloads"],
-            widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders"],
-            windows: ["rounding", "power", "border", "pushBorders", "layout", "roundOuter", "bare", "menuW"],
-            wallpaper: ["wallOn", "wallFit"],
-            arc: ["arcEdge", "arcSize", "arcSounds"]
+            notifications: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly", "dndAlarms", "dndUrgent", "nightFrom", "nightTo", "alertSet", "alertVol", "islandWidth", "islandList", "islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"],
+            widgets: ["widgetsOn", "widgetsShown", "widgetClock", "widgetWeather", "widgetMedia", "widgetSystem", "widgetLimits", "widgetBuildQueue", "widgetActionRuns", "widgetReminders", "weatherShow", "weatherUnits"],
+            windows: ["follow", "rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "layout", "anim", "workspaceSlide", "edgeLift", "dropMode", "followSent", "fullscreenEdge", "roundOuter", "bare", "menuW"],
+            wallpaper: ["wallOn", "wallAnim", "wallTransition", "wallReveal"],
+            quick: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
+            colours: ["scheme", "oled", "fontBase", "largerText", "font", "iconFont", "iconScale", "accent", "hues", "surface", "surfaceAlpha"]
         })
 
     readonly property bool told: {
         if (!root.recent || root.subject === "")
             return false;
-        if (!Places.PLACE_BY_ID[root.subject]?.part)
-            return root.subject === "colours";
+        if (!root.drawn[root.subject])
+            return false;
         return !root.drawn[root.subject].includes(root.recent) && !(root.subject === "launcher" && launcher.results.some(r => r.key === root.recent));
     }
 
@@ -99,7 +103,7 @@ Item {
             width: root.height * 0.16
             height: parent.height
             radius: 0
-            color: Appearance.blend(Appearance.colour.surfaceSolid, Appearance.colour.paper, 0.24)
+            color: root.stand
         }
 
         SquircleRect {
@@ -108,7 +112,7 @@ Item {
             width: root.height * 0.42
             height: Math.max(5, root.height * 0.016)
             pill: "object"
-            color: root.casing
+            color: root.stand
         }
     }
 
@@ -119,6 +123,8 @@ Item {
         height: root.height - root.foot
         radius: Math.max(14, root.height * 0.035)
         color: root.casing
+        stroke: SettingsLook.line
+        strokeWidth: 1
     }
 
     SquircleRect {
@@ -207,20 +213,21 @@ Item {
             rest: Qt.rect(root.across * 0.78 - root.gap, widgets.fromTop, root.across * 0.22, root.down * 0.62 - widgets.fromTop)
         }
 
-        MapArc {
-            id: arc
+        MapQuick {
+            id: quick
 
             readonly property real wide: root.unit * 18 + (root.named ? word.full + root.gap * 1.5 : 0)
             readonly property real tall: root.unit * 36
+            readonly property real broad: Math.max(root.unit * 20, root.named ? word.full + root.gap * 2 : 0)
 
             map: root
-            rest: Qt.rect(root.across - arc.wide, root.down - arc.tall - root.gap * 0.6, arc.wide, arc.tall)
+            rest: quick.arc ? Qt.rect(root.across - quick.wide, root.down - quick.tall - root.gap * 0.6, quick.wide, quick.tall) : Qt.rect(root.across - quick.broad, root.down * 0.68, quick.broad, root.down * 0.32 - root.gap)
 
             MapLabel {
                 id: word
 
                 visible: false
-                part: "arc"
+                part: "quick"
                 named: root.named
             }
         }

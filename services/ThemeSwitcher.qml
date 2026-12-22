@@ -12,7 +12,7 @@ Singleton {
     property bool switching: false
 
     property string target: ""
-    property string neutral: Themes.activeName
+    property string neutral: ""
 
     readonly property bool light: Appearance.light
     readonly property string modeSlot: ThemeModes.slotOf(Config.values.colour, root.light)
@@ -29,12 +29,15 @@ Singleton {
     }
 
     function follow(): void {
-        if (Host.guest || Config.values.themeFromWallpaper)
+        if (Host.guest)
             return;
         const name = ThemeModes.targetFor(Config.values.colour, root.light, root.neutral || Config.values.theme, Themes.activeName, Themes.availableNames);
         if (name !== "")
             root.apply(name);
     }
+
+    Component.onCompleted: if (root.neutral === "")
+        root.neutral = Themes.activeName
 
     onLightChanged: root.follow()
     onModeSlotChanged: root.follow()

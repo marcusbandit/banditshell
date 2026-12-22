@@ -22,6 +22,8 @@ function updateEntry(state) {
         return { key: "update", icon: "sync_problem", tone: "warning", title: "Update stuck", hint: DETAILS, rank: 4, opens: UPDATE };
     if (state.update === "available")
         return { key: "update", icon: "system_update_alt", tone: "notice", title: "Update available", hint: DETAILS, rank: 8, opens: UPDATE };
+    if (state.updateMode === "always")
+        return { key: "update", icon: "update", tone: "dim", title: "Up to date", hint: DETAILS, rank: 9, spare: true, opens: UPDATE };
     return null;
 }
 

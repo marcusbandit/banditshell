@@ -102,7 +102,11 @@ const KEY_NAMES = {
     mod: "super", super: "super", super_l: "super", meta: "super", win: "super",
     ctrl: "ctrl", control: "ctrl", alt: "alt", shift: "shift", space: "space", return: "enter", enter: "enter",
     escape: "esc", tab: "tab", backspace: "backspace", grave: "`", slash: "/", comma: ",", period: ".", minus: "-", equal: "=",
-    bracketleft: "[", bracketright: "]", semicolon: ";", apostrophe: "'", backslash: "\\"
+    bracketleft: "[", bracketright: "]", semicolon: ";", apostrophe: "'", backslash: "\\", less: "<",
+    prior: "page up", page_up: "page up", next: "page down", page_down: "page down", caps_lock: "caps lock",
+    xf86audioraisevolume: "volume up", xf86audiolowervolume: "volume down", xf86audiomute: "mute", xf86audiomicmute: "mic mute",
+    xf86audioplay: "play", xf86audiopause: "pause", xf86audionext: "next track", xf86audioprev: "previous track", xf86audiostop: "stop",
+    xf86monbrightnessup: "brighter", xf86monbrightnessdown: "dimmer", xf86calculator: "calculator"
 };
 
 function keyName(raw) {

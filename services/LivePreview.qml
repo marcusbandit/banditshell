@@ -9,6 +9,8 @@ Singleton {
 
     property string part: ""
     property string screen: ""
+    property string words: ""
+    property bool tuned: false
 
     readonly property bool on: root.part !== "" && !Host.guest && !root.elsewhere
 
@@ -33,12 +35,20 @@ Singleton {
         if (link.ask("show", [part, screen], true))
             return;
         root.screen = screen;
+        root.words = "";
         root.part = part;
     }
 
+    function say(words: string): void {
+        if (!link.ask("say", [words], true))
+            root.words = words;
+    }
+
     function tune(pairs: var): void {
-        if (!link.ask("tune", [pairs], true))
-            Config.preview(pairs);
+        if (link.ask("tune", [pairs], true))
+            return;
+        root.tuned = true;
+        Config.preview(pairs);
     }
 
     SharedService {
@@ -46,22 +56,21 @@ Singleton {
 
         name: "livePreview"
         owner: root
-        acts: ["show", "tune"]
+        acts: ["show", "tune", "say"]
     }
 
     Connections {
         target: Host
 
-        function onLeft(): void {
+        function onArrived(): void {
             root.part = "";
         }
-    }
 
-    Timer {
-        interval: 2000
-        repeat: true
-        running: root.part !== "" && !Host.guest
-        onTriggered: if (!Host.present())
-            root.part = ""
+        function onLeft(): void {
+            root.part = "";
+            if (root.tuned)
+                Config.reread();
+            root.tuned = false;
+        }
     }
 }

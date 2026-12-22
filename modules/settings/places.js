@@ -4,77 +4,72 @@
 const PARTS = [
     {
         id: "sidebar", name: "Sidebar", icon: "dock_to_right", kw: "bar rail dock",
-        top: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent"],
-        more: [
-            { t: "Clock and date", rows: ["sbClock", "sbClockSize", "sbDate"] },
-            { t: "Icons", rows: ["sbUpdate", "sbSound", "sbBatt", "specialsShown"] },
-            { t: "Tray", rows: ["tray", "trayMax"] }
-        ]
+        top: ["sidebar", "railWidth", "barScreens", "tray", "trayMax", "iconMode", "persistent", "sbUpdate", "sbSound", "sbGlance", "sbClock", "sbClockSize", "sbDate", "sbBatt"],
+        more: []
     },
     {
         id: "launcher", name: "Launcher", icon: "search", kw: "search menu apps start",
-        top: ["concept", "searchAt", "launcherIcon", "launcherW", "listPinned", "listRecents"],
+        top: ["concept", "searchAt", "launcherW", "launcherIcon", "alphabetW", "alphabetIcon", "alphabetFavourites", "listPinned", "w:chips:0", "listRecents"],
         more: [
-            { t: "Opening", rows: ["launcherScreen", "launcherEscape", "animatePreview", "halfLife"] },
-            { t: "Search results", from: ["launcher", "Search results"] },
-            { t: "When nothing matches", from: ["launcher", "When nothing fits"] },
-            { t: "Typing", from: ["launcher", "Typing"] },
-            { t: "Apps", from: ["launcher", "Apps"] },
-            { t: "Aliases and hotkeys", from: ["launcher", "Aliases and hotkeys"] },
-            { t: "Snippets", from: ["launcher", "Snippets"] },
-            { t: "Quicklinks", from: ["launcher", "Quicklinks"] },
-            { t: "Clipboard", rows: ["clip", "clipMax", "clipDays", "clipIgnore", "clipEnter", "clipText", "clipBlob", "act:importClipse"] },
-            { t: "AI", from: ["launcher", "AI"] },
+            { t: "Computer", rows: ["contents", "shellRecent", "clipboardInSearch", "notificationsInSearch", "shellKeys", "shellActions", "shellTray", "shellWorkspaces", "hiddenFiles", "ignoredFiles"] },
             { t: "Online", from: ["launcher", "Online"] },
-            { t: "System controls", from: ["launcher", "System controls"] },
-            { t: "Power tools", from: ["launcher", "Power tools"] },
-            { t: "Developer tools", from: ["launcher", "Developer tools"] },
-            { t: "Utilities", from: ["launcher", "Utilities"] },
+            { t: "System", from: ["launcher", "System controls"] },
+            { t: "Developer", rows: ["devOpsSsh", "devOpsPorts", "devOpsServices", "devOpsContainers", "devOpsPhone", "projectFolders", "projectDepth", "projectSkip", "scriptsFolder"] },
+            { t: "When nothing matches", rows: ["fallbackWeb", "fallbackYoutube", "fallbackWikipedia", "fallbackMaps", "fallbackTerminal", "webSearch"] },
+            { t: "Quicklinks", from: ["launcher", "Quicklinks"] },
+            { t: "Snippets", from: ["launcher", "Snippets"] },
+            { t: "Aliases and hotkeys", from: ["launcher", "Aliases and hotkeys"] },
+            { t: "Clipboard", rows: ["clip", "clipDays", "clipEnter", "clipIgnore"] },
+            { t: "AI", from: ["launcher", "AI"] },
+            { t: "Opening", rows: ["launcherScreen", "launcherEscape", "animatePreview", "halfLife"] },
+            { t: "Hidden apps, folders and icons", rows: ["w:chips:1", "w:folders:0", "w:overrides:0"] },
+            { t: "Answers", rows: ["currency", "skinTone", "passwordLength", "reminderHour"] },
+            { t: "Notes", rows: ["noteFolders", "noteSkip", "noteVault", "quickNoteFolder"] },
+            { t: "Focus timer", rows: ["focusMinutes", "breakMinutes", "longBreakMinutes", "roundsBeforeLongBreak"] },
+            { t: "Clipboard limits", rows: ["clipMax", "clipText", "clipBlob", "act:importClipse"] },
             { t: "Plugins", from: ["launcher", "Plugins"] }
         ]
     },
     {
         id: "notifications", name: "Notifications", icon: "notifications", kw: "popups island alerts quiet",
-        top: ["notifPlace", "notifTimeout", "notifPopups", "alerts", "dnd", "dndNightly"],
+        top: ["notifPlace", "notifTimeout", "notifPopups", "dnd", "dndNightly", "nightFrom", "nightTo", "w:modes"],
         more: [
-            { t: "Sounds", rows: ["alertSet", "alertVol"] },
-            { t: "By app", rows: ["notifHistory", "w:rules"] },
-            { t: "Top island", from: ["notifications", "The island"] },
-            { t: "Modes", rows: ["w:modes"] }
+            { t: "By app", rows: ["w:rules", "notifHistory"] },
+            { t: "Sounds", rows: ["alerts", "alertSet", "alertVol"] },
+            { t: "Top island", rows: ["islandMusic", "islandDownloads", "islandLevels", "islandShots", "islandCopied", "islandPrivacy", "islandBluetooth", "islandWifi"] },
+            { t: "Island size and time", rows: ["islandGlance", "islandWidth", "islandList"] }
         ]
     },
     {
         id: "widgets", name: "Widgets", icon: "widgets", kw: "desktop cards",
         top: ["w:widgetPicker", "widgetsOn", "widgetsShown"],
         more: [
-            { t: "Weather", from: ["clock", "Weather"] },
-            { t: "Alarms and timers", from: ["clock", "Alarms"] },
-            { t: "Other time zones", from: ["clock", "Other time zones"] },
-            { t: "Calendar", from: ["clock", "Calendar"] },
-            { t: "Clock helper", from: ["clock", "Ask"] },
+            { t: "Clock", rows: ["w:clocks", "rightForward"] },
+            { t: "Weather", rows: ["weatherPlace", "weatherUnits", "weatherMinutes", "weatherShow"] },
+            { t: "Build queue", from: ["widgets", "Build queue"] },
+            { t: "GitHub Actions", from: ["widgets", "GitHub Actions"] },
+            { t: "Alarms and timers", rows: ["snooze", "ring", "catchUp", "timerMax", "alarmMax", "cloud", "cloudSeconds"] },
             { t: "Editing with AI", from: ["widgets", "Edit widget"] }
         ]
     },
     {
         id: "windows", name: "Windows", icon: "web_asset", kw: "corners borders tiling",
-        top: ["follow", "rounding", "power", "border", "pushBorders", "anim"],
+        top: ["rounding", "power", "border", "gapsIn", "borderSize", "pushBorders", "follow", "w:winLayouts", "anim", "workspaceSlide"],
         more: [
-            { t: "Layout", rows: ["w:winLayouts"] },
-            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent", "workspaceSlide"] },
+            { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent"] },
             { t: "Screen edges", rows: ["roundOuter", "fullscreenEdge", "bare", "menuW"] }
         ]
     },
     {
         id: "wallpaper", name: "Wallpaper", icon: "image", kw: "background picture",
-        top: ["w:walls", "wallTarget", "wallTransition", "wallAnim"],
+        top: ["wallTarget", "w:walls", "w:wallPlace", "wallTransition", "wallReveal", "act:installCutout", "wallAnim", "wallAudio"],
         more: [
-            { t: "Reveal", rows: ["wallReveal", "act:installCutout"] },
-            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir", "wallAudio"] }
+            { t: "Picture", rows: ["wallOn", "wallFit", "wallDir"] }
         ]
     },
     {
-        id: "arc", name: "Edge arc", icon: "line_curve", kw: "pie radial right edge",
-        top: ["arcEdge", "arcSize", "arcSounds"],
+        id: "quick", name: "Quick settings", icon: "tune", kw: "quick controls panel right edge arc pie radial tiles",
+        top: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
         more: []
     }
 ];
@@ -84,18 +79,16 @@ const COMPUTER = [
         id: "internet", name: "Internet", icon: "wifi", kw: "network wifi",
         top: ["w:networkManager", "wifi", "w:nets", "autoJoin", "netCheck"],
         more: [
-            { t: "Wi-Fi", rows: ["keepFresh", "portalUri"] },
             { t: "Ethernet", rows: ["wired"] },
-            { t: "Hotspot", rows: ["hotspot"] },
-            { t: "VPN", rows: ["w:tunnels"] }
+            { t: "Hotspot", rows: ["hotspot", "hotspotName", "hotspotPass", "hotspotBand"] },
+            { t: "VPN", rows: ["w:tunnels"] },
+            { t: "More Wi-Fi", rows: ["keepFresh", "portalUri"] }
         ]
     },
     {
         id: "sound", name: "Sound", icon: "volume_up", kw: "audio speakers",
-        top: ["w:volume", "output", "input", "micLevel", "overAmp"],
+        top: ["w:volume", "w:apps", "output", "input", "micLevel", "volStep", "overAmp"],
         more: [
-            { t: "Volume by app", rows: ["w:apps"] },
-            { t: "Volume keys", rows: ["volStep"] },
             { t: "Speakers and headphones", rows: ["roleSpeakers", "roleHeadphones"] },
             { t: "Dictation", from: ["mic", "Dictation"] },
             { t: "Media keys", from: ["alerts", "Media"] }
@@ -103,21 +96,17 @@ const COMPUTER = [
     },
     {
         id: "screens", name: "Screens", icon: "desktop_windows", kw: "monitor display",
-        top: ["scr:layout", "scr:scale", "scr:res", "scr:hz", "level", "warmth", "nightSched"],
+        top: ["scr:layout", "scr:res", "scr:hz", "scr:scale", "scr:rot", "level", "warmth", "nightSched", "warmFrom", "warmTo"],
         more: [
-            { t: "This screen", rows: ["scr:on", "scr:mirror", "scr:rot", "scr:vrr", "scr:ws", "scr:bar"] },
-            { t: "Night light", rows: ["warmest", "warmFrom", "warmTo"] }
+            { t: "This screen", rows: ["scr:on", "scr:mirror", "scr:vrr", "scr:ws", "scr:bar"] },
+            { t: "More night light", rows: ["warmest", "warmEase"] }
         ]
     },
     {
         id: "colours", name: "Colour and text", icon: "palette", kw: "theme look appearance",
-        top: ["scheme", "oled", "w:themes", "fontBase", "font"],
+        top: ["scheme", "oled", "w:themes", "w:themeEditor", "surface", "surfaceAlpha", "hues", "fontBase", "font", "iconFont", "iconScale", "accent"],
         more: [
-            { t: "Icons", rows: ["iconFont", "iconScale"] },
-            { t: "Accent colour", rows: ["accent", "hues", "fromWall"] },
-            { t: "Panels", rows: ["surface", "surfaceAlpha"] },
             { t: "Day and night themes", rows: ["lightTheme", "darkTheme"] },
-            { t: "Make a theme", rows: ["w:themeEditor"] },
             { t: "Accessibility", from: ["access", ""] }
         ]
     },
@@ -128,9 +117,9 @@ const COMPUTER = [
     },
     {
         id: "input", name: "Keyboard and mouse", icon: "keyboard", kw: "keys pointer touchpad",
-        top: ["w:kbLayouts", "kbRate", "kbDelay", "mouseSpeed", "naturalScroll"],
+        top: ["w:kbLayouts", "kbRate", "kbDelay", "mouseSpeed", "mouseNatural"],
         more: [
-            { t: "Touchpad", rows: ["padSpeed", "tapClick"] },
+            { t: "Touchpad", rows: ["padSpeed", "naturalScroll", "tapClick"] },
             { t: "Shortcuts", rows: ["w:keys:0"] },
             { t: "Shortcuts in Files", rows: ["w:keys:1"] },
             { t: "Shortcut sheet", from: ["keyboard", "Hotkey sheet"] },
@@ -150,11 +139,10 @@ const COMPUTER = [
     },
     {
         id: "apps", name: "Apps and updates", icon: "apps", kw: "system defaults",
-        top: ["w:update", "defBrowser", "defFiles", "defTerm", "clock24", "firstDay"],
+        top: ["w:update", "updChannel", "defBrowser", "defFiles", "defTerm", "defMail", "defImages", "defVideo", "clock24", "dateFormat", "firstDay", "weekNumbers"],
         more: [
-            { t: "Other default apps", rows: ["defMail", "defImages", "defVideo"] },
             { t: "Startup apps", rows: ["w:startup"] },
-            { t: "Time and language", rows: ["dateFormat", "weekNumbers", "autoZone", "zone", "lang", "region"] },
+            { t: "Time zone and language", rows: ["autoZone", "zone", "lang", "region"] },
             { t: "Files", from: ["files", ""] },
             { t: "Terminal in Files", from: ["terminal", ""] },
             { t: "Screenshots", from: ["capture", "Screenshots"] },
@@ -168,6 +156,7 @@ const COMPUTER = [
     }
 ];
 
+const FORMER = Object.assign(Object.create(null), { arc: "quick", vpn: "w:tunnels", shortcuts: "w:keys:0" });
 const PLACES = PARTS.concat(COMPUTER);
 const PLACE_BY_ID = Object.create(null);
 const HOME_OF = {};
@@ -264,7 +253,7 @@ function spotOf(row, pointed) {
 }
 
 function resolve(name) {
-    const key = String(name || "");
+    const key = FORMER[name] || String(name || "");
     if (!key || key === "home")
         return { place: "home", section: "", row: null };
     if (PLACE_BY_ID[key])

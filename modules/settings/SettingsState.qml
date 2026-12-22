@@ -7,10 +7,12 @@ import qs.config
 import qs.services
 import "catalogue.js" as Catalogue
 import "durations.js" as Durations
+import "launcher-place.js" as LauncherPlace
 import "../../services/dictation-events.js" as DictationEvents
 import "screens.js" as Screens
 import "settings-store.js" as Store
 import "../../config/files-zoom.js" as FilesZoom
+import "../../services/quick-set.js" as Quick
 
 Singleton {
     id: root
@@ -43,7 +45,8 @@ Singleton {
 
     property bool storing: false
 
-    readonly property bool saving: saver.running || root.storing || HyprConfig.applying || Object.keys(Monitors.queued).length > 0 || Hotspot.dirty || Hotspot.working || Assistant.saving
+    readonly property bool working: HyprConfig.applying || Object.keys(Monitors.queued).length > 0 || Network.enrollingName !== "" || Network.hiddenBusy
+    readonly property bool saving: saver.running || root.storing || root.working || Hotspot.dirty || Hotspot.working || Assistant.saving
 
     SharedService {
         id: link
@@ -60,7 +63,7 @@ Singleton {
     property var linked: []
 
     function share(): void {
-        root.linked = [Assistant, Clipboard, Clock, DarkMode, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
+        root.linked = [Assistant, Clipboard, Clock, DarkMode, Desk, Dictation, Display, Localisation, Modes, Notifications, PenButtons, PenMap, Polkit, PowerProfile, SessionControl, ThemeEditor, ThemeSwitcher, Tray, Update, Wallpaper, Weather];
     }
 
     function reloadShell(): void {
@@ -126,6 +129,18 @@ Singleton {
                 read: v => (v || []).join(" "),
                 write: v => String(v).trim().split(/\s+/).filter(Boolean)
             },
+            quickOrder: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            quickHidden: {
+                read: v => Quick.read(v),
+                write: v => Quick.write(v)
+            },
+            barScreens: {
+                read: v => Catalogue.screensRead(v),
+                write: v => Catalogue.screensWritten(v)
+            },
             termColours: {
                 read: v => v === "theme" ? "theme" : JSON.stringify(v) === JSON.stringify(Config.defaults.files.terminal.palette) ? "one dark" : "custom",
                 write: v => v === "theme" ? "theme" : Config.defaults.files.terminal.palette
@@ -166,6 +181,18 @@ Singleton {
                 read: v => Notifications.endsLabel(v),
                 write: v => Notifications.deadlineFor(v)
             },
+            nightFrom: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            nightTo: {
+                read: v => Display.minutesOf(v),
+                write: v => Display.clockOf(v)
+            },
+            actionRepos: {
+                read: v => (Array.isArray(v) ? v : [v]).filter(Boolean).join(", "),
+                write: v => Catalogue.repoNames(v)
+            },
             rules: {
                 read: v => v,
                 write: v => Array.isArray(v) ? Notifications.rulesFromList(v) : v
@@ -187,6 +214,7 @@ Singleton {
             aiBackend: "launcher.ai.backend",
             aiModel: "launcher.ai.model",
             aiAddress: "launcher.ai.openaiAddress",
+            aiOllama: "launcher.ai.ollamaAddress",
             keepFresh: "network.keepListFresh",
             netCheck: "network.checkForInternet",
             portalUri: "network.portalUri",
@@ -196,6 +224,7 @@ Singleton {
             roleHeadphones: "audio.headphones",
             warmest: "screen.warmest",
             nightSched: "screen.schedule",
+            warmEase: "screen.easeMinutes",
             warmFrom: "screen.warmFrom",
             warmTo: "screen.warmTo",
             clock24: "region.clock24",
@@ -205,7 +234,6 @@ Singleton {
             reduceMotion: "access.lessMotion",
             largerText: "access.largerText",
             contrast: "access.moreContrast",
-            fromWall: "themeFromWallpaper",
             scheme: "colour.mode",
             oled: "colour.oled",
             accent: "colour.accent",
@@ -237,6 +265,7 @@ Singleton {
             workspaceSlide: "anim.workspaceSlide",
             sidebarW: "sidebar.width",
             railWidth: "sidebar.railWidth",
+            barScreens: "sidebar.perScreen",
             sbStyle: "sidebar.style",
             sbGlance: "sidebar.glance",
             sbBright: "sidebar.status.brightness",
@@ -250,6 +279,8 @@ Singleton {
             widgetBuildQueue: "widgets.buildQueue",
             widgetActionRuns: "widgets.actionRuns",
             widgetReminders: "widgets.reminders",
+            buildQueueUrl: "widgets.buildQueueUrl",
+            actionRepos: "widgets.actionRepos",
             widgetEditClaudeModel: "widgets.edit.claudeModel",
             widgetEditClaudeEffort: "widgets.edit.claudeEffort",
             widgetEditGeminiModel: "widgets.edit.geminiModel",
@@ -259,7 +290,6 @@ Singleton {
             persistent: "sidebar.workspaces.persistent",
             trayMax: "sidebar.tray.max",
             tray: "sidebar.tray.enabled",
-            specialsShown: "sidebar.workspaces.rack",
             sbClock: "sidebar.clock.style",
             sbClockSize: "sidebar.clock.size",
             sbClockWide: "sidebar.clock.wideStyle",
@@ -314,10 +344,19 @@ Singleton {
             systemRecordingFolder: "launcher.systemControls.recordingFolder",
             currency: "launcher.currency",
             launcherIcon: "launcher.iconSize",
+            alphabetIcon: "launcher.alphabet.icon",
+            alphabetW: "launcher.alphabet.width",
+            alphabetFavourites: "launcher.alphabet.favourites",
+            shellRecent: "launcher.shell.recent",
+            shellKeys: "launcher.shell.keys",
+            shellActions: "launcher.shell.actions",
+            shellTray: "launcher.shell.tray",
+            shellWorkspaces: "launcher.shell.workspaces",
             halfLife: "launcher.halfLifeDays",
             scriptsFolder: "launcher.powerTools.scriptsFolder",
             projectFolders: "launcher.powerTools.projectFolders",
             projectDepth: "launcher.powerTools.projectDepth",
+            projectSkip: "launcher.powerTools.projectSkip",
             noteFolders: "launcher.powerTools.noteFolders",
             noteVault: "launcher.powerTools.noteVault",
             noteSkip: "launcher.powerTools.noteSkip",
@@ -346,6 +385,12 @@ Singleton {
             notifPlace: "notifications.placement",
             islandDownloads: "island.downloads",
             islandMusic: "island.nowPlaying",
+            islandLevels: "island.levels",
+            islandShots: "island.moments.screenshot",
+            islandCopied: "island.moments.copied",
+            islandPrivacy: "island.moments.privacy",
+            islandBluetooth: "island.moments.bluetooth",
+            islandWifi: "island.moments.wifi",
             islandGlance: "island.glanceSeconds",
             islandWidth: "island.width",
             islandList: "island.listHeight",
@@ -354,7 +399,10 @@ Singleton {
             dnd: "notifications.quiet",
             dndUntil: "notifications.quietUntil",
             dndAlarms: "notifications.letAlarms",
+            dndUrgent: "notifications.criticalThrough",
             dndNightly: "notifications.nightly",
+            nightFrom: "notifications.nightFrom",
+            nightTo: "notifications.nightTo",
             rules: "notifications.rules",
             alerts: "sound.alerts",
             alertSet: "sound.alertSet",
@@ -389,6 +437,7 @@ Singleton {
             streamScreen: "stream.screen",
             streamHeight: "stream.height",
             lockBlur: "lock.blur",
+            lockClock: "lock.clockLayout",
             lockDim: "lock.dim",
             lockDesat: "lock.desaturate",
             filesView: "files.view",
@@ -404,6 +453,12 @@ Singleton {
             sheetBoard: "cheatsheet.board",
             touchEdges: "control.touchEdges",
             arcEdge: "arc.enabled",
+            quickOrder: "quick.order",
+            quickHidden: "quick.hidden",
+            quickSliders: "quick.sliders",
+            quickEdge: "quick.edge",
+            quickEdgeLength: "screen.grabFraction",
+            quickLinger: "screen.linger",
             arcSounds: "arc.sounds",
             arcSize: "arc.size",
             gestureFeel: "control.pullCommit",
@@ -416,6 +471,7 @@ Singleton {
             branch: "updates.branch",
             remote: "updates.remote",
             updEvery: "updates.interval",
+            updChannel: "updates.channel",
             sourceEdits: "sourceEdits.acknowledged",
             chargeLimit: "battery.holdCharge",
             chargeMax: "battery.holdAt",
@@ -438,6 +494,10 @@ Singleton {
             power: "roundingPower",
             border: "gapsOut"
         })
+    readonly property bool hyprland: Compositor.isHyprland
+    readonly property int screenCount: Quickshell.screens.length
+    readonly property bool cropped: Wallpaper.spills(Wallpaper.currentOn(Settings.screenName), Wallpaper.screenAspect(Settings.screenName))
+
     readonly property bool followed: !!Config.values.compositor.follow && Compositor.available && !Config.values.edge.bare
     property string unfollowedBy: ""
 
@@ -515,7 +575,7 @@ Singleton {
         case "region":
             return Localisation.formatsId;
         case "theme":
-            return Config.values.theme;
+            return Themes.activeName;
         case "sidebar":
             return SidebarState.enabled;
         case "sheetKeyboard":
@@ -564,9 +624,13 @@ Singleton {
         case "kbDelay":
         case "kbRate":
         case "mouseSpeed":
+        case "mouseNatural":
         case "naturalScroll":
         case "tapClick":
             return root.hyprRead(k);
+        case "gapsIn":
+        case "borderSize":
+            return root.hyprAsked(k) ?? Compositor[k];
         case "layout":
             return root.layoutId;
         case "padSpeed":
@@ -586,10 +650,16 @@ Singleton {
         }
         if (root.plannedKey(k))
             return root.planDefaults[k];
+        if (root.inputOptions.includes(k))
+            return root.hyprOptions[k].fallback;
         return undefined;
     }
 
+    readonly property var inputOptions: ["kbDelay", "kbRate", "mouseSpeed", "mouseNatural", "naturalScroll", "tapClick"]
+
     function resettable(k: string): bool {
+        if (root.inputOptions.includes(k))
+            return root.optionsProbed;
         const cfg = root.configBacked[k];
         if (!cfg || root.follows(k) || !Catalogue.resettable(root.rowOf(k)))
             return false;
@@ -754,8 +824,11 @@ Singleton {
         case "kbDelay":
         case "kbRate":
         case "mouseSpeed":
+        case "mouseNatural":
         case "naturalScroll":
         case "tapClick":
+        case "gapsIn":
+        case "borderSize":
         case "layout":
             return root.hyprWrite(k, value);
         case "padSpeed":
@@ -869,6 +942,9 @@ Singleton {
     property bool denied: false
 
     function set(k: string, value: var): void {
+        const nightEnd = k === "nightFrom" ? "nightTo" : k === "nightTo" ? "nightFrom" : "";
+        if (nightEnd && value === root.v(nightEnd))
+            return;
         const before = root.v(k);
         if (JSON.stringify(before) === JSON.stringify(value)) {
             if (k === "scheme")
@@ -976,6 +1052,10 @@ Singleton {
         return !root.stagedSpec(name)?.disabled;
     }
 
+    function barOn(name: string): bool {
+        return SidebarState.visibleOn(name);
+    }
+
     function screenMirror(name: string): string {
         return root.stagedSpec(name)?.mirror ?? "";
     }
@@ -1003,7 +1083,7 @@ Singleton {
         case "hz":
             return spec ? `${Math.round(+(spec.mode.split("@")[1] ?? 0))}` : "";
         case "scale":
-            return spec ? Math.round(spec.scale * 100) / 100 : 1;
+            return spec ? Math.round(spec.scale * 10000) / 10000 : 1;
         case "rot":
             return spec ? (spec.transform % 4) * 90 : 0;
         case "vrr":
@@ -1070,7 +1150,8 @@ Singleton {
                 const rates = root.modesOf(name).filter(m => m.w === wh[0] && m.h === wh[1]).map(m => m.hz);
                 rates.sort((a, b) => Math.abs(a - hz) - Math.abs(b - hz));
                 return root.stageSize(name, {
-                    mode: Monitors.modeString(wh[0], wh[1], rates[0] ?? hz)
+                    mode: Monitors.modeString(wh[0], wh[1], rates[0] ?? hz),
+                    scale: Screens.cleanScale(wh[0], wh[1], spec.scale) || 1
                 });
             }
         case "hz":
@@ -1378,6 +1459,11 @@ Singleton {
         return out;
     }
 
+    readonly property var scales: {
+        const rect = Screens.rectOf(Monitors.selected, root.stagedSpec(Monitors.selected));
+        return Screens.scaleChoices(rect.pw, rect.ph);
+    }
+
     readonly property var resolutions: {
         const seen = [];
         const out = [];
@@ -1442,16 +1528,34 @@ Singleton {
     }
 
     readonly property string wifiNet: Network.enabled && Network.connected ? Network.activeName : ""
-    readonly property real launcherPlaced: Panels.host?.forScreen(Settings.screenName)?.launcher?.placedAt ?? -1
+    readonly property real screenHeight: Quickshell.screens.find(s => s.name === Settings.screenName)?.height ?? 0
+    readonly property real launcherPlaced: root.screenHeight > 0 ? root.launcherBox(root.screenHeight).placed : -1
+
+    function launcherBox(height: real): var {
+        return LauncherPlace.box({
+            height,
+            at: root.v("searchAt"),
+            icon: root.v("launcherIcon"),
+            row: Appearance.sizes.rowHeight,
+            inset: Appearance.sizes.border,
+            melt: Appearance.sizes.melt,
+            field: Appearance.font.line.normal,
+            header: Appearance.font.line.small,
+            small: Appearance.padding.small,
+            normal: Appearance.padding.normal,
+            large: Appearance.padding.large
+        });
+    }
 
     readonly property string reach: !Network.managerRunning ? "unknown" : Network.online ? "online" : Network.reachLabel() || (Network.linked ? "checking" : "offline")
 
+    readonly property string btMissing: Bluetooth.available ? "" : "no Bluetooth adapter"
     readonly property string btName: Bluetooth.adapterName || "this machine"
     readonly property var btConnected: Bluetooth.connectedDevices.map(d => d.name || d.deviceName || "device")
     readonly property int btNear: Bluetooth.strangers.length
 
-    readonly property string wiredDetail: Network.wiredConnected ? `${Network.wiredDeviceName}${Network.wiredLabel ? " · " + Network.wiredLabel : ""}` : Network.wiredAvailable ? "unplugged" : "no port"
-    readonly property string wiredFact: [Network.wiredDeviceName, Network.wiredAddress].filter(Boolean).join(" · ")
+    readonly property bool wiredMissing: !Network.wiredAvailable
+    readonly property string wiredDetail: Network.wiredConnected ? `${Network.wiredDeviceName}${Network.wiredLabel ? " · " + Network.wiredLabel : ""}` : Network.wiredAvailable ? "unplugged" : "no Ethernet port"
 
     readonly property int tunnelCount: Tunnels.list.length
 
@@ -1465,6 +1569,7 @@ Singleton {
     readonly property string weatherPlaceTrouble: Weather.failed && Weather.failure === "place" && Weather.failedFor === Weather.location ? Weather.location ? `no place called "${Weather.location}"` : "could not place you" : ""
     readonly property var weatherSuggestion: root.weatherPlaceTrouble !== "" ? Weather.placeSuggestion : null
     readonly property string networkMissing: Network.managerRunning ? "" : Network.managerStarting === "started" ? "Restart the shell to use NetworkManager" : "needs NetworkManager"
+    readonly property string wifiBlocked: root.networkMissing || (!Network.available ? "no Wi-Fi adapter" : !Network.hardwareEnabled ? "blocked by a switch on this computer" : "")
     readonly property string networkTile: Network.managerRunning ? "" : Network.managerStarting === "started" ? "restart the shell" : "needs NetworkManager"
     readonly property string managerStage: Network.managerStarting === "started" ? "restart" : Network.managerStart ? "start" : !Network.managerInstalled && Network.managerInstall ? "install" : ""
     readonly property bool managerInstalled: Network.managerInstalled
@@ -1509,7 +1614,8 @@ Singleton {
 
     readonly property string followDetail: `rounding ${Math.round(Compositor.rounding)} · gaps ${Compositor.gapsOut}`
 
-    readonly property var specialNames: Hypr.specials.map(s => s.label)
+    readonly property var screenNames: Quickshell.screens.map(s => s.name)
+
     readonly property bool hasBattery: Battery.available
     readonly property bool hasLid: Lid.present
     readonly property bool hibernatePossible: Suspension.hibernatePossible
@@ -1571,7 +1677,7 @@ Singleton {
             missing: `${(Assistant.agentInfo?.name ?? "")} is not installed`
         })[Assistant.phase] ?? "" : ""
     readonly property string aiAddressNote: Assistant.keyHeld ? "plain http, so the key is not sent" : ""
-    readonly property string aiModelNote: Assistant.autoNote || (Assistant.modelName ? `${Assistant.modelName} in use` : "")
+    readonly property string aiModelNote: Assistant.autoNote || (Assistant.modelName ? `Using ${Assistant.modelName}` : "")
 
     readonly property string polkitNote: Polkit.serving ? "the shell asks" : "another program asks"
     readonly property string ratesNote: Currency.date ? `rates from ${Currency.date}` : "no rates yet"
@@ -1690,6 +1796,10 @@ Singleton {
                 path: "input:sensitivity",
                 fallback: 0
             },
+            mouseNatural: {
+                path: "input:natural_scroll",
+                fallback: false
+            },
             naturalScroll: {
                 path: "input:touchpad:natural_scroll",
                 fallback: false
@@ -1713,6 +1823,16 @@ Singleton {
             },
             border: {
                 path: "general:gaps_out",
+                integer: true,
+                fallback: 0
+            },
+            gapsIn: {
+                path: "general:gaps_in",
+                integer: true,
+                fallback: 0
+            },
+            borderSize: {
+                path: "general:border_size",
                 integer: true,
                 fallback: 0
             },
@@ -1741,13 +1861,18 @@ Singleton {
     property bool pluginsProbed: false
     property var hyprPlugins: []
     property var hyprMice: []
+    property bool devicesKnown: false
+    property bool touchFound: false
+    property bool penFound: false
+    readonly property bool hasTouch: root.touchFound || !root.devicesKnown
+    readonly property bool hasPen: root.penFound || !root.devicesKnown
     property var pointers: []
     property var liveBinds: []
     property bool switchBindWanted: false
 
     readonly property string switchChord: "SUPER + SPACE"
 
-    readonly property var layoutPool: [["danish", "dk"], ["english (us)", "us"], ["english (uk)", "gb"], ["german", "de"], ["norwegian", "no"], ["swedish", "se"], ["french", "fr"], ["colemak", "us(colemak)"]]
+    readonly property var layoutPool: [["danish", "dk"], ["english (us)", "us"], ["english (uk)", "gb"], ["german", "de"], ["norwegian", "no"], ["swedish", "se"], ["french", "fr"], ["spanish", "es"], ["portuguese", "pt"], ["italian", "it"], ["dutch", "nl"], ["swiss", "ch"], ["belgian", "be"], ["finnish", "fi"], ["icelandic", "is"], ["polish", "pl"], ["czech", "cz"], ["hungarian", "hu"], ["turkish", "tr"], ["greek", "gr"], ["russian", "ru"], ["ukrainian", "ua"], ["japanese", "jp"], ["korean", "kr"], ["colemak", "us(colemak)"], ["dvorak", "us(dvorak)"]]
 
     readonly property var switchOptions: ({
             "grp:switch": "right alt",
@@ -1948,7 +2073,11 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.hyprMice = (JSON.parse(text).mice ?? []).map(m => m.name);
+                    const found = JSON.parse(text);
+                    root.hyprMice = (found.mice ?? []).map(m => m.name);
+                    root.touchFound = (found.touch ?? []).length > 0;
+                    root.penFound = (found.tablets ?? []).length > 0;
+                    root.devicesKnown = true;
                 } catch (e) {}
             }
         }
@@ -2190,13 +2319,15 @@ Singleton {
         return TimeFormat.clock(Math.floor(minutes / 60), minutes % 60);
     }
 
+    readonly property string brightnessMissing: Display.brightnessReady ? "" : Display.ddcutilMissing ? "needs ddcutil" : "no screen responds"
+
     readonly property string scheduleDetail: {
         const mode = Config.values.screen.schedule;
         const w = Display.warmWindow;
         if (mode === "off")
             return "";
         if (!w)
-            return mode === "sunset" ? "needs a place · pick a zone below" : "pick two different times";
+            return mode === "sunset" ? "needs your time zone" : "pick two different times";
         if (!isFinite(w.start) || !isFinite(w.end))
             return mode === "sunset" ? "the sun does not set here now" : "";
         const span = `${TimeFormat.time(new Date(w.start), false)} to ${TimeFormat.time(new Date(w.end), false)}`;
