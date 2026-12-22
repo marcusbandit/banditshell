@@ -18,11 +18,11 @@ PagePane {
         }
 
         PageControl {
-            key: "weekNumbers"
+            of: "weekNumbers"
         }
 
         PageSegments {
-            key: "firstDay"
+            of: "firstDay"
             said: ""
         }
     }

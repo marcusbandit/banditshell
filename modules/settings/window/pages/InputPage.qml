@@ -53,13 +53,13 @@ Column {
 
                     PageSlider {
                         width: rates.share
-                        key: "kbDelay"
+                        of: "kbDelay"
                         label: "Repeat delay"
                     }
 
                     PageSlider {
                         width: rates.share
-                        key: "kbRate"
+                        of: "kbRate"
                         label: "Repeat speed"
                     }
                 }

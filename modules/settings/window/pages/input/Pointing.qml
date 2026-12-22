@@ -35,7 +35,7 @@ Item {
 
         PageSlider {
             width: parent.width
-            key: root.speedKey
+            of: root.speedKey
         }
 
         Repeater {
@@ -45,7 +45,7 @@ Item {
                 required property string modelData
 
                 width: controls.width
-                key: modelData
+                of: modelData
             }
         }
     }

@@ -112,7 +112,7 @@ Item {
                 readonly property int minutes: root.times[lane.modelData.name]
                 readonly property string text: lane.held ?? Durations.choiceFromMinutes(lane.minutes)
 
-                key: lane.modelData.key
+                of: lane.modelData.key
                 headed: false
 
                 Item {

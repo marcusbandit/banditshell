@@ -12,7 +12,7 @@ function lib(file, names, deps) {
     return new Function(...Object.keys(given), `${src}\nreturn { ${names.join(", ")} };`)(...Object.values(given));
 }
 
-const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
+const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "screensRead", "screensWritten", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
 const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf"], { Catalogue });
 const Ask = lib(path.join(SETTINGS, "ask.js"), ["search", "every", "hitFor"], { Catalogue, Places });
 const Asking = lib(path.join(SETTINGS, "asking.js"), ["prompt", "read"], { Catalogue, Places });
@@ -650,4 +650,11 @@ test("every desktop widget has a switch that greys out with the column", () => {
     assert.deepStrictEqual(cards.map(r => r.cfg.split(".")[1]).sort(), Object.keys(lookup(DEFAULTS, "widgets")).filter(k => typeof lookup(DEFAULTS, `widgets.${k}`) === "boolean" && k !== "enabled").sort());
     for (const r of cards)
         assert.ok(r.dis({ v: k => k === "widgetsOn" ? false : true }), r.k);
+});
+
+test("screens without a sidebar read and write back unchanged", () => {
+    const own = { "DP-9": false, "HDMI-A-9": true };
+    assert.deepStrictEqual(Catalogue.screensWritten(Catalogue.screensRead(own)), own);
+    assert.strictEqual(Catalogue.screensRead({}), "");
+    assert.deepStrictEqual(Catalogue.screensWritten(""), {});
 });

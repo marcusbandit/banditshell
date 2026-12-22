@@ -104,19 +104,19 @@ Column {
                     spacing: 14
 
                     PageSlider {
-                        key: "lockBlur"
+                        of: "lockBlur"
                     }
 
                     PageSlider {
-                        key: "lockDim"
+                        of: "lockDim"
                     }
 
                     PageSlider {
-                        key: "lockDesat"
+                        of: "lockDesat"
                     }
 
                     PageSegments {
-                        key: "lockClock"
+                        of: "lockClock"
                         label: "Clock"
                         said: ""
                     }
@@ -174,7 +174,7 @@ Column {
                 DayUse {}
 
                 PageSlider {
-                    key: "capHours"
+                    of: "capHours"
                 }
             }
         }

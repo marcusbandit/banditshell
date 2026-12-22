@@ -74,7 +74,7 @@ Item {
     BatteryMark {
         id: warn
 
-        key: "lowWarn"
+        of: "lowWarn"
         said: `Warn at ${value}%`
         y: body.y + 5
         inset: 5
@@ -83,7 +83,7 @@ Item {
     }
 
     BatteryMark {
-        key: "chargeMax"
+        of: "chargeMax"
         visible: root.holds
         said: `Stop at ${value}%`
         y: body.y + 5

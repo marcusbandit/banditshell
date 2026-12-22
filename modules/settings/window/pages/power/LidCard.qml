@@ -19,7 +19,7 @@ PagePane {
     PageControl {
         id: control
 
-        key: root.key
+        of: root.key
         headed: false
 
         Icon {

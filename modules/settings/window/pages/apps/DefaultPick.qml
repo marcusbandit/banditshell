@@ -32,8 +32,7 @@ PagePane {
     PageControl {
         id: control
 
-        key: root.key
-        gap: 12
+        of: root.key
 
         Row {
             id: line

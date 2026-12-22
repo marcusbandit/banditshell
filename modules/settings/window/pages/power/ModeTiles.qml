@@ -18,7 +18,7 @@ PageControl {
             fast: "speed"
         })
 
-    key: "profile"
+    of: "profile"
     headed: false
 
     Row {

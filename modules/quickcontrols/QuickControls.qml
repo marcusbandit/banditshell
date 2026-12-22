@@ -7,6 +7,7 @@ import qs.components
 import qs.services
 import qs.modules.menu.content
 import "quick-switches.js" as Switches
+import "../../services/quick-set.js" as Quick
 
 Item {
     id: root
@@ -16,6 +17,8 @@ Item {
     property bool edgeless: false
 
     property bool hushed: false
+
+    property bool shownOff: false
 
     readonly property real grab: Config.values.control.touchEdges ? Math.max(root.border, Appearance.sizes.minTarget) : root.border
 
@@ -30,9 +33,51 @@ Item {
     readonly property bool hasSound: !!Audio.sink
     readonly property bool hasPower: PowerProfile.available && PowerProfile.choices.length > 1 || Battery.available
 
-    readonly property real tileNeed: Math.max(root.hasNetwork ? network.implicitWidth : 0, root.hasBluetooth ? bluetooth.implicitWidth : 0, root.hasSound ? sound.implicitWidth : 0, root.hasPower ? power.implicitWidth : 0)
+    readonly property var missing: Object.entries({
+        network: root.hasNetwork,
+        bluetooth: root.hasBluetooth,
+        sound: root.hasSound,
+        power: root.hasPower,
+        microphone: !!Audio.source,
+        record: ScreenRecorder.enabled && ScreenRecorder.ready,
+        vpn: Tunnels.list.length > 0,
+        volume: root.hasSound,
+        brightness: Display.brightnessReady
+    }).filter(e => !e[1]).map(e => e[0])
 
-    readonly property real switchNeed: Math.max(quiet.implicitWidth, awake.implicitWidth, Audio.source ? microphone.implicitWidth : 0, dark.implicitWidth, ScreenRecorder.enabled && ScreenRecorder.ready ? record.implicitWidth : 0, Tunnels.list.length > 0 ? vpn.implicitWidth : 0)
+    Binding {
+        target: QuickSet
+        property: "missing"
+        value: root.missing
+        restoreMode: Binding.RestoreNone
+    }
+
+    readonly property var shown: QuickSet.shown
+
+    readonly property var places: Object.assign({}, Quick.slots(root.shown.tiles, 2, root.contentWidth, network.implicitHeight, root.gap, root.gap), Quick.slots(root.shown.switches, 2, root.contentWidth, quiet.implicitHeight, root.gap, 0), Quick.slots(root.shown.levels, 1, root.contentWidth, volume.implicitHeight, 0, root.gap))
+
+    readonly property bool slidersFirst: Config.values.quick.sliders === "top"
+
+    readonly property var sections: {
+        const heights = [Quick.tall(root.shown.tiles.length, 2, network.implicitHeight, root.gap), Quick.tall(root.shown.switches.length, 2, quiet.implicitHeight, 0)];
+        const levels = Quick.tall(root.shown.levels.length, 1, volume.implicitHeight, root.gap);
+        const stack = Quick.stack(root.slidersFirst ? [levels].concat(heights) : heights.concat([levels]), root.sectionGap);
+        return {
+            tiles: stack.tops[root.slidersFirst ? 1 : 0],
+            switches: stack.tops[root.slidersFirst ? 2 : 1],
+            levels: stack.tops[root.slidersFirst ? 0 : 2],
+            total: stack.total
+        };
+    }
+
+    function widest(of: var): real {
+        const here = root.shown.tiles.concat(root.shown.switches);
+        return Math.max(0, ...of.filter(control => here.includes(control.key)).map(control => control.implicitWidth));
+    }
+
+    readonly property real tileNeed: root.widest([network, bluetooth, sound, power])
+
+    readonly property real switchNeed: root.widest([quiet, awake, microphone, dark, record, vpn])
 
     readonly property real contentWidth: Math.max(Appearance.sizes.menuWidth - Appearance.padding.large * 2, root.tileNeed * 2 + root.gap, root.switchNeed * 2 + root.gap)
 
@@ -118,7 +163,7 @@ Item {
     onActiveChanged: if (!root.active)
         root.page = ""
 
-    readonly property bool active: root.pinned || linger.running || rail.pressed || root.dwelt && (root.held || grace.running)
+    readonly property bool active: root.pinned || root.shownOff || linger.running || rail.pressed || root.dwelt && (root.held || grace.running)
 
     readonly property bool held: rail.containsMouse || rail.pressed || cardZone.containsMouse
 
@@ -136,7 +181,7 @@ Item {
 
     readonly property Item maskItem: root.pinned ? catcher : cardZone
 
-    readonly property Item grabItem: rail
+    readonly property Item grabItem: rail.enabled ? rail : null
 
     property bool pinned: false
 
@@ -207,7 +252,7 @@ Item {
 
     LevelCover {
         active: reveal.value > 0.2
-        kinds: ["volume", "brightness"]
+        kinds: ["volume", "brightness"].filter(kind => root.places[kind])
     }
 
     Timer {
@@ -228,15 +273,19 @@ Item {
     Timer {
         id: linger
 
-        interval: Config.values.screen.linger
+        interval: Math.max(1, Config.values.screen.linger)
+    }
+
+    function stayFor(level: string): void {
+        if (!root.hushed && Config.values.screen.linger > 0 && root.places[level])
+            linger.restart();
     }
 
     Connections {
         target: Audio
 
         function onVolumeChanged(): void {
-            if (!root.hushed)
-                linger.restart();
+            root.stayFor("volume");
         }
     }
 
@@ -244,13 +293,11 @@ Item {
         target: Display
 
         function onLevelChanged(): void {
-            if (!root.hushed)
-                linger.restart();
+            root.stayFor("brightness");
         }
 
         function onKelvinChanged(): void {
-            if (!root.hushed)
-                linger.restart();
+            root.stayFor("nightlight");
         }
     }
 
@@ -282,7 +329,7 @@ Item {
 
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
-        enabled: reveal.value > 0.01
+        enabled: reveal.value > 0.01 && !root.shownOff
 
         onWheel: wheel => {
             if (root.page === "")
@@ -299,36 +346,24 @@ Item {
             clip: paging.value > 0 && paging.value < 1
             opacity: reveal.value
 
-            Column {
+            Item {
                 id: main
-
-                readonly property real tileWidth: (root.contentWidth - root.gap) / 2
 
                 x: -paging.value * Appearance.padding.huge * 2
                 width: root.contentWidth
-                spacing: root.sectionGap
+                implicitHeight: root.sections.total
                 opacity: (1 - paging.value) * (1 - paging.value)
                 visible: paging.value < 0.999
                 enabled: root.page === ""
 
-                Flow {
-                    id: tiles
-
-                    readonly property int count: [root.hasNetwork, root.hasBluetooth, root.hasSound, root.hasPower].filter(v => v).length
-
-                    function span(last: bool): real {
-                        return last && tiles.count % 2 === 1 ? root.contentWidth : main.tileWidth;
-                    }
-
+                Item {
                     width: parent.width
-                    spacing: root.gap
-                    visible: tiles.count > 0
+                    y: root.sections.tiles
 
-                    QuickTile {
+                    PlacedTile {
                         id: network
 
-                        width: tiles.span(!root.hasBluetooth && !root.hasSound && !root.hasPower)
-                        visible: root.hasNetwork
+                        key: "network"
                         icon: !Network.available ? "lan" : Network.enabled ? "wifi" : "wifi_off"
                         label: Network.available ? "Wi-Fi" : "Ethernet"
                         detail: Switches.networkState(Network.available, Network.enabled, Network.activeName, Network.wiredConnected)
@@ -338,11 +373,10 @@ Item {
                         onOpened: keyed => root.openPage("network", keyed)
                     }
 
-                    QuickTile {
+                    PlacedTile {
                         id: bluetooth
 
-                        width: tiles.span(!root.hasSound && !root.hasPower)
-                        visible: root.hasBluetooth
+                        key: "bluetooth"
                         icon: Bluetooth.enabled ? "bluetooth" : "bluetooth_disabled"
                         label: "Bluetooth"
                         detail: !Bluetooth.enabled ? "Off" : Bluetooth.anyConnected ? Bluetooth.connectedDevices[0].name || "Connected" : "On"
@@ -352,11 +386,10 @@ Item {
                         onOpened: keyed => root.openPage("bluetooth", keyed)
                     }
 
-                    QuickTile {
+                    PlacedTile {
                         id: sound
 
-                        width: tiles.span(!root.hasPower)
-                        visible: root.hasSound
+                        key: "sound"
                         icon: Audio.icon(Audio.volume, Audio.muted)
                         label: "Sound"
                         detail: Audio.muted ? "Muted" : Audio.deviceLabel(Audio.sink)
@@ -366,11 +399,10 @@ Item {
                         onOpened: keyed => root.openPage("sound", keyed)
                     }
 
-                    QuickTile {
+                    PlacedTile {
                         id: power
 
-                        width: tiles.span(true)
-                        visible: root.hasPower
+                        key: "power"
                         icon: PowerProfile.icon(PowerProfile.profile)
                         label: Battery.available ? "Battery" : "Power mode"
                         detail: Switches.powerDetail(PowerProfile.available ? PowerProfile.label(PowerProfile.profile) : "", Battery.available, Battery.percentage)
@@ -381,20 +413,14 @@ Item {
                     }
                 }
 
-                Grid {
-                    id: toggles
-
-                    columns: 2
+                Item {
                     width: parent.width
-                    columnSpacing: root.gap
-                    rowSpacing: 0
+                    y: root.sections.switches
 
-                    readonly property real cell: (root.contentWidth - root.gap) / 2
-
-                    QuickToggle {
+                    PlacedToggle {
                         id: quiet
 
-                        width: toggles.cell
+                        key: "quiet"
                         icon: Notifications.quiet ? "do_not_disturb_on" : "do_not_disturb_off"
                         label: "Do not disturb"
                         on: Notifications.quiet
@@ -402,10 +428,10 @@ Item {
                         onToggled: Notifications.setQuiet(!Notifications.quiet, "")
                     }
 
-                    QuickToggle {
+                    PlacedToggle {
                         id: awake
 
-                        width: toggles.cell
+                        key: "awake"
                         icon: "coffee"
                         label: "Keep awake"
                         on: Idle.awake
@@ -413,11 +439,10 @@ Item {
                         onToggled: Idle.awake = !Idle.awake
                     }
 
-                    QuickToggle {
+                    PlacedToggle {
                         id: microphone
 
-                        width: toggles.cell
-                        visible: !!Audio.source
+                        key: "microphone"
                         icon: Audio.sourceMuted ? "mic_off" : "mic"
                         label: "Microphone"
                         on: !Audio.sourceMuted
@@ -425,10 +450,10 @@ Item {
                         onToggled: Audio.toggleSourceMute()
                     }
 
-                    QuickToggle {
+                    PlacedToggle {
                         id: dark
 
-                        width: toggles.cell
+                        key: "dark"
                         icon: Appearance.light ? "light_mode" : "dark_mode"
                         label: "Dark mode"
                         on: !Appearance.light
@@ -436,14 +461,13 @@ Item {
                         onToggled: DarkMode.choose(Appearance.light ? "dark" : "light")
                     }
 
-                    QuickToggle {
+                    PlacedToggle {
                         id: record
 
+                        key: "record"
                         Accessible.name: "Record"
                         Accessible.description: ScreenRecorder.recording ? ScreenRecorder.clock : ""
 
-                        width: toggles.cell
-                        visible: ScreenRecorder.enabled && ScreenRecorder.ready
                         icon: ScreenRecorder.recording ? "stop_circle" : "screen_record"
                         label: ScreenRecorder.recording ? ScreenRecorder.clock : "Record"
                         on: ScreenRecorder.busy
@@ -461,14 +485,13 @@ Item {
                         }
                     }
 
-                    QuickToggle {
+                    PlacedToggle {
                         id: vpn
 
+                        key: "vpn"
                         Accessible.name: "VPN"
                         Accessible.description: Tunnels.anyOn ? Tunnels.activeName : ""
 
-                        width: toggles.cell
-                        visible: Tunnels.list.length > 0
                         icon: "vpn_lock"
                         label: Tunnels.anyOn && Tunnels.activeName ? Tunnels.activeName : "VPN"
                         measured: "VPN"
@@ -478,12 +501,14 @@ Item {
                     }
                 }
 
-                Column {
+                Item {
                     width: parent.width
-                    spacing: root.gap
+                    y: root.sections.levels
 
-                    LevelBar {
-                        width: parent.width
+                    PlacedLevel {
+                        id: volume
+
+                        key: "volume"
                         Accessible.name: "Volume"
                         Accessible.description: Audio.muted ? `${reading}, muted` : ""
                         icon: Audio.icon(Audio.volume, Audio.muted)
@@ -498,9 +523,8 @@ Item {
                         onMoved: value => Audio.setVolume(value)
                     }
 
-                    LevelBar {
-                        width: parent.width
-                        visible: Display.brightnessReady
+                    PlacedLevel {
+                        key: "brightness"
                         Accessible.name: "Brightness"
                         icon: "brightness_6"
                         value: Display.levelKnown ? Display.level : 0
@@ -512,8 +536,8 @@ Item {
                         onMoved: value => Display.setLevel(value)
                     }
 
-                    LevelBar {
-                        width: parent.width
+                    PlacedLevel {
+                        key: "nightlight"
                         Accessible.name: "Night light"
                         icon: "nightlight"
                         value: Display.kelvin > 0 ? Display.kelvin : Display.lastWarm
@@ -650,6 +674,37 @@ Item {
         }
     }
 
+    component PlacedTile: QuickTile {
+        property string key: ""
+        readonly property var place: root.places[key] ?? null
+
+        x: place?.x ?? 0
+        y: place?.y ?? 0
+        width: place?.width ?? implicitWidth
+        visible: !!place
+    }
+
+    component PlacedToggle: QuickToggle {
+        property string key: ""
+        readonly property var place: root.places[key] ?? null
+
+        x: place?.x ?? 0
+        y: place?.y ?? 0
+        width: place?.width ?? implicitWidth
+        visible: !!place
+        plated: visible && x === 0 && width === root.contentWidth
+    }
+
+    component PlacedLevel: LevelBar {
+        property string key: ""
+        readonly property var place: root.places[key] ?? null
+
+        x: place?.x ?? 0
+        y: place?.y ?? 0
+        width: place?.width ?? root.contentWidth
+        visible: !!place
+    }
+
     Component {
         id: networkPage
 
@@ -683,7 +738,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.grab
         height: parent.height * Config.values.screen.grabFraction
-        enabled: !root.edgeless
+        enabled: !root.edgeless && !root.shownOff && Config.values.quick.edge
 
         property real fromY: 0
         property real fromVolume: 0

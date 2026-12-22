@@ -36,11 +36,11 @@ PagePane {
         }
 
         PageControl {
-            key: "clock24"
+            of: "clock24"
         }
 
         PageSegments {
-            key: "dateFormat"
+            of: "dateFormat"
             said: ""
         }
     }
