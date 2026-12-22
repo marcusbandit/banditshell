@@ -55,7 +55,7 @@ Row {
             color: Appearance.colour.warning
 
             HoverTip {
-                text: "caps lock is on"
+                text: "Caps lock is on"
             }
         }
 
@@ -108,7 +108,7 @@ Row {
                 Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.length === 0
-                text: "password"
+                text: "Password"
                 color: Appearance.colour.textFaint
             }
         }

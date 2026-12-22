@@ -67,7 +67,7 @@ Singleton {
 
         reloadableId: "hypr-home"
 
-        property bool homed: !!Quickshell.env("BANDITSHELL_PREVIEW")
+        property bool homed: Host.guest || !!Quickshell.env("BANDITSHELL_PREVIEW")
     }
 
     onKnownChanged: root.home()
@@ -275,6 +275,11 @@ Singleton {
     function focusOwnWindow(title: string): void {
         const own = Hyprland.toplevels.values.find(t => t.title === title && (root.classOf(t) || t.wayland?.appId) === "org.quickshell");
         root.focusAddress(root.windowAddress(own?.address));
+    }
+
+    function focusApp(id: string): void {
+        const match = `class:^(${id.replace(/\./g, "[.]")})$`;
+        root.send(`hl.dsp.focus({ window = "${match}" })`, `focuswindow ${match}`);
     }
 
     function restoreFocus(addr: string): void {

@@ -4,7 +4,7 @@
   "layer": 1,
   "owns": {
     "qml": ["modules/ipc/CompositorIpc.qml"],
-    "services": ["CliMigration", "CompositorSync", "Hypr", "HyprConfig", "Keymap", "Monitors", "ScrollingGaps", "WorkspaceSlide"],
+    "services": ["CliMigration", "CompositorSync", "Hypr", "HyprConfig", "Keymap", "LivePreview", "Monitors", "ScrollingGaps", "WorkspaceSlide"],
     "js": [
       "services/chords.js",
       "services/cli-migration.js",
@@ -24,7 +24,7 @@
     "optional": []
   },
   "provides": {
-    "singletons": ["Hypr", "HyprConfig", "Keymap", "Monitors", "ScrollingGaps", "WorkspaceSlide"],
+    "singletons": ["Hypr", "HyprConfig", "Keymap", "LivePreview", "Monitors", "ScrollingGaps", "WorkspaceSlide"],
     "ipc": ["migration"]
   },
   "config": {

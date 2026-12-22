@@ -1,0 +1,4 @@
+module qs.modules.settings.window.pages.internet
+Route 1.0 Route.qml
+RouteLink 1.0 RouteLink.qml
+RouteStop 1.0 RouteStop.qml

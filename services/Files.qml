@@ -1360,7 +1360,17 @@ Singleton {
         }
     ]
 
+    SharedService {
+        id: link
+
+        name: "files"
+        owner: root
+        acts: ["installRules"]
+    }
+
     function installRules(): void {
+        if (Host.guest)
+            return;
         Hypr.windowRule(root.windowTitle, root.rules);
     }
 

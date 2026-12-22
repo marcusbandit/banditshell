@@ -16,11 +16,6 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: cards.height + Appearance.padding.small + Appearance.padding.normal
 
-    HoverHandler {
-        onHoveredChanged: if (hovered)
-            SettingsView.hovered = root.row
-    }
-
     Row {
         id: cards
 
@@ -64,7 +59,7 @@ Item {
                         anchors.fill: parent
                         radius: Appearance.rounding.normal
                         color: "transparent"
-                        stroke: Appearance.colour.chosen
+                        stroke: SettingsLook.hue
                         strokeWidth: Appearance.stroke.ring
                         visible: card.on
                     }

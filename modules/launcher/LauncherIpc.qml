@@ -77,12 +77,12 @@ Scope {
         }
 
         function status(): string {
-            const win = Shell.showing(w => w.launcher.open);
-            return `open=${win?.launcher.open ?? false}`;
+            const win = Shell.showing(w => w.launcher.taken);
+            return `open=${win?.launcher.taken ?? false}`;
         }
 
         function query(): string {
-            const win = Shell.showing(w => w.launcher.open);
+            const win = Shell.showing(w => w.launcher.taken);
             return win?.launcher.concept?.input?.text ?? "";
         }
 
@@ -128,7 +128,7 @@ Scope {
         }
 
         function scrub(fraction: string): string {
-            const win = Shell.showing(w => w.launcher.open);
+            const win = Shell.showing(w => w.launcher.taken);
             if (!win)
                 return "no shell window";
             win.launcher.scrub(parseFloat(fraction));

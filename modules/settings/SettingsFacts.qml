@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.components
+import "catalogue.js" as Catalogue
 
 Column {
     id: root
@@ -27,9 +28,7 @@ Column {
             StyledText {
                 id: term
 
-                Accessible.ignored: true
-
-                text: modelData[0]
+                text: Catalogue.sentence(modelData[0])
                 color: Appearance.colour.textFaint
             }
 
@@ -38,7 +37,7 @@ Column {
                 x: term.implicitWidth + Appearance.padding.card
                 width: parent.width - x
                 horizontalAlignment: Text.AlignRight
-                text: String(modelData[1])
+                text: Catalogue.sentence(String(modelData[1]))
                 elide: Text.ElideRight
             }
         }

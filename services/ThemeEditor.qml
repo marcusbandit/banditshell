@@ -13,8 +13,32 @@ Singleton {
     property string awaiting: ""
     property var pending: null
     property string failure: ""
+    property string asked: ""
+    property string written: ""
 
     signal saved(string name)
+
+    SharedService {
+        id: link
+
+        name: "themeEditor"
+        owner: root
+        acts: ["preview", "cancel", "save"]
+        keys: ["saving", "failure", "written"]
+
+        onTaken: {
+            if (root.saving !== "" || root.failure !== "" || root.asked === "")
+                return;
+            const name = root.asked;
+            root.asked = "";
+            if (root.written !== name) {
+                Host.refused(`${name} was not saved`, "");
+                return;
+            }
+            Themes.previewing = null;
+            root.saved(name);
+        }
+    }
 
     readonly property string sourcePath: `${Themes.themeRoot}/themes/${Themes.activeName}/colors.toml`
 
@@ -33,18 +57,25 @@ Singleton {
         const next = Editor.overridesFrom(colours, root.current);
         if (JSON.stringify(next) !== JSON.stringify(Themes.previewing))
             Themes.previewing = next;
+        link.ask("preview", [colours], true);
     }
 
     function cancel(): void {
-        if (Themes.previewing !== null)
-            Themes.previewing = null;
+        if (Themes.previewing === null)
+            return;
+        Themes.previewing = null;
+        link.ask("cancel", [], true);
     }
 
     function save(name: string, colours: var): void {
-        if (root.saving !== "" || root.problem(name, colours) !== "")
+        if (root.saving !== "" || root.problem(name, colours) !== "" || Host.stranded())
             return;
         root.failure = "";
+        root.written = "";
         root.saving = Editor.slug(name);
+        root.asked = root.saving;
+        if (link.ask("save", [name, colours], false))
+            return;
         root.pending = colours;
         reader.running = true;
     }
@@ -53,6 +84,7 @@ Singleton {
         const name = root.awaiting;
         root.awaiting = "";
         root.cancel();
+        root.written = name;
         root.saving = "";
         root.saved(name);
     }
@@ -121,6 +153,18 @@ Singleton {
             ThemeSwitcher.remember(name);
             if (Themes.activeName === name)
                 root.settle();
+        }
+    }
+
+    Connections {
+        target: Host
+
+        function onArrived(): void {
+            root.cancel();
+        }
+
+        function onLeft(): void {
+            root.cancel();
         }
     }
 

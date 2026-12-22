@@ -579,7 +579,6 @@ const STATUS_REPLIES = [
     [["panel", "launcher", "status"], "open=false", { open: false }],
     [["panel", "island", "status"], 'pinned=false showing=rest activities=0 notifications=0 situation="nothing going on"', { pinned: false, showing: "rest", activities: 0, notifications: 0, situation: "nothing going on" }],
     [["panel", "wallpaper", "status"], "closed on=DP-1 scope=here showing=a.png set=a.png total=12", { state: "closed", on: "DP-1", scope: "here", showing: "a.png", set: "a.png", total: 12 }],
-    [["panel", "settings", "status"], "open", { open: true }],
     [["wallpaper"], "on default image forest.jpg 12 in /home/x/Pictures", { text: ["on default image forest.jpg 12 in /home/x/Pictures"] }],
     [["clock", "timer"], "no timers (4 at a time)", { text: ["no timers (4 at a time)"] }],
     [["focus", "quiet"], "quiet        off\nevery night  off\nalarms       let through", { quiet: "off", every_night: "off", alarms: "let through" }],
@@ -596,10 +595,7 @@ test("every status verb comes out as one JSON object through the global --json",
         const run = cli([...args, "--json"], { stub, env });
         assert.strictEqual(run.code, 0, `${args.join(" ")}: ${run.err}`);
         const parsed = JSON.parse(run.out);
-        if (args.join(" ") === "panel settings status")
-            assert.deepStrictEqual(parsed, { state: "open" });
-        else
-            assert.deepStrictEqual(parsed, expected, args.join(" "));
+        assert.deepStrictEqual(parsed, expected, args.join(" "));
     }
 });
 

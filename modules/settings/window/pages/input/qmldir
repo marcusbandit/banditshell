@@ -1,0 +1,9 @@
+module qs.modules.settings.window.pages.input
+KeyCatcher 1.0 KeyCatcher.qml
+LayoutTile 1.0 LayoutTile.qml
+Layouts 1.0 Layouts.qml
+PointerPad 1.0 PointerPad.qml
+Pointing 1.0 Pointing.qml
+RepeatField 1.0 RepeatField.qml
+ShortcutBoard 1.0 ShortcutBoard.qml
+Shortcuts 1.0 Shortcuts.qml

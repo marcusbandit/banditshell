@@ -37,6 +37,14 @@ Singleton {
     readonly property int cancelledMs: root.cancelledKept ? 8000 : 2500
     readonly property bool cancellable: root.canCancel && (root.phase === "listening" || root.phase === "processing" && !root.restoring)
 
+    SharedService {
+        id: link
+
+        name: "dictation"
+        owner: root
+        keys: ["lang"]
+    }
+
     function cancel(): void {
         if (!root.cancellable || stop.running)
             return;
@@ -118,7 +126,7 @@ Singleton {
     Loader {
         id: events
 
-        active: true
+        active: !Host.guest
         sourceComponent: eventSocket
 
         readonly property bool up: item?.connected ?? false
@@ -167,7 +175,7 @@ Singleton {
     Backoff {
         base: 2000
         cap: 30000
-        running: !events.up
+        running: !events.up && !Host.guest
         onDue: {
             events.active = false;
             events.active = true;

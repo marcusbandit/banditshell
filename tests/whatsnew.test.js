@@ -350,7 +350,8 @@ test("every new feature bullet since the destinations began names where to try i
 test("every shipped destination opens something the shell has", () => {
     const commands = fs.readFileSync(path.join(ROOT, "cli/commands.tsv"), "utf8");
     const surfaces = commands.split("\n").find(l => l.startsWith("values\tpanel\t")).split("\t")[2].split(/\s+/);
-    const catalogue = new Function(fs.readFileSync(path.join(ROOT, "modules/settings/catalogue.js"), "utf8").replace(/^\.pragma .*$/m, "") + "\nreturn { resolve };")();
+    const load = (name, returned, deps) => new Function(...Object.keys(deps), fs.readFileSync(path.join(ROOT, "modules/settings", name), "utf8").replace(/^\.(pragma|import) .*$/mg, "") + `\nreturn { ${returned} };`)(...Object.values(deps));
+    const places = load("places.js", "resolve", { Catalogue: load("catalogue.js", "PAGES, PAGE_BY_ID, ROWS, ROW_BY_KEY, labelOf, pageOf", {}) });
     const bad = [];
     for (const { id, c } of shippedFeatures()) {
         if (c.go === undefined)
@@ -358,7 +359,7 @@ test("every shipped destination opens something the shell has", () => {
         const words = WhatsNew.destination(c.go);
         const [, name, , ...rest] = words;
         const known = words.length > 0 && (surfaces.includes(name) || MENUS.includes(name))
-            && (name !== "settings" || rest.length === 0 || catalogue.resolve(rest[0]) !== null)
+            && (name !== "settings" || rest.length === 0 || places.resolve(rest[0]) !== null)
             && (name === "launcher" || name === "settings" || rest.length === 0);
         if (!known)
             bad.push(`${id}: ${c.go}`);

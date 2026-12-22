@@ -4,7 +4,7 @@ rule	panel close
 rule	panel @panel toggle,open,close,status @screen
 rule	panel files toggle,open @dir
 rule	panel mixer toggle,open,close,status
-rule	panel settings open @page @screen
+rule	panel settings open @page
 rule	panel settings page @page
 rule	panel launcher open *
 rule	panel launcher run app,row toggle
@@ -33,6 +33,15 @@ rule	diablo restart
 rule	diablo status
 rule	diablo try @worktree
 rule	diablo back
+verb	settings	the settings app, a window apart from the shell
+rule	settings
+rule	settings open @page
+rule	settings close
+rule	settings toggle
+rule	settings restart
+rule	settings status
+rule	settings try @worktree
+rule	settings back
 verb	plugin	launcher plugins: start one, try one, install one
 rule	plugin
 rule	plugin new * --bash
@@ -197,7 +206,7 @@ rule	dev password ssh,agent,gpg,login,keyring,new,confirm,sudo,service,root,wron
 verb	help	this list; banditshell help <command> for one
 rule	help @command
 values	theme	rendered slate
-values	page	home wifi bluetooth wired vpn output mic mixer notifications alerts screens light colour wallpaper type shape sidebar windows launcher clipboard widgets modes clock screentime keyboard shortcuts pointer tablet pen battery powermode lock defaults startup files terminal capture region access updates shell about connections sound display look desktop focus input power apps system
+values	page	home sidebar launcher notifications widgets windows wallpaper quick internet sound screens colours bluetooth input power apps wifi wired vpn output mic mixer alerts light colour type shape clipboard modes clock screentime keyboard shortcuts pointer tablet pen battery powermode lock defaults startup files terminal capture region access updates shell about
 values	layer	letters more
 values	package	action-runs agent-limits apps arc audio bar build-queue calculator capture cheatsheet clipboard clock compositor core desktop display events files host island keyboard launcher launcher-ai launcher-devops launcher-online launcher-shell launcher-system launcher-tools lock media mixer network notifications password pen plugin-status power quickcontrols reminders screentime session settings stream tour updates wallpaper windows
 values	rule	L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19

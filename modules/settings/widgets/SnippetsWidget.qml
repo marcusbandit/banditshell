@@ -6,6 +6,7 @@ import qs.config
 import qs.components
 import qs.services
 import qs.modules.settings
+import qs.modules.settings.window.pages.launcher
 
 Column {
     id: root
@@ -25,7 +26,7 @@ Column {
     readonly property var placeholders: ["date", "time", "clipboard", "cursor"]
 
     width: parent ? parent.width : 0
-    spacing: Appearance.stroke.line
+    spacing: SettingsLook.gap
 
     function drop(snippet: var): void {
         const at = root.list.findIndex(s => s?.id === snippet.id);
@@ -33,12 +34,12 @@ Column {
         if (root.editing === snippet.id)
             root.editing = "";
         SettingsView.drop(`${snippet.name || "snippet"} removed`, "short_text", {
-            label: "undo",
+            label: "Undo",
             run: () => Snippets.restore(snippet, at)
         });
     }
 
-    component Editor: Column {
+    component Editor: EditorPane {
         id: form
 
         property var snippet: root.blank
@@ -59,15 +60,6 @@ Column {
             root.editing = "";
         }
 
-        width: root.width
-        spacing: Appearance.padding.small
-        topPadding: Appearance.padding.small
-        bottomPadding: Appearance.padding.normal
-        leftPadding: Appearance.padding.normal
-        rightPadding: Appearance.padding.normal
-
-        readonly property real inner: form.width - form.leftPadding - form.rightPadding
-
         Row {
             spacing: Appearance.padding.small
 
@@ -78,7 +70,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.6
                 text: form.snippet.name
-                placeholder: "name"
+                placeholder: "Name"
             }
 
             SettingsField {
@@ -88,7 +80,7 @@ Column {
 
                 width: (form.inner - Appearance.padding.small) * 0.4
                 text: form.snippet.keyword
-                placeholder: "keyword"
+                placeholder: "Keyword"
                 mono: true
             }
         }
@@ -141,7 +133,7 @@ Column {
                 StyledText {
                     Accessible.ignored: true
                     visible: !body.text
-                    text: "text to type"
+                    text: "Text to type"
                     color: Appearance.colour.textFaint
                 }
             }
@@ -156,12 +148,11 @@ Column {
             Repeater {
                 model: root.placeholders
 
-                delegate: Button {
+                delegate: SettingsButton {
                     required property string modelData
 
                     text: modelData
                     style: "plate"
-                    size: 0
                     onClicked: {
                         body.insert(body.cursorPosition, `{${modelData}}`);
                         body.forceActiveFocus();
@@ -191,17 +182,15 @@ Column {
                 anchors.right: parent.right
                 spacing: Appearance.padding.small
 
-                Button {
+                SettingsButton {
                     text: "Cancel"
                     style: "bare"
-                    size: 0
                     onClicked: root.editing = ""
                 }
 
-                Button {
+                SettingsButton {
                     text: "Save"
                     style: "accent"
-                    size: 0
                     interactive: form.ready
                     onClicked: form.save()
                 }
@@ -209,104 +198,53 @@ Column {
         }
     }
 
-    SettingsRowFrame {
-        id: empty
+    Shelf {
+        id: shelf
 
-        width: root.width
-        visible: root.list.length === 0 && root.editing !== "new"
-        card: true
-        joinedBelow: true
-        looseBelow: adder.loose
-        interactive: false
-        icon: "short_text"
-        label: "No snippets yet"
-        onPointed: SettingsView.hovered = root.row
+        Repeater {
+            model: ScriptModel {
+                values: root.list.filter(s => !!s?.id)
+                objectProp: "id"
+            }
+
+            delegate: ShelfTile {
+                id: tile
+
+                required property var modelData
+
+                readonly property string preview: Snippets.preview(tile.modelData)
+
+                width: shelf.cell
+                lines: 3
+                keyword: tile.modelData.keyword ?? ""
+                title: tile.modelData.name || tile.preview
+                body: tile.modelData.text ?? ""
+                selected: root.editing === tile.modelData.id
+                onPressed: root.editing = tile.selected ? "" : tile.modelData.id
+                onRemoved: root.drop(tile.modelData)
+            }
+        }
+
+        ShelfTile {
+            width: shelf.cell
+            lines: root.list.length ? 3 : 1
+            adder: true
+            title: "Add a snippet"
+            selected: root.editing === "new"
+            onPressed: root.editing = selected ? "" : "new"
+        }
     }
 
     Repeater {
-        id: snippets
+        model: root.editing === "" ? [] : [root.editing]
 
-        model: ScriptModel {
-            values: root.list.filter(s => !!s?.id)
-            objectProp: "id"
-        }
+        delegate: Editor {
+            id: open
 
-        delegate: Column {
-            id: entry
-
-            required property var modelData
-            required property int index
-
-            readonly property bool open: root.editing === entry.modelData.id
-            readonly property string preview: Snippets.preview(entry.modelData)
-            readonly property bool loose: line.loose
+            required property string modelData
 
             width: root.width
-
-            SettingsRowFrame {
-                id: line
-
-                width: root.width
-                card: true
-                joinedAbove: entry.index > 0 && !(snippets.itemAt(entry.index - 1)?.open ?? true)
-                joinedBelow: !entry.open
-                looseAbove: entry.index > 0 && (snippets.itemAt(entry.index - 1)?.loose ?? false)
-                looseBelow: entry.index < snippets.count - 1 ? (snippets.itemAt(entry.index + 1)?.loose ?? false) : adder.loose
-                icon: "short_text"
-                label: entry.modelData.name || entry.preview
-                detail: entry.modelData.keyword ? `${entry.modelData.keyword} · ${entry.preview}` : entry.preview
-                selected: entry.open
-                onActivated: root.editing = entry.open ? "" : entry.modelData.id
-                onPointed: SettingsView.hovered = root.row
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "edit"
-                    tip: entry.open ? "close" : "edit"
-                    on: entry.open
-                    onClicked: root.editing = entry.open ? "" : entry.modelData.id
-                }
-
-                SettingsTool {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "close"
-                    tip: "remove"
-                    onClicked: root.drop(entry.modelData)
-                }
-            }
-
-            Loader {
-                active: entry.open
-                visible: active
-                width: root.width
-
-                sourceComponent: Editor {
-                    snippet: entry.modelData
-                }
-            }
+            snippet: root.list.find(s => s?.id === open.modelData) ?? root.blank
         }
-    }
-
-    SettingsRowFrame {
-        id: adder
-
-        width: root.width
-        card: true
-        joinedAbove: snippets.count > 0 ? !(snippets.itemAt(snippets.count - 1)?.open ?? true) : empty.visible
-        looseAbove: snippets.count > 0 ? (snippets.itemAt(snippets.count - 1)?.loose ?? false) : empty.loose
-        interactive: root.editing !== "new"
-        icon: "add"
-        label: "Add a snippet"
-        selected: root.editing === "new"
-        onActivated: root.editing = "new"
-        onPointed: SettingsView.hovered = root.row
-    }
-
-    Loader {
-        active: root.editing === "new"
-        visible: active
-        width: root.width
-
-        sourceComponent: Editor {}
     }
 }

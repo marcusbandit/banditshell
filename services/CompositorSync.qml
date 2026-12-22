@@ -11,6 +11,14 @@ Singleton {
 
     property string unanswered: ""
 
+    SharedService {
+        id: link
+
+        name: "compositor"
+        owner: root
+        acts: ["refresh"]
+    }
+
     function refresh(): void {
         if (Compositor.isHyprland)
             hyprctl.running = true;
@@ -102,8 +110,7 @@ Singleton {
     property bool pushedBorders: false
 
     function pushBorderColours(): void {
-
-        if (!Compositor.isHyprland || !Hypr.parserKnown)
+        if (Host.guest || !Compositor.isHyprland || !Hypr.parserKnown)
             return;
 
         const step = Options.borderStep(root.pushBorders, root.pushedBorders);
@@ -154,6 +161,8 @@ Singleton {
     }
 
     function ensureLockRestore(): void {
+        if (Host.guest)
+            return;
         const command = root.lockRestoreCommand(true);
         if (command.length > 0)
             Quickshell.execDetached(command);

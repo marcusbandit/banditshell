@@ -7,21 +7,11 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 
-function settingsPages() {
-    try {
-        const src = fs.readFileSync(path.join(ROOT, "modules/settings/catalogue.js"), "utf8").replace(/^\.pragma .*$/m, "");
-        return new Function(`${src}\nreturn PAGES.map(p => p.id);`)();
-    } catch (e) {
-        return ["wifi", "output", "screens", "wallpaper", "launcher", "about"];
-    }
-}
-
 function scenarios(menuKeys) {
     const panel = (id, target, open = ["toggle"], close = ["toggle"]) => ({
         id,
         steps: [[target, ...open], [target, ...close]]
     });
-    const pages = settingsPages();
     const idle = id => ({ id, wait: 6000, steps: [["trace", "watch", id, "3000"]] });
     return [
         idle("idle at rest"),
@@ -39,26 +29,6 @@ function scenarios(menuKeys) {
         panel("keyboard", "keyboard", ["toggle", ""], ["toggle", ""]),
         panel("quick controls", "quickcontrols"),
         panel("island", "island", ["toggle", ""], ["toggle", ""]),
-        panel("settings", "settings", ["open", "", ""], ["close"]),
-        {
-            id: "settings pages",
-            steps: [["settings", "open", pages[0], ""], ...pages.slice(1).map(p => ["settings", "page", p]), ["settings", "close"]]
-        },
-        {
-            id: "settings revisits",
-            steps: [["settings", "open", "launcher", ""], ...["sidebar", "launcher", "windows", "sidebar", "launcher", "desktop", "launcher"].map(p => ["settings", "page", p]), ["settings", "close"]],
-            rename: spans => {
-                const seen = new Set(["launcher"]);
-                return spans.map(span => {
-                    const page = /^settings page (.+)$/.exec(span.name)?.[1];
-                    const again = !!page && seen.has(page);
-                    if (page)
-                        seen.add(page);
-                    const name = !page ? `${span.name}, revisits round` : again ? `settings page ${page} again` : `${span.name}, before going back`;
-                    return Object.assign({}, span, { name });
-                });
-            }
-        },
         {
             id: "menus",
             steps: [...menuKeys.map(key => ["menu", "open", key, ""]), ["menu", "close"]]

@@ -260,7 +260,7 @@ function words(step, facts, explain) {
             payoff: "Theme, screens, keys and every switch, each with a preview of what it does.",
             ask: step.gesture === "corner" ? either("point into the bottom right corner and press") : key ? "Press " + key + ", or type `settings` in the launcher." : "Type `settings` in the launcher.",
             open: "Open Settings",
-            away: "The X, or the corner again, closes it.",
+            away: "It is a window of its own. Close it like any other.",
             note: note
         };
     }

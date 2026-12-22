@@ -40,11 +40,4 @@ Column {
             }
         }
     }
-
-    StyledText {
-        width: parent.width
-        text: scanner.status
-        color: Appearance.colour.textDim
-        wrapMode: Text.WordWrap
-    }
 }

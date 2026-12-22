@@ -14,6 +14,7 @@ QtObject {
     property double time: 0
 
     property bool durable: false
+    property bool sample: false
     property bool seen: false
     property bool withheld: false
     property string fullscreenScreen: ""

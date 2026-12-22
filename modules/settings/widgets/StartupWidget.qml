@@ -41,7 +41,6 @@ Column {
             interactive: false
             label: app.modelData.name
             detail: app.modelData.note
-            onPointed: SettingsView.hovered = root.row
             lead: Component {
                 AppMark {
                     spec: app.modelData.mark
@@ -71,7 +70,7 @@ Column {
                         remove: true
                     });
                     SettingsView.drop(`${gone.name.toLowerCase()} stays shut at startup`, "remove_circle", {
-                        label: "undo",
+                        label: "Undo",
                         run: () => root.change({
                             restore: {
                                 path: gone.row.path,
@@ -95,11 +94,9 @@ Column {
         icon: "add"
         label: "Add an app"
         detail: StartupApps.summary
-        onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Add"
             onClicked: {
                 root.adding = !root.adding;

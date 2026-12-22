@@ -23,8 +23,6 @@ Column {
         interactive: false
         icon: "music_off"
         label: "Nothing is playing"
-        detail: "apps show up here while they make sound"
-        onPointed: SettingsView.hovered = root.row
     }
 
     Repeater {
@@ -51,7 +49,6 @@ Column {
             label: Audio.streamLabel(app.modelData)
             detail: Audio.streamMuted(app.modelData) ? "muted" : app.listening ? "listening" : "playing"
             interactive: false
-            onPointed: SettingsView.hovered = root.row
             lead: app.listening ? null : mark
 
             Component {

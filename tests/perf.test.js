@@ -92,9 +92,8 @@ test.describe("scenarios", () => {
         assert.deepStrictEqual(write.build({ call: () => ({ out: "no such setting" }) }), []);
     });
 
-    test.it("open and close every panel and walk every settings page", () => {
+    test.it("open and close every panel", () => {
         const all = Perf.scenarios(["clock"]);
-        assert.ok(all.find(s => s.id === "settings pages").steps.length > 30);
         assert.deepStrictEqual(all.find(s => s.id === "menus").steps, [["menu", "open", "clock", ""], ["menu", "close"]]);
         assert.ok(all.filter(s => !s.id.startsWith("idle") && !s.build).every(s => s.steps.length >= 2));
         assert.deepStrictEqual(all.filter(s => s.id.startsWith("idle")).map(s => s.steps[0].slice(0, 2)), [["trace", "watch"], ["trace", "watch"]]);

@@ -26,6 +26,7 @@ singleton Currency 1.0 Currency.qml
 singleton DarkMode 1.0 DarkMode.qml
 singleton DebugViews 1.0 DebugViews.qml
 singleton DefaultApps 1.0 DefaultApps.qml
+singleton Desk 1.0 Desk.qml
 singleton DesktopIndex 1.0 DesktopIndex.qml
 singleton DesktopLayout 1.0 DesktopLayout.qml
 singleton DevUtilities 1.0 DevUtilities.qml
@@ -45,6 +46,7 @@ singleton FilesPaste 1.0 FilesPaste.qml
 singleton FilesUndo 1.0 FilesUndo.qml
 singleton Focus 1.0 Focus.qml
 singleton GitHub 1.0 GitHub.qml
+singleton Host 1.0 Host.qml
 singleton Hotspot 1.0 Hotspot.qml
 singleton Hypr 1.0 Hypr.qml
 singleton HyprConfig 1.0 HyprConfig.qml
@@ -64,6 +66,7 @@ singleton Levels 1.0 Levels.qml
 singleton Lid 1.0 Lid.qml
 singleton LinkPreviews 1.0 LinkPreviews.qml
 singleton ListeningPorts 1.0 ListeningPorts.qml
+singleton LivePreview 1.0 LivePreview.qml
 singleton Localisation 1.0 Localisation.qml
 singleton Lock 1.0 Lock.qml
 Lookup 1.0 Lookup.qml
@@ -101,15 +104,18 @@ PrivateFile 1.0 PrivateFile.qml
 singleton Projects 1.0 Projects.qml
 singleton Prompts 1.0 Prompts.qml
 singleton PushedRows 1.0 PushedRows.qml
+singleton QuickSet 1.0 QuickSet.qml
 singleton RecentDocuments 1.0 RecentDocuments.qml
 singleton Relaunch 1.0 Relaunch.qml
 singleton Reminders 1.0 Reminders.qml
+singleton SampleNotifications 1.0 SampleNotifications.qml
 singleton ScreenRecorder 1.0 ScreenRecorder.qml
 singleton Screenshots 1.0 Screenshots.qml
 singleton ScriptCommands 1.0 ScriptCommands.qml
 singleton ScrollingGaps 1.0 ScrollingGaps.qml
 singleton SessionControl 1.0 SessionControl.qml
 singleton Settings 1.0 Settings.qml
+SharedService 1.0 SharedService.qml
 singleton Shell 1.0 Shell.qml
 singleton ShellActions 1.0 ShellActions.qml
 singleton SidebarState 1.0 SidebarState.qml

@@ -56,16 +56,16 @@ Scope {
 
         function close(): string {
             for (const win of Shell.windows)
-                if (win.launcher.open && Notifications.asking(win.launcher.concept?.input?.text ?? ""))
+                if (win.launcher.taken && Notifications.asking(win.launcher.concept?.input?.text ?? ""))
                     win.launcher.hide();
             return "closed";
         }
 
         function toggle(screen: string): string {
-            const win = screen ? Shell.forScreen(screen) : Shell.showingFrom(w => w.launcher.open, Shell.launcherHome());
+            const win = screen ? Shell.forScreen(screen) : Shell.showingFrom(w => w.launcher.taken, Shell.launcherHome());
             if (!win)
                 return PanelWindows.missing(screen);
-            if (win.launcher.open && Notifications.asking(win.launcher.concept?.input?.text ?? "")) {
+            if (win.launcher.taken && Notifications.asking(win.launcher.concept?.input?.text ?? "")) {
                 win.launcher.hide();
                 return "closed";
             }
@@ -76,7 +76,7 @@ Scope {
             const win = Shell.forScreen(screen);
             if (!win)
                 return PanelWindows.missing(screen);
-            return `count=${Notifications.count} unread=${Notifications.unread} held=${Notifications.heldCount} alerts=${Notifications.popups.length} open=${win.launcher.open && Notifications.asking(win.launcher.concept?.input?.text ?? "")}`;
+            return `count=${Notifications.count} unread=${Notifications.unread} held=${Notifications.heldCount} alerts=${Notifications.popups.length} open=${win.launcher.taken && Notifications.asking(win.launcher.concept?.input?.text ?? "")}`;
         }
 
         function clear(): string {

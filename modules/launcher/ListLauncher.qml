@@ -8,6 +8,7 @@ import qs.components
 import qs.services
 import qs.modules.controls
 import "search.js" as Search
+import "../../services/launcher-aliases.js" as Aliases
 import "placement.js" as Placement
 import "../../services/chords.js" as Chords
 import "../../services/colours.js" as Colours
@@ -627,15 +628,15 @@ LauncherConcept {
 
     function commitAlias(): void {
         const row = root.capture.row;
-        const alias = Search.cleanAlias(query.text);
-        const holder = Search.aliasHolder(Config.values.launcher.aliases, alias, row.key, held => !!search.rowById(held));
+        const alias = Aliases.cleanAlias(query.text);
+        const holder = Aliases.aliasHolder(Config.values.launcher.aliases, alias, row.key, held => !!search.rowById(held));
         if (holder) {
             root.capture = Object.assign({}, root.capture, {
                 said: `taken by ${holder}`
             });
             return;
         }
-        Config.set("launcher.aliases", Search.withAlias(Config.values.launcher.aliases, row.key, alias, row.label));
+        Config.set("launcher.aliases", Aliases.withAlias(Config.values.launcher.aliases, row.key, alias, row.label));
         root.endCapture(alias || root.beforeCapture);
     }
 
@@ -843,7 +844,7 @@ LauncherConcept {
                 label: "Remove alias",
                 section: "Shortcuts",
                 tucked: true,
-                run: () => Config.set("launcher.aliases", Search.withAlias(Config.values.launcher.aliases, id, "", ""))
+                run: () => Config.set("launcher.aliases", Aliases.withAlias(Config.values.launcher.aliases, id, "", ""))
             });
         if (hotkey)
             acts.push({

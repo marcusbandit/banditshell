@@ -10,107 +10,92 @@ Column {
     id: root
 
     property var row: ({})
+    property bool joinedAbove: false
+    property bool joinedBelow: false
+    property int few: 6
+    property bool all: false
 
-    readonly property var keys: Object.keys(Notifications.rules)
-    readonly property var fields: [["pop", "popups"], ["snd", "sound"], ["lock", "lock screen"]]
-    readonly property real column: 64
-    property bool adding: false
+    readonly property var fields: [["pop", "chat_bubble", "pop-ups"], ["snd", "volume_up", "sound"], ["lock", "lock", "lock screen"]]
+    readonly property var keys: Object.keys(Notifications.rules).concat(Notifications.candidates.filter(k => !Notifications.rules[k])).map(k => [Apps.nameFor(k), k]).sort((a, b) => a[0].localeCompare(b[0])).map(p => p[1])
+    readonly property bool more: root.keys.length > root.few + 1
 
     width: parent ? parent.width : 0
-    spacing: Appearance.stroke.line
-
-    Item {
-        width: root.width
-        height: Appearance.font.line.small + Appearance.padding.small
-
-        Row {
-            anchors.right: parent.right
-            anchors.rightMargin: Appearance.padding.normal
-
-            Repeater {
-                model: ["pop", "sound", "lock"]
-
-                delegate: StyledText {
-                    required property string modelData
-
-                    width: root.column
-                    horizontalAlignment: Text.AlignHCenter
-                    text: modelData
-                    color: Appearance.colour.textFaint
-                }
-            }
-        }
-    }
+    spacing: 2
 
     Repeater {
-        id: rules
+        id: apps
 
-        model: root.keys
+        model: root.more && !root.all ? root.keys.slice(0, root.few) : root.keys
 
         delegate: SettingsRowFrame {
-            id: rule
+            id: app
 
             required property string modelData
             required property int index
 
-            readonly property var switches: Notifications.ruleAt(rule.modelData)
-            readonly property bool muted: Notifications.mutedLabel(rule.modelData) !== ""
-            readonly property double mutedEnd: Notifications.mutedEnd(rule.modelData)
+            readonly property var rule: Notifications.ruleAt(app.modelData)
+            readonly property double mutedEnd: Notifications.mutedEnd(app.modelData)
 
             width: root.width
             card: true
-            joinedAbove: rule.index > 0
-            joinedBelow: true
-            looseAbove: rule.index > 0 && (rules.itemAt(rule.index - 1)?.loose ?? false)
-            looseBelow: rule.index < rules.count - 1 ? (rules.itemAt(rule.index + 1)?.loose ?? false) : adder.loose
+            joinedAbove: app.index > 0 || root.joinedAbove
+            joinedBelow: app.index < apps.count - 1 || root.more || root.joinedBelow
             interactive: false
-            label: Apps.nameFor(rule.modelData)
-            detail: !rule.muted ? "" : rule.mutedEnd > 0 ? `muted until ${Notifications.endsAt(rule.mutedEnd, Notifications.now)}` : "muted"
-            detailColour: Appearance.colour.text
+            label: Apps.nameFor(app.modelData)
+            detail: app.mutedEnd > 0 ? `muted until ${Notifications.endsAt(app.mutedEnd, Notifications.now)}` : ""
+            detailColour: Appearance.colour.textDim
             detailLines: 2
-            onPointed: SettingsView.hovered = root.row
+            changed: !!Notifications.rules[app.modelData]
+            resetTip: "reset to default"
+            onResetAsked: Notifications.clearRule(app.modelData)
+            onAsked: (x, y) => {
+                if (app.changed)
+                    SettingsView.askMenuAt(app, x, y, [
+                        {
+                            icon: "restart_alt",
+                            label: "Reset to default",
+                            run: () => Notifications.clearRule(app.modelData)
+                        }
+                    ], -1);
+            }
             lead: Component {
                 AppMark {
-                    spec: AppIcons.markFor(rule.modelData, "colour")
+                    spec: AppIcons.markFor(app.modelData, "colour")
                     color: Appearance.colour.textDim
                 }
             }
 
+            SettingsButton {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: app.mutedEnd > 0
+                text: "Unmute"
+                onClicked: Notifications.endMute(app.modelData)
+            }
+
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 0
-
-                Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: rule.muted
-                    size: 0
-                    text: "Unmute"
-                    onClicked: Notifications.endMute(rule.modelData)
-                }
+                spacing: 4
 
                 Repeater {
                     model: root.fields
 
-                    delegate: Item {
+                    delegate: SettingsTool {
                         id: field
 
                         required property var modelData
 
-                        readonly property bool held: rule.muted && modelData[0] !== "lock"
+                        readonly property bool held: app.mutedEnd > 0 && field.modelData[0] !== "lock"
 
-                        width: root.column
-                        height: Appearance.sizes.toggleHeight
-
-                        Toggle {
-                            Accessible.name: `${rule.label}, ${field.modelData[1]}`
-                            anchors.centerIn: parent
-                            enabled: !field.held
-                            opacity: field.held ? Appearance.opacity.disabled : 1
-                            checked: !field.held && rule.switches[modelData[0]]
-                            onToggled: Notifications.setRule(rule.modelData, {
-                                [modelData[0]]: !rule.switches[modelData[0]]
-                            })
-                        }
+                        Accessible.name: `${app.label}, ${field.modelData[2]}`
+                        Accessible.checkable: true
+                        size: SettingsLook.control
+                        icon: field.modelData[1]
+                        tip: field.modelData[2]
+                        enabled: !field.held
+                        on: !field.held && !!app.rule[field.modelData[0]]
+                        onClicked: Notifications.setRule(app.modelData, {
+                            [field.modelData[0]]: !app.rule[field.modelData[0]]
+                        })
                     }
                 }
             }
@@ -118,64 +103,30 @@ Column {
     }
 
     SettingsRowFrame {
-        id: adder
-
         width: root.width
+        visible: root.more
         card: true
-        joinedAbove: rules.count > 0
-        looseAbove: rules.count > 0 && (rules.itemAt(rules.count - 1)?.loose ?? false)
-        interactive: false
-        icon: "add"
-        label: "Add an app"
-        onPointed: SettingsView.hovered = root.row
+        joinedAbove: true
+        joinedBelow: root.joinedBelow
+        label: root.all ? "Show fewer" : `Show all ${root.keys.length}`
+        onActivated: root.all = !root.all
 
-        Button {
+        Icon {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
-            text: "Add"
-            onClicked: root.adding = !root.adding
+            name: "expand_more"
+            rotation: root.all ? 180 : 0
+            color: Appearance.colour.textDim
         }
     }
 
-    MenuLayer {
+    SettingsRowFrame {
         width: root.width
-        open: root.adding
-
-        Column {
-            id: candidates
-
-            width: parent ? parent.width : 0
-
-            Repeater {
-                model: Notifications.candidates
-
-                delegate: SettingsRowFrame {
-                    id: pick
-
-                    required property string modelData
-
-                    width: candidates.width
-                    label: Apps.nameFor(pick.modelData)
-                    detail: "sent a notification"
-                    onActivated: {
-                        Notifications.setRule(pick.modelData, {});
-                        root.adding = false;
-                    }
-                    lead: Component {
-                        AppMark {
-                            spec: AppIcons.markFor(pick.modelData, "colour")
-                            color: Appearance.colour.textDim
-                        }
-                    }
-                }
-            }
-
-            SettingsRowFrame {
-                width: candidates.width
-                visible: Notifications.candidates.length === 0
-                interactive: false
-                label: "No app has sent a notification yet"
-            }
-        }
+        visible: root.keys.length === 0
+        card: true
+        joinedAbove: root.joinedAbove
+        joinedBelow: root.joinedBelow
+        interactive: false
+        icon: "notifications_off"
+        label: "No app has sent a notification yet"
     }
 }

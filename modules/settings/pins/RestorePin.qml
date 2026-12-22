@@ -26,16 +26,16 @@ Column {
 
     readonly property string status: {
         if (root.target === "")
-            return root.listing ? "" : `no copy in ${root.documents.replace(Quickshell.env("HOME"), "~")} yet · type where yours is`;
+            return root.listing ? "" : `No copy in ${root.documents.replace(Quickshell.env("HOME"), "~")}`;
         if (root.loading)
-            return "reading it";
+            return "Reading it";
         if (root.why)
             return root.why;
         if (!root.result)
             return "";
         if (root.changes.length === 0)
-            return "nothing would change · this copy matches what you have";
-        return `${Restore.summary(root.changes, root.skipped)} · nothing is written until you press Apply`;
+            return "This copy matches what you have";
+        return Restore.summary(root.changes, root.skipped);
     }
 
     spacing: Appearance.padding.card
@@ -54,13 +54,6 @@ Column {
     onTargetChanged: {
         root.result = null;
         root.loading = root.target !== "";
-    }
-
-    StyledText {
-        width: parent.width
-        text: "Pick a copy made with Export. It is read and compared first; Apply is what writes."
-        color: Appearance.colour.textDim
-        wrapMode: Text.WordWrap
     }
 
     SettingsPathEdit {
@@ -104,7 +97,7 @@ Column {
 
         StyledText {
             width: parent.width
-            text: "skipped"
+            text: "Skipped"
             color: Appearance.colour.textDim
         }
 
@@ -126,15 +119,14 @@ Column {
         width: parent.width
         spacing: Appearance.padding.small
 
-        Button {
+        SettingsButton {
             visible: root.changes.length > 0
-            size: 0
             style: "accent"
             text: "Apply"
             onClicked: root.apply()
         }
 
-        Button {
+        SettingsButton {
             size: 0
             text: "Cancel"
             onClicked: SettingsView.unpin()
@@ -169,7 +161,7 @@ Column {
         onLoadFailed: err => {
             root.loading = false;
             root.result = {
-                why: err === FileViewError.FileNotFound ? "there is no file at that path" : "could not read that file",
+                why: err === FileViewError.FileNotFound ? "There is no file at that path" : "Could not read that file",
                 changes: [],
                 skipped: []
             };

@@ -19,6 +19,7 @@ Column {
     property string joining: ""
     property string trouble: ""
     property bool capsLock: false
+    property bool titled: true
 
     property string sentName: ""
 
@@ -59,6 +60,7 @@ Column {
     StyledText {
         Accessible.ignored: true
         width: parent.width
+        visible: root.titled
         leftPadding: Appearance.padding.normal
         text: "Join a hidden network"
         color: Appearance.colour.textDim

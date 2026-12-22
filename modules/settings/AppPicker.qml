@@ -33,7 +33,7 @@ Column {
             x: Appearance.padding.normal
             y: Appearance.padding.small
             width: root.width - Appearance.padding.normal * 2
-            placeholder: "find an app"
+            placeholder: "Find an app"
         }
     }
 

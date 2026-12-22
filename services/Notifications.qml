@@ -16,8 +16,6 @@ import "notification-timing.js" as Timing
 Singleton {
     id: root
 
-    readonly property alias server: server
-
     property var history: []
     property var popups: []
 
@@ -29,6 +27,14 @@ Singleton {
     property double now: Date.now()
 
     readonly property bool muting: Object.values(root.rules).some(rule => rule?.muteUntil > root.now)
+
+    SharedService {
+        id: link
+
+        name: "notifications"
+        owner: root
+        keys: ["candidates"]
+    }
 
     onRulesChanged: root.now = Date.now()
 
@@ -162,7 +168,7 @@ Singleton {
     }
 
     function dropSpentDeadline(): void {
-        if (Config.ready && root.quietUntil > 0 && (!root.quiet || root.quietUntil <= Date.now()))
+        if (!Host.guest && Config.ready && root.quietUntil > 0 && (!root.quiet || root.quietUntil <= Date.now()))
             Config.set("notifications.quietUntil", 0);
     }
 
@@ -214,7 +220,7 @@ Singleton {
 
         onTriggered: {
             root.stamp = Date.now();
-            if (root.quiet && root.quietUntil > root.quietSince && root.stamp >= root.quietUntil)
+            if (!Host.guest && root.quiet && root.quietUntil > root.quietSince && root.stamp >= root.quietUntil)
                 Config.setMany([["notifications.quiet", false], ["notifications.quietUntil", 0]]);
         }
     }
@@ -241,6 +247,12 @@ Singleton {
 
     function setRule(key: string, changes: var): void {
         Config.set("notifications.rules", Rules.withRule(root.rules, key, changes));
+    }
+
+    function clearRule(key: string): void {
+        const next = Object.assign({}, root.rules);
+        delete next[key];
+        Config.set("notifications.rules", next);
     }
 
     function keyForApp(text: string): string {
@@ -309,7 +321,7 @@ Singleton {
 
     readonly property int candidateLimit: 12
 
-    readonly property var candidates: Rules.candidates(root.history.map(e => root.ruleKeyFor(e)), root.rules, root.candidateLimit)
+    property var candidates: Rules.candidates(root.history.map(e => root.ruleKeyFor(e)), root.rules, root.candidateLimit)
 
     function alert(kind: string): void {
         if (!root.holdingAt(Date.now()))
@@ -393,7 +405,7 @@ Singleton {
     signal reading(var entry)
 
     function activate(entry: var): bool {
-        if (!entry || entry.leaving)
+        if (!entry || entry.leaving || entry.sample)
             return false;
         const primary = entry.live ? (entry.notification?.actions ?? []).find(a => a.identifier === "default") : null;
         if (primary)
@@ -416,7 +428,7 @@ Singleton {
     }
 
     function front(): var {
-        const standing = root.popups.filter(e => !e.leaving);
+        const standing = root.popups.filter(e => !e.leaving && !e.sample);
         return standing.find(e => e.urgency === NotificationUrgency.Critical) ?? standing[0] ?? null;
     }
 
@@ -703,7 +715,7 @@ Singleton {
 
     property var leaving: []
 
-    readonly property bool persistent: !Quickshell.env("BANDITSHELL_PREVIEW")
+    readonly property bool persistent: !Host.guest && !Quickshell.env("BANDITSHELL_PREVIEW")
     readonly property string path: `${Config.stateDir}/notifications.json`
     readonly property string pictures: `${Config.stateDir}/notification-pictures`
     readonly property int pictureLimit: 40
@@ -914,48 +926,50 @@ Singleton {
         }
     }
 
-    NotificationServer {
-        id: server
+    LazyLoader {
+        active: !Host.guest
 
-        keepOnReload: false
-        bodySupported: true
-        bodyMarkupSupported: true
-        imageSupported: true
-        actionsSupported: true
-        persistenceSupported: true
-        inlineReplySupported: true
+        NotificationServer {
+            keepOnReload: false
+            bodySupported: true
+            bodyMarkupSupported: true
+            imageSupported: true
+            actionsSupported: true
+            persistenceSupported: true
+            inlineReplySupported: true
 
-        onNotification: notification => {
+            onNotification: notification => {
 
-            notification.tracked = true;
+                notification.tracked = true;
 
-            const arrived = Date.now();
+                const arrived = Date.now();
 
-            const entry = entryComponent.createObject(root, {
-                notification: notification,
-                id: root.newId(arrived),
-                time: arrived,
-                timeout: root.timeoutFor(notification),
-                durable: true,
-                fresh: true,
+                const entry = entryComponent.createObject(root, {
+                    notification: notification,
+                    id: root.newId(arrived),
+                    time: arrived,
+                    timeout: root.timeoutFor(notification),
+                    durable: true,
+                    fresh: true,
 
-                cacheDir: root.pictures
-            });
+                    cacheDir: root.pictures
+                });
 
-            root.adopt(entry);
+                root.adopt(entry);
 
-            entry.liveChanged.connect(() => {
-                if (!entry.live && root.popups.includes(entry))
-                    root.expire(entry);
-            });
+                entry.liveChanged.connect(() => {
+                    if (!entry.live && root.popups.includes(entry))
+                        root.expire(entry);
+                });
 
-            root.history = root.trimmed([entry, ...root.history]);
+                root.history = root.trimmed([entry, ...root.history]);
 
-            if (notification.transient)
-                root.history = root.history.filter(e => e !== entry);
+                if (notification.transient)
+                    root.history = root.history.filter(e => e !== entry);
 
-            root.deliver(entry, arrived);
+                root.deliver(entry, arrived);
+            }
         }
-    }
 
+    }
 }

@@ -15,85 +15,74 @@ Column {
     property bool joinedBelow: false
     property bool looseAbove: false
     property bool looseBelow: false
+    property string prefix: ""
+
+    signal opened
 
     readonly property bool loose: frame.loose
-    readonly property bool trails: offerFlow.visible || layerMenu.visible || choiceLayer.visible
+    readonly property bool trails: offerFlow.visible
 
     readonly property string key: root.row.k ?? ""
     readonly property string kind: root.row.kind ?? ""
     readonly property var value: root.key ? SettingsState.v(root.key) : undefined
     readonly property bool off: !!root.row.dis && !!root.row.dis(SettingsState)
     readonly property bool bad: !!root.row.bad && !!root.row.bad(SettingsState)
-    readonly property string stateText: String(Catalogue.val(root.row.state, SettingsState) ?? "")
+    readonly property bool says: root.off || root.bad || root.kind === "button" || Catalogue.FACTUAL.indexOf(root.key) >= 0
+    readonly property string stateText: root.says ? String(Catalogue.val(root.row.state, SettingsState) ?? "") : ""
     readonly property string pendingText: String(Catalogue.val(root.row.pending, SettingsState) ?? "")
     readonly property var offer: Catalogue.val(root.row.offer, SettingsState) ?? null
     readonly property var heldText: Catalogue.val(root.row.held, SettingsState) ?? null
     readonly property bool held: root.heldText !== null
     readonly property bool typing: root.kind === "text" && (controls.item?.editing ?? false)
     readonly property var combos: root.row.keys ? SettingsKeys.combosFor(root.row.keys) : []
-    readonly property bool hasLayer: !!root.row.layer
-    readonly property bool unrolled: SettingsView.isOpen(root.row.uid ?? "")
+    readonly property bool layered: !!root.row.layer && !root.prefix && (root.kind !== "toggle" || !!root.value) && !root.off
     readonly property var choices: {
         if (root.kind !== "choice" && root.kind !== "seg")
             return [];
         const list = Catalogue.options(root.row, SettingsState);
         if (root.value !== undefined && root.value !== "" && !list.some(o => Catalogue.same(o[0], root.value)))
-            list.push([root.value, String(root.value)]);
+            list.push([root.value, Catalogue.cased(root.row, String(root.value))]);
         return list;
     }
     readonly property bool resettable: !!root.key && SettingsState.resettable(root.key)
     readonly property var fallback: root.resettable ? SettingsState.defaultOf(root.key) : undefined
     readonly property bool changed: !root.off && !root.held && Catalogue.changed(root.value, root.fallback)
-    readonly property string fallbackText: root.resettable ? String(Catalogue.show(root.row, root.fallback, SettingsState)) : ""
-    readonly property real besideControls: {
-        const parts = [root.combos.length > 0 ? shortcut.width : -1, root.row.extra ? extra.width : -1, root.hasLayer ? more.width : -1].filter(w => w >= 0);
-        return parts.reduce((a, b) => a + b + Appearance.padding.normal, 0);
-    }
-    readonly property bool slotted: root.resettable
-    readonly property real slotRoom: root.slotted ? resetSlot.width + Appearance.padding.normal : 0
-    readonly property real afterControls: (root.row.extra ? extra.width + Appearance.padding.normal : 0) + (root.hasLayer ? more.width + Appearance.padding.normal : 0)
-    readonly property string groupKey: root.row.groupKey ?? ""
-    property real segNatural: 0
-    property real segCompact: 0
-    readonly property real lineRoom: frame.inner - root.besideControls - root.slotRoom
-    readonly property real inlineRoom: root.lineRoom - frame.leadWidth - frame.need - frame.gapX
-    readonly property bool segFit: root.segNatural > root.inlineRoom && (root.segCompact <= root.inlineRoom || root.segNatural > root.lineRoom)
-    readonly property bool cramped: root.kind === "seg" && root.segCompact > root.lineRoom
-    readonly property string shape: root.held ? "held" : root.cramped ? "choice" : root.kind
+    readonly property bool wide: !root.held && (root.kind === "seg" || root.kind === "slider")
     readonly property bool flashing: !!SettingsView.flash && !!root.row.uid && SettingsView.flash.uid === root.row.uid
 
     width: parent ? parent.width : 0
-
-    onGroupKeyChanged: if (root.kind === "slider" && controls.item)
-        root.noteTail(controls.item.tail)
-
-    onCrampedChanged: if (!root.cramped && root.unrolled)
-        SettingsView.setOpen(root.row.uid, false)
-
-    function noteTail(width: real): void {
-        SettingsView.noteTail(root.row.uid ?? "", root.groupKey, width < 0 ? -1 : width + root.afterControls);
-    }
 
     function set(next: var): void {
         SettingsState.set(root.key, next);
     }
 
-    function toggleOpen(): void {
-        SettingsView.setOpen(root.row.uid, !root.unrolled);
+    function options(): var {
+        const gone = Catalogue.val(root.row.unavailable, SettingsState) ?? [];
+        return root.choices.filter(o => !gone.some(u => Catalogue.same(u, o[0])));
     }
 
-    readonly property bool menus: root.shape === "choice" && !root.row.swatches
-
-    function ask(x: real, y: real): void {
-        if (root.held)
-            return;
-        const gone = Catalogue.val(root.row.unavailable, SettingsState) ?? [];
-        const list = root.menus || root.kind === "seg" ? root.choices.filter(o => !gone.some(u => Catalogue.same(u, o[0]))) : [];
-        const actions = list.map(o => ({
+    function actionsFor(list: var): var {
+        return list.map(o => ({
                     icon: "radio_button_unchecked",
                     label: String(o[1]),
                     run: () => root.set(o[0])
                 }));
+    }
+
+    function wornIn(list: var): int {
+        return list.findIndex(o => Catalogue.same(o[0], root.value));
+    }
+
+    function reset(): void {
+        frame.pulse();
+        SettingsState.reset(root.key);
+    }
+
+    function ask(x: real, y: real): void {
+        if (root.held)
+            return;
+        const list = root.options();
+        const actions = root.actionsFor(list);
         if (root.kind === "toggle")
             actions.push({
                 icon: root.value ? "toggle_off" : "toggle_on",
@@ -105,24 +94,15 @@ Column {
                 icon: "restart_alt",
                 label: "Reset to default",
                 apart: actions.length > 0,
-                run: () => {
-                    frame.pulse();
-                    SettingsState.reset(root.key);
-                }
+                run: () => root.reset()
             });
         if (actions.length > 0)
-            SettingsView.askMenuAt(frame, x, y, actions, list.findIndex(o => Catalogue.same(o[0], root.value)));
+            SettingsView.askMenuAt(frame, x, y, actions, root.wornIn(list));
     }
 
     function openChoices(): void {
-        const gone = Catalogue.val(root.row.unavailable, SettingsState) ?? [];
-        const list = root.choices.filter(o => !gone.some(u => Catalogue.same(u, o[0])));
-        const actions = list.map(o => ({
-                    icon: "radio_button_unchecked",
-                    label: String(o[1]),
-                    run: () => root.set(o[0])
-                }));
-        SettingsView.askMenu(controls.visible && controls.width > 0 ? controls : frame, actions, list.findIndex(o => Catalogue.same(o[0], root.value)));
+        const list = root.options();
+        SettingsView.askMenu(controls.visible && controls.width > 0 ? controls : frame, root.actionsFor(list), root.wornIn(list));
     }
 
     function activate(): void {
@@ -130,10 +110,8 @@ Column {
             return;
         if (root.kind === "toggle")
             root.set(!root.value);
-        else if (root.menus)
+        else if (root.kind === "choice")
             root.openChoices();
-        else if (root.shape === "choice" || root.hasLayer)
-            root.toggleOpen();
         else if (root.kind === "text" || root.kind === "secret")
             controls.item?.take?.();
     }
@@ -142,105 +120,57 @@ Column {
         id: frame
 
         width: root.width
-        icon: root.row.icon ?? ""
-        label: root.label
-        detail: root.stateText
-        detailColour: root.bad ? Appearance.colour.alarm : Appearance.colour.textFaint
+        prefix: root.prefix
+        label: Catalogue.labelOf(root.row)
+        detail: Catalogue.sentence(root.stateText)
+        detailColour: root.bad ? Appearance.colour.alarm : Appearance.colour.textDim
         detailLines: root.row.lines ?? 3
         card: true
         joinedAbove: root.joinedAbove
-        joinedBelow: root.joinedBelow && !root.trails
+        joinedBelow: (root.joinedBelow || layer.open) && !root.trails
         looseAbove: root.looseAbove
         looseBelow: root.looseBelow
         pending: root.pendingText
         off: root.off
+        changed: root.changed
+        resetTip: root.changed ? `reset to ${String(Catalogue.show(root.row, root.fallback, SettingsState)) || "empty"}` : ""
         flashStamp: root.flashing ? SettingsView.flash.at : 0
-        interactive: !root.held && (root.kind === "toggle" || root.shape === "choice" || root.hasLayer)
+        interactive: !root.held && (root.kind === "toggle" || root.kind === "choice")
+        below: root.wide ? (root.kind === "seg" ? segControl : sliderControl) : null
         onActivated: root.activate()
         onAsked: (x, y) => root.ask(x, y)
-        onPointed: SettingsView.hovered = root.row
-
-        Item {
-            id: resetSlot
-
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.slotted
-            width: reset.implicitWidth
-            height: 1
-
-            SettingsTool {
-                id: reset
-
-                Accessible.name: `${root.label}, reset to default`
-                Accessible.description: root.fallbackText || "empty"
-
-                anchors.centerIn: parent
-                visible: root.resettable && !root.held && (root.changed || shown.value > 0)
-                enabled: root.changed
-                opacity: shown.value
-                icon: "restart_alt"
-                tip: `reset to default, ${root.fallbackText || "empty"}`
-                onClicked: {
-                    frame.pulse();
-                    SettingsState.reset(root.key);
-                }
-
-                Follow {
-                    id: shown
-
-                    target: root.changed ? 1 : 0
-                    speed: Appearance.animation.revealSpeed
-                    epsilon: Appearance.animation.fadeEpsilon
-                    startsAtTarget: true
-                }
-            }
-        }
+        onResetAsked: root.reset()
+        onOpened: root.opened()
 
         Row {
-            id: shortcut
-
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.combos.length > 0
+            visible: root.combos.length > 0 && !root.prefix
             spacing: Appearance.padding.small
 
             Repeater {
                 model: root.combos
 
-                delegate: Row {
+                delegate: Item {
                     id: alternative
 
                     required property string modelData
-                    required property int index
 
-                    spacing: Appearance.padding.small
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: hintText.implicitWidth + Appearance.padding.normal
+                    height: hintText.implicitHeight + Appearance.padding.small
 
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: alternative.index > 0
-                        text: "or"
-                        color: Appearance.colour.textFaint
+                    SquircleRect {
+                        anchors.fill: parent
+                        radius: Appearance.rounding.small
+                        color: Appearance.colour.fill
                     }
 
-                    Item {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: hintText.implicitWidth + Appearance.padding.normal
-                        height: hintText.implicitHeight + Appearance.padding.small
+                    StyledText {
+                        id: hintText
 
-                        SquircleRect {
-                            anchors.fill: parent
-                            radius: Appearance.rounding.small
-                            color: "transparent"
-                            stroke: Appearance.colour.separator
-                            strokeWidth: 1
-                        }
-
-                        StyledText {
-                            id: hintText
-
-                            anchors.centerIn: parent
-                            text: SettingsKeys.hint(alternative.modelData)
-                            color: Appearance.colour.textDim
-                        }
+                        anchors.centerIn: parent
+                        text: SettingsKeys.hint(alternative.modelData)
+                        color: Appearance.colour.textDim
                     }
                 }
             }
@@ -250,10 +180,10 @@ Column {
             id: controls
 
             anchors.verticalCenter: parent.verticalCenter
+            visible: !!item
             sourceComponent: root.held ? heldControl : ({
                     toggle: toggleControl,
-                    seg: segControl,
-                    slider: sliderControl,
+                    slider: readingControl,
                     step: stepControl,
                     choice: choiceControl,
                     text: textControl,
@@ -267,25 +197,10 @@ Column {
             id: extra
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!root.row.extra
+            visible: !!root.row.extra && !root.prefix
             icon: root.row.extra?.icon ?? ""
             tip: root.row.extra?.tip ?? ""
             onClicked: SettingsActions.run(root.row.extra.act, root.row, extra)
-        }
-
-        SettingsTool {
-            id: more
-
-            Accessible.name: `${root.label}, more`
-            Accessible.checkable: true
-            Accessible.checked: root.unrolled
-
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.hasLayer
-            icon: "expand_more"
-            turned: root.unrolled
-            tip: root.unrolled ? "fold" : "more"
-            onClicked: root.toggleOpen()
         }
     }
 
@@ -322,8 +237,9 @@ Column {
 
         width: root.width
         visible: !!root.offer && !root.off && !(places.item?.wanted ?? false)
-        leftPadding: frame.padX + frame.leadWidth
+        leftPadding: frame.padX
         rightPadding: frame.padX
+        topPadding: Appearance.padding.small
         bottomPadding: Appearance.padding.small
         spacing: Appearance.padding.normal
 
@@ -339,85 +255,45 @@ Column {
         Repeater {
             model: root.offer?.buttons ?? []
 
-            delegate: Button {
+            delegate: SettingsButton {
                 required property var modelData
-
-                size: 0
                 text: modelData[0]
                 onClicked: root.set(modelData[1])
             }
         }
     }
 
-    MenuLayer {
-        id: layerMenu
+    Item {
+        id: layer
+
+        readonly property bool open: root.layered
 
         width: root.width
-        open: root.hasLayer && root.unrolled
+        height: unroll.value * (layerRows.height + layerRows.y)
+        visible: height > 0.5
+        clip: unroll.value < 1
 
-        Repeater {
-            model: root.hasLayer ? root.row.layer : []
+        Follow {
+            id: unroll
 
-            delegate: Loader {
-                id: cell
-
-                required property var modelData
-
-                width: root.width - Appearance.padding.large
-                source: Qt.resolvedUrl("SettingsCell.qml")
-                onLoaded: item.row = Qt.binding(() => cell.modelData)
-            }
+            target: layer.open ? 1 : 0
+            speed: Appearance.animation.revealSpeed
+            epsilon: 0.002
+            startsAtTarget: true
         }
-    }
 
-    MenuLayer {
-        id: choiceLayer
+        Loader {
+            id: layerRows
 
-        width: root.width
-        open: root.shape === "choice" && !root.menus && root.unrolled
-
-        Repeater {
-            model: root.shape === "choice" && (root.unrolled || choiceLayer.visible) ? root.choices : []
-
-            delegate: SettingsRowFrame {
-                id: option
-
-                required property var modelData
-
-                readonly property bool chosen: Catalogue.same(option.modelData[0], root.value)
-
-                width: parent ? parent.width : 0
-                icon: option.chosen ? "check" : "radio_button_unchecked"
-                label: String(option.modelData[1])
-                selected: option.chosen
-                lead: root.row.swatches ? swatch : null
-                off: (Catalogue.val(root.row.unavailable, SettingsState) ?? []).some(u => Catalogue.same(u, option.modelData[0]))
-                Component {
-                    id: swatch
-
-                    Row {
-                        spacing: Appearance.padding.small
-
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: option.chosen ? "check" : "radio_button_unchecked"
-                            color: option.iconColour
-                        }
-
-                        SquircleRect {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 18
-                            height: 18
-                            radius: 6
-                            color: Appearance.roleColour(String(option.modelData[0]))
-                        }
-                    }
-                }
-
-                onActivated: {
-                    SettingsView.setOpen(root.row.uid, false);
-                    root.set(option.modelData[0]);
-                }
+            y: 2
+            width: root.width
+            active: !!root.row.layer && (layer.open || unroll.value > 0)
+            source: Qt.resolvedUrl("SettingsRows.qml")
+            onLoaded: {
+                item.width = Qt.binding(() => layerRows.width);
+                item.rows = Qt.binding(() => root.row.layer ?? []);
+                item.joinedAbove = true;
+                item.joinedBelow = Qt.binding(() => root.joinedBelow);
             }
         }
     }
@@ -426,7 +302,7 @@ Column {
         id: heldControl
 
         StyledText {
-            text: String(root.heldText)
+            text: Catalogue.sentence(String(root.heldText))
             color: Appearance.colour.textDim
         }
     }
@@ -436,6 +312,10 @@ Column {
 
         Toggle {
             Accessible.name: root.label
+
+            zoom: 1.15
+            hue: SettingsLook.hue
+            ink: SettingsLook.inkOn(SettingsLook.hue)
             checked: !!root.value
             enabled: !root.off
             onToggled: root.set(!root.value)
@@ -445,67 +325,35 @@ Column {
     Component {
         id: segControl
 
-        Item {
-            implicitWidth: root.cramped ? asChoice.implicitWidth : segments.implicitWidth
-            implicitHeight: root.cramped ? asChoice.implicitHeight : segments.implicitHeight
+        SettingsSegments {
+            Accessible.name: root.label
 
-            Segments {
-                id: segments
+            options: root.choices.map(o => String(o[1]))
+            swatches: root.row.swatches ? root.choices.map(o => Appearance.roleColour(String(o[0]))) : []
+            current: root.wornIn(root.choices)
+            onPicked: i => root.set(root.choices[i][0])
+        }
+    }
 
-                Accessible.name: root.label
+    Component {
+        id: readingControl
 
-                visible: !root.cramped
-                connected: true
-                options: root.choices.map(o => String(o[1]))
-                swatches: root.row.swatches ? root.choices.map(o => Appearance.roleColour(String(o[0]))) : []
-                current: Math.max(0, root.choices.findIndex(o => Catalogue.same(o[0], root.value)))
-                enabled: !root.off
-                onPicked: i => root.set(root.choices[i][0])
-                fit: root.segFit
-                onNaturalChanged: root.segNatural = natural
-                onCompactChanged: root.segCompact = compact
-                Component.onCompleted: {
-                    root.segNatural = natural;
-                    root.segCompact = compact;
-                }
-            }
-
-            Loader {
-                id: asChoice
-
-                anchors.verticalCenter: parent.verticalCenter
-                active: root.cramped
-                sourceComponent: choiceControl
-            }
+        StyledText {
+            text: Catalogue.sentence(Catalogue.format(root.row, Number(root.value ?? 0), SettingsState))
+            color: Appearance.colour.textDim
         }
     }
 
     Component {
         id: sliderControl
 
-        SettingsSlider {
-            id: slider
-
+        SettingsTrack {
             Accessible.name: root.label
 
-            tailWidth: (SettingsView.tailColumns[root.groupKey] ?? 0) - root.afterControls
-            room: root.lineRoom
-            trackWidth: SettingsView.tiny ? 120 : 180
-            onTailChanged: root.noteTail(slider.tail)
-            onHeldChanged: SettingsView.sliding = slider.held
-            Component.onCompleted: root.noteTail(slider.tail)
-            Component.onDestruction: {
-                root.noteTail(-1);
-                if (slider.held)
-                    SettingsView.sliding = false;
-            }
             value: Number(root.value ?? 0)
             from: Catalogue.val(root.row.min, SettingsState)
             to: Catalogue.val(root.row.max, SettingsState)
             step: root.row.step ?? 1
-            ends: root.row.ends ?? []
-            text: Catalogue.format(root.row, Number(root.value ?? 0), SettingsState)
-            enabled: !root.off
             onMoved: v => root.set(v)
         }
     }
@@ -519,7 +367,7 @@ Column {
             from: Catalogue.val(root.row.min, SettingsState)
             to: Catalogue.val(root.row.max, SettingsState)
             step: root.row.step ?? 1
-            text: Catalogue.format(root.row, Number(root.value ?? 0), SettingsState)
+            text: Catalogue.sentence(Catalogue.format(root.row, Number(root.value ?? 0), SettingsState))
             enabled: !root.off
             onMoved: v => root.set(v)
         }
@@ -529,24 +377,20 @@ Column {
         id: choiceControl
 
         Row {
-            spacing: Appearance.padding.normal
+            spacing: Appearance.padding.small
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(340, implicitWidth)
-                text: String(Catalogue.optionLabel(root.row, SettingsState, root.value) ?? "")
+                width: Math.min(frame.inner - 40, 340, implicitWidth)
+                text: String(root.choices.find(o => Catalogue.same(o[0], root.value))?.[1] ?? root.value ?? "") || "Not set"
                 color: Appearance.colour.textDim
                 elide: Text.ElideMiddle
             }
 
-            SettingsTool {
-                Accessible.name: `${root.label}, choose`
+            Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: root.menus ? "chevron_right" : "expand_more"
-                turned: !root.menus && root.unrolled
-                tip: root.unrolled ? "fold" : "choose"
-                enabled: !root.off
-                onClicked: root.activate()
+                name: "unfold_more"
+                color: Appearance.colour.textDim
             }
         }
     }
@@ -559,9 +403,9 @@ Column {
 
             Accessible.name: root.label
 
-            implicitWidth: Math.max(120, Math.min(frame.inner - frame.leadWidth, Math.ceil(Math.max(valueWidth.advanceWidth, placeholderWidth.advanceWidth)) + Appearance.padding.normal * 2 + 2))
-            framed: true
-            placeholderColour: Appearance.colour.text
+            implicitWidth: Math.max(140, Math.min(frame.inner, Math.ceil(Math.max(valueWidth.advanceWidth, placeholderWidth.advanceWidth)) + Appearance.padding.normal * 2 + 2))
+            implicitHeight: 40
+            placeholderColour: Appearance.colour.textDim
             text: String(root.value ?? "")
             placeholder: root.row.placeholder ?? ""
             mono: !!root.row.mono
@@ -616,7 +460,7 @@ Column {
     Component {
         id: buttonControl
 
-        Button {
+        SettingsButton {
             size: 0
             text: String(Catalogue.val(root.row.btn, SettingsState) ?? "")
             interactive: !root.off

@@ -579,9 +579,17 @@ Singleton {
         return rec.score * root.decay(rec.last, now);
     }
 
+    SharedService {
+        id: link
+
+        name: "apps"
+        owner: root
+        acts: ["forgetHabits", "record"]
+    }
+
     function record(entry: var): void {
         const id = entry?.id;
-        if (!id)
+        if (!id || link.ask("record", [{ id }], false))
             return;
 
         const now = Date.now();
@@ -599,6 +607,8 @@ Singleton {
 
     function forgetHabits(): void {
         root.usage = {};
+        if (link.ask("forgetHabits", [], false))
+            return;
         store.setText(JSON.stringify(root.usage));
     }
 

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.config
 import qs.components
+import "catalogue.js" as Catalogue
 
 Item {
     id: root
@@ -33,15 +34,20 @@ Item {
     property bool notice: false
     property bool flashing: false
     property real flashStamp: 0
-    property real minHeight: Appearance.sizes.rowHeight
+    property real minHeight: root.card ? 64 : Appearance.sizes.rowHeight
     property Component lead: null
     property Component under: null
+    property Component below: null
+    property string prefix: ""
+    property bool changed: false
+    property string resetTip: ""
 
     default property alias trailing: trail.data
 
     signal activated
     signal asked(real x, real y)
-    signal pointed
+    signal resetAsked
+    signal opened
 
     readonly property bool hovered: hover.hovered
     readonly property bool hot: root.hovered && root.interactive && !root.off
@@ -50,13 +56,13 @@ Item {
 
     readonly property real gapX: Appearance.padding.normal
     readonly property real gapY: Appearance.padding.small
-    readonly property real padX: root.card ? Appearance.padding.card : Appearance.padding.normal
-    readonly property real padY: root.card ? Appearance.padding.normal : Appearance.padding.small
+    readonly property real padX: root.card ? 20 : Appearance.padding.normal
+    readonly property real padY: root.card ? 14 : Appearance.padding.small
 
     readonly property real leadWidth: leadSlot.visible ? leadSlot.width + root.gapX : 0
     readonly property real inner: root.width - root.padX * 2
     readonly property real trailWidth: trail.implicitWidth
-    readonly property real labelMin: 150
+    property real labelMin: 150
     readonly property real need: Math.ceil(Math.max(labelInk.advanceWidth, Math.min(root.labelMin, detailInk.advanceWidth)))
     readonly property bool wrapped: root.trailWidth > 0 && root.leadWidth + root.need + root.gapX + root.trailWidth > root.inner
 
@@ -65,7 +71,12 @@ Item {
 
     readonly property real lineHeight: Math.max(words.implicitHeight, leadSlot.visible ? leadSlot.height : 0, root.wrapped ? 0 : trail.implicitHeight)
 
-    implicitHeight: root.wrapped ? root.padY * 2 + root.lineHeight + root.gapY + trail.implicitHeight : Math.max(root.minHeight, root.padY * 2 + root.lineHeight)
+    readonly property real topRoom: belowSlot.active ? Math.max(root.padY, 16) : root.padY
+    readonly property real wrapRoom: root.wrapped ? root.gapY + trail.implicitHeight : 0
+    readonly property real belowRoom: belowSlot.active ? belowSlot.height + 14 : 0
+
+    implicitHeight: Math.max(root.minHeight, root.topRoom * 2 + root.lineHeight + root.wrapRoom + root.belowRoom)
+    readonly property real lineTop: belowSlot.active || root.wrapped ? root.topRoom : (root.height - root.lineHeight) / 2
 
     TextMetrics {
         id: labelInk
@@ -102,7 +113,8 @@ Item {
 
             anchors.fill: parent
             visible: root.card
-            color: Appearance.colour.tile
+            color: Appearance.colour.fill
+            rim: root.joinedAbove || root.joinedBelow ? 0 : 0.7
             joinedTop: root.joinedAbove
             joinedBottom: root.joinedBelow
             looseAbove: root.looseAbove
@@ -176,9 +188,6 @@ Item {
 
     HoverHandler {
         id: hover
-
-        onHoveredChanged: if (hovered)
-            root.pointed()
     }
 
     MouseArea {
@@ -200,7 +209,7 @@ Item {
         id: leadSlot
 
         x: root.padX
-        y: root.textWraps ? words.y + (root.firstLine - height) / 2 : root.padY + (root.lineHeight - height) / 2
+        y: root.textWraps ? words.y + (root.firstLine - height) / 2 : root.lineTop + (root.lineHeight - height) / 2
         width: leadLoader.active ? leadLoader.width : Appearance.font.iconSize
         height: leadLoader.active ? leadLoader.height : Appearance.font.iconSize
         visible: leadLoader.active || root.icon !== ""
@@ -226,7 +235,7 @@ Item {
         id: words
 
         x: root.padX + root.leadWidth
-        y: root.padY + (root.lineHeight - implicitHeight) / 2
+        y: root.lineTop + (root.lineHeight - implicitHeight) / 2
         width: root.wrapped ? root.inner - root.leadWidth : Math.max(0, root.inner - root.leadWidth - (root.trailWidth > 0 ? root.trailWidth + root.gapX : 0))
         opacity: root.off ? Appearance.opacity.disabled : 1
 
@@ -236,11 +245,21 @@ Item {
             Accessible.ignored: true
 
             width: parent.width
-            text: root.label
+            text: root.prefix ? `${root.prefix}  <font color="${Appearance.colour.textDim}">${root.label}</font>` : root.label
+            textFormat: root.prefix ? Text.StyledText : Text.PlainText
+            font.weight: root.card ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             wrapMode: root.wrapped ? Text.Wrap : Text.NoWrap
             color: root.notice || root.card || root.hot || root.selected ? Appearance.colour.text : Appearance.colour.textDim
             visible: root.label !== ""
+
+            MouseArea {
+                width: Math.min(labelText.contentWidth, labelText.width)
+                height: labelText.height
+                visible: root.prefix !== ""
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.opened()
+            }
         }
 
         StyledText {
@@ -249,7 +268,7 @@ Item {
             Accessible.ignored: true
 
             width: parent.width
-            text: root.detail
+            text: Catalogue.sentence(root.detail)
             elide: Text.ElideRight
             wrapMode: root.detailLines > 1 ? Text.Wrap : Text.NoWrap
             maximumLineCount: root.detailLines
@@ -272,7 +291,7 @@ Item {
             StyledText {
                 Accessible.ignored: true
                 width: words.width - 6 - Appearance.padding.small
-                text: root.pending
+                text: Catalogue.sentence(root.pending)
                 wrapMode: Text.Wrap
                 color: Appearance.colour.text
             }
@@ -286,11 +305,46 @@ Item {
         }
     }
 
+    SettingsTool {
+        x: words.x + labelText.contentWidth + 4
+        y: words.y + (root.firstLine - height) / 2
+        Accessible.name: `${root.label}, reset to default`
+        size: 30
+        visible: root.changed || opacity > 0
+        enabled: root.changed
+        opacity: undoShown.value
+        icon: "restart_alt"
+        tip: root.resetTip
+        onClicked: root.resetAsked()
+
+        Follow {
+            id: undoShown
+
+            target: root.changed && root.hovered && !root.off ? 1 : 0
+            speed: Appearance.animation.revealSpeed
+            epsilon: Appearance.animation.fadeEpsilon
+            startsAtTarget: true
+        }
+    }
+
+    Loader {
+        id: belowSlot
+
+        x: root.padX
+        y: root.lineTop + root.lineHeight + root.wrapRoom + 14
+        width: root.inner
+        active: !!root.below
+        visible: active
+        opacity: root.off ? Appearance.opacity.disabled : 1
+        enabled: !root.off
+        sourceComponent: root.below
+    }
+
     Row {
         id: trail
 
         x: root.width - root.padX - width
-        y: root.wrapped ? root.padY + root.lineHeight + root.gapY : root.textWraps ? words.y + Math.max(0, (root.firstLine - height) / 2) : root.padY + (root.lineHeight - height) / 2
+        y: root.wrapped ? root.lineTop + root.lineHeight + root.gapY : root.textWraps ? words.y + Math.max(0, (root.firstLine - height) / 2) : root.lineTop + (root.lineHeight - height) / 2
         spacing: Appearance.padding.normal
         opacity: root.off ? Appearance.opacity.disabled : 1
         enabled: !root.off

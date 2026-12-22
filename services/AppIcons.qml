@@ -39,7 +39,7 @@ Singleton {
     }
 
     function save(): void {
-        if (!root.loaded)
+        if (Host.guest || !root.loaded)
             return;
         store.setText(JSON.stringify({
             apps: root.apps,
@@ -74,7 +74,7 @@ Singleton {
         Qt.callLater(root.observe)
 
     function observe(): void {
-        if (!root.loaded)
+        if (Host.guest || !root.loaded)
             return;
         for (const id in root.watching)
             for (const c of root.watching[id]) {

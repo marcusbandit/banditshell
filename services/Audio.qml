@@ -189,6 +189,20 @@ Singleton {
             Pipewire.preferredDefaultAudioSource = node;
     }
 
+    function deviceOf(node: PwNode): PwNode {
+        if (!node)
+            return null;
+        const groups = Pipewire.linkGroups.values;
+        if ((node.properties?.["media.class"] ?? "").includes("Input"))
+            return groups.find(g => g.target === node && g.source && !g.source.isStream)?.source ?? null;
+        return groups.find(g => g.source === node && g.target?.isSink && !g.target.isStream)?.target ?? null;
+    }
+
+    function route(node: PwNode, sink: PwNode): void {
+        if (node)
+            Quickshell.execDetached(Names.routeCommand(node.id, sink?.name ?? ""));
+    }
+
     readonly property string speakersName: Config.values.audio.speakers ?? ""
     readonly property string headphonesName: Config.values.audio.headphones ?? ""
 

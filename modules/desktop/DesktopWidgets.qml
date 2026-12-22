@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.config
@@ -18,7 +19,10 @@ PanelWindow {
     readonly property bool bare: Hypr.windowsOn(win.output) === 0
     readonly property var windowRects: Hypr.shownClientsOn(win.screen).map(c => c.lastIpcObject).filter(o => o?.at && o?.size && o.mapped !== false && !o.hidden).map(o => Qt.rect(o.at[0] - (win.screen?.x ?? 0), o.at[1] - (win.screen?.y ?? 0), o.size[0], o.size[1]))
     readonly property bool wanted: Config.loaded && DesktopLayout.loaded && win.cfg.enabled && !Hypr.fullscreenOn(win.output)
-    readonly property bool showing: win.wanted && (win.cfg.shown !== "empty" || win.bare)
+    readonly property bool held: LivePreview.holds("widgets", win.output)
+    readonly property bool lifted: win.held && backing.settled
+    readonly property var settingsRects: win.lifted ? LivePreview.windowsOn(win.screen) : []
+    readonly property bool showing: win.wanted && (win.held || win.cfg.shown !== "empty" || win.bare)
     readonly property bool live: win.showing || shown.value > 0.002
 
     readonly property real margin: Math.max(Compositor.gapsOut, Appearance.padding.large)
@@ -36,6 +40,7 @@ PanelWindow {
     readonly property Item carried: win.widgets.find(w => w.visible && (w.dragging || w.pull)) ?? null
     readonly property bool raising: win.widgets.some(w => w.visible && w.overlaid)
     readonly property var restRects: win.widgets.map(w => w.visible ? w.restRect : null)
+    readonly property var asides: Placement.aside(win.restRects, win.settingsRects[0] ?? null, win.area, win.grid.gap)
     readonly property var homeRects: win.widgets.map(w => w.visible ? w.homeRect : null)
     property var claims: []
     property var cells: ({})
@@ -78,6 +83,51 @@ PanelWindow {
             if (away[w.key])
                 moved[w.key] = w.placeFor(away[w.key].x, away[w.key].y);
         DesktopLayout.displace(win.output, moved);
+    }
+
+    function report(): void {
+        const items = {};
+        for (const w of win.widgets)
+            if (w.visible && w.restHeight > 0)
+                items[w.key] = {
+                    x: Math.round(w.restRect.x),
+                    y: Math.round(w.restRect.y),
+                    width: Math.round(w.restRect.width),
+                    height: Math.round(w.restRect.height)
+                };
+        if (win.output && win.width > 0)
+            Desk.tell(win.output, {
+                width: Math.round(win.width),
+                height: Math.round(win.height),
+                gap: win.grid.gap,
+                items
+            });
+    }
+
+    function arrange(spots: var): void {
+        if (win.carried || !DesktopLayout.loaded)
+            return;
+        const moving = win.widgets.filter(w => w.visible && w.restHeight > 0 && spots?.[w.key]);
+        if (!moving.length)
+            return;
+        win.settle();
+        const taken = win.widgets.filter(w => w.visible && w.restHeight > 0 && !moving.includes(w)).map(w => w.restRect);
+        for (const w of moving) {
+            const at = spots[w.key];
+            const free = Placement.freeSpot(Number(at.x) || 0, Number(at.y) || 0, w.restBox.width, w.restBox.height, taken, win.grid);
+            DesktopLayout.place(win.output, w.key, Placement.placeAt(free.x, free.y, w.restBox.width, w.restBox.height, win.area));
+            taken.push(Qt.rect(free.x, free.y, w.restBox.width, w.restBox.height));
+            win.touch(w.key);
+        }
+    }
+
+    Connections {
+        target: Desk
+
+        function onArranged(screen: string, spots: var): void {
+            if (screen === win.output)
+                win.arrange(spots);
+        }
     }
 
     function closeAll(except: Item): void {
@@ -253,10 +303,11 @@ PanelWindow {
         right: true
     }
 
-    color: "black"
+    color: win.lifted ? "transparent" : "black"
+    surfaceFormat.opaque: false
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.layer: win.lifted ? WlrLayer.Top : win.held ? WlrLayer.Bottom : WlrLayer.Background
     WlrLayershell.namespace: "banditshell-desktop"
     WlrLayershell.keyboardFocus: !win.typing ? WlrKeyboardFocus.None : win.claiming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
@@ -264,13 +315,16 @@ PanelWindow {
         win.closeAll(null);
         sheet.close();
     }
-    onRestRectsChanged: tidy.restart()
+    onRestRectsChanged: {
+        tidy.restart();
+        Qt.callLater(win.report);
+    }
     onHomeRectsChanged: tidy.restart()
     onCarriedChanged: if (win.carried)
         gridLines.card = win.carried
 
     mask: Region {
-        item: win.live ? catcher : null
+        item: win.live && !win.held ? catcher : null
     }
 
     Timer {
@@ -295,6 +349,13 @@ PanelWindow {
         onTriggered: Weather.keepFresh()
     }
 
+    Timer {
+        interval: 400
+        repeat: true
+        running: win.lifted
+        onTriggered: Hypr.resync()
+    }
+
     Follow {
         id: shown
 
@@ -306,7 +367,68 @@ PanelWindow {
 
     WallpaperLayer {
         anchors.fill: parent
+        visible: !win.lifted
         output: win.output
+    }
+
+    LazyLoader {
+        id: backing
+
+        property bool settled: false
+
+        active: win.held
+        onActiveChanged: if (!backing.active)
+            backing.settled = false
+
+        PanelWindow {
+            screen: win.screen
+            color: "black"
+            exclusiveZone: 0
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.namespace: "banditshell-desktop"
+            mask: Region {}
+
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            WallpaperLayer {
+                anchors.fill: parent
+                output: win.output
+            }
+
+            Timer {
+                interval: 300
+                running: true
+                onTriggered: backing.settled = true
+            }
+        }
+    }
+
+    Item {
+        id: around
+
+        anchors.fill: parent
+        visible: false
+        layer.enabled: win.settingsRects.length > 0
+
+        Repeater {
+            model: win.settingsRects
+
+            delegate: SquircleRect {
+                required property rect modelData
+
+                x: modelData.x
+                y: modelData.y
+                width: modelData.width
+                height: modelData.height
+                color: "white"
+            }
+        }
     }
 
     GlassSource {
@@ -474,6 +596,12 @@ PanelWindow {
         Window.onActiveChanged: if (desk.Window.active)
             win.claiming = false
         opacity: shown.value
+        layer.enabled: win.settingsRects.length > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskInverted: true
+            maskSource: around
+        }
 
         ClockWidget {
             id: clock
@@ -484,6 +612,7 @@ PanelWindow {
             backdrop: clock.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(clock)] ?? 0
             neighbours: win.othersOf(clock)
             heights: win.heights
             visible: win.cfg.clock
@@ -508,6 +637,7 @@ PanelWindow {
             backdrop: weather.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(weather)] ?? 0
             neighbours: win.othersOf(weather)
             heights: win.heights
             visible: win.cfg.weather && Weather.ready
@@ -529,6 +659,7 @@ PanelWindow {
             backdrop: media.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(media)] ?? 0
             neighbours: win.othersOf(media)
             heights: win.heights
             visible: win.cfg.media && !media.hiddenNow
@@ -551,11 +682,12 @@ PanelWindow {
             backdrop: system.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(system)] ?? 0
             neighbours: win.othersOf(system)
             heights: win.heights
             visible: win.cfg.system
             running: win.live && win.cfg.system
-            covered: Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
+            covered: !win.lifted && Placement.hiddenBy(Qt.rect(system.x, system.y, system.width, system.height), win.windowRects)
             onOpened: win.closeAll(system)
             onMoved: {
                 win.touch(system.key);
@@ -574,6 +706,7 @@ PanelWindow {
             backdrop: limits.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(limits)] ?? 0
             neighbours: win.othersOf(limits)
             heights: win.heights
             visible: win.cfg.limits && limits.providerIds.length > 0
@@ -596,6 +729,7 @@ PanelWindow {
             backdrop: builds.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(builds)] ?? 0
             neighbours: win.othersOf(builds)
             heights: win.heights
             visible: win.cfg.buildQueue && BuildQueue.ready
@@ -617,6 +751,7 @@ PanelWindow {
             backdrop: actions.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(actions)] ?? 0
             neighbours: win.othersOf(actions)
             heights: win.heights
             visible: win.cfg.actionRuns && ActionRuns.ready
@@ -639,6 +774,7 @@ PanelWindow {
             backdrop: reminders.overlaid ? win.under : glass
             area: win.area
             grid: win.grid
+            aside: win.asides[win.widgets.indexOf(reminders)] ?? 0
             neighbours: win.othersOf(reminders)
             heights: win.heights
             visible: win.cfg.reminders && Reminders.ready && Reminders.rows.count > 0
@@ -675,6 +811,7 @@ PanelWindow {
                 backdrop: blankCard.overlaid ? win.under : glass
                 area: win.area
                 grid: win.grid
+                aside: win.asides[win.widgets.indexOf(blankCard)] ?? 0
                 neighbours: win.othersOf(blankCard)
                 heights: win.heights
                 visible: true

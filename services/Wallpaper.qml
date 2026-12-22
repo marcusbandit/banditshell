@@ -13,6 +13,15 @@ Singleton {
 
     readonly property string shipped: Quickshell.shellPath("assets/wallpapers/")
 
+    SharedService {
+        id: link
+
+        name: "wallpaper"
+        owner: root
+        acts: ["replayOn", "setFrom", "setFromAll", "installCutout"]
+        keys: ["cutout"]
+    }
+
     function expand(path: string): string {
         return Paths.expand(path, Quickshell.env("HOME"), root.shipped);
     }
@@ -151,7 +160,7 @@ Singleton {
     }
 
     function measureColours(): void {
-        if (!root.available.length)
+        if (Host.guest || !root.available.length)
             return;
         if (colourer.running) {
             colourer.again = true;
@@ -308,6 +317,8 @@ Singleton {
     signal replayRequested(screen: string)
 
     function replayOn(screen: string, x: real, y: real): void {
+        if (link.ask("replayOn", [screen, x, y], false))
+            return;
         root.setOrigin(screen, x, y);
         root.replayRequested(screen);
     }
@@ -351,11 +362,15 @@ Singleton {
     }
 
     function setFrom(screen: string, path: string, x: real, y: real): void {
+        if (Host.shell)
+            link.ask("setFrom", [screen, path, x, y], true);
         root.setOrigin(screen, x, y);
         root.setOn(screen, path);
     }
 
     function setFromAll(path: string, x: real, y: real): void {
+        if (Host.shell)
+            link.ask("setFromAll", [path, x, y], true);
         const at = {};
         for (const s of Quickshell.screens)
             at[s.name] = Qt.point(x, y);
@@ -551,7 +566,7 @@ Singleton {
     onPixelsChanged: root.warmTransitions()
 
     function warmTransitions(): void {
-        if (!root.pixels || !root.available.length || warmer.running)
+        if (Host.guest || !root.pixels || !root.available.length || warmer.running)
             return;
         const sizes = Quickshell.screens.map(s => `${Math.round(s.width * s.devicePixelRatio)}x${Math.round(s.height * s.devicePixelRatio)}`).filter((size, i, all) => all.indexOf(size) === i);
         const stills = root.available.filter(p => root.kindOf(p) === "still");
@@ -565,7 +580,7 @@ Singleton {
     property string cutout: ""
 
     function installCutout(): void {
-        if (installer.running)
+        if (installer.running || link.ask("installCutout", [], true))
             return;
         root.cutout = "installing";
         installer.exec(["python3", root.transitions, "install"]);
@@ -574,7 +589,7 @@ Singleton {
     Process {
         id: cutoutProbe
 
-        running: true
+        running: !Host.guest
         command: ["python3", root.transitions, "status"]
 
         stdout: StdioCollector {
@@ -682,7 +697,7 @@ Singleton {
                 root.aliases = Object.assign({}, root.aliases, found);
 
                 const pairs = Paths.repairs(resolver.strange, root.aliases, Config.values.wallpaper.current, Config.values.wallpaper.perScreen ?? {}, Quickshell.env("HOME"), root.shipped);
-                if (pairs.length)
+                if (pairs.length && !Host.guest)
                     Config.setMany(pairs);
             }
         }

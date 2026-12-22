@@ -50,6 +50,7 @@
       "tests/lua",
       "tests/lua-api.test.js",
       "tests/perf.test.js",
+      "tests/settings-cli.test.js",
       "tests/shell-env.test.js",
       "tests/sidebar-signals.test.js",
       "tests/switch-cases.test.js",
@@ -64,7 +65,8 @@
       "tour",
       "launcher-ai",
       "launcher-tools",
-      "mixer"
+      "mixer",
+      "windows"
     ],
     "optional": []
   },

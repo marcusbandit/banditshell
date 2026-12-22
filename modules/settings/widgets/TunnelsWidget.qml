@@ -5,6 +5,7 @@ import Quickshell
 import qs.config
 import qs.components
 import qs.services
+import qs.modules.controls
 import qs.modules.settings
 
 Column {
@@ -15,30 +16,21 @@ Column {
     readonly property var list: Tunnels.list
 
     width: parent ? parent.width : 0
-    spacing: Appearance.stroke.line
+    spacing: 2
 
     Connections {
         target: Tunnels
 
         function onImported(name: string): void {
             pathField.clear();
-            SettingsView.drop(name ? `${name} imported` : "tunnel imported", "upload_file");
+            SettingsView.drop(name ? `${name} added` : "tunnel added", "upload_file");
         }
     }
 
-    SettingsRowFrame {
-        id: empty
+    FileChooser {
+        id: chooser
 
-        width: root.width
-        visible: root.list.length === 0
-        card: true
-        joinedBelow: true
-        looseBelow: adder.loose
-        interactive: false
-        icon: "vpn_lock"
-        label: SettingsState.networkMissing ? "Tunnels need NetworkManager" : "No tunnels yet"
-        detail: SettingsState.networkMissing ? "it is not running here" : "import one below"
-        onPointed: SettingsView.hovered = root.row
+        onPicked: path => Tunnels.importFile(path)
     }
 
     Repeater {
@@ -63,11 +55,10 @@ Column {
             looseBelow: tunnel.index < tunnels.count - 1 ? (tunnels.itemAt(tunnel.index + 1)?.loose ?? false) : adder.loose
             icon: "vpn_lock"
             label: tunnel.modelData.name
-            detail: tunnel.modelData.busy ? (tunnel.modelData.on ? "connecting" : "disconnecting") : tunnel.modelData.trouble || tunnel.modelData.kind
+            detail: tunnel.modelData.busy ? (tunnel.modelData.on ? "connecting" : "disconnecting") : tunnel.modelData.trouble || ({ wireguard: "WireGuard", vpn: "VPN" })[tunnel.modelData.kind] || tunnel.modelData.kind
             detailColour: tunnel.modelData.trouble && !tunnel.modelData.busy ? Appearance.colour.alarm : Appearance.colour.textFaint
             interactive: !tunnel.modelData.busy
             onActivated: Tunnels.set(tunnel.modelData, !tunnel.modelData.on)
-            onPointed: SettingsView.hovered = root.row
 
             Toggle {
                 Accessible.name: tunnel.label
@@ -84,14 +75,13 @@ Column {
 
         width: root.width
         card: true
-        joinedAbove: tunnels.count > 0 || empty.visible
-        looseAbove: tunnels.count > 0 ? (tunnels.itemAt(tunnels.count - 1)?.loose ?? false) : empty.loose
+        joinedAbove: tunnels.count > 0
+        looseAbove: tunnels.itemAt(tunnels.count - 1)?.loose ?? false
         interactive: false
-        icon: "upload_file"
+        icon: "add"
         label: "Add a tunnel"
-        detail: Tunnels.importTrouble || ".conf or .ovpn"
+        detail: Tunnels.importTrouble
         detailColour: Tunnels.importTrouble ? Appearance.colour.alarm : Appearance.colour.textFaint
-        onPointed: SettingsView.hovered = root.row
 
         SettingsField {
             id: pathField
@@ -99,17 +89,17 @@ Column {
             Accessible.name: "File path"
 
             anchors.verticalCenter: parent.verticalCenter
-            placeholder: "file path"
+            visible: !chooser.available
+            placeholder: "File path"
             mono: true
             enabled: !Tunnels.importing
         }
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
-            text: Tunnels.importing ? "Importing" : "Import"
-            interactive: !Tunnels.importing
-            onClicked: Tunnels.importFile(pathField.draft)
+            text: Tunnels.importing ? "Adding" : chooser.available ? "Choose file" : "Add"
+            interactive: !Tunnels.importing && !chooser.running
+            onClicked: chooser.available ? chooser.open("Add a tunnel", "*.conf *.ovpn") : Tunnels.importFile(pathField.draft)
         }
     }
 }

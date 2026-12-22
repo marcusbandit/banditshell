@@ -4,130 +4,144 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.services
-import qs.modules.controls
 import qs.modules.settings
+import qs.modules.settings.window
 
-Item {
+Column {
     id: root
 
     property var row: ({})
 
     readonly property string screen: Settings.screenName
     readonly property string shown: Wallpaper.currentOn(root.screen)
-    readonly property bool usable: SettingsState.v("wallOn")
-    readonly property int columns: SettingsView.tiny ? 2 : 4
-    readonly property real gap: Appearance.padding.small
-    readonly property real tile: (root.width - Appearance.padding.normal * 2 - (root.columns - 1) * root.gap) / root.columns
+    readonly property real aspect: Math.max(1, Math.min(3.6, Wallpaper.screenAspect(root.screen) || 16 / 9))
+    readonly property int columns: Math.max(1, Math.round((root.width + root.gap) / (root.aspect > 2.2 ? 340 : 230)))
+    readonly property real gap: SettingsLook.gap
+    readonly property real tile: (root.width - (root.columns - 1) * root.gap) / root.columns
+    readonly property int batch: root.columns * 12
+
+    property string lead: ""
+    property int room: Math.max(root.columns * 3, 4)
+
+    readonly property var ordered: {
+        const list = Wallpaper.available;
+        const real = Wallpaper.screenAspect(root.screen);
+        const first = list.includes(root.lead) ? [root.lead] : [];
+        const rest = list.filter(p => p !== root.lead);
+        return {
+            fit: first.concat(rest).filter(p => Wallpaper.fits(p, real)),
+            cut: first.concat(rest).filter(p => !Wallpaper.fits(p, real))
+        };
+    }
+    readonly property var fit: root.ordered.fit.slice(0, root.room)
+    readonly property var cut: root.ordered.cut.slice(0, Math.max(0, root.room - root.ordered.fit.length))
+    readonly property int hidden: root.ordered.fit.length + root.ordered.cut.length - root.fit.length - root.cut.length
 
     width: parent ? parent.width : 0
-    implicitHeight: grid.height + Appearance.padding.small + Appearance.padding.normal
+    spacing: root.gap
 
-    HoverHandler {
-        onHoveredChanged: if (hovered)
-            SettingsView.hovered = root.row
+    Component.onCompleted: root.lead = root.shown
+
+    function pick(card: Item, path: string, x: real, y: real): void {
+        const at = card.mapToItem(null, x, y);
+        const w = card.Window.width || 1;
+        const h = card.Window.height || 1;
+        if (!SettingsState.v("wallOn"))
+            SettingsState.set("wallOn", true);
+        if (SettingsState.v("wallTarget") === "everywhere")
+            Wallpaper.setFromAll(path, at.x / w, at.y / h);
+        else
+            Wallpaper.setFrom(root.screen, path, at.x / w, at.y / h);
     }
 
-    Grid {
-        id: grid
+    component Shelf: Grid {
+        id: shelf
 
-        x: Appearance.padding.normal
-        y: Appearance.padding.small
+        property var pictures: []
+
         columns: root.columns
         spacing: root.gap
+        visible: shelf.pictures.length > 0
 
         Repeater {
-            model: Wallpaper.available
+            model: shelf.pictures
 
-            delegate: Item {
-                id: wp
-
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: Wallpaper.nameOf(wp.modelData)
-                Accessible.checkable: true
-                Accessible.checked: wp.on
-                Accessible.onPressAction: wp.pick(wp.width / 2, wp.height / 2)
-                Accessible.onToggleAction: wp.pick(wp.width / 2, wp.height / 2)
-
-                function pick(x: real, y: real): void {
-                    if (!root.usable)
-                        return;
-                    const at = wp.mapToItem(null, x, y);
-                    const w = wp.Window.width || 1;
-                    const h = wp.Window.height || 1;
-                    if (SettingsState.v("wallTarget") === "everywhere")
-                        Wallpaper.setFromAll(wp.modelData, at.x / w, at.y / h);
-                    else
-                        Wallpaper.setFrom(root.screen, wp.modelData, at.x / w, at.y / h);
-                }
+            delegate: PickCard {
+                id: card
 
                 required property string modelData
 
-                readonly property bool on: wp.modelData === root.shown
-                readonly property bool moving: Wallpaper.movesOf(wp.modelData)
+                readonly property string poster: Wallpaper.faceOf(card.modelData)
 
+                Accessible.name: Wallpaper.nameOf(card.modelData)
                 width: root.tile
-                height: Math.round(root.tile * 10 / 16)
-                opacity: root.usable ? 1 : Appearance.opacity.disabled
-                scale: lift.value
-
-                Follow {
-                    id: lift
-
-                    target: hover.hovered && root.usable ? 0.97 : 1
-                    speed: Appearance.animation.revealSpeed
-                    epsilon: Appearance.animation.fadeEpsilon
-                    startsAtTarget: true
-                }
+                drawn: Math.round((width - inset * 2) / root.aspect)
+                on: SettingsState.v("wallOn") && card.modelData === root.shown
+                onPicked: (x, y) => root.pick(card, card.modelData, x, y)
 
                 SquircleRect {
                     anchors.fill: parent
-                    anchors.margins: -4
-                    visible: wp.on
-                    radius: Appearance.rounding.normal + 4
-                    color: "transparent"
-                    stroke: Appearance.colour.chosen
-                    strokeWidth: 2
-                }
-
-                SquircleRect {
-                    anchors.fill: parent
-                    radius: Appearance.rounding.normal
+                    radius: Appearance.rounding.normal - 4
                     color: Appearance.colour.fillStrong
                 }
 
                 SquircleImage {
                     anchors.fill: parent
-                    radius: Appearance.rounding.normal
-                    source: Wallpaper.faceOf(wp.modelData)
-                    fillMode: Image.PreserveAspectCrop
+                    radius: Appearance.rounding.normal - 4
+                    source: card.poster
+                    focusPoint: Wallpaper.focusOn(root.screen, card.modelData)
                 }
 
-                Icon {
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 4
-                    visible: wp.moving
-                    name: SettingsState.v("wallAnim") ? "animation" : "pause"
-                    size: Appearance.icon.small
-                    color: Appearance.colour.paper
-                }
+                SquircleRect {
+                    x: parent.width - width - 8
+                    y: 8
+                    width: 32
+                    height: 32
+                    visible: Wallpaper.movesOf(card.modelData)
+                    pill: "object"
+                    color: Qt.alpha(Appearance.colour.surfaceSolid, 0.8)
 
-                HoverHandler {
-                    id: hover
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root.usable
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => wp.pick(mouse.x, mouse.y)
-                }
-
-                HoverTip {
-                    host: wp
-                    text: Wallpaper.nameOf(wp.modelData).toLowerCase()
+                    Icon {
+                        anchors.centerIn: parent
+                        name: SettingsState.v("wallAnim") ? "play_arrow" : "pause"
+                        fill: 1
+                        color: Appearance.colour.text
+                    }
                 }
             }
         }
+    }
+
+    component Heading: StyledText {
+        Accessible.role: Accessible.Heading
+        Accessible.name: text
+        x: 20
+        height: 40
+        verticalAlignment: Text.AlignVCenter
+        color: Appearance.colour.textDim
+        visible: root.fit.length > 0 && root.cut.length > 0
+    }
+
+    Heading {
+        text: "Fits this screen"
+    }
+
+    Shelf {
+        pictures: root.fit
+    }
+
+    Heading {
+        text: "Cropped at the edges"
+    }
+
+    Shelf {
+        pictures: root.cut
+    }
+
+    SettingsButton {
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: root.hidden > 0
+        text: `Show ${Math.min(root.hidden, root.batch)} more`
+        onClicked: root.room += root.batch
     }
 }

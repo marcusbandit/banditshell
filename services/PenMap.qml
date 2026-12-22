@@ -21,6 +21,14 @@ Singleton {
 
     readonly property bool tracking: root.boundWindow !== ""
 
+    SharedService {
+        id: link
+
+        name: "penMap"
+        owner: root
+        keys: ["monitorName", "mapped"]
+    }
+
     function begin(): void {
         if (root.editing)
             return;
@@ -341,8 +349,7 @@ Singleton {
     property string queued: ""
 
     function evalLua(expr: string): void {
-
-        if (!Compositor.isHyprland)
+        if (Host.guest || !Compositor.isHyprland)
             return;
 
         if (applier.running) {
@@ -384,6 +391,8 @@ Singleton {
     property bool scanAgain: false
 
     function scanMonitors(): void {
+        if (Host.guest)
+            return;
 
         if (monScan.running) {
             root.scanAgain = true;
@@ -695,7 +704,7 @@ Singleton {
     Timer {
         id: boundPoll
 
-        running: root.tracking
+        running: root.tracking && !Host.guest
         repeat: true
         interval: root.trackPoll
 
@@ -741,6 +750,8 @@ Singleton {
     readonly property string statePath: `${Config.stateDir}/penmap.json`
 
     function save(): void {
+        if (Host.guest)
+            return;
 
         boundSave.stop();
 
@@ -863,6 +874,8 @@ Singleton {
     }
 
     function syncPad(): void {
+        if (Host.guest)
+            return;
         if (Config.ready && Config.values.pen.enabled === true)
             root.startPad();
         else if (pad.running)

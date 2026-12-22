@@ -14,11 +14,22 @@ SettingsRowFrame {
 
     width: parent ? parent.width : 0
     card: true
-    icon: Audio.muted ? "volume_off" : "volume_up"
     label: "Volume"
-    detail: Audio.muted ? "muted" : ""
     interactive: false
-    onPointed: SettingsView.hovered = root.row
+
+    below: Component {
+        SettingsTrack {
+            Accessible.name: root.label
+
+            value: root.level
+            from: 0
+            to: root.ceiling
+            step: 0.01
+            wheelStep: Config.values.volume.step
+            warnAbove: root.ceiling > 1 ? 1 : root.ceiling
+            onMoved: v => Audio.setVolume(v)
+        }
+    }
 
     LevelCover {
         active: root.visible
@@ -27,22 +38,15 @@ SettingsRowFrame {
 
     SettingsTool {
         anchors.verticalCenter: parent.verticalCenter
-        icon: Audio.muted ? "volume_off" : "volume_mute"
+        icon: Audio.muted ? "volume_off" : "volume_up"
         tip: Audio.muted ? "unmute" : "mute"
         on: Audio.muted
         onClicked: Audio.toggleMute()
     }
 
-    SettingsSlider {
-        Accessible.name: "Volume"
+    StyledText {
         anchors.verticalCenter: parent.verticalCenter
-        value: root.level
-        from: 0
-        to: root.ceiling
-        step: 0.01
-        wheelStep: Config.values.volume.step
-        warnAbove: root.ceiling > 1 ? 1 : root.ceiling
-        text: `${Math.round(root.level * 100)}%`
-        onMoved: v => Audio.setVolume(v)
+        text: Audio.muted ? "Muted" : `${Math.round(root.level * 100)}%`
+        color: Appearance.colour.textDim
     }
 }

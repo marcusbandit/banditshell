@@ -47,9 +47,8 @@ Column {
             looseAbove: place.index > 0 && (places.itemAt(place.index - 1)?.loose ?? false)
             looseBelow: place.index < places.count - 1 ? (places.itemAt(place.index + 1)?.loose ?? false) : adder.loose
             interactive: false
-            label: Clock.cityOf(place.modelData).toLowerCase()
+            label: Clock.cityOf(place.modelData)
             detail: place.diff ? `${Math.abs(place.diff)} h ${place.diff > 0 ? "ahead" : "behind"}` : "same as here"
-            onPointed: SettingsView.hovered = root.row
             lead: Component {
                 StyledText {
                     width: Math.max(76, implicitWidth)
@@ -76,7 +75,6 @@ Column {
         interactive: false
         icon: "add_location"
         label: "Add a time zone"
-        onPointed: SettingsView.hovered = root.row
 
         SettingsField {
             id: zone

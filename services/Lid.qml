@@ -22,7 +22,7 @@ Singleton {
 
     readonly property bool present: Logic.hasLid(root.sensed, Monitors.outputs)
 
-    readonly property bool takesOver: Config.ready && root.present && SessionControl.logind && Logic.differsFromLogind(root.actions)
+    readonly property bool takesOver: !Host.guest && Config.ready && root.present && SessionControl.logind && Logic.differsFromLogind(root.actions)
 
     readonly property var actions: ({
             onBattery: Config.values.power.lid.onBattery,

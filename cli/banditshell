@@ -10,10 +10,10 @@
 #                                the file browser, in a folder
 #   banditshell panel mixer [toggle|open|close|status]
 #                                the mixer window: which apps are making sound
-#   banditshell panel settings open [page] [screen]
+#   banditshell panel settings open [page]
 #   banditshell panel settings page <page>
-#                                settings on a page, or another page while it
-#                                stays put
+#                                the settings app, the same as banditshell
+#                                settings
 #   banditshell panel launcher open [<query>]
 #                                the launcher with the query already typed, like
 #                                notifications unread
@@ -75,6 +75,22 @@
 #                                alone; it stays there until back, or until the
 #                                worktree is gone
 #   banditshell diablo back      run it from the shell's own checkout again
+#
+# settings                       the settings app, a window apart from the shell
+#   banditshell settings         open it, or bring it to the front
+#   banditshell settings open [page]
+#                                the same, on a page or at one setting
+#   banditshell settings close   close the window
+#   banditshell settings toggle  open it, or close it when it has the focus
+#   banditshell settings restart
+#                                close it and open it again on the same page
+#   banditshell settings status  whether it is open, its page, and the checkout it
+#                                runs from
+#   banditshell settings try [worktree]
+#                                run the app from a worktree and leave the shell
+#                                alone; it stays there until back, or until the
+#                                worktree is gone
+#   banditshell settings back    run it from the shell's own checkout again
 #
 # plugin                         launcher plugins: start one, try one, install one
 #   banditshell plugin           every plugin in the plugins folder
@@ -511,7 +527,7 @@ fi
 qs_target=()
 qs_target_resolved=0
 migrated="${BANDITSHELL_MIGRATED:-}"
-unset BANDITSHELL_MIGRATED
+unset BANDITSHELL_MIGRATED BANDITSHELL_APP BANDITSHELL_SETTINGS_AT
 
 list_instances() {
     qs list --all 2>/dev/null | awk '
@@ -774,6 +790,8 @@ tidy_worktrees() {
         elif [ "$path" = "$live" ] && ! leave_merged "$home" "$base" "$branch" "$tip" "$why"; then
             continue
         elif diablo_runs_from "$path" && ! diablo_leave "$home" "$branch" "$why"; then
+            continue
+        elif settings_runs_from "$path" && ! settings_leave "$home" "$branch" "$why"; then
             continue
         elif { [ "$path" = "$live" ] || ! grep -qxF -- "$path" <<<"$held" || git -C "$home" worktree unlock "$path"; } && leave_edits "$path" && git -C "$home" worktree remove "$path"; then
             git -C "$home" branch -qD "$branch" 2>/dev/null || true
@@ -1291,6 +1309,7 @@ launch_files() {
     hold_worktree "$1"
     remember_pid "$pid" "$1"
     qs_target=(--pid "$pid") qs_target_resolved=1
+    ! settings_shown || settings_again >/dev/null 2>&1 || true
     return 0
 }
 
@@ -1739,7 +1758,7 @@ panel_status_takes_screen() { case "$1" in keyboard | notifications | island | h
 toggle_panel() {
     local name="$1" rest="${2:-}"
     case "$name" in
-    launcher | session | clipboard | media | calculator | quickcontrols | settings | mixer) ipc "$name" toggle ;;
+    launcher | session | clipboard | media | calculator | quickcontrols | mixer) ipc "$name" toggle ;;
     keyboard | notifications | island | hotkeys | files) ipc "$name" toggle "$rest" ;;
     wallpaper) ipc wallpapers toggle "$rest" ;;
     *) ipc menu toggle "$name" "$rest" ;;
@@ -1753,7 +1772,6 @@ open_panel() {
     launcher) ipc launcher open "$*" ;;
     session | clipboard | media | calculator | quickcontrols | mixer) ipc "$name" open ;;
     keyboard | notifications | island | hotkeys | files) ipc "$name" open "${1:-}" ;;
-    settings) ipc settings open "${1:-}" "${2:-}" ;;
     wallpaper) ipc wallpapers open "${1:-}" ;;
     *) ipc menu open "$name" "${1:-}" ;;
     esac
@@ -1763,7 +1781,7 @@ close_call() {
     case "$1" in
     wallpaper) call=(wallpapers close) ;;
     penmap) call=(penmap cancel) ;;
-    launcher | session | clipboard | media | calculator | quickcontrols | keyboard | settings | notifications | island | hotkeys | files | mixer | picker) call=("$1" close) ;;
+    launcher | session | clipboard | media | calculator | quickcontrols | keyboard | notifications | island | hotkeys | files | mixer | picker) call=("$1" close) ;;
     *) call=(menu close) ;;
     esac
 }
@@ -1785,6 +1803,7 @@ close_everything() {
         return 0
     fi
     for name in menu picker penmap "${SURFACES[@]}"; do
+        [ "$name" != settings ] || continue
         close_call "$name"
         if ipc_quiet "${call[@]}" >/dev/null; then
             closed=1
@@ -1829,7 +1848,9 @@ route_panel() {
 
     case "$name:$action" in
     launcher:run) [ $# -ge 1 ] || say_usage "panel launcher run <app|row> [toggle]"; ipc launcher run "$1" "${2:-}" ;;
-    settings:page) [ $# -ge 1 ] || say_usage "panel settings page <page>"; ipc settings page "$1" ;;
+    settings:page) [ $# -ge 1 ] || say_usage "panel settings page <page>"; settings_open "$1" ;;
+    settings:open) settings_open "${1:-}" ;;
+    settings:toggle | settings:close | settings:status) route_settings "$action" ;;
     keyboard:dock) ipc keyboard dock ;;
     keyboard:float) ipc keyboard undock ;;
     keyboard:page) [ $# -ge 1 ] || say_usage "panel keyboard page <layer> [screen]"; ipc keyboard page "$1" "${2:-}" ;;
@@ -2239,6 +2260,160 @@ route_diablo() {
         diablo_again
         ;;
     *) nope diablo "$sub" ;;
+    esac
+}
+
+SETTINGS_ROOT="$STATE_DIR/settings-root"
+
+settings_dir() {
+    local dir
+    dir=$(head -n 1 "$SETTINGS_ROOT" 2>/dev/null) || dir=""
+    [ -n "$dir" ] && [ -f "$dir/settings.qml" ] || dir=$(live_dir || true)
+    if [ -n "$dir" ] && [ -f "$dir/settings.qml" ]; then echo "$dir"; else echo "$SHELL_DIR"; fi
+}
+
+settings_pids() { list_instances | awk -F'\t' '$2 ~ /\/settings\.qml$/ { print $1 }'; }
+
+settings_ipc() { (cd "$HOME" && timeout "$IPC_LIMIT" qs ipc --pid "$1" call settingsApp "${@:2}" 2>/dev/null); }
+
+settings_shown() {
+    local pid
+    pid=$(settings_pids | head -n 1)
+    [ -n "$pid" ] && [[ $(settings_ipc "$pid" status) == open=true* ]]
+}
+
+settings_open() {
+    local lock said came=0
+    if dry; then
+        say_dry "show Settings${1:+ at $1}, starting it if it is not up"
+        return 0
+    fi
+    mkdir -p "$RUN_DIR"
+    exec {lock}>"$RUN_DIR/settings.lock"
+    if ! flock -w 20 "$lock" || ! said=$(settings_raise "$lock" "${1:-}"); then
+        came=1
+    fi
+    exec {lock}>&-
+    if [ "$came" = 1 ]; then
+        complain "Settings did not come up"
+        return 1
+    fi
+    case "$said" in
+    "no such page"*) echo "banditshell: $said" >&2; return 1 ;;
+    esac
+    echo "$said"
+}
+
+settings_raise() {
+    local lock="$1" page="$2" dir pid tries started=""
+    for ((tries = 0; tries < 100; tries++)); do
+        pid=$(settings_pids | head -n 1)
+        if [ -n "$pid" ] && [ -n "$started" ]; then
+            ! settings_ipc "$pid" asked || return 0
+        elif [ -n "$pid" ]; then
+            ! settings_ipc "$pid" open "$page" || return 0
+        elif [ -z "$started" ]; then
+            started=1
+            dir=$(settings_dir)
+            (cd "$HOME" && shell_env && export BANDITSHELL_SETTINGS_AT="$page" && detach settings qs -p "$dir/settings.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
+        fi
+        sleep 0.15
+    done
+    return 1
+}
+
+settings_hide() {
+    local pid
+    if dry; then
+        say_dry "close Settings"
+        return 0
+    fi
+    for pid in $(settings_pids); do
+        settings_ipc "$pid" close >/dev/null || kill "$pid" 2>/dev/null || true
+    done
+}
+
+settings_stop() {
+    local pid tries
+    settings_hide
+    ! dry || return 0
+    for pid in $(settings_pids); do
+        for ((tries = 0; tries < 60; tries++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            [ "$tries" != 40 ] || kill "$pid" 2>/dev/null || true
+            sleep 0.1
+        done
+    done
+}
+
+settings_again() {
+    local was=""
+    ! settings_shown || was=1
+    settings_stop
+    [ -z "$was" ] && [ "${1:-}" != always ] || settings_open ""
+}
+
+settings_runs_from() {
+    [ "$(head -n 1 "$SETTINGS_ROOT" 2>/dev/null)" = "$1" ] || grep -qxF -- "$1/settings.qml" <<<"$(list_instances | cut -f2)"
+}
+
+settings_leave() {
+    local home="$1" branch="$2" why="$3"
+    if [ ! -f "$home/settings.qml" ]; then
+        echo "${yellow}kept $branch, $why: Settings runs from it, and the checkout has none yet$plain"
+        return 1
+    fi
+    echo "${dim}Settings runs from $branch, so back to the checkout$plain"
+    rm -f "$SETTINGS_ROOT"
+    SHELL_DIR="$home" settings_again >/dev/null
+}
+
+route_settings() {
+    local sub="${1:-open}" target pid
+    [ $# -eq 0 ] || shift
+    case "$sub" in
+    open) settings_open "${1:-}" ;;
+    close)
+        settings_hide
+        dry || echo closed
+        ;;
+    toggle)
+        pid=""
+        dry || pid=$(settings_pids | head -n 1)
+        if [ -z "$pid" ]; then settings_open ""; else settings_ipc "$pid" toggle; fi
+        ;;
+    restart) settings_again always ;;
+    status)
+        if dry; then
+            say_dry "say whether Settings is open"
+            return 0
+        fi
+        pid=$(settings_pids | head -n 1)
+        if [ -n "$pid" ]; then settings_ipc "$pid" status; else echo "open=false from=$(settings_dir)"; fi
+        ;;
+    try)
+        if [ $# -gt 0 ]; then
+            target=$(match_worktree "$1") || { complain "no single worktree matches $1"; return 1; }
+        else
+            target=$(git rev-parse --show-toplevel 2>/dev/null) || say_usage "settings try <worktree>"
+        fi
+        [ -f "$target/settings.qml" ] || { complain "$target has no settings.qml"; return 1; }
+        if dry; then
+            say_dry "run Settings from $target"
+            return 0
+        fi
+        mkdir -p "$STATE_DIR" && printf '%s\n' "$target" >"$SETTINGS_ROOT"
+        settings_again always
+        ;;
+    back)
+        if dry; then
+            say_dry "run Settings from the shell's own checkout"
+            return 0
+        fi
+        rm -f "$SETTINGS_ROOT"
+        settings_again
+        ;;
+    *) nope settings "$sub" ;;
     esac
 }
 
@@ -3581,6 +3756,15 @@ compositor_look() {
     echo ".compositor.follow = false | .rounding.base = $r | .rounding.power = $p | .edge.border = ${g:-0} | .edge.outerExtra = ((.edge.outerExtra // 0) + $b)"
 }
 
+brightness_shims() {
+    local tool
+    mkdir -p "$1/shims"
+    for tool in ddcutil brightnessctl; do
+        printf '#!/bin/sh\nexit 1\n' >"$1/shims/$tool"
+        chmod +x "$1/shims/$tool"
+    done
+}
+
 headless_preview() {
     local name="$1" shots="$2" limit="$3" overrides="${4:-.}" work config tool
     for tool in gamescope dbus-run-session jq; do
@@ -3608,7 +3792,8 @@ headless_preview() {
 EOF
     preview_log="$shots/$name.log"
     : >"$preview_log"
-    (cd "$work/home" && exec env -i PATH="$PATH" HOME="$work/home" LANG=C.UTF-8 \
+    brightness_shims "$work"
+    (cd "$work/home" && exec env -i PATH="$work/shims:$PATH" HOME="$work/home" LANG=C.UTF-8 \
         XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime" \
         BANDITSHELL_PREVIEW="$name" BANDITSHELL_SHOTS="$shots" \
         timeout -s KILL "$limit" dbus-run-session --config-file="$work/bus.conf" -- \
@@ -3770,7 +3955,8 @@ kill -KILL "\$shell_pid" 2>/dev/null
 exit 0
 EOF
     echo "booting the real shell.qml headless and driving its ipc, about a minute; ctrl-c stops"
-    (cd "$work/home" && exec setsid env -i PATH="$PATH" HOME="$work/home" LANG=C.UTF-8 \
+    brightness_shims "$work"
+    (cd "$work/home" && exec setsid env -i PATH="$work/shims:$PATH" HOME="$work/home" LANG=C.UTF-8 \
         XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime" \
         timeout -s KILL "$limit" dbus-run-session --config-file="$work/bus.conf" -- \
         gamescope --backend headless -W 1920 -H 1080 --expose-wayland -- \
@@ -3853,10 +4039,9 @@ perf_command() {
     overrides="$overrides | $(compositor_look)"
     jq "$overrides" "$config" >"$work/config/banditshell/config.json" 2>/dev/null ||
         jq -n "{} | $overrides" >"$work/config/banditshell/config.json"
-    mkdir -p "$work/shims"
-    printf '#!/bin/sh\nexit 1\n' >"$work/shims/ddcutil"
+    brightness_shims "$work"
     printf '#!/bin/sh\nexec cat\n' >"$work/shims/systemd-inhibit"
-    chmod +x "$work/shims/ddcutil" "$work/shims/systemd-inhibit"
+    chmod +x "$work/shims/systemd-inhibit"
     cat >"$work/bus.conf" <<EOF
 <busconfig>
   <type>session</type>
@@ -4012,7 +4197,7 @@ route_preview() {
         ;;
     settings)
         mkdir -p "$SHOT_DIR"
-        size="${1:-1920x1080}"
+        size="${1:-1440x900}"
         page="${2:-}"
         out="${3:-$SHOT_DIR/settings-$size${page:+-$page}.png}"
         w="${size%x*}"
@@ -4020,7 +4205,7 @@ route_preview() {
         ws="${PREVIEW_WORKSPACE:-6}"
         hyprctl eval "hl.window_rule({ name = \"banditshell-settingspreview\", match = { title = \"^(banditshell-settingspreview)\$\" }, float = true, size = { $w, $h }, center = true, no_anim = true, workspace = \"$ws silent\", no_initial_focus = true, no_focus = true })" >/dev/null 2>&1 ||
             hyprctl --batch "keyword windowrule float on, match:title ^(banditshell-settingspreview)\$ ; keyword windowrule size $w $h, match:title ^(banditshell-settingspreview)\$ ; keyword windowrule center on, match:title ^(banditshell-settingspreview)\$ ; keyword windowrule workspace $ws silent, match:title ^(banditshell-settingspreview)\$ ; keyword windowrule no_initial_focus on, match:title ^(banditshell-settingspreview)\$ ; keyword windowrule no_focus on, match:title ^(banditshell-settingspreview)\$" >/dev/null 2>&1 || true
-        start_preview SettingsPreview 9 "SETTINGS_PREVIEW=$size" "SETTINGS_PAGE=$page"
+        start_preview SettingsPreview 9 BANDITSHELL_APP=settings "SETTINGS_PREVIEW=$size" "SETTINGS_PAGE=$page"
         sleep 4
         preview_failed SettingsPreview && exit 1
         rect=$(window_rect banditshell-settingspreview)
@@ -4968,6 +5153,7 @@ update_finish_work() {
         if pid=$(instance_of "$SHELL_DIR"); then
             if health_check "$pid" "$mark"; then
                 refresh_backup || true
+                ! settings_shown || settings_again >/dev/null 2>&1 || true
             else
                 update_restart "The reload did not take, restarting..." "the reload failed, $HEALTH_WHY. A restart failed as well: " || return 1
             fi
@@ -5299,6 +5485,9 @@ island)
     ;;
 launcher)
     route_launcher "$@"
+    ;;
+settings)
+    route_settings "$@"
     ;;
 diablo)
     route_diablo "$@"

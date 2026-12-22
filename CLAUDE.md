@@ -18,9 +18,13 @@ Four buckets: `config/` (singletons backing config.json and the theme),
 nothing about the shell), `modules/` (actual UI, one subfolder per feature).
 Standalone windows live in `previews/`, reached through the `preview.qml`
 router at the root with `BANDITSHELL_PREVIEW=<Name>`; `shell.qml`,
-`preview.qml` and `diablo.qml` are the only QML files at the root. `diablo.qml`
-is Diablo's chat window, a process of its own: work on it with
-`banditshell diablo try <worktree-name>`, which leaves the shell alone. Names are full words a
+`preview.qml`, `diablo.qml` and `settings.qml` are the only QML files at the
+root. `diablo.qml` is Diablo's chat window and `settings.qml` is the settings
+app, each a process of its own: work on them with `banditshell diablo try
+<worktree-name>` and `banditshell settings try <worktree-name>`, which leave the
+shell alone. A service the settings app loads must stay quiet there: check
+`Host.guest` before it runs, watches or writes anything, and share or ask
+through a `SharedService`. Names are full words a
 person would search for - no abbreviations, no product-name jokes. Every QML
 folder carries a `qmldir`; after adding, moving or renaming a file run
 `scripts/qmldirs.sh`, or the LSP stops resolving `qs.*` imports.

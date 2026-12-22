@@ -225,7 +225,7 @@ whole list: the mic indicator's processing ripple and typing caret, the battery 
 low-charge throb, the scrolling-text marquee, the equalizer, the lyric
 line's sung-gap clock, the lyrics loading pulse, the activity bubble's and the settings keyboard
 widget's spinners, the lock tab's sweep while it looks for a face, and the demo clocks of the
-settings scenes. Every one of them stops or freezes
+window layouts in Settings. Every one of them stops or freezes
 when `Appearance.lessMotion` is true. No overshoot, bounce or flourish anywhere except under the
 hand: the shell starts from no play at all, and anything playful comes back one deliberate piece
 at a time. The first piece is the Spring's small bounce on what can be grabbed.
@@ -500,6 +500,19 @@ caelestia (Quickshell lets them coexist). Momentum beats the grand plan.
     hued icon keeps its colour there; a page that is off or closed drops it. `colour.hues` picks `off`, `panels` (the default: the rail stays grey
     at rest and an icon takes its hue under the pointer) or `everywhere` (the rail wears them at
     rest too). Code asks `Appearance.huedOr(hue, plain)` so `off` is exactly the old look.
+  - **Settings wears the shell's own look.** Decided 2026-12-22 in #1129, after coloured blocks
+    read as another app. The window is smoked wallpaper glass (`window/SettingsGlass.qml`), rows
+    are `fill` panes, whatever is on or chosen is the white `chosen` plate, icon buttons are round
+    pills, and a place's hue sits on its icon and nowhere else. The front page is a drawn map of
+    the screen (`window/ScreenMap.qml`): glass panes with a hairline edge over the real wallpaper,
+    in a dark monitor. `SettingsLook.qml` holds every size, line and pane colour. The map keeps
+    the monitor's shape between 16:10 and 22:10 and is never cropped.
+  - **Every place in settings has its own page.** `window/pages/<Place>Page.qml` lays out a
+    place, `window/pictures/<Place>Picture.qml` draws a computer place in the monitor. Pages are
+    built from `PageGroup`, `PageRows`, `PagePane` and `PageFold`, and a test fails when a page
+    drops a setting `places.js` gives it. A control of the page's own sits in a `PageSetting`,
+    which carries the row, its reset and the search flash; a choice shown as a picture is a
+    `PageChoice`. A page's own parts live in `window/pages/<place>/`.
   - **The Monocraft constraint is load-bearing.** Pixel-font stems are one device pixel, so
     anti-aliasing has nothing to work with and mid-tones turn text to mush. Pixel text goes a bright
     stop on a dark one. **Never on a mid tone.** That is why the panel is the darkest ramp stop and
@@ -564,7 +577,7 @@ caelestia (Quickshell lets them coexist). Momentum beats the grand plan.
 - **Small constants have names.** `Appearance.padding.hair` (4), `Appearance.stroke.line` (1) and
   `ring` (the font stem), `Appearance.opacity.disabled` / `trail` / `glow`, the icon ladder
   `Appearance.icon.small` to `hero`, `Appearance.press.lift` and `grab`, and
-  `Appearance.colour.pane` for the mock panels in settings scenes.
+  `Appearance.colour.pane` for a pane drawn inside another surface.
 - **Distinctive, not generic.** Never trade a distinctive look for a generic "clean" one.
   Since I'm establishing the style from scratch, commit to an idiom early (the clock sets it)
   and build every later widget in that idiom.
@@ -872,6 +885,9 @@ banditshell/
 │   │                            override follow. No QML in it, tested in node
 │   ├── Tray.qml                 StatusNotifierItem host: what runs without a window
 │   ├── AppIcons.qml             what each app looks like: seen, picked, suggested
+│   ├── Desk.qml                 where the desktop widgets sit on each screen,
+│   │                            told by the shell, moved by the settings app
+│   ├── desk.js                  the widgets' columns, their order and a move
 │   ├── DesktopIndex.qml         every installed desktop entry read once: its
 │   │                            name, icon, Exec program, MimeType and
 │   │                            categories, which Quickshell's own list leaves
@@ -1023,8 +1039,13 @@ banditshell/
 │   ├── Clipboard.qml            what has been copied, and what each of them IS;
 │   │                            runs its own wl-paste watcher, because the type
 │   │                            list is the only place "file" differs from "text"
-│   ├── Settings.qml             whether the settings panel is open, on which
-│   │                            screen, at which page, and a row to reveal
+│   ├── LivePreview.qml          the part the settings app asks the shell to hold open:
+│   │                            launcher, notifications, widgets or arc. Held means drawn
+│   │                            only: no input mask, no keyboard, nothing closed for it,
+│   │                            and gone when the app closes or dies. SampleNotifications
+│   │                            fills the popups with invented ones meanwhile
+│   ├── Settings.qml             opens the settings app from the shell, and in
+│   │                            the app holds its page and a row to reveal
 │   ├── Power.qml                the ways a session can end, and how each is done
 │   ├── Calculator.qml            arithmetic, once: how a number is written, what an
 │   │                            operator does, and what a TYPED expression means.
@@ -1449,12 +1470,16 @@ banditshell/
 │   │                            2026-10-09 (not mounted in ShellWindow), kept
 │   │                            because the QuickControls edge grew out of it
 │   ├── quickcontrols/
-│   │   └── QuickControls.qml    the right edge's whole answer: one card, three
-│   │                            rows - sound, brightness, warmth - each an
-│   │                            icon, a slider, a live value. The edge grab
-│   │                            rail keeps the volume's drag and wheel, so
-│   │                            the old muscle memory still works; the
-│   │                            warmth row wears the colour it sets
+│   │   └── QuickControls.qml    the right edge's whole answer: tiles, switches
+│   │                            and sliders. `quick.hidden`, `quick.order` and
+│   │                            `quick.sliders` say which show and where;
+│   │                            `services/QuickSet.qml` works that out once
+│   │                            for the panel, the arc and the settings page.
+│   │                            Missing hardware stays out, an odd last
+│   │                            switch fills its row, and a panel with
+│   │                            nothing left shows everything. The edge rail
+│   │                            keeps the volume's drag and wheel, and
+│   │                            `quick.edge` turns it off
 │   ├── stream/
 │   │   ├── StreamPanel.qml      a band across the stream screen's top: a
 │   │   │                        portrait screen has height to spare and no
@@ -1698,21 +1723,24 @@ banditshell/
 │   │                            finished picture raises `Screenshots.captured`;
 │   │                            `picker taken <path>` does the same for
 │   │                            `screenshot full`, which never reaches the shell
-│   ├── settings/                the settings panel: a blob of the chassis's own
-│   │   │                        material floating free in the middle of the
-│   │   │                        screen, apart from the sidebar (2026-11-01, laid
-│   │   │                        out after a reference the owner liked). It grows
-│   │   │                        out of its own centre, moves by its top strip and
-│   │   │                        remembers where it was left; a double click there
-│   │   │                        brings it back to the middle. Rail and page side
-│   │   │                        by side, the rail going to icons when tiny. It
-│   │   │                        has no catcher: the desktop stays usable, the X
-│   │   │                        or the corner closes it, and it steps aside while
-│   │   │                        another panel or a menu is up on its screen
+│   ├── settings/                the settings app: a real window in a process of its
+│   │   │                        own, started from settings.qml by `banditshell
+│   │   │                        settings`. The shell keeps what only one process
+│   │   │                        may own and shares it (services/Host.qml); the app
+│   │   │                        asks the shell to act, and ends when closed
 │   │   ├── SettingsCorner.qml   the bottom-right corner as a way in: hover, press
-│   │   ├── catalogue.js         every setting as data: ten categories, their hubs
-│   │   │                        (tiles, one suggestion, page rows) and pages of
-│   │   │                        grouped rows; search, aliases, formats. No QML
+│   │   ├── places.js            where every setting lives: seven parts of the
+│   │   │                        desktop and eight places for the computer, each
+│   │   │                        with a few rows on top and the rest in folded
+│   │   │                        sections. Links and old page names resolve here
+│   │   ├── SettingsLook.qml     the app's one set of sizes and a hue per place
+│   │   ├── catalogue.js         every setting as data: its label, control, config
+│   │   │                        key, words and formats. No QML
+│   │   ├── ask.js               search in plain words, for the window and the
+│   │   │                        launcher
+│   │   ├── asking.js            what an assistant may change and how its answer is
+│   │   │                        read: only known rows, only values they allow
+│   │   ├── SettingsAsk.qml      a request to the assistant, one undo for all of it
 │   │   ├── boards.js            keyboards as KLE data: ansi, iso, split, the VIA
 │   │   │                        reader, and which keys a bind lights
 │   │   ├── screens.js           screens as rects on the desk: snapping to edges,
@@ -1725,39 +1753,31 @@ banditshell/
 │   │   │                        recent changes with undo, in state/settings.json.
 │   │   │                        Screen changes are staged and go out on Apply;
 │   │   │                        a new picture asks to be kept, or goes back
-│   │   ├── SettingsView.qml     which category or page is up, the hovered row,
-│   │   │                        the pinned detail, search, the toast
+│   │   ├── SettingsView.qml     which place is up, the pinned detail, the open
+│   │   │                        sections, the search, whether live preview is on
 │   │   ├── SettingsActions.qml  what the buttons do
 │   │   ├── SettingsKeys.qml     shell binds and Files keys as rows, and rebinding
-│   │   ├── SettingsPanel.qml    the blob, its reveal, the drag, the layout modes;
-│   │   │                        the body unloads once closed so nothing scans
-│   │   │                        behind it. On Screens it grows tall and folds the
-│   │   │                        canvas into the page
-│   │   ├── floating.js          where the floating panel sits: the middle of the
-│   │   │                        room plus the spot it was dragged to, held inside
 │   │   ├── ScreenCanvas.qml     the screens to drag: guides, nudges, the ghost of
 │   │   │                        where a screen is now, Reset and Apply
-│   │   ├── SettingsRail.qml     the profile card, search, Home, categories
-│   │   │                        unrolling their pages, the plate with its bar
-│   │   ├── SettingsContent.qml  head, the page's preview across the top, then the
-│   │   │                        hub or sections of rows
-│   │   ├── SettingsHome.qml     the landing page: greeting, chips, a hint, tiles
-│   │   ├── SettingsPane.qml     a pin, sliding in over the page
+│   │   ├── SettingsPane.qml     a pin's body
 │   │   ├── SettingsEntry.qml    a row driven by a catalogue row; SettingsRowFrame
-│   │   │                        is the row itself, a card with what the setting
-│   │   │                        does under its name, wrapping its control when
-│   │   │                        tight
+│   │   │                        is the row itself, wrapping its control when tight
+│   │   ├── window/              the window: SettingsApp is the one tree,
+│   │   │   │                    ScreenMap the picture of the screen: a MapBlock
+│   │   │   │                    per part (Map*.qml), each drawn from its own
+│   │   │   │                    settings, and MapPlace for the computer's places.
+│   │   │   │                    Opening a part sends the others off the picture;
+│   │   │   │                    a press on it, or beside it, goes back. A change
+│   │   │   │                    the drawing cannot show is named on it. HomeRows
+│   │   │   │                    the rows under it, PlacePage a place's rows,
+│   │   │   │                    SettingsFooter the undo and the live preview
+│   │   │   │                    switch, AskField and AskResults the search
+│   │   ├── SettingsLook.qml     the one set of sizes and the hue of each place;
+│   │   │                        SettingsPlate is the icon plate that wears it
 │   │   ├── widgets/             rows that need more than one control
-│   │   ├── pins/                details that slide over the page: network, scan,
+│   │   ├── pins/                details in a drawer over the page: network, scan,
 │   │   │                        device, key (with a recorder)
-│   │   ├── SidebarReplica.qml   the sidebar drawn for the pane at its natural
-│   │   │                        height, wearing the sidebar settings (planned ones
-│   │   │                        included); a tap names the setting it shows
-│   │   └── scenes/              the preview across the top of a page. Each loop is
-│   │                            one clock over keyframes copied from the mockup's
-│   │                            CSS (keyframes.js). It plays twice, then rests on
-│   │                            its still frame until a row or the scene itself is
-│   │                            pointed at (owner's call, 2026-10-28)
+│   │   └── scenes/              the small window layouts that play in Windows
 │   ├── desktop/                 widgets on the desktop layer, under the windows: a
 │   │   │                        large clock, the month, now playing, the weather,
 │   │   │                        system load and timers, one column per screen that
@@ -2052,7 +2072,7 @@ Import paths: Quickshell exposes the config root as the module `qs`, so a direct
 it and it is rewritten from the defaults. The `defaults` object in that file *is* the schema:
 a key not in it is not a setting, and a key in it always resolves, so a half-written config
 still boots. `Config.set("sidebar.width", 90)` writes and persists, which is the entire API the
-settings panel needs, and now uses: every row in modules/settings/catalogue.js names its key,
+settings app needs, and now uses: every row in modules/settings/catalogue.js names its key,
 and SettingsState writes it through exactly this call.
 
 Sizes are never listed, they are **derived**: each scale is a `base` and a list of multipliers,
@@ -2520,10 +2540,9 @@ The panels each follow a rule already stated elsewhere rather than inventing one
 keybind and a hand land in the same state and leave by the same doors. `notifications` has no
 pin any more: its history is the launcher on `notifications `, so `open` and `toggle` open the
 launcher there and `close` closes it when it is showing a notification query.
-`settings` drives the service rather than any window, because the panel lives in each screen's
-shell window and the service says which one shows it; `open` takes an optional page or any
-setting's key, and `page` switches it without touching presence, so a keybind can walk the
-panel while it stays put. A menu answers to the same words as a built-in panel: `panel calendar
+`settings` is the settings app, a process of its own: `panel settings` and `banditshell settings`
+are the same commands, `open` takes an optional page or any setting's key and brings the window
+to the front, and `page` moves an open window without raising it. A menu answers to the same words as a built-in panel: `panel calendar
 toggle` toggles an ordinary menu registered in the sidebar, and `panel calendar` says whether it
 is the open one.
 `docs/hyprland-binds.example.lua` is a worked set of Hyprland binds onto all of it, written
@@ -3777,8 +3796,7 @@ given one (see `~/.claude/rules/math-over-hardcoding.md`).
 corner.** Putting a panel away is not a second gesture to design: it is this one
 pointed the other direction. So the rule for the whole shell is that **everything
 goes back into the edge or corner it came out of, by the gesture that brought it
-out, reversed.** The settings page pushes back down into its corner, the
-launcher back down into the bottom
+out, reversed.** The launcher pushes back down into the bottom
 edge it rose from, a menu back into the sidebar. Nothing has to be learned twice,
 and nothing needs a close button drawn on it, which matters because a close
 button is exactly the sort of small permanent control this shell is trying not to
@@ -4185,7 +4203,7 @@ activation and garbage after the first move; `pressPosition` plus
 exactly (0, 0), which is why samples that miss the window by a thousand pixels
 are discarded as the noise they are.
 
-**The settings are in the window, not in the shell's settings page.** This is an
+**The settings are in the window, not in the settings app.** This is an
 application; its preferences belong to it, and somebody wondering how to open the
 preview looks in the window they are standing in. Everything lands in the same
 config.json as the rest of the shell - same storage, reached from where it is

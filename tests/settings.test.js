@@ -6,13 +6,17 @@ const path = require("node:path");
 const ROOT = path.resolve(__dirname, "..");
 const SETTINGS = path.join(ROOT, "modules/settings");
 
-function lib(file, names) {
-    const src = fs.readFileSync(file, "utf8").replace(/^\.pragma .*$/m, "");
-    return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
+function lib(file, names, deps) {
+    const src = fs.readFileSync(file, "utf8").replace(/^\.(pragma|import) .*$/mg, "");
+    const given = deps || {};
+    return new Function(...Object.keys(given), `${src}\nreturn { ${names.join(", ")} };`)(...Object.values(given));
 }
 
-const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "INDEX", "search", "hitIndexOf", "hitIsOpen", "hitToOpen", "resolve", "options", "format", "show", "step", "nearest", "labelOf", "dwindleRects", "alphabetThumbAt", "bowAt", "zoneOf", "pagesCovered", "val", "present", "nameOf", "resettable", "changed", "seeThrough", "loggedSeeThrough", "hitTitle", "hitWhy", "hitPath", "pathCuts", "marked", "pageChanges"]);
-const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit"]);
+const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PAGE_BY_ID", "CAT_BY_ID", "ROWS", "ROW_BY_KEY", "MODES", "LAYOUTS", "pageOf", "options", "format", "show", "screensRead", "screensWritten", "labelOf", "sentence", "same", "val", "present", "resettable", "changed", "seeThrough", "loggedSeeThrough"]);
+const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf"], { Catalogue });
+const Ask = lib(path.join(SETTINGS, "ask.js"), ["search", "every", "hitFor"], { Catalogue, Places });
+const Asking = lib(path.join(SETTINGS, "asking.js"), ["prompt", "read"], { Catalogue, Places });
+const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit", "cleanScale", "scaleChoices"]);
 const Boards = lib(path.join(SETTINGS, "boards.js"), ["BOARDS", "SAMPLE_VIA", "kle", "extent", "rects", "board", "lit", "struck", "fromSheet"]);
 const Frames = lib(path.join(SETTINGS, "scenes/keyframes.js"), ["bezier", "STANDARD", "ARRIVE", "BACK", "at", "pulse", "steps"]);
 
@@ -70,7 +74,6 @@ function fakeState(values) {
         formatChoices: [["da_DK.UTF-8", "Denmark"]],
         dateChoices: [["slashes", "14/10/2026"]],
         branches: ["main"],
-        specialNames: [],
         pendingNote: () => ""
     }, {
         get: (target, key) => key in target ? target[key] : typeof key === "string" ? (NUMERIC.has(key) ? 3 : key === "hasBattery" || key === "healthKnown" ? true : "x") : undefined
@@ -90,24 +93,74 @@ const EXPECTED = [
     ["system", ["region", "access", "updates", "shell", "about"]]
 ];
 
-test("the rail is the ten categories of the mockup, each with its pages in order", () => {
-    assert.deepStrictEqual(Catalogue.CATS.map(c => [c.id, c.pages.map(p => p.id)]), EXPECTED);
+test("every setting sits in exactly one place, and a link to it finds it again", () => {
+    const seen = {};
+    for (const place of Places.PLACES)
+        for (const row of place.rows.concat(...place.sections.map(x => x.rows))) {
+            assert.ok(row, `${place.id} names a row the catalogue has`);
+            assert.ok(!seen[row.uid], `${row.k || row.label || row.w} is in ${place.id} and ${seen[row.uid]}`);
+            seen[row.uid] = place.id;
+        }
+    for (const row of Catalogue.ROWS) {
+        const name = row.k || row.label || row.w;
+        if (!name || row.kind === "note")
+            continue;
+        const home = Places.homeOf(row);
+        assert.ok(home, `${name} has a place`);
+        if (row.k || row.act) {
+            const found = Places.resolve(Places.refOf(row));
+            assert.strictEqual(found.place, home.place.id, name);
+            assert.strictEqual(Places.refOf(found.row), Places.refOf(row), name);
+        }
+    }
 });
 
-test("every page lands in exactly one category", () => {
-    const seen = Catalogue.PAGES.map(p => p.id);
-    assert.strictEqual(new Set(seen).size, seen.length);
-    for (const p of Catalogue.PAGES)
-        assert.ok(Catalogue.CAT_BY_ID[p.cat].pages.includes(p));
+test("every page name the old settings knew still leads somewhere", () => {
+    for (const page of Catalogue.PAGES)
+        assert.ok(Places.PLACE_BY_ID[Places.resolve(page.id).place], page.id);
+    for (const c of Catalogue.CATS)
+        assert.ok(Places.PLACE_BY_ID[Places.resolve(c.id).place], c.id);
+    for (const alias of ["network", "sound", "theme", "keybinds", "tray", "idle"])
+        assert.ok(Places.PLACE_BY_ID[Places.resolve(alias).place], alias);
+    assert.strictEqual(Places.resolve("home").place, "home");
+    assert.strictEqual(Places.resolve("vpn").section, "VPN");
+    assert.strictEqual(Places.resolve("shortcuts").place, "input");
+    assert.strictEqual(Places.resolve("nonsense"), null);
 });
 
-test("every row number from the settings list 1 to 121 has a row, bar the ones the rail retired", () => {
-    const covered = new Set([59, 60, 64]);
-    for (const r of Catalogue.ROWS)
-        for (const n of [].concat(r.n === undefined ? [] : r.n))
-            covered.add(n);
-    for (let n = 1; n <= 121; n++)
-        assert.ok(covered.has(n), `#${n} has no row`);
+test("asking in plain words puts the setting meant first", () => {
+    const first = text => Ask.search(text, 8, () => true)[0]?.row.k;
+    assert.strictEqual(first("sidebar width"), "railWidth");
+    assert.strictEqual(first("change the rounding"), "rounding");
+    assert.strictEqual(first("wifi"), "wifi");
+    assert.deepStrictEqual(Ask.search("", 8), []);
+    assert.deepStrictEqual(Ask.search("qqqzzz", 8), []);
+    assert.ok(Ask.search("wifi", 8, r => r.k !== "wifi").every(h => h.row.k !== "wifi"));
+});
+
+test("a word every object carries is only a word", () => {
+    for (const word of ["constructor", "toString", "valueOf"]) {
+        assert.ok(Array.isArray(Ask.search(word, 5, null)));
+        assert.strictEqual(Places.resolve(word), null);
+    }
+});
+
+test("the screen arrangement can be found", () => {
+    assert.strictEqual(Ask.search("arrangement", 5, null)[0].row.k, "scr:layout");
+});
+
+test("an assistant can only set what a row allows", () => {
+    const s = fakeState({ rounding: 8, wifi: true, clock24: true, railWidth: 48 });
+    const read = changes => Asking.read("Sure: " + JSON.stringify({ changes, say: "done" }), s).changes;
+    assert.deepStrictEqual(read([{ key: "clock24", value: false }]), [{ key: "clock24", value: false }]);
+    assert.deepStrictEqual(read([{ key: "clock24", value: "no" }]), []);
+    assert.deepStrictEqual(read([{ key: "clock24", value: true }]), []);
+    assert.deepStrictEqual(read([{ key: "filesSort", value: "bogus" }]), []);
+    assert.deepStrictEqual(read([{ key: "sourceEdits", value: true }, { key: "__proto__", value: 1 }, { key: "cfgPath", value: "x" }, null]), []);
+    const row = Catalogue.ROW_BY_KEY.railWidth;
+    assert.deepStrictEqual(read([{ key: "railWidth", value: 99999 }]), [{ key: "railWidth", value: Catalogue.val(row.max, s) }]);
+    assert.strictEqual(Asking.read("I cannot help", s), null);
+    assert.deepStrictEqual(Asking.read('{"say":"No setting for that"}', s), { changes: [], say: "No setting for that" });
 });
 
 test("every config key the panel names exists in Config defaults", () => {
@@ -132,8 +185,7 @@ test("rows that name a config key write that same key", () => {
 
 test("the island's Change place opens the row that writes weather.location", () => {
     const Forecast = lib(path.join(ROOT, "services/weather.js"), ["failureLook"]);
-    const found = Catalogue.resolve(Forecast.failureLook("place").fix);
-    assert.strictEqual(found.page, "clock");
+    const found = Places.resolve(Forecast.failureLook("place").fix);
     assert.strictEqual(found.row.cfg, "weather.location");
 });
 
@@ -163,32 +215,15 @@ test("the new config keys start where the panel's planned values did, and dates 
     assert.deepStrictEqual(lookup(DEFAULTS, "access.contrastLabel"), [0.96, 0.8, 0.68, 0.24]);
 });
 
-test("every widget and every preview has its file", () => {
+test("every widget has its file", () => {
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     for (const r of Catalogue.ROWS)
         if (r.kind === "w")
             assert.ok(fs.existsSync(path.join(SETTINGS, "widgets", `${cap(r.w)}Widget.qml`)), `widget ${r.w}`);
-    for (const c of Catalogue.CATS)
-        assert.ok(fs.existsSync(path.join(SETTINGS, "scenes", `${cap(c.preview)}Scene.qml`)), `scene ${c.preview}`);
-    for (const p of Catalogue.PAGES)
-        assert.ok(fs.existsSync(path.join(SETTINGS, "scenes", `${cap(p.preview)}Scene.qml`)), `scene ${p.preview}`);
-    for (const p of Catalogue.PAGES)
-        for (const g of p.groups)
-            if (g.preview)
-                assert.ok(fs.existsSync(path.join(SETTINGS, "scenes", `${cap(g.preview)}Scene.qml`)), `scene ${g.preview}`);
 });
 
-test("statuses, blurbs, details and options all render against a live state", () => {
+test("details and options all render against a live state", () => {
     const s = fakeState();
-    for (const c of Catalogue.CATS) {
-        assert.strictEqual(typeof c.blurb(s), "string", c.id);
-        c.suggest(s);
-        for (const t of c.tiles)
-            if (t.det)
-                assert.strictEqual(typeof t.det(s), "string", `${c.id}/${t.k}`);
-    }
-    for (const p of Catalogue.PAGES)
-        assert.strictEqual(typeof p.status(s), "string", p.id);
     for (const r of Catalogue.ROWS) {
         for (const f of ["state", "pending"])
             assert.strictEqual(typeof (Catalogue.val(r[f], s) ?? ""), "string", `${r.k || r.label} ${f}`);
@@ -227,87 +262,18 @@ test("a row's line under its label only says what is true now, rows carry no exp
 
 test("option pairs survive being handed over as array-likes", () => {
     const row = { o: [{ 0: true, 1: "forward", length: 2 }, { 0: false, 1: "back", length: 2 }] };
-    assert.deepStrictEqual(Catalogue.options(row, {}), [[true, "forward"], [false, "back"]]);
-    assert.deepStrictEqual(Catalogue.options({ o: ["move", "swap"] }, {}), [["move", "move"], ["swap", "swap"]]);
-});
-
-test("search matches labels, keywords and config keys, and takes a list number", () => {
-    assert.strictEqual(Catalogue.search("").length, 0);
-    assert.strictEqual(Catalogue.search("snooze")[0].label, "Snooze");
-    assert.ok(Catalogue.search("106").every(h => h.nums.includes(106)));
-    assert.ok(Catalogue.search("106").length > 0);
-    assert.ok(Catalogue.search("clock.cloud").some(h => h.row.cfg === "clock.cloud"));
-    assert.ok(Catalogue.search("charge limit").some(h => h.page.id === "battery"));
-    assert.ok(Catalogue.search("volume").length <= 12);
-    assert.strictEqual(Catalogue.search("nothing like this at all").length, 0);
-});
-
-test("search joins what was typed, never two keywords across their gap", () => {
-    const keys = Catalogue.search("keys").map(h => h.row.k);
-    assert.ok(!keys.includes("sheetBoard") && !keys.includes("sheetKeyboard"));
-    assert.ok(Catalogue.search("wifi").some(h => /wi-fi/i.test(`${h.label} ${h.row.kw || ""}`) && !/wifi/i.test(h.hay)));
-    assert.ok(Catalogue.search("lock-screen").length > 0 && Catalogue.search("night-light").length > 0);
-    assert.strictEqual(Catalogue.search("-").length, 0);
-    assert.strictEqual(Catalogue.search("& -").length, 0);
+    assert.deepStrictEqual(Catalogue.options(row, {}), [[true, "Forward"], [false, "Back"]]);
+    assert.deepStrictEqual(Catalogue.options({ o: ["move", "swap"] }, {}), [["move", "Move"], ["swap", "Swap"]]);
 });
 
 test("lid rows say sleep and do nothing and still store suspend and nothing", () => {
     for (const k of ["lidBattery", "lidPlugged", "lidDocked"]) {
         const row = Catalogue.ROW_BY_KEY[k];
-        assert.ok(Catalogue.options(row, {}).some(o => o[0] === "suspend" && o[1] === "sleep"), k);
-        assert.strictEqual(Catalogue.show(row, "suspend", {}), "sleep", k);
-        assert.ok(Catalogue.options(row, {}).some(o => o[0] === "nothing" && o[1] === "do nothing"), k);
-        assert.strictEqual(Catalogue.show(row, "nothing", {}), "do nothing", k);
+        assert.ok(Catalogue.options(row, {}).some(o => o[0] === "suspend" && o[1] === "Sleep"), k);
+        assert.strictEqual(Catalogue.show(row, "suspend", {}), "Sleep", k);
+        assert.ok(Catalogue.options(row, {}).some(o => o[0] === "nothing" && o[1] === "Do nothing"), k);
+        assert.strictEqual(Catalogue.show(row, "nothing", {}), "Do nothing", k);
     }
-    const s = { hasLid: true, v: k => ({ profile: "balanced", lidBattery: "suspend" })[k] };
-    assert.strictEqual(Catalogue.PAGE_BY_ID.powermode.status(s), "balanced · lid sleep");
-    const idle = { hasLid: true, v: k => ({ profile: "balanced", lidBattery: "nothing" })[k] };
-    assert.strictEqual(Catalogue.PAGE_BY_ID.powermode.status(idle), "balanced · lid does nothing");
-});
-
-test("every row names its group by a key that stays apart from other pages' groups", () => {
-    for (const r of Catalogue.ROWS)
-        assert.strictEqual(r.groupKey, r.group.rows[0].uid, r.uid);
-    assert.notStrictEqual(Catalogue.ROW_BY_KEY.surface.groupKey, Catalogue.ROW_BY_KEY.searchAt.groupKey);
-});
-
-test("a search hit keeps its row as the title and leads to it through a path, nearest last", () => {
-    const s = fakeState();
-    const step = Catalogue.search("keys").find(h => h.row.k === "volStep");
-    assert.strictEqual(step.label, "Keys step by");
-    assert.strictEqual(Catalogue.hitPath(step, s), "sound › output › volume");
-    const mixer = Catalogue.search("volume by app")[0];
-    assert.strictEqual(Catalogue.hitPath(mixer, s), "sound");
-    for (const h of Catalogue.search("on"))
-        assert.ok(!Catalogue.hitPath(h, s).split(" › ").includes(h.label.toLowerCase()), h.label);
-});
-
-test("a shortened search path drops whole segments from the start, never part of a word", () => {
-    assert.deepStrictEqual(Catalogue.pathCuts("sound › output › volume", ""), ["sound › output › volume", "… › output › volume", "… › volume"]);
-    assert.deepStrictEqual(Catalogue.pathCuts("input › shortcuts › in files", "keys"), ["input › shortcuts › in files · keys", "… › shortcuts › in files · keys", "… › in files · keys"]);
-    assert.deepStrictEqual(Catalogue.pathCuts("sound", ""), ["sound"]);
-});
-
-test("a search hit names its row with the heading it sits under and marks what matched", () => {
-    const s = fakeState();
-    const titles = q => Catalogue.search(q).map(h => Catalogue.hitTitle(h, s));
-    assert.deepStrictEqual(titles("volume").slice(0, 4), ["Volume", "Volume by app", "Volume: keys step by", "Allow volume up to 150%"]);
-    assert.strictEqual(titles("snooze")[0], "Alarms: snooze");
-    assert.ok(titles("ethernet").includes("Ethernet"));
-    const mixer = Catalogue.search("volume by app")[0];
-    assert.strictEqual(Catalogue.nameOf(mixer.page, s), Catalogue.hitTitle(mixer, s));
-    assert.ok(titles("keys").includes("Shell: keys") && titles("keys").includes("In files: keys"));
-    const shown = h => `${Catalogue.hitTitle(h, s)} ${Catalogue.nameOf(h.page, s).toLowerCase()}`;
-    const modes = Catalogue.search("sleep").find(h => h.page.id === "modes" && h.row.w === "modes");
-    assert.strictEqual(Catalogue.hitWhy(modes, "sleep", shown(modes)), "sleep");
-    assert.strictEqual(Catalogue.hitWhy(modes, "modes", shown(modes)), "");
-    const after = Catalogue.search("sleep").find(h => h.row.k === "idleSuspend");
-    assert.strictEqual(Catalogue.hitWhy(after, "sleep", shown(after)), "");
-    assert.strictEqual(Catalogue.marked("Volume: keys step by", "VOLUME step", "#f00"), '<font color="#f00">Volume</font>: keys <font color="#f00">step</font> by');
-    assert.strictEqual(Catalogue.marked("a <b> & c", "b", "#f00"), 'a &lt;<font color="#f00">b</font>&gt; &amp; c');
-    assert.strictEqual(Catalogue.marked("Past 100%", "", "#f00"), "Past 100%");
-    assert.strictEqual(Catalogue.marked("Past 100%", "#100", "#f00"), "Past 100%");
-    assert.strictEqual(Catalogue.marked("İstanbul test", "test", "#f00"), "İstanbul test");
 });
 
 test("see-through is how much shows through, and config keeps the panel alpha", () => {
@@ -321,56 +287,13 @@ test("see-through is how much shows through, and config keeps the panel alpha", 
     assert.strictEqual(Catalogue.loggedSeeThrough(0.5), 0.5);
 });
 
-test("enter on a search hit that is already open steps to the next match, shift enter to the one before", () => {
-    const hits = Catalogue.search("volume");
-    assert.ok(hits.length > 2);
-    const [a, b] = hits;
-    assert.strictEqual(Catalogue.hitToOpen(hits, 0, "", a.page.id), 0);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 0, a.row.uid, a.page.id), 1);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 0, a.row.uid, "nowhere"), 0);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 1, a.row.uid, b.page.id), 1);
-    assert.strictEqual(Catalogue.hitToOpen(hits, hits.length - 1, hits[hits.length - 1].row.uid, hits[hits.length - 1].page.id), 0);
-    assert.strictEqual(Catalogue.hitToOpen([a], 0, a.row.uid, a.page.id), 0);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 1, b.row.uid, b.page.id, true), 0);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 0, a.row.uid, a.page.id, true), hits.length - 1);
-    assert.strictEqual(Catalogue.hitToOpen(hits, 1, a.row.uid, a.page.id, true), 1);
-    assert.ok(Catalogue.hitIsOpen(hits, 0, a.row.uid, a.page.id));
-    assert.ok(!Catalogue.hitIsOpen(hits, 1, a.row.uid, a.page.id));
-    assert.strictEqual(Catalogue.hitIndexOf(hits, b.row.uid), 1);
-    assert.strictEqual(Catalogue.hitIndexOf(hits, "gone"), 0);
-});
-
-test("dark, dark apps, dark mode, light, night and theme all find the light or dark row", () => {
-    for (const q of ["dark", "dark apps", "dark mode", "light mode", "appearance"])
-        assert.strictEqual(Catalogue.search(q)[0]?.row.k, "scheme", q);
-    for (const q of ["light", "night", "theme", "auto"])
-        assert.ok(Catalogue.search(q).some(h => h.row.k === "scheme" && h.page.id === "colour"), q);
-});
-
-test("panel shade and highlight colour are found under their old names too", () => {
-    for (const q of ["panel shade", "surface depth", "ramp"])
-        assert.strictEqual(Catalogue.search(q)[0]?.row.k, "surface", q);
-    for (const q of ["highlight colour", "accent", "accent strength"])
-        assert.strictEqual(Catalogue.search(q)[0]?.row.k, "accent", q);
-});
-
 test("highlight colour keeps dim, mid and bright, and every panel shade has a word", () => {
     const row = Catalogue.ROW_BY_KEY.accent;
     assert.deepStrictEqual(Catalogue.options(row, {}).map(o => o[0]), ["dim", "mid", "bright"]);
-    assert.strictEqual(Catalogue.show(row, "mid", {}), "normal");
+    assert.strictEqual(Catalogue.show(row, "mid", {}), "Normal");
     const shade = Catalogue.ROW_BY_KEY.surface;
     assert.deepStrictEqual([3, 8, -1, NaN].map(v => Catalogue.show(shade, v, {})), ["medium", "palest", "black", "black"]);
     assert.deepStrictEqual([0, 3, 8].map(v => Catalogue.show(shade, v, { lightShell: true })), ["white", "light", "grey"]);
-});
-
-test("resolve takes categories, pages, old names, row keys and config keys", () => {
-    assert.deepStrictEqual(Catalogue.resolve("connections"), { cat: "connections", page: "", row: null });
-    assert.strictEqual(Catalogue.resolve("wifi").page, "wifi");
-    assert.strictEqual(Catalogue.resolve("monitors").page, "screens");
-    assert.strictEqual(Catalogue.resolve("keybinds").page, "shortcuts");
-    assert.strictEqual(Catalogue.resolve("snooze").row.k, "snooze");
-    assert.strictEqual(Catalogue.resolve("windows.edge").page, "windows");
-    assert.strictEqual(Catalogue.resolve("not a page"), null);
 });
 
 test("values read the way the rows say them", () => {
@@ -380,31 +303,9 @@ test("values read the way the rows say them", () => {
     assert.strictEqual(Catalogue.show(row("volStep"), 0.05, s), "5%");
     assert.strictEqual(Catalogue.format(row("snooze"), 9, s), "9 min");
     assert.strictEqual(Catalogue.format(row("surfaceAlpha"), 0.12, s), "12%");
-    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "cut");
+    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "instant");
     assert.strictEqual(Catalogue.format(row("mouseSpeed"), 0, s), "as is");
     assert.strictEqual(Catalogue.format(row("warmth"), 0, s), "off");
-});
-
-test("steps stay inside the range and off the float crumbs", () => {
-    const r = Catalogue.ROW_BY_KEY.clipMax;
-    assert.strictEqual(Catalogue.step(r, 2000, 1), 2000);
-    assert.strictEqual(Catalogue.step(r, 50, -1), 50);
-    assert.strictEqual(Catalogue.step(Catalogue.ROW_BY_KEY.iconScale, 1.1, 1), 1.15);
-    assert.strictEqual(Catalogue.nearest(Catalogue.ROW_BY_KEY.wallFit, 1.27), 1.25);
-    const zoomState = { filesZoomRange: [0.7, 2.5] };
-    assert.strictEqual(Catalogue.step(Catalogue.ROW_BY_KEY.filesZoom, 2.5, 1, zoomState), 2.5);
-    assert.strictEqual(Catalogue.nearest(Catalogue.ROW_BY_KEY.filesZoom, 0.6, zoomState), 0.7);
-});
-
-test("pages count the settings they cover and the new ones among them", () => {
-    assert.deepStrictEqual(Catalogue.pagesCovered(Catalogue.PAGE_BY_ID.wifi), { settings: 7 });
-});
-
-test("sidebar rows point the replica at the part they change", () => {
-    assert.strictEqual(Catalogue.zoneOf(Catalogue.ROW_BY_KEY.sbClock), "clock");
-    assert.strictEqual(Catalogue.zoneOf(Catalogue.ROW_BY_KEY.persistent), "workspaces");
-    assert.strictEqual(Catalogue.zoneOf(Catalogue.ROW_BY_KEY.sbGlance), "");
-    assert.strictEqual(Catalogue.zoneOf(null), "");
 });
 
 test("the sidebar is the rail: no style choice and no rows for the open sidebar", () => {
@@ -438,24 +339,6 @@ test("modes only change settings that exist", () => {
     for (const m of Catalogue.MODES)
         for (const k of Object.keys(m.set))
             assert.ok(Catalogue.ROW_BY_KEY[k], `${m.id} sets ${k}`);
-});
-
-test("dwindle splits the last window each time", () => {
-    assert.deepStrictEqual(Catalogue.dwindleRects(1), [{ x: 0, y: 0, w: 100, h: 100 }]);
-    const three = Catalogue.dwindleRects(3);
-    assert.strictEqual(three.length, 3);
-    assert.strictEqual(three[0].w, 49);
-    assert.strictEqual(three[1].x, 51);
-    assert.strictEqual(three[2].y, 51);
-});
-
-test("the alphabet thumb rests, travels the alphabet and lets go", () => {
-    assert.strictEqual(Catalogue.alphabetThumbAt(0), null);
-    assert.strictEqual(Catalogue.alphabetThumbAt(1000), 1);
-    assert.strictEqual(Catalogue.alphabetThumbAt(6599), null);
-    assert.strictEqual(Catalogue.bowAt(5, null, 34, 4.5), 0);
-    assert.strictEqual(Catalogue.bowAt(5, 5, 34, 4.5), 1);
-    assert.strictEqual(Catalogue.bowAt(20, 5, 34, 4.5), 0);
 });
 
 test("built-in boards parse from KLE and the ISO enter has its second rectangle", () => {
@@ -558,25 +441,32 @@ test("the view fits every screen inside its padding", () => {
 
 test("a desktop without a battery or a lid hides what it can't use", () => {
     const mains = fakeState({});
-    const desk = new Proxy(mains, { get: (t, k) => k === "hasBattery" || k === "hasLid" ? false : t[k] });
-    const laptop = new Proxy(mains, { get: (t, k) => k === "hasBattery" || k === "hasLid" ? true : t[k] });
-    const power = Catalogue.PAGE_BY_ID.powermode;
-    assert.strictEqual(Catalogue.nameOf(power, desk), "Power");
-    assert.strictEqual(Catalogue.nameOf(power, laptop), "Power and lid");
-    assert.ok(!Catalogue.present(Catalogue.PAGE_BY_ID.battery, desk));
-    assert.ok(Catalogue.present(Catalogue.PAGE_BY_ID.battery, laptop));
-    assert.deepStrictEqual(power.groups.filter(g => Catalogue.present(g, desk)).map(g => g.t || ""), [""]);
-    assert.strictEqual(power.status(desk), desk.v("profile"));
-    assert.ok(Catalogue.CAT_BY_ID.power.tiles.filter(t => Catalogue.present(t, desk)).every(t => t.k !== "chargeLimit"));
+    const having = is => new Proxy(mains, { get: (t, k) => k === "hasBattery" || k === "hasLid" ? is : t[k] });
+    const shown = (key, s) => {
+        const row = Catalogue.ROW_BY_KEY[key];
+        return Catalogue.present(row, s) && Catalogue.present(row.group, s);
+    };
+    assert.ok(shown("lidBattery", having(true)));
+    assert.ok(!shown("lidBattery", having(false)));
+    assert.ok(Catalogue.ROW_BY_KEY.lowAction.dis(having(false)));
 });
 
-test("the Hold charge tile shows no percentage while nothing is held", () => {
-    const tile = Catalogue.CAT_BY_ID.power.tiles.find(t => t.k === "chargeLimit");
-    const state = (trouble, helperMissing, limit = true) => new Proxy(fakeState({ chargeLimit: limit, chargeMax: 80 }), { get: (t, k) => k === "hasBattery" ? true : k === "chargeTrouble" ? trouble : k === "chargeNeedsHelper" ? helperMissing : t[k] });
-    assert.strictEqual(tile.det(state("needs the helper", true)), "needs the helper");
-    assert.strictEqual(tile.det(state("the firmware kept it at 100%", false)), "not holding");
-    assert.strictEqual(tile.det(state("", false)), "80%");
-    assert.strictEqual(tile.det(state("", false, false)), "off");
+test("every scale on offer leaves whole pixels on the screen, so Hyprland keeps it", () => {
+    for (const [w, h] of [[1920, 1080], [1920, 1200], [2560, 1440], [3440, 1440], [3840, 2160], [5120, 1440], [1366, 768]]) {
+        const choices = Screens.scaleChoices(w, h);
+        assert.ok(choices.some(c => c[0] === 1) && choices.some(c => c[0] === 2), `${w}x${h}`);
+        for (const [scale] of choices) {
+            const kept = Math.round(scale * 120) / 120;
+            for (const side of [w / kept, h / kept])
+                assert.ok(Math.abs(side - Math.round(side)) < 1e-6, `${w}x${h} at ${scale}`);
+        }
+    }
+    assert.deepStrictEqual(Screens.scaleChoices(3840, 2160).map(c => c[1]), ["75%", "100%", "125%", "150%", "167%", "200%"]);
+});
+
+test("a scale moves to the nearest one the new resolution can hold", () => {
+    assert.strictEqual(Screens.cleanScale(1920, 1080, 1.5), 1.5);
+    assert.strictEqual(Screens.cleanScale(2560, 1440, 1.5), 1.6);
 });
 
 test("screen rows that wait for apply say so", () => {
@@ -634,11 +524,11 @@ test("hibernate is greyed where the machine cannot do it", () => {
         assert.strictEqual(off.length, 1, k);
         assert.ok(Catalogue.options(row, cannot).some(o => o[0] === off[0] && /^hibernate/.test(o[0])), k);
     }
-    assert.deepStrictEqual(Catalogue.options(Catalogue.ROW_BY_KEY.lowAction, can).map(o => o[1]), ["sleep", "hibernate", "do nothing"]);
+    assert.deepStrictEqual(Catalogue.options(Catalogue.ROW_BY_KEY.lowAction, can).map(o => o[1]), ["Sleep", "Hibernate", "Do nothing"]);
     assert.deepStrictEqual(Catalogue.options(Catalogue.ROW_BY_KEY.lowAction, can).map(o => o[0]), ["sleep", "hibernate", "nothing"]);
     const { nearlyEmptyFraction } = lib(path.join(ROOT, "services/battery.js"), ["nearlyEmptyFraction"]);
-    assert.strictEqual(Catalogue.ROW_BY_KEY.lowAction.label, `Nearly empty at ${Math.round(nearlyEmptyFraction * 100)}%`);
-    assert.strictEqual(Catalogue.show(Catalogue.ROW_BY_KEY.lowAction, "nothing", can), "do nothing");
+    assert.strictEqual(Catalogue.ROW_BY_KEY.lowAction.label, `At ${Math.round(nearlyEmptyFraction * 100)}% battery`);
+    assert.strictEqual(Catalogue.show(Catalogue.ROW_BY_KEY.lowAction, "nothing", can), "Do nothing");
 });
 
 test("the power mode row offers what the daemon offers and greys without one", () => {
@@ -646,8 +536,6 @@ test("the power mode row offers what the daemon offers and greys without one", (
     assert.deepStrictEqual(Catalogue.options(row, { profileChoices: ["saver", "balanced"] }).map(o => o[0]), ["saver", "balanced"]);
     assert.strictEqual(row.dis({ profileChoices: [] }), true);
     assert.strictEqual(row.dis({ profileChoices: ["balanced"] }), false);
-    const saver = Catalogue.CAT_BY_ID.power.tiles.find(t => t.k === "saver");
-    assert.strictEqual(saver.dis({ profileChoices: [] }), true);
 });
 
 test("the command line names every mode the panel has", () => {
@@ -679,11 +567,11 @@ test("every mode setting can be written by the panel", () => {
 
 test("settings Hyprland owns are served by the state: not stored, read and written by case", () => {
     const state = fs.readFileSync(STATE, "utf8");
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "layout"]) {
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize", "layout"]) {
         assert.ok(!(k in CONFIG_BACKED), `${k} is stored in config.json`);
         assert.strictEqual(state.split(`case "${k}":`).length - 1, 2, `${k} should be one case in v() and one in write()`);
     }
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick"])
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize"])
         assert.ok(Catalogue.ROW_BY_KEY[k], `${k} has a row`);
 });
 
@@ -750,32 +638,6 @@ test("a reset arrow is never offered for a password, a button, a read-only path 
     assert.ok(screens.every(r => !Catalogue.resettable(r)));
 });
 
-test("a page offers to reset exactly the rows whose value differs from the default", () => {
-    const keys = Catalogue.ROWS.filter(r => r.page === "terminal" && r.k).map(r => r.k);
-    assert.ok(keys.length > 2);
-    const state = (changedKeys) => ({ offersReset: k => changedKeys.includes(k), away: () => false });
-    assert.deepStrictEqual(Catalogue.pageChanges("terminal", state([])), []);
-    assert.deepStrictEqual(Catalogue.pageChanges("terminal", state([keys[0], keys[2]])), [keys[0], keys[2]]);
-    assert.deepStrictEqual(Catalogue.pageChanges("terminal", state(["nowhere"])), []);
-});
-
-test("a page reset skips rows on a hidden group", () => {
-    const row = Catalogue.ROWS.find(r => r.page === "terminal" && r.k);
-    const all = { offersReset: () => true };
-    assert.ok(Catalogue.pageChanges("terminal", all).includes(row.k));
-    const hidden = row.group;
-    const original = hidden.away;
-    hidden.away = () => true;
-    try {
-        assert.ok(!Catalogue.pageChanges("terminal", all).includes(row.k));
-    } finally {
-        if (original === undefined)
-            delete hidden.away;
-        else
-            hidden.away = original;
-    }
-});
-
 test("a place the weather does not know gets one message under the row, with a way out", () => {
     const row = Catalogue.ROW_BY_KEY.weatherPlace;
     const state = (place, trouble, guess) => ({ v: k => k === "weatherPlace" ? place : true, weatherPlaceTrouble: trouble, weatherSuggestion: guess });
@@ -801,14 +663,17 @@ test("idle rows another daemon times show its value, or say they cannot, and tak
     assert.strictEqual(row("idleLock").group.rows[0].text({ idleHandled: false }), "");
 });
 
-test("home is a page of its own that the IPC and the search can reach", () => {
-    assert.deepStrictEqual(Catalogue.resolve("home"), { cat: "", page: "home", row: null });
-});
-
 test("every desktop widget has a switch that greys out with the column", () => {
-    const rows = Catalogue.PAGE_BY_ID.widgets.groups.flatMap(g => g.rows);
+    const rows = Catalogue.PAGE_BY_ID.widgets.groups.flatMap(g => g.rows).flatMap(r => r.layer ?? [r]);
     const cards = rows.filter(r => r.cfg.startsWith("widgets.") && r.kind === "toggle" && r.k !== "widgetsOn");
     assert.deepStrictEqual(cards.map(r => r.cfg.split(".")[1]).sort(), Object.keys(lookup(DEFAULTS, "widgets")).filter(k => typeof lookup(DEFAULTS, `widgets.${k}`) === "boolean" && k !== "enabled").sort());
     for (const r of cards)
         assert.ok(r.dis({ v: k => k === "widgetsOn" ? false : true }), r.k);
+});
+
+test("screens without a sidebar read and write back unchanged", () => {
+    const own = { "DP-9": false, "HDMI-A-9": true };
+    assert.deepStrictEqual(Catalogue.screensWritten(Catalogue.screensRead(own)), own);
+    assert.strictEqual(Catalogue.screensRead({}), "");
+    assert.deepStrictEqual(Catalogue.screensWritten(""), {});
 });

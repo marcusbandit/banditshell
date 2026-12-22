@@ -14,6 +14,7 @@ Column {
     readonly property bool on: !!root.n?.connected
     readonly property bool secured: !!root.n && Network.secured(root.n)
     readonly property bool saved: !!root.n?.known
+    readonly property bool enterprise: !!root.n && Network.enterprise(root.n)
     readonly property bool busy: Network.connectingName === root.ssid
     readonly property int sig: root.n ? Network.bars(root.n) : 0
     readonly property string failed: Network.failedName === root.ssid ? Network.failureLabel() : ""
@@ -35,7 +36,7 @@ Column {
             return;
         if (root.secured && !root.saved) {
             if (root.password.length < 8) {
-                root.error = root.password ? "wi-fi passwords are 8 or more" : `needs the password for ${root.ssid}`;
+                root.error = root.password ? "Wi-Fi passwords are 8 or more" : `Needs the password for ${root.ssid}`;
                 return;
             }
             root.error = "";
@@ -49,6 +50,7 @@ Column {
     HiddenNetworkForm {
         id: hiddenFields
 
+        titled: false
         width: parent.width
         visible: root.hidden
         busy: Network.hiddenBusy
@@ -99,7 +101,7 @@ Column {
 
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: `${["", "weak", "fair", "good", "strong"][Math.max(0, Math.min(4, root.sig))]}${root.secured ? " · locked" : " · open"}`
+                text: `${["", "Weak", "Fair", "Good", "Strong"][Math.max(0, Math.min(4, root.sig))]}${root.secured ? " · locked" : " · open"}`
                 color: Appearance.colour.textDim
             }
         }
@@ -113,7 +115,7 @@ Column {
 
     Item {
         width: parent.width
-        height: code.height + note.height + Appearance.padding.card * 2 + Appearance.padding.small
+        height: code.height + Appearance.padding.card * 2
         visible: root.on && root.secured && Network.card !== ""
 
         SquircleRect {
@@ -134,26 +136,15 @@ Column {
             text: Network.card
             colourful: false
         }
-
-        StyledText {
-            id: note
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: code.bottom
-            anchors.topMargin: Appearance.padding.small
-            text: "point a phone camera here"
-            color: Appearance.colour.textFaint
-        }
     }
 
     Column {
         width: parent.width
         spacing: Appearance.padding.small
-        visible: !root.on && root.secured && !root.saved
+        visible: !root.on && root.secured && !root.saved && !root.enterprise
 
         StyledText {
-            Accessible.ignored: true
-            text: "password"
+            text: "Password"
         }
 
         SettingsSecret {
@@ -179,17 +170,15 @@ Column {
         spacing: Appearance.padding.small
         visible: !root.hidden
 
-        Button {
+        SettingsButton {
             visible: root.on && Network.captive
-            size: 0
             style: "accent"
             text: "Sign in"
             onClicked: Network.openPortal()
         }
 
-        Button {
+        SettingsButton {
             visible: root.on
-            size: 0
             text: "Leave"
             onClicked: {
                 root.n?.disconnect();
@@ -197,18 +186,16 @@ Column {
             }
         }
 
-        Button {
-            visible: !root.on
-            size: 0
+        SettingsButton {
+            visible: !root.on && (root.saved || !root.enterprise)
             style: "accent"
             text: root.busy ? "Joining" : "Join"
             interactive: !root.busy
             onClicked: root.join()
         }
 
-        Button {
+        SettingsButton {
             visible: root.saved
-            size: 0
             style: "ring"
             alarm: true
             text: "Forget"

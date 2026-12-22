@@ -26,6 +26,29 @@ function rectOf(name, spec) {
     };
 }
 
+function dividesAt(w, h, steps) {
+    return w * 120 % steps === 0 && h * 120 % steps === 0;
+}
+
+function cleanScale(w, h, scale, reach) {
+    const want = Math.round(scale * 120);
+    for (let off = 0; off <= (reach ?? 90); off++)
+        for (const steps of [want - off, want + off])
+            if (steps > 0 && dividesAt(w, h, steps))
+                return Math.round(steps / 120 * 10000) / 10000;
+    return 0;
+}
+
+function scaleChoices(w, h) {
+    const found = [];
+    for (const wanted of [0.75, 1, 1.25, 1.5, 1.75, 2]) {
+        const scale = cleanScale(w, h, wanted, 15);
+        if (scale && found.indexOf(scale) < 0)
+            found.push(scale);
+    }
+    return found.map(scale => [scale, `${Math.round(scale * 100)}%`]);
+}
+
 function overlaps(a, b) {
     return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }

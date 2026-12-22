@@ -4,9 +4,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const load = (file, names) => new Function(fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\.pragma .*$/m, "") + `\nreturn { ${names.join(", ")} };`)();
+const load = (file, names, deps = {}) => new Function(...Object.keys(deps), fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\.(pragma|import) .*$/mg, "") + `\nreturn { ${names.join(", ")} };`)(...Object.values(deps));
 const Anomalies = load("modules/sidebar/anomalies.js", ["list", "split", "slotsIn", "tip", "droppedTitle", "merge", "without", "airplaneOn", "modeEntry"]);
-const Catalogue = load("modules/settings/catalogue.js", ["PAGE_BY_ID", "resolve"]);
+const Catalogue = load("modules/settings/catalogue.js", ["PAGES", "PAGE_BY_ID", "ROWS", "ROW_BY_KEY", "labelOf", "pageOf"]);
+const Places = load("modules/settings/places.js", ["resolve"], { Catalogue });
 const Scrolling = load("modules/sidebar/scrolling.js", ["scrolled", "brightnessStep"]);
 
 const calm = {
@@ -37,6 +38,13 @@ test("a calm machine shows nothing", () => {
     assert.deepStrictEqual(keys({}), []);
     assert.deepStrictEqual(Anomalies.list(undefined), []);
     assert.deepStrictEqual(Anomalies.list({}), []);
+});
+
+test("an update button set to always stays, dimly, and gives way first", () => {
+    const [mark] = Anomalies.list(Object.assign({}, calm, { updateMode: "always" }));
+    assert.deepStrictEqual([mark.key, mark.tone, mark.opens], ["update", "dim", { menu: "update" }]);
+    assert.deepStrictEqual(keys({ updateMode: "always", vpn: true }, 1), ["vpn"]);
+    assert.deepStrictEqual(keys({ updateMode: "never", update: "available" }), []);
 });
 
 test("battery shows under twenty percent and not at twenty", () => {
@@ -219,11 +227,11 @@ test("every mark opens what controls it, and its hover says what a press does", 
     assert.strictEqual(Anomalies.tip(null), "");
 });
 
-test("every settings page and row a mark opens exists in the catalogue", () => {
+test("every settings page and row a mark opens exists in Settings", () => {
     for (const e of everyMark().filter(m => m.opens.settings)) {
-        assert.ok(Catalogue.PAGE_BY_ID[e.opens.settings], e.opens.settings);
+        assert.ok(Places.resolve(e.opens.settings), e.opens.settings);
         if (e.opens.row)
-            assert.strictEqual(Catalogue.resolve(e.opens.row)?.row?.page, e.opens.settings, e.opens.row);
+            assert.ok(Places.resolve(e.opens.row)?.row, e.opens.row);
     }
 });
 

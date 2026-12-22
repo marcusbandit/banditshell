@@ -1,21 +1,22 @@
 {
   "name": "settings",
-  "summary": "the settings panel",
+  "summary": "the settings app",
   "layer": 3,
   "owns": {
-    "qml": ["modules/settings", "previews/SettingsPreview.qml"],
+    "qml": ["modules/settings", "settings.qml", "previews/SettingsPreview.qml"],
     "services": ["Modes", "Settings", "ThemeSwitcher", "ThemeEditor"],
-    "js": ["services/settings-summon.js", "services/theme-modes.js", "services/theme-editor.js"],
+    "js": ["services/theme-modes.js", "services/theme-editor.js"],
+    "assets": ["assets/applications/banditshell.settings.desktop"],
     "scripts": ["scripts/pointing-devices.py"],
-    "tests": ["tests/pointing-devices.test.js", "tests/theme-modes.test.js", "tests/theme-editor.test.js", "tests/restore.test.js", "tests/settings-floating.test.js", "tests/settings-summon.test.js", "tests/settings.test.js"]
+    "tests": ["tests/pointing-devices.test.js", "tests/theme-modes.test.js", "tests/theme-editor.test.js", "tests/restore.test.js", "tests/settings-store.test.js", "tests/settings.test.js", "tests/settings-evening.test.js", "tests/settings-pages.test.js", "tests/settings-page-logic.test.js", "tests/settings-notifications.test.js", "tests/settings-launcher.test.js", "tests/settings-scenes.test.js"]
   },
   "requires": {
-    "packages": ["core", "compositor", "display", "clock", "clipboard"],
+    "packages": ["core", "compositor", "display", "clock", "clipboard", "apps", "audio", "network", "wallpaper"],
     "optional": []
   },
   "provides": {
     "singletons": ["Modes"],
-    "ipc": ["settings", "mode"]
+    "ipc": ["settings", "settingsApp", "mode"]
   },
   "config": {
     "namespace": ["settings", "corner", "menu"],
@@ -23,20 +24,25 @@
       "access",
       "anim",
       "colour",
+      "compositor",
       "control",
       "edge",
       "font",
-      "launcher.plugins",
+      "launcher",
       "material",
       "polkit",
       "region",
       "rounding",
+      "sidebar",
       "sourceEdits",
       "theme",
       "themeFromWallpaper",
       "volume.step",
       "weather",
-      "widgets"
+      "widgets",
+      "quick",
+      "screen.grabFraction",
+      "screen.linger"
     ]
   }
 }

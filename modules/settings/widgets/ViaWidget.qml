@@ -194,7 +194,6 @@ Item {
             detailColour: checking ? Appearance.colour.text : Appearance.colour.textFaint
             detailLines: 2
             flashing: !!root.hear("layout")?.ok
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -224,9 +223,8 @@ Item {
                     root.trySample()
             }
 
-            Button {
+            SettingsButton {
                 anchors.verticalCenter: parent.verticalCenter
-                size: 0
                 text: root.choosing === "layout" ? "Close" : "Import"
                 interactive: !root.busy
                 onClicked: root.choose("layout")
@@ -265,7 +263,6 @@ Item {
             detailColour: checking ? Appearance.colour.text : Appearance.colour.textFaint
             detailLines: 2
             flashing: !!root.hear("keymap")?.ok
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter
@@ -283,9 +280,8 @@ Item {
                 onClicked: Keyboards.clearKeymap()
             }
 
-            Button {
+            SettingsButton {
                 anchors.verticalCenter: parent.verticalCenter
-                size: 0
                 text: root.choosing === "keymap" ? "Close" : "Import"
                 interactive: !root.busy
                 onClicked: root.choose("keymap")
@@ -337,7 +333,6 @@ Item {
             detail: verdict.shown?.detail ?? ""
             detailColour: verdict.shown?.ok ? Appearance.colour.textDim : Appearance.colour.alarm
             detailLines: 4
-            onPointed: SettingsView.hovered = root.row
         }
     }
 }

@@ -2,6 +2,7 @@ import QtQuick
 import qs.config
 import qs.components
 import qs.modules.controls
+import "catalogue.js" as Catalogue
 
 Item {
     id: root
@@ -32,7 +33,7 @@ Item {
     SquircleRect {
         anchors.fill: parent
         pill: "object"
-        color: root.on ? Appearance.colour.chosen : Appearance.colour.fill
+        color: root.on ? SettingsLook.hue : Appearance.colour.fill
         opacity: backdrop.value
 
         Follow {
@@ -63,7 +64,7 @@ Item {
         FollowColour {
             id: glyphTone
 
-            target: root.on ? Appearance.colour.onChosen : root.hovered ? Appearance.colour.text : root.tint
+            target: root.on ? SettingsLook.inkOn(SettingsLook.hue) : root.hovered ? Appearance.colour.text : root.tint
             speed: Appearance.animation.revealSpeed
         }
     }
@@ -119,7 +120,7 @@ Item {
 
     HoverTip {
         host: root
-        text: root.tip
+        text: Catalogue.sentence(root.tip)
         asked: pointer.containsMouse
     }
 }

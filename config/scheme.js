@@ -109,6 +109,10 @@ function oledTheme(theme, through) {
     });
 }
 
+function dressed(theme, light, oled, surface) {
+    return light ? lightTheme(theme) : oled ? oledTheme(theme, Math.ceil(surface)) : theme;
+}
+
 const MODES = ["light", "dark", "auto"];
 
 function modeOf(value) {

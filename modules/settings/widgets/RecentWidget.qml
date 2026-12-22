@@ -32,7 +32,7 @@ Column {
         visible: root.list.length === 0
         topPadding: Appearance.padding.small
         bottomPadding: Appearance.padding.normal
-        text: "nothing changed yet. everything you flip shows up here with a way back."
+        text: "Nothing changed yet"
         color: Appearance.colour.textFaint
         wrapMode: Text.WordWrap
     }
@@ -58,7 +58,6 @@ Column {
             icon: "history"
             label: change.modelData.label
             detail: `${change.modelData.from} → ${change.modelData.to} · ${root.ago(change.modelData.t)}`
-            onPointed: SettingsView.hovered = root.row
 
             SettingsTool {
                 anchors.verticalCenter: parent.verticalCenter

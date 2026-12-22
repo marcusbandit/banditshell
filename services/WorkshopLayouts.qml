@@ -24,7 +24,7 @@ Singleton {
     property var ready: ({})
     property string said: ""
     property bool failed: false
-    readonly property bool working: worker.running || root.job !== null || root.queue.length > 0
+    property bool working: worker.running || root.job !== null || root.queue.length > 0
 
     property var queue: []
     property var job: null
@@ -39,6 +39,15 @@ Singleton {
     readonly property var names: root.layouts.filter(model => root.isReady(model.name)).map(model => `lua:${model.name}`)
 
     readonly property var taken: HyprlandLua.luaLayouts(Object.values(HyprConfig.texts)).map(name => name.replace(/^lua:/, "")).filter(name => !root.layouts.some(model => model.name === name))
+
+    SharedService {
+        id: link
+
+        name: "workshopLayouts"
+        owner: root
+        acts: ["save", "use", "remove"]
+        keys: ["layouts", "ready", "failed", "said", "working"]
+    }
 
     function isReady(name: string): bool {
         return root.ready[name] === true;
@@ -67,7 +76,11 @@ Singleton {
         const problem = root.problemWith(model, previous);
         if (problem)
             return problem;
+        if (Host.guest && !Host.shell)
+            return "the shell is not running";
         root.layouts = SavedLayouts.placed(root.layouts, model, previous);
+        if (link.ask("save", [draft, previous], false))
+            return "";
         root.persist();
         const renamedInUse = SavedLayouts.renamedInUse(previous, model.name, WindowLayouts.current);
         if (SavedLayouts.isRename(previous, model.name))
@@ -88,6 +101,15 @@ Singleton {
 
     function use(draft: var, previous: string): string {
         const name = LayoutModel.normalise(draft).name;
+        if (Host.guest) {
+            const problem = root.problemWith(LayoutModel.normalise(draft), previous);
+            if (problem)
+                return problem;
+            if (!Host.shell)
+                return "the shell is not running";
+            link.ask("use", [draft, previous], false);
+            return "";
+        }
         return root.save(draft, previous, () => {
             if (root.isReady(name))
                 WindowLayouts.use(`lua:${name}`);
@@ -96,6 +118,8 @@ Singleton {
 
     function remove(name: string): void {
         if (!root.loaded || !root.keep)
+            return;
+        if (link.ask("remove", [name], false))
             return;
         root.layouts = SavedLayouts.without(root.layouts, name);
         root.persist();
@@ -114,7 +138,7 @@ Singleton {
     }
 
     function loadAll(afterReload: bool): void {
-        if (!root.loaded || !root.layouts.length)
+        if (Host.guest || !root.loaded || !root.layouts.length)
             return;
         root.enqueue({
             writes: root.layouts.slice(),

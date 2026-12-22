@@ -22,6 +22,14 @@ Singleton {
 
     readonly property bool active: root.current !== "none"
 
+    SharedService {
+        id: link
+
+        name: "modes"
+        owner: root
+        keys: ["current", "icon", "was"]
+    }
+
     function enter(id: string, icon: string, was: var): void {
         root.current = id;
         root.icon = id === "none" ? "" : icon;
@@ -30,14 +38,14 @@ Singleton {
     }
 
     function adopt(id: string, icon: string, was: var): bool {
-        if (!root.loaded || root.active || !id || id === "none")
+        if (Host.guest || !root.loaded || root.active || !id || id === "none")
             return false;
         root.enter(id, icon, was ?? {});
         return true;
     }
 
     function save(): void {
-        if (!root.keep)
+        if (!root.keep || Host.guest)
             return;
         store.setText(JSON.stringify({
             current: root.current,

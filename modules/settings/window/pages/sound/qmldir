@@ -1,0 +1,5 @@
+module qs.modules.settings.window.pages.sound
+Fader 1.0 Fader.qml
+MicMeter 1.0 MicMeter.qml
+MuteButton 1.0 MuteButton.qml
+Patchbay 1.0 Patchbay.qml

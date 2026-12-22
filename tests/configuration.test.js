@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "config/configuration.js"), "utf8");
-const Configuration = new Function(src + "\nreturn { merge, assign, lookup, upgrade, upgradeValue, readText, readFailed, reuse, saveDelay, reapply, jsonErrorAt, errorSnippet };")();
+const Configuration = new Function(src + "\nreturn { merge, assign, lookup, upgrade, upgradeValue, readText, readFailed, reuse, saveDelay, reapply, jsonErrorAt, errorSnippet, savePlan, lostPairs, newest };")();
 
 const OPAQUE = ["files.keys", "files.grid"];
 
@@ -560,4 +560,37 @@ test.describe("readers", () => {
         }
         assert.deepStrictEqual(waiting, []);
     });
+});
+
+test.describe("two processes saving", () => {
+    const plan = (disk, tree, pairs) => Configuration.savePlan(disk, tree, pairs, defaults(), true, OPAQUE, {});
+    const changed = (...pairs) => Configuration.assign(defaults(), pairs).values;
+
+    test("a save keeps what the other process wrote", () => {
+        const theirs = JSON.stringify(changed(["theme", "paper"]));
+        const out = plan(theirs, changed(["sidebar.width", 90]), [["sidebar.width", 90]]);
+        assert.strictEqual(out.values.theme, "paper");
+        assert.strictEqual(out.values.sidebar.width, 90);
+    });
+
+    test("one refused change does not take the others with it", () => {
+        const out = plan(JSON.stringify(defaults()), defaults(), [["font.scale.99", 1], ["theme", "paper"]]);
+        assert.strictEqual(out.values.theme, "paper");
+    });
+
+    test("a broken file is left alone and a missing one is written whole", () => {
+        assert.strictEqual(plan("{ nope", defaults(), [["theme", "paper"]]), null);
+        assert.strictEqual(plan("", changed(["sidebar.width", 90]), []).values.sidebar.width, 90);
+    });
+
+    test("a change overwritten by a crossing save is found again", () => {
+        const { values, written } = plan(JSON.stringify(defaults()), defaults(), [["sidebar.width", 90]]);
+        assert.deepStrictEqual(Configuration.lostPairs(changed(["theme", "paper"]), written), [["sidebar.width", 90]]);
+        assert.deepStrictEqual(Configuration.lostPairs(values, written), []);
+        assert.deepStrictEqual(Configuration.lostPairs(changed(["sidebar.width", 71]), written), []);
+    });
+});
+
+test("a dragged setting is told once, at its newest value", () => {
+    assert.deepStrictEqual(Configuration.newest([["launcher.width", 700], ["rounding", 9], ["launcher.width", 760]]), [["launcher.width", 760], ["rounding", 9]]);
 });

@@ -10,7 +10,7 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf", "cellsOf", "reclaim", "ranked", "pushed", "gapAround", "filled"]);
+const Place = lib("modules/desktop/placement.js", ["topLeft", "placeAt", "stacked", "validSize", "isPlace", "badgeSide", "grid", "span", "boxOf", "snapPlace", "crowds", "freeSpot", "opening", "hiddenBy", "cellSpan", "sizeKey", "restOf", "choicesOf", "cellsOf", "reclaim", "ranked", "pushed", "gapAround", "filled", "aside"]);
 const Facts = lib("modules/desktop/weather-facts.js", ["facts", "hours", "sun", "dayHours", "hourlyDates"]);
 const Glyphs = lib("modules/desktop/weather-icon.js", ["look"]);
 
@@ -296,4 +296,22 @@ test("a filling widget ignores neighbours in other columns", () => {
     const g = Place.grid({ x: 0, y: 0, width: 1000, height: 1000 }, 100, 0);
     const aside = { x: 500, y: 0, width: 300, height: 900 };
     assert.deepStrictEqual(Place.gapAround({ x: 0, y: 400, width: 300, height: 100 }, [aside], g), { y: 0, height: 1000 });
+});
+
+test("widgets under the settings window step beside it together, and take a widget in their way along", () => {
+    const room = { x: 0, y: 0, width: 5000, height: 1000 };
+    const cover = { x: 3700, y: 0, width: 1300, height: 1000 };
+    const right = { x: 4500, y: 0, width: 500, height: 300 };
+    const under = { x: 4000, y: 400, width: 1000, height: 300 };
+    const near = { x: 3000, y: 400, width: 500, height: 300 };
+    const far = { x: 0, y: 0, width: 400, height: 100 };
+    assert.deepStrictEqual(Place.aside([right, null, under, near, far], cover, room, 20), [-1320, 0, -1320, -1320, 0]);
+    assert.deepStrictEqual(Place.aside([right, far], null, room, 20), [0, 0]);
+});
+
+test("a step aside never leaves the screen", () => {
+    const room = { x: 0, y: 0, width: 1000, height: 1000 };
+    const wide = { x: 100, y: 0, width: 900, height: 300 };
+    assert.deepStrictEqual(Place.aside([wide], { x: 600, y: 0, width: 400, height: 1000 }, room, 20), [-100]);
+    assert.deepStrictEqual(Place.aside([{ x: 0, y: 0, width: 300, height: 300 }], { x: 0, y: 0, width: 400, height: 1000 }, room, 20), [420]);
 });

@@ -85,13 +85,13 @@ Singleton {
         }));
     }
 
-    onLinkedChanged: if (root.linked && root.stale())
+    onLinkedChanged: if (!Host.guest && root.linked && root.stale())
         root.refresh()
 
     Timer {
         interval: 3600 * 1000
         repeat: true
-        running: true
+        running: !Host.guest
         onTriggered: if (root.stale())
             root.refresh()
     }

@@ -9,10 +9,13 @@ import qs.services
 import qs.modules.settings
 import qs.modules.launcher.sources
 import "search.js" as Search
+import "../../services/launcher-aliases.js" as Aliases
 import "prefixes.js" as Prefixes
 import "shellcli.js" as ShellCli
 import "../files/marks.js" as Marks
 import "../settings/catalogue.js" as Catalogue
+import "../settings/places.js" as Places
+import "../settings/ask.js" as Ask
 import "../../services/ranking.js" as Ranking
 import "../../services/window-moves.js" as Moves
 import "../../services/system-monitor.js" as ProcessNames
@@ -1024,7 +1027,7 @@ QtObject {
         };
     }
 
-    readonly property var claimedApps: root.sources.reduce((all, s) => all.concat(s.claimsApps ?? []), [])
+    readonly property var claimedApps: root.sources.reduce((all, s) => all.concat(s.claimsApps ?? []), root.text ? ["banditshell.settings"] : [])
 
     readonly property var appRows: {
         const claimed = root.claimedApps;
@@ -1051,12 +1054,12 @@ QtObject {
     function settingRow(hit: var): var {
         const live = root.liveToggle(hit.row);
         return {
-            key: `setting:${hit.page.id}:${hit.row.k ?? hit.label}`,
+            key: `setting:${hit.row.page}:${hit.row.k ?? hit.label}`,
             kind: "setting",
             hit: hit,
-            label: Catalogue.hitTitle(hit, SettingsState),
-            detail: Catalogue.nameOf(hit.page, SettingsState),
-            icon: hit.row.icon || hit.page.icon || "tune",
+            label: Places.titleOf(hit.row),
+            detail: hit.place.name,
+            icon: hit.row.icon || hit.place.icon || "tune",
             toggle: live ? !!SettingsState.v(hit.row.k) : undefined,
             score: Math.max(Ranking.ANYWHERE, Ranking.place(hit.label, root.text)) - Ranking.EXACT * 2
         };
@@ -1067,7 +1070,7 @@ QtObject {
             return null;
         const apps = Apps.visible;
         const commands = root.commands.filter(c => !c.hidden);
-        const settings = Catalogue.everyHit();
+        const settings = Ask.every();
         const found = Prefixes.guess(root.text, apps.map(e => e.name ?? "").concat(commands.map(c => c.label), settings.map(hit => hit.label)), Ranking.closest, root.prefixes);
         if (found < 0)
             return null;
@@ -1098,7 +1101,7 @@ QtObject {
         }
     ]
 
-    readonly property var settingRows: root.text.length < 2 ? [] : Catalogue.search(root.text).map(hit => root.settingRow(hit))
+    readonly property var settingRows: root.text.length < 2 ? [] : Ask.search(root.text, 12, row => Catalogue.present(row, SettingsState) && Catalogue.present(row.group, SettingsState)).map(hit => root.settingRow(hit))
 
     function rowById(id: string): var {
         const at = id.indexOf(":");
@@ -1117,7 +1120,7 @@ QtObject {
         case "setting":
             {
                 const cut = rest.indexOf(":");
-                const hit = Catalogue.hitFor(rest.slice(0, cut), rest.slice(cut + 1));
+                const hit = Ask.hitFor(rest.slice(0, cut), rest.slice(cut + 1));
                 return hit ? root.settingRow(hit) : null;
             }
         }
@@ -1166,7 +1169,7 @@ QtObject {
             if (row.toggle !== undefined)
                 SettingsState.set(row.hit.row.k, !row.toggle);
             else
-                Settings.openAt(root.screenName, row.hit.page.id, row.hit.row.k ?? "");
+                Settings.openAt(root.screenName, row.hit.place.id, Places.refOf(row.hit.row));
             break;
         default:
             {
@@ -1179,9 +1182,9 @@ QtObject {
         return row.kind === "app" ? row.entry.name : row.label;
     }
 
-    readonly property string aliasId: Search.aliasTarget(Config.values.launcher.aliases, root.text)
+    readonly property string aliasId: Aliases.aliasTarget(Config.values.launcher.aliases, root.text)
     readonly property var aliasRow: root.aliasId ? root.rowById(root.aliasId) : null
-    readonly property var aliasOf: Search.aliasesById(Config.values.launcher.aliases)
+    readonly property var aliasOf: Aliases.aliasesById(Config.values.launcher.aliases)
 
     function withAlias(kind: string, rows: var): var {
         const hit = root.aliasRow;
@@ -1894,7 +1897,7 @@ QtObject {
 
     function openSetting(row: var): void {
         const hit = row.hit;
-        root.leave(() => Settings.openAt(root.screenName, hit.page.id, hit.row.k ?? ""));
+        root.leave(() => Settings.openAt(root.screenName, hit.place.id, Places.refOf(hit.row)));
     }
 
     function activate(row: var): void {

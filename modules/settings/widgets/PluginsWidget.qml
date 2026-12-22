@@ -192,14 +192,14 @@ Column {
         Row {
             spacing: Appearance.padding.small
 
-            Button {
+            SettingsButton {
                 size: 0
                 style: "accent"
                 text: "Got it"
                 onClicked: root.dismissIntro()
             }
 
-            Button {
+            SettingsButton {
                 size: 0
                 text: "Open plugins folder"
                 onClicked: root.openFolder()
@@ -219,11 +219,9 @@ Column {
         icon: "help"
         label: "What plugins can do"
         detail: "the introduction again"
-        onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Show"
             onClicked: root.introAgain = true
         }
@@ -241,11 +239,9 @@ Column {
         icon: "extension"
         label: "No plugins yet"
         detail: `a plugin is a folder in ${root.folder.replace(Quickshell.env("HOME"), "~")}`
-        onPointed: SettingsView.hovered = root.row
 
-        Button {
+        SettingsButton {
             anchors.verticalCenter: parent.verticalCenter
-            size: 0
             text: "Open folder"
             onClicked: root.openFolder()
         }
@@ -281,11 +277,9 @@ Column {
                 detailColour: plugin.modelData.error || plugin.modelData.crashed ? Appearance.colour.alarm : Appearance.colour.textFaint
                 interactive: !plugin.modelData.error
                 onActivated: root.setOn(plugin.modelData.id, !plugin.on)
-                onPointed: SettingsView.hovered = root.row
 
-                Button {
+                SettingsButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 0
                     visible: !!plugin.modelData.error || !!plugin.modelData.crashed
                     text: "Log"
                     onClicked: System.openWith(plugin.modelData.log)
@@ -323,7 +317,6 @@ Column {
                     label: command.modelData.title
                     detail: `type ${command.modelData.word}`
                     onActivated: root.setCommand(plugin.modelData.id, command.modelData.word, !command.commandOn)
-                    onPointed: SettingsView.hovered = root.row
 
                     Toggle {
                         Accessible.name: command.label
@@ -356,7 +349,6 @@ Column {
                     detail: pref.modelData.type === "secret" ? (pref.modelData.required && !root.secrets[plugin.modelData.id]?.[pref.modelData.key] ? "needed, kept where only you can read it" : "kept where only you can read it") : pref.modelData.required && !root.valueOf(plugin.modelData.id, pref.modelData) ? "needed" : ""
                     interactive: pref.modelData.type === "toggle"
                     onActivated: root.setValue(plugin.modelData.id, pref.modelData.key, !root.valueOf(plugin.modelData.id, pref.modelData))
-                    onPointed: SettingsView.hovered = root.row
 
                     Toggle {
                         Accessible.name: pref.label

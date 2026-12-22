@@ -52,7 +52,7 @@ Singleton {
     readonly property string listing: `${root.backend}|${root.settings.ollamaAddress}|${root.settings.openaiAddress}|${root.key ? "key" : ""}`
 
     readonly property string model: Logic.modelFor(root.backend, root.settings.model, root.models)
-    readonly property string modelName: root.model ? root.labelOf(root.model) : root.agent ? root.agentInfo.name : ""
+    readonly property string modelName: root.model ? root.labelOf(root.model) : root.agent ? (root.agentInfo?.name ?? "") : ""
 
     function labelOf(model: string): string {
         return (root.backend === "codex" ? root.codexModels.find(m => m[0] === model)?.[1] : "") || Logic.modelLabel(model);
@@ -223,6 +223,8 @@ Singleton {
         root.agentStep = step;
         root.agentStepFor = root.backend;
         root.trouble = "";
+        if (link.ask("inTerminal", [step, script], false))
+            return;
         agentTerminal.command = [root.terminal, `${script} || { echo; printf 'Press Enter to close. '; read _; }`];
         agentTerminal.running = true;
     }
@@ -234,6 +236,7 @@ Singleton {
         codexCache.reload();
         root.probed = false;
         prober.running = true;
+        link.ask("reprobe", [], true);
     }
 
     function list(): void {
@@ -563,6 +566,31 @@ Singleton {
         root.list();
     }
 
+    SharedService {
+        id: link
+
+        name: "assistant"
+        owner: root
+        acts: ["reloadKey", "reprobe", "inTerminal"]
+        keys: ["agentStep"]
+
+        onTaken: if (root.agentStep === "" && root.agentStepFor !== "")
+            root.terminalClosed()
+    }
+
+    readonly property bool saving: keySaver.running || keyWriter.running
+
+    function reloadKey(): void {
+        openaiKey.reload();
+    }
+
+    function reprobe(): void {
+        root.signedIn = ({});
+        root.signInCheckedAt = 0;
+        root.probed = false;
+        root.refresh();
+    }
+
     function signOut(): void {
         if (!root.agent || signOutRun.running)
             return;
@@ -578,6 +606,7 @@ Singleton {
         }
         root.setSignedIn(backend, false);
         root.checkNote = `signed out of ${Logic.AGENTS[backend].name}`;
+        link.ask("reprobe", [], true);
     }
 
     function contextRead(kind: string, text: string, question: string, topic: string): void {
@@ -1139,6 +1168,8 @@ Singleton {
             keyWriter.secret = "";
             keyWriter.stdinEnabled = false;
         }
+
+        onExited: link.ask("reloadKey", [], true)
     }
 
     function loadedKey(backend: string, text: string): void {

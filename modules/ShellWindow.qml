@@ -45,7 +45,6 @@ PanelWindow {
 
     readonly property LazyPanel media: mediaLayer
 
-    readonly property LazyPanel settings: settingsLayer
 
     readonly property LazyPanel whatsNew: whatsNewLayer
 
@@ -65,8 +64,29 @@ PanelWindow {
 
     readonly property var panels: [launcherLayer, wallpaperLayer, sessionLayer, cheatLayer, calcLayer, mediaLayer, whatsNewLayer]
 
-    readonly property bool panelOpen: win.panels.some(panel => panel.open)
-    readonly property bool covering: win.panels.some(panel => panel.open && panel !== mediaLayer && !(panel === launcherLayer && launcherLayer.aside))
+    readonly property bool panelOpen: win.panels.some(panel => panel.taken ?? panel.open)
+    readonly property bool covering: win.panels.some(panel => (panel.taken ?? panel.open) && panel !== mediaLayer && !(panel === launcherLayer && launcherLayer.aside))
+
+    readonly property string screenName: win.screen?.name ?? ""
+    readonly property bool holdsLauncher: LivePreview.holds("launcher", win.screenName) && !win.underFullscreen
+    readonly property bool holdsNotifications: LivePreview.holds("notifications", win.screenName) && corner.sampled
+    readonly property bool holdsQuick: LivePreview.holds("quick", win.screenName) && !win.underFullscreen
+    readonly property bool holdsArc: win.holdsQuick && win.arcEngaged
+    readonly property bool holdsPanel: win.holdsQuick && !win.arcEngaged && !quickLayer.pinned
+    readonly property bool stageFree: win.holdsLauncher && !win.panels.some(panel => panel.open)
+
+    onStageFreeChanged: if (win.stageFree)
+        staging.restart()
+    onHoldsLauncherChanged: if (!win.holdsLauncher)
+        launcherLayer.unstage()
+
+    Timer {
+        id: staging
+
+        interval: 120
+        onTriggered: if (win.stageFree)
+            launcherLayer.stage()
+    }
 
     property bool claiming: false
 
@@ -115,7 +135,7 @@ PanelWindow {
     readonly property string memoryKey: `screen ${win.screen?.name ?? ""}`
 
     readonly property var remembered: ({
-            panel: Object.keys(win.named).find(name => win.named[name].open) ?? "",
+            panel: Object.keys(win.named).find(name => win.named[name].taken ?? win.named[name].open) ?? "",
             menu: menuLayer.pinned ? menuLayer.currentKey : "",
             keyboard: keyboardLayer.open,
             quickControls: quickLayer.pinned,
@@ -278,7 +298,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    WlrLayershell.keyboardFocus: win.underFullscreen ? WlrKeyboardFocus.None : (keyringLayer.item?.needsKeyboard ?? false) || (settingsLayer.item?.holdsKeys ?? false) || win.covering || win.claiming || quickLayer.pinned || menuLayer.needsKeyboard || sidebarSheet.open ? WlrKeyboardFocus.Exclusive : mediaLayer.open || menuLayer.wantsEscape || islandLayer.wantsEscape || settingsLayer.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.underFullscreen ? WlrKeyboardFocus.None : (keyringLayer.item?.needsKeyboard ?? false) || win.covering || win.claiming || quickLayer.pinned || menuLayer.needsKeyboard || sidebarSheet.open ? WlrKeyboardFocus.Exclusive : mediaLayer.open || menuLayer.wantsEscape || islandLayer.wantsEscape ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     WlrLayershell.namespace: "banditshell"
 
@@ -303,7 +323,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: launcherLayer.open && !launcherLayer.aside ? launcherLayer.maskItem : null
+            item: launcherLayer.taken && !launcherLayer.aside ? launcherLayer.maskItem : null
         }
 
         Region {
@@ -343,17 +363,7 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: settingsLayer.open ? settingsLayer.maskItem : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
             item: whatsNewLayer.open ? whatsNewLayer.maskItem : null
-        }
-
-        Region {
-            intersection: Intersection.Combine
-            item: settingsLayer.open ? (settingsLayer.item?.toastMask ?? null) : null
         }
 
         Region {
@@ -373,12 +383,12 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare ? null : islandLayer.grabItem
+            item: Appearance.bare || win.holdsNotifications ? null : islandLayer.grabItem
         }
 
         Region {
             intersection: Intersection.Combine
-            item: corner.any ? corner.maskItem : null
+            item: corner.any && !win.holdsNotifications ? corner.maskItem : null
         }
 
         Region {
@@ -403,22 +413,22 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
-            item: quickLayer.active ? quickLayer.maskItem : null
+            item: quickLayer.active && !win.holdsPanel ? quickLayer.maskItem : null
         }
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || win.arcEngaged ? null : quickLayer.grabItem
+            item: Appearance.bare || win.arcEngaged || win.holdsPanel ? null : quickLayer.grabItem
         }
 
         Region {
             intersection: Intersection.Combine
-            item: arcLoader.item?.active ? arcLoader.item.maskItem : null
+            item: arcLoader.item?.active && !win.holdsArc ? arcLoader.item.maskItem : null
         }
 
         Region {
             intersection: Intersection.Combine
-            item: Appearance.bare || !win.arcEngaged ? null : (arcLoader.item?.grabItem ?? null)
+            item: Appearance.bare || !win.arcEngaged || win.holdsArc ? null : (arcLoader.item?.grabItem ?? null)
         }
 
         Region {
@@ -544,9 +554,9 @@ PanelWindow {
             anchors.fill: parent
             backdrop: behind
 
-            readable: settingsLayer.open || launcherLayer.reading
+            readable: launcherLayer.reading
 
-            panels: [...body.barBlobs, ...body.lowered([...menuLayer.blobs, ...launcherLayer.blobs, ...wallpaperLayer.blobs, ...launchEdge.blobs, ...quickLayer.blobs, ...sessionLayer.blobs, ...calcLayer.blobs, ...settingsLayer.blobs, ...keyringLayer.blobs]), ...keyboardLayer.blobs, ...tip.blobs, ...body.lowered(settingsCorner.blobs), ...body.lowered(glance.blobs)]
+            panels: [...body.barBlobs, ...body.lowered([...menuLayer.blobs, ...launcherLayer.blobs, ...wallpaperLayer.blobs, ...launchEdge.blobs, ...quickLayer.blobs, ...sessionLayer.blobs, ...calcLayer.blobs, ...keyringLayer.blobs]), ...keyboardLayer.blobs, ...tip.blobs, ...body.lowered(settingsCorner.blobs), ...body.lowered(glance.blobs)]
         }
 
         BandProgress {
@@ -795,7 +805,7 @@ PanelWindow {
             originX: chassis.barWidth
             inset: win.launcherAbove ? fullscreenBorder.ring : win.border
 
-            onOpenChanged: if (open)
+            onTakenChanged: if (taken)
                 win.closeOthers(launcherLayer)
         }
 
@@ -919,28 +929,6 @@ PanelWindow {
         }
 
         LazyPanel {
-            id: settingsLayer
-
-            name: "settings"
-            anchors.fill: parent
-            anchors.topMargin: chassis.streamReach
-
-            needed: Settings.open && Settings.screenName === (win.screen?.name ?? "")
-
-            onOpenChanged: if (open)
-                win.closeOthers(settingsLayer)
-
-            panel: SettingsPanel {
-                originX: chassis.barWidth
-                band: win.border
-                backdrop: behind
-                glassAt: Qt.point(0, chassis.streamReach)
-                menuOpen: menuLayer.open
-                yielded: win.panelOpen || menuLayer.open || Prompts.awayIn(settingsLayer.QsWindow.window) || (quickLayer.active && farEdge > win.width - quickLayer.panelWidth)
-            }
-        }
-
-        LazyPanel {
             id: whatsNewLayer
 
             name: "whatsnew"
@@ -968,9 +956,9 @@ PanelWindow {
             anchors.fill: parent
             anchors.topMargin: chassis.streamReach
             border: win.border
-            span: launcherLayer.open ? wallpaperLayer.item?.panelWidth ?? wallpaperLayer.width : launcherLayer.panelWidth
+            span: launcherLayer.taken ? wallpaperLayer.item?.panelWidth ?? wallpaperLayer.width : launcherLayer.panelWidth
             reach: launchEdge.target?.reach ?? 0
-            bulge: launcherLayer.open ? launchEdge.span : launcherLayer.tabWidth || launchEdge.span
+            bulge: launcherLayer.taken ? launchEdge.span : launcherLayer.tabWidth || launchEdge.span
 
             armed: true
 
@@ -982,7 +970,7 @@ PanelWindow {
                 if (launchEdge.aimed)
                     return;
                 launchEdge.aimed = true;
-                launchEdge.target = wallpaperLayer.open ? null : launcherLayer.open ? wallpaperLayer : launcherLayer;
+                launchEdge.target = wallpaperLayer.open ? null : launcherLayer.taken ? wallpaperLayer : launcherLayer;
                 launchEdge.leaving = launchEdge.target === wallpaperLayer ? launcherLayer : null;
             }
 
@@ -1023,7 +1011,7 @@ PanelWindow {
             holeWidth: chassis.holeWidth
             holeHeight: chassis.holeHeight
 
-            blocked: keyboardLayer.open || launcherLayer.open || wallpaperLayer.open || sessionLayer.open || cheatLayer.open || calcLayer.open || menuLayer.open
+            blocked: keyboardLayer.open || launcherLayer.taken || wallpaperLayer.open || sessionLayer.open || cheatLayer.open || calcLayer.open || menuLayer.open
         }
 
         Island {
@@ -1055,6 +1043,7 @@ PanelWindow {
             border: win.border
             edgeless: win.arcEngaged
             hushed: win.arcEngaged
+            shownOff: win.holdsPanel
 
             onPinnedChanged: if (pinned)
                 win.closeOthers(quickLayer)
@@ -1070,6 +1059,7 @@ PanelWindow {
             sourceComponent: Arc {
                 border: win.border
                 engaged: win.arcEngaged
+                held: win.holdsArc
 
                 onCommitted: win.closeOthers(arcLoader.item)
                 onPageWanted: key => quickLayer.openPage(key, false)

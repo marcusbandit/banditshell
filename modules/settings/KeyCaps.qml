@@ -14,7 +14,7 @@ Row {
     property string combo: ""
     property bool listening: false
 
-    readonly property var parts: root.listening ? ["press keys"] : root.combo ? root.combo.split(" ").filter(Boolean).map(Boards.keyName) : []
+    readonly property var parts: root.listening ? ["Press keys"] : root.combo ? root.combo.split(" ").filter(Boolean).map(Boards.keyName) : []
 
     spacing: 4
 
@@ -39,7 +39,7 @@ Row {
                 Accessible.ignored: true
 
                 anchors.centerIn: parent
-                text: modelData
+                text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
                 color: root.listening ? Appearance.colour.onChosen : Appearance.colour.text
             }
         }
@@ -49,7 +49,7 @@ Row {
         Accessible.ignored: true
         anchors.verticalCenter: parent.verticalCenter
         visible: root.parts.length === 0
-        text: "not set"
+        text: "Not set"
         color: Appearance.colour.textFaint
     }
 }

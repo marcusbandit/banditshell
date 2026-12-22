@@ -10,6 +10,7 @@ Item {
 
     property int screenWidth: 0
     property int screenHeight: 0
+    property bool plain: false
 
     property string asked: ""
     property int tickets: 0
@@ -36,7 +37,7 @@ Item {
             return;
         root.asked = path;
         root.ticket = String(++root.tickets);
-        const still = Wallpaper.kindOf(path) === "still";
+        const still = !root.plain && Wallpaper.kindOf(path) === "still";
         picker.exec(["python3", Quickshell.shellPath("scripts/wallpaper-transition.py"), "pick", still ? path : "-", String(root.screenWidth), String(root.screenHeight), root.ticket]);
         watchdog.restart();
     }

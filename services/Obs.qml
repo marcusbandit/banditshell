@@ -35,7 +35,7 @@ Singleton {
 
     property bool linkTried: false
 
-    readonly property string phase: !root.wanted ? "idle" : !root.socket && root.linkTried && (root.installed || root.endpoint.remote) ? "missing" : !root.canConnect ? "unset" : root.link
+    property string phase: !root.wanted ? "idle" : !root.socket && root.linkTried && (root.installed || root.endpoint.remote) ? "missing" : !root.canConnect ? "unset" : root.link
 
     property bool identifying: false
 
@@ -71,13 +71,22 @@ Singleton {
     property int serial: 0
     property var waiting: ({})
 
-    onCanConnectChanged: root.sync()
-    onServerChanged: root.sync()
-    onUrlChanged: root.sync()
-    onPasswordChanged: root.sync()
+    onCanConnectChanged: root.relink()
+    onServerChanged: root.relink()
+    onUrlChanged: root.relink()
+    onPasswordChanged: root.relink()
 
-    function sync(): void {
-        if (!root.socket)
+    SharedService {
+        id: shared
+
+        name: "obs"
+        owner: root
+        acts: ["sync", "forget", "rereadPassword"]
+        keys: ["phase", "scene"]
+    }
+
+    function relink(): void {
+        if (Host.guest || !root.socket)
             return;
         root.socket.active = false;
         root.forget();
@@ -85,7 +94,18 @@ Singleton {
             root.socket.active = true;
     }
 
+    function sync(): void {
+        if (!shared.ask("sync", [], true))
+            root.relink();
+    }
+
+    function rereadPassword(): void {
+        passwordFile.reload();
+    }
+
     function forget(): void {
+        if (shared.ask("forget", [], true))
+            return;
         root.link = "closed";
         root.identifying = false;
         root.waiting = {};
@@ -341,12 +361,12 @@ Singleton {
     }
 
     function migrate(): void {
-        if (root.legacyPassword !== "")
+        if (root.legacyPassword !== "" && !Host.guest)
             root.keep(root.legacyPassword, true);
     }
 
     function reach(): void {
-        if (root.socket || root.linkTried || !root.wanted)
+        if (Host.guest || root.socket || root.linkTried || !root.wanted)
             return;
         root.linkTried = true;
         const link = Qt.createComponent(Qt.resolvedUrl("ObsLink.qml"));
@@ -356,7 +376,7 @@ Singleton {
         }
         root.socket = link.createObject(root);
         root.socket.url = Qt.binding(() => root.url);
-        root.sync();
+        root.relink();
     }
 
     onWantedChanged: root.reach()
@@ -383,6 +403,7 @@ Singleton {
         onExited: code => {
             if (code === 0) {
                 root.ownPassword = keeper.password;
+                shared.ask("rereadPassword", [], true);
                 if (keeper.migrating)
                     Config.set("obs.password", "");
             } else {
@@ -397,6 +418,8 @@ Singleton {
     }
 
     FileView {
+        id: passwordFile
+
         path: root.passwordPath
         printErrors: false
 

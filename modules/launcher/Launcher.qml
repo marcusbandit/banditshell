@@ -20,6 +20,40 @@ Item {
 
     readonly property bool open: root.concept?.open ?? false
     readonly property bool aside: root.concept?.aside ?? false
+
+    property bool staged: false
+    readonly property bool taken: root.open && !root.staged
+
+    function stage(): void {
+        root.staged = true;
+        const concept = root.build();
+        concept.show(LivePreview.words);
+        concept.restoreTo = "";
+    }
+
+    Connections {
+        target: LivePreview
+
+        function onWordsChanged(): void {
+            if (root.staged && root.concept?.input)
+                root.concept.input.text = LivePreview.words;
+        }
+    }
+
+    function takeOver(): void {
+        if (!root.staged)
+            return;
+        root.concept.restoreTo = Hypr.focusedOn(root.concept.screenName);
+        root.staged = false;
+    }
+
+    function unstage(): void {
+        if (!root.staged)
+            return;
+        root.concept?.hide();
+        root.staged = false;
+    }
+
     readonly property bool reading: root.open && (root.concept?.pageReads ?? false)
     readonly property var blobs: root.concept?.blobs ?? []
     readonly property bool glassBeneath: root.blobs.length > 0
@@ -46,6 +80,7 @@ Item {
 
     function show(text = ""): void {
         const span = root.open ? null : Trace.begin("launcher open", loader.active ? "" : "first");
+        root.takeOver();
         root.build(span).show(text);
         Trace.step("shown", span);
     }
@@ -53,6 +88,7 @@ Item {
     function showPage(text: string, choice = ""): void {
         const span = root.open ? null : Trace.begin("launcher open", loader.active ? "" : "first");
         const concept = root.build(span);
+        root.takeOver();
         if (concept.showPage)
             concept.showPage(text, choice);
         else
@@ -65,10 +101,13 @@ Item {
     function hide(): void {
         const span = root.open ? Trace.begin("launcher close") : null;
         root.concept?.hide();
+        root.staged = false;
         Trace.step("hidden", span);
     }
 
     function toggle(): void {
+        if (root.staged)
+            return root.show();
         const span = Trace.begin(`launcher ${root.open ? "close" : "open"}`, loader.active ? "" : "first");
         root.build(span).toggle();
         Trace.step(root.open ? "shown" : "hidden", span);
@@ -84,6 +123,7 @@ Item {
 
     function dragTo(fraction: real, aside: real, from: real): void {
         const concept = root.build();
+        root.takeOver();
         if (concept.dragTo)
             concept.dragTo(fraction, aside, from);
     }
@@ -123,6 +163,7 @@ Item {
         id: loader
 
         anchors.fill: parent
+        enabled: !root.staged
 
         active: false
         sourceComponent: root.alphabetical ? alphabet : list

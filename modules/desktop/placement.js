@@ -261,6 +261,33 @@ function hiddenBy(rect, covers) {
     return false;
 }
 
+function aside(rects, cover, area, gap) {
+    const still = rects.map(() => 0);
+    if (!cover || !(cover.width > 0))
+        return still;
+    const moving = rects.map(r => !!r && crowds(r, cover, gap));
+    if (!moving.includes(true))
+        return still;
+    const leftward = cover.x + cover.width / 2 >= area.x + area.width / 2;
+    let by = 0;
+    let grown = true;
+    while (grown) {
+        const group = rects.filter((r, i) => moving[i]);
+        const low = Math.min(...group.map(r => r.x));
+        const high = Math.max(...group.map(r => r.x + r.width));
+        by = leftward ? Math.max(cover.x - gap - high, Math.min(0, area.x - low)) : Math.min(cover.x + cover.width + gap - low, Math.max(0, area.x + area.width - high));
+        const landed = group.map(r => ({ x: r.x + by, y: r.y, width: r.width, height: r.height }));
+        grown = false;
+        rects.forEach((r, i) => {
+            if (r && !moving[i] && landed.some(l => crowds(r, l, gap))) {
+                moving[i] = true;
+                grown = true;
+            }
+        });
+    }
+    return rects.map((r, i) => moving[i] ? by : 0);
+}
+
 function overlapArea(a, b) {
     const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
     const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);

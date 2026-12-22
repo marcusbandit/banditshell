@@ -67,6 +67,8 @@ Singleton {
     property string stage: "ok"
 
     function considerWarning(): void {
+        if (Host.guest)
+            return;
         const step = LowBattery.lowStep(root.stage, {
             reading: root.reading,
             onBattery: root.onBattery,
@@ -224,7 +226,7 @@ done
     }
 
     function record(): void {
-        if (!root.logLoaded || !root.available || root.capacity <= 0)
+        if (Host.guest || !root.logLoaded || !root.available || root.capacity <= 0)
             return;
 
         const now = Date.now();

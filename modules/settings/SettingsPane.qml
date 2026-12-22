@@ -40,7 +40,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "close"
-                tip: "put it away"
+                tip: "close"
                 onClicked: SettingsView.unpin()
             }
         }

@@ -8,7 +8,22 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property var items: [...SystemTray.items.values].filter(i => i && i.status !== Status.Passive).sort((a, b) => root.idOf(a).localeCompare(root.idOf(b)) || root.keyOf(a).localeCompare(root.keyOf(b)))
+    property var brief: Host.sharing ? root.items.map(item => ({
+                id: item.id ?? "",
+                title: item.title ?? "",
+                tooltipTitle: item.tooltipTitle ?? "",
+                icon: String(item.icon ?? "").startsWith("image://icon/") ? String(item.icon) : ""
+            })) : []
+
+    readonly property var items: Host.guest ? root.brief : [...SystemTray.items.values].filter(i => i && i.status !== Status.Passive).sort((a, b) => root.idOf(a).localeCompare(root.idOf(b)) || root.keyOf(a).localeCompare(root.keyOf(b)))
+
+    SharedService {
+        id: link
+
+        name: "tray"
+        owner: root
+        keys: ["brief"]
+    }
 
     function idOf(item: var): string {
         return item?.id || item?.title || "";

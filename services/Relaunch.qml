@@ -7,7 +7,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string path: Quickshell.env("XDG_RUNTIME_DIR") ? `${Quickshell.env("XDG_RUNTIME_DIR")}/banditshell-relaunch.json` : `/tmp/banditshell-relaunch-${Quickshell.env("USER") ?? "user"}.json`
+    readonly property string suffix: !Host.guest ? "" : Quickshell.env("BANDITSHELL_PREVIEW") ? "-settings-preview" : "-settings"
+    readonly property string path: Quickshell.env("XDG_RUNTIME_DIR") ? `${Quickshell.env("XDG_RUNTIME_DIR")}/banditshell-relaunch${root.suffix}.json` : `/tmp/banditshell-relaunch-${Quickshell.env("USER") ?? "user"}${root.suffix}.json`
 
     readonly property string owner: `${Date.now()}-${Math.random().toString(36).slice(2)}`
 

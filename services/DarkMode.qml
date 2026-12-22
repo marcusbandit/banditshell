@@ -38,6 +38,15 @@ Singleton {
 
     property double nextFlip: 0
 
+    SharedService {
+        id: link
+
+        name: "darkMode"
+        owner: root
+        acts: ["choose"]
+        keys: ["scheme", "lightScheme"]
+    }
+
     function take(text: string): void {
         const next = Schemes.parse(text);
         if (!next)
@@ -48,11 +57,13 @@ Singleton {
 
     function choose(next: string): void {
         if (next === root.mode)
-            return root.set(root.wantsDark);
+            return link.ask("choose", [next], true) ? undefined : root.set(root.wantsDark);
         Config.set("colour.mode", next);
     }
 
     function set(on: bool): void {
+        if (Host.guest)
+            return;
         const next = Schemes.schemeFor(on, root.lightScheme);
         root.wanted = next;
         if (writer.running)
@@ -144,7 +155,7 @@ Singleton {
     }
 
     Process {
-        running: root.available
+        running: root.available && !Host.guest
         command: DiesWithShell.command(["gsettings", "monitor", "org.gnome.desktop.interface", "color-scheme"])
         stdout: SplitParser {
             onRead: line => root.take(line)

@@ -15,6 +15,7 @@ Item {
     required property GlassSource backdrop
     property rect area: Qt.rect(0, 0, 0, 0)
     property real gap: Appearance.padding.large
+    property real aside: 0
     property var grid: Placement.grid(root.area, Appearance.padding.huge, root.gap)
     property var neighbours: []
     property var heights: ({})
@@ -341,11 +342,19 @@ Item {
     onFormChanged: root.noteRest()
     onRestChanged: root.noteRest()
 
-    x: root.pull ? root.stretched.x : root.dragging ? root.dragTo.x : root.spot.x + slideXLag.value
+    x: root.pull ? root.stretched.x : root.dragging ? root.dragTo.x : root.spot.x + slideXLag.value + stepped.value
     y: root.pull ? root.stretched.y : root.dragging ? root.dragTo.y : root.spot.y + slideYLag.value
     width: root.pull ? root.stretched.width : wideLag.value
     height: root.pull ? root.stretched.height : tallLag.value
     z: root.dragging || root.pull ? 30 : root.resizing ? 25 : root.overlaid ? 20 : root.lifted ? 10 : 0
+
+    Follow {
+        id: stepped
+
+        target: root.aside
+        speed: Appearance.animation.settleSpeed
+        epsilon: 0.5
+    }
 
     Follow {
         id: slideX

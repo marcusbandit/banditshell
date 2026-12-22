@@ -12,6 +12,20 @@ Singleton {
     signal changed
 
     property var stages: ({})
+    property int serial: 0
+
+    SharedService {
+        id: link
+
+        name: "networkEvents"
+        owner: root
+        keys: ["stages", "serial"]
+
+        onTaken: changed => {
+            if (changed.includes("serial"))
+                root.changed();
+        }
+    }
 
     function note(line: string): void {
         const found = WifiList.parseDeviceStage(line);
@@ -24,7 +38,7 @@ Singleton {
     Process {
         id: watcher
 
-        running: Network.managerRunning
+        running: Network.managerRunning && !Host.guest
         command: DiesWithShell.command(["nmcli", "monitor"])
         environment: ({
                 LC_ALL: "C"
@@ -37,7 +51,7 @@ Singleton {
             }
         }
 
-        onExited: if (Network.managerRunning)
+        onExited: if (Network.managerRunning && !Host.guest)
             rewatch.start()
     }
 
@@ -45,7 +59,10 @@ Singleton {
         id: settle
 
         interval: 400
-        onTriggered: root.changed()
+        onTriggered: {
+            root.serial += 1;
+            root.changed();
+        }
     }
 
     Timer {

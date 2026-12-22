@@ -157,6 +157,22 @@ Singleton {
 
     property var offsetMap: ({})
 
+    SharedService {
+        id: link
+
+        name: "clock"
+        owner: root
+        acts: ["addZone", "removeZone"]
+        keys: ["places", "alarms", "localZone"]
+
+        onTaken: changed => {
+            if (changed.includes("localZone"))
+                Date.timeZoneUpdated();
+            if (changed.some(key => key !== "alarms"))
+                root.refreshOffsets();
+        }
+    }
+
     function validZone(id: string): bool {
         return typeof id === "string" && /^[A-Za-z][A-Za-z0-9_+.-]*(\/[A-Za-z0-9_+.-]+)*$/.test(id) && id.length < 64;
     }
@@ -173,6 +189,7 @@ Singleton {
 
         if (id === root.localZone)
             return;
+        link.ask("addZone", [id], false);
         root.places = [...root.places, id];
         root.save();
         root.refreshOffsets();
@@ -181,6 +198,7 @@ Singleton {
     function removeZone(id: string): void {
         if (!root.places.includes(id))
             return;
+        link.ask("removeZone", [id], false);
         root.places = root.places.filter(z => z !== id);
         root.rebuildZones();
         root.save();
@@ -442,7 +460,7 @@ Singleton {
         interval: root.tickMs
         repeat: true
 
-        running: root.loaded && (root.ringing !== null || root.alarms.some(a => a.armed) || root.timers.some(t => !t.finished && !t.paused))
+        running: root.loaded && !Host.guest && (root.ringing !== null || root.alarms.some(a => a.armed) || root.timers.some(t => !t.finished && !t.paused))
         onTriggered: root.beat()
     }
 
@@ -741,7 +759,7 @@ Singleton {
     }
 
     function save(): void {
-        if (!root.loaded || !root.keep)
+        if (Host.guest || !root.loaded || !root.keep)
             return;
 
         store.setText(JSON.stringify({

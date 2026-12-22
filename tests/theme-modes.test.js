@@ -36,3 +36,8 @@ test("picking a theme only updates the slot that is already in use", () => {
     assert.deepStrictEqual(slotToKeep(colour, true, "mist"), { key: "lightTheme", value: "mist" });
     assert.strictEqual(slotToKeep({ lightTheme: "", darkTheme: "" }, true, "mist"), null);
 });
+
+test("the picked theme is remembered by hand, never bound to the one worn", () => {
+    const switcher = fs.readFileSync(path.resolve(__dirname, "../services/ThemeSwitcher.qml"), "utf8");
+    assert.match(switcher, /property string neutral: ""/);
+});

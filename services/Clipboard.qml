@@ -31,6 +31,15 @@ Singleton {
 
     property bool muted: false
 
+    SharedService {
+        id: link
+
+        name: "clipboard"
+        owner: root
+        acts: ["clear", "restore", "importFromClipse"]
+        keys: ["clipseWaiting"]
+    }
+
     function mute(on: bool): void {
         root.muted = on;
     }
@@ -462,14 +471,28 @@ Singleton {
     }
 
     function clear(): void {
+        if (link.ask("clear", [], true))
+            return;
+        root.clearedEntries = null;
         if (!root.entries.some(e => !e.pinned))
             return;
         root.letGo();
+        root.clearedEntries = root.entries;
         root.shelf = Shelf.shelve(root.entries);
         root.shelfElapsed = 0;
         root.entries = Shelf.kept(root.entries);
         root.current = "";
         root.wasCleared = true;
+        root.save();
+    }
+
+    property var clearedEntries: null
+
+    function restore(): void {
+        if (link.ask("restore", [], true) || !root.clearedEntries)
+            return;
+        root.entries = root.clearedEntries.filter(e => e.pinned || !e.file);
+        root.clearedEntries = null;
         root.save();
     }
 
@@ -891,7 +914,7 @@ Singleton {
         store.setText(text);
     }
 
-    Component.onCompleted: mkdir.running = true
+    Component.onCompleted: mkdir.running = !Host.guest
 
     Component.onDestruction: {
         if (!saveDelay.running)
@@ -946,9 +969,11 @@ Singleton {
         }
     }
 
-    readonly property int clipseWaiting: root.fresh(root.clipseHistory).length
+    property int clipseWaiting: root.fresh(root.clipseHistory).length
 
     function importFromClipse(): void {
+        if (link.ask("importFromClipse", [], true))
+            return;
         root.clipseAsked = true;
         Config.set("clipboard.importClipse", true);
         clipse.reload();

@@ -8,10 +8,10 @@ IpcHandler {
 
     function toggle(): string {
         Appearance.instantly();
-        const win = Shell.showingFrom(w => w.launcher.open, Shell.launcherHome());
+        const win = Shell.showingFrom(w => w.launcher.taken, Shell.launcherHome());
         if (!win)
             return PanelWindows.missing("");
-        if (win.launcher.open && win.launcher.page === "clipboard") {
+        if (win.launcher.taken && win.launcher.page === "clipboard") {
             win.launcher.hide();
             return "closed";
         }
@@ -24,7 +24,7 @@ IpcHandler {
         const win = Shell.launcherHome();
         if (!win)
             return PanelWindows.missing("");
-        if (!(win.launcher.open && win.launcher.page === "clipboard"))
+        if (!(win.launcher.taken && win.launcher.page === "clipboard"))
             win.launcher.showPage("clip ");
         return "open";
     }
@@ -32,7 +32,7 @@ IpcHandler {
     function close(): string {
         Appearance.instantly();
         for (const win of Shell.windows)
-            if (win.launcher.open && win.launcher.page === "clipboard")
+            if (win.launcher.taken && win.launcher.page === "clipboard")
                 win.launcher.hide();
         return "closed";
     }
@@ -79,7 +79,7 @@ IpcHandler {
     }
 
     function status(): string {
-        const shown = Shell.windows.some(w => w.launcher.open && w.launcher.page === "clipboard");
+        const shown = Shell.windows.some(w => w.launcher.taken && w.launcher.page === "clipboard");
         const kinds = {};
         for (const e of Clipboard.entries)
             kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
