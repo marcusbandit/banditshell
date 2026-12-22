@@ -1,0 +1,7 @@
+module qs.modules.settings.window.pages.notifications
+NightBand 1.0 NightBand.qml
+NoticeTile 1.0 NoticeTile.qml
+PlaceFace 1.0 PlaceFace.qml
+PopupSample 1.0 PopupSample.qml
+PopupStack 1.0 PopupStack.qml
+SoundWave 1.0 SoundWave.qml
