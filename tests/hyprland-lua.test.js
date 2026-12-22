@@ -6,7 +6,7 @@ const path = require("node:path");
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "services/hyprland-lua.js"), "utf8");
 const HyprlandLua = new Function(src
-    + "\nreturn { parseChord, luaString, luaUnescape, scanLua, composeBind, composeEntry, describeExpr, bindAction, actionTable, entryReplacement, entriesForHost, relocateEntry, verifyReport, baselineRefusal, parseBandSpec, spliceLines, appendSplice, configFromCommandLine, confSources, shortName, pathOf };")();
+    + "\nreturn { parseChord, luaString, luaUnescape, scanLua, composeBind, composeEntry, describeExpr, execCommand, bindAction, actionTable, entryReplacement, entriesForHost, relocateEntry, verifyReport, baselineRefusal, parseBandSpec, spliceLines, appendSplice, configFromCommandLine, confSources, shortName, pathOf };")();
 
 test("chords parse into modifiers and a key", () => {
     assert.deepStrictEqual(HyprlandLua.parseChord("SUPER + SHIFT + Slash"), {
@@ -1170,4 +1170,11 @@ test("a four-sided gap reads as no single value and is put back as a number", ()
     const fixed = "hl.config({\n    general = {\n        gaps_out = { top = 10, right = 5, bottom = 10, left = 5 },\n    },\n})\n";
     assert.strictEqual(Options.optionValue([{ name: "a.lua", text: fixed }], "general:gaps_out"), undefined);
     assert.strictEqual(change(fixed, { path: "general:gaps_out", value: 10 }), fixed.replace(/\{ top[^}]*\}/, "10"));
+});
+
+test("a bind that runs a command gives that command back, anything else gives nothing", () => {
+    assert.strictEqual(HyprlandLua.execCommand('hl.dsp.exec_cmd("voice toggle")'), "voice toggle");
+    assert.strictEqual(HyprlandLua.execCommand('hl.dsp.exec_cmd("notify-send \\"hi\\"")'), 'notify-send "hi"');
+    assert.strictEqual(HyprlandLua.execCommand("hl.dsp.window.close()"), "");
+    assert.strictEqual(HyprlandLua.execCommand('hl.dsp.exec_cmd("a", { float = true })'), "");
 });
