@@ -24,6 +24,10 @@ Column {
             })).sort((a, b) => Number(!!b.net.connected) - Number(!!a.net.connected) || b.bars - a.bars || Number(!!b.net.known) - Number(!!a.net.known) || a.net.name.localeCompare(b.net.name)).map(entry => entry.net)
     readonly property var list: root.unrolled ? root.around : root.around.filter((n, i) => i < root.most || n.known || n.name === root.asking)
     readonly property int hiddenCount: root.around.length - root.list.length
+    readonly property bool askedJoined: !!Network.networks.find(n => n.name === root.asking)?.connected
+
+    onAskedJoinedChanged: if (root.askedJoined)
+        root.asking = ""
 
     width: parent ? parent.width : 0
 

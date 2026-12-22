@@ -85,17 +85,20 @@ Singleton {
     readonly property string stage: NetworkEvents.stages[root.deviceName] ?? ""
 
     property string ipAddress: ""
+    property string wiredIpAddress: ""
+    readonly property string carrierAddress: root.carrier === "wired" ? root.wiredIpAddress : root.ipAddress
 
     function readAddress(): void {
-        if (!root.connected || !root.deviceName) {
+        if (!root.connected)
             root.ipAddress = "";
+        if (!root.wiredConnected)
+            root.wiredIpAddress = "";
+        if (!root.connected && !root.wiredConnected)
             return;
-        }
         if (addressReader.running) {
             addressReader.again = true;
             return;
         }
-        addressReader.command = ["ip", "-j", "addr", "show", "dev", root.deviceName];
         addressReader.running = true;
     }
 
@@ -105,6 +108,12 @@ Singleton {
             addressSettle.restart();
     }
     onDeviceNameChanged: root.readAddress()
+    onWiredConnectedChanged: {
+        root.readAddress();
+        if (root.wiredConnected)
+            addressSettle.restart();
+    }
+    onWiredDeviceNameChanged: root.readAddress()
     onViewedChanged: if (root.viewed)
         root.readAddress()
 
@@ -136,12 +145,17 @@ Singleton {
 
         property bool again: false
 
+        function addressOf(text: string, device: string): string {
+            const found = WifiList.parseAddresses(text, device);
+            return found.v4 || found.v6;
+        }
+
+        command: ["ip", "-j", "addr", "show"]
+
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!root.connected)
-                    return;
-                const found = WifiList.parseAddresses(text);
-                root.ipAddress = found.v4 || found.v6;
+                root.ipAddress = root.connected && root.deviceName ? addressReader.addressOf(text, root.deviceName) : "";
+                root.wiredIpAddress = root.wiredConnected && root.wiredDeviceName ? addressReader.addressOf(text, root.wiredDeviceName) : "";
             }
         }
 

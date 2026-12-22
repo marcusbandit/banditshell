@@ -19,6 +19,15 @@ function placeOf(minutes) {
     return turn(minutes - DAY / 2) / DAY;
 }
 
+function endPlaceOf(minutes) {
+    return placeOf(minutes) || 1;
+}
+
+function dragged(place, step, closing) {
+    const edge = step / DAY;
+    return minutesAt(closing ? Math.max(edge, place) : Math.min(1 - edge, place), step);
+}
+
 function minutesAt(place, step) {
     const kept = Math.max(0, Math.min(1, place));
     return turn(Math.round((kept * DAY + DAY / 2) / step) * step);

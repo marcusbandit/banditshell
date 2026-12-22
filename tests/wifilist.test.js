@@ -627,6 +627,13 @@ test.describe("parseAddresses", () => {
         assert.deepStrictEqual(WifiList.parseAddresses(text), { v4: "192.168.1.23", v6: "2001:db8:1::4d2" });
     });
 
+    test("with a cable and Wi-Fi both up, each device gets its own address", () => {
+        const both = JSON.stringify(["wired0", "wlan0"].map((ifname, i) => ({ ifname, addr_info: [{ family: "inet", local: `198.51.100.${i + 1}`, scope: "global" }] })));
+        assert.strictEqual(WifiList.parseAddresses(both, "wired0").v4, "198.51.100.1");
+        assert.strictEqual(WifiList.parseAddresses(both, "wlan0").v4, "198.51.100.2");
+        assert.strictEqual(WifiList.parseAddresses(both, "wired1").v4, "");
+    });
+
     test("a device with only a link-local address has none to show", () => {
         const only = JSON.stringify([{ addr_info: [{ family: "inet6", local: "fe80::1", scope: "link" }] }]);
         assert.deepStrictEqual(WifiList.parseAddresses(only), { v4: "", v6: "" });

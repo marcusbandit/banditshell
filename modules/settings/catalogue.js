@@ -219,7 +219,7 @@ const PAGES_SOURCE = {
                 { icon: "flip", label: "Mirror screen", k: "scr:mirror", kind: "choice", o: s => [["", "Nothing"]].concat(s.mirrorChoices.map(m => [m, m])), pending: s => s.pendingNote("mirror"), dis: s => !s.v("scr:on"), kw: "clone duplicate screen" },
                 { icon: "aspect_ratio", label: "Resolution", k: "scr:res", kind: "choice", o: s => s.resolutions, pending: s => s.pendingNote("res"), dis: s => !s.v("scr:on") },
                 { icon: "speed", label: "Refresh rate", k: "scr:hz", kind: "choice", o: s => s.rates, pending: s => s.pendingNote("hz"), dis: s => !s.v("scr:on") },
-                { icon: "zoom_in", label: "Scale", k: "scr:scale", kind: "seg", o: [[0.75, "75%"], [1, "100%"], [1.25, "125%"], [1.5, "150%"], [1.75, "175%"], [2, "200%"]], pending: s => s.pendingNote("scale"), dis: s => !s.v("scr:on") },
+                { icon: "zoom_in", label: "Scale", k: "scr:scale", kind: "seg", o: s => s.scales, pending: s => s.pendingNote("scale"), dis: s => !s.v("scr:on") },
                 { icon: "screen_rotation", label: "Rotation", k: "scr:rot", kind: "seg", o: [[0, "0°"], [90, "90°"], [180, "180°"], [270, "270°"]], pending: s => s.pendingNote("rot"), dis: s => !s.v("scr:on"), kw: "rotation portrait" },
                 { icon: "motion_photos_auto", label: "Variable refresh rate", k: "scr:vrr", kind: "toggle", pending: s => s.pendingNote("vrr"), dis: s => !s.v("scr:on"), kw: "vrr freesync" },
                 { icon: "grid_view", label: "Workspaces here", k: "scr:ws", kind: "choice", o: s => s.bandChoices, dis: s => !s.v("scr:on"), kw: "workspaces per screen" },

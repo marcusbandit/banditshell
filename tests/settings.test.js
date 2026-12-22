@@ -16,7 +16,7 @@ const Catalogue = lib(path.join(SETTINGS, "catalogue.js"), ["CATS", "PAGES", "PA
 const Places = lib(path.join(SETTINGS, "places.js"), ["PLACES", "PLACE_BY_ID", "homeOf", "resolve", "refOf", "titleOf"], { Catalogue });
 const Ask = lib(path.join(SETTINGS, "ask.js"), ["search", "every", "hitFor"], { Catalogue, Places });
 const Asking = lib(path.join(SETTINGS, "asking.js"), ["prompt", "read"], { Catalogue, Places });
-const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit"]);
+const Screens = lib(path.join(SETTINGS, "screens.js"), ["rectOf", "overlaps", "contact", "issues", "snap", "settle", "anchor", "nudge", "resize", "fit", "cleanScale", "scaleChoices"]);
 const Boards = lib(path.join(SETTINGS, "boards.js"), ["BOARDS", "SAMPLE_VIA", "kle", "extent", "rects", "board", "lit", "struck", "fromSheet"]);
 const Frames = lib(path.join(SETTINGS, "scenes/keyframes.js"), ["bezier", "STANDARD", "ARRIVE", "BACK", "at", "pulse", "steps"]);
 
@@ -448,6 +448,24 @@ test("a desktop without a battery or a lid hides what it can't use", () => {
     assert.ok(shown("lidBattery", having(true)));
     assert.ok(!shown("lidBattery", having(false)));
     assert.ok(Catalogue.ROW_BY_KEY.lowAction.dis(having(false)));
+});
+
+test("every scale on offer leaves whole pixels on the screen, so Hyprland keeps it", () => {
+    for (const [w, h] of [[1920, 1080], [1920, 1200], [2560, 1440], [3440, 1440], [3840, 2160], [5120, 1440], [1366, 768]]) {
+        const choices = Screens.scaleChoices(w, h);
+        assert.ok(choices.some(c => c[0] === 1) && choices.some(c => c[0] === 2), `${w}x${h}`);
+        for (const [scale] of choices) {
+            const kept = Math.round(scale * 120) / 120;
+            for (const side of [w / kept, h / kept])
+                assert.ok(Math.abs(side - Math.round(side)) < 1e-6, `${w}x${h} at ${scale}`);
+        }
+    }
+    assert.deepStrictEqual(Screens.scaleChoices(3840, 2160).map(c => c[1]), ["75%", "100%", "125%", "150%", "167%", "200%"]);
+});
+
+test("a scale moves to the nearest one the new resolution can hold", () => {
+    assert.strictEqual(Screens.cleanScale(1920, 1080, 1.5), 1.5);
+    assert.strictEqual(Screens.cleanScale(2560, 1440, 1.5), 1.6);
 });
 
 test("screen rows that wait for apply say so", () => {
