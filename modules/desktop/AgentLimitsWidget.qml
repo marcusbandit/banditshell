@@ -29,8 +29,20 @@ DeskWidget {
         return sample ? sample.fetchedAt : Logic.oldestReading(Logic.pickReadings(AgentLimits.readings, root.providerIds));
     }
 
-    function surplusColor(base: color, level: int): color {
-        return Appearance.saturate(base, level);
+    function goldOf(level: int): var {
+        const tone = Logic.goldTone(level, Appearance.light);
+        const paint = part => Appearance.hsl(part.hue, part.saturation, part.lightness);
+        return {
+            shine: paint(tone.shine),
+            body: paint(tone.body),
+            dusk: paint(tone.dusk),
+            shade: paint(tone.shade),
+            gleam: tone.gleam
+        };
+    }
+
+    function goldFor(left: real, surplus: real, overuse: real): var {
+        return overuse <= 0 && Math.round((left + surplus) * 100) > 100 ? root.goldOf(Math.ceil(surplus)) : null;
     }
 
     function tightest(windows: var): var {
@@ -250,11 +262,12 @@ DeskWidget {
                             font.weight: Font.DemiBold
                         }
 
-                        StyledText {
+                        GoldText {
                             id: briefLeft
 
                             Accessible.ignored: true
                             anchors.right: parent.right
+                            metal: brief.worst ? root.goldFor(brief.worst.left, brief.worst.surplus, brief.worst.overuse) : null
                             text: {
                                 if (!brief.worst)
                                     return "-";
@@ -264,15 +277,7 @@ DeskWidget {
                                 }
                                 return `${Math.round((brief.worst.left + brief.worst.surplus) * 100)}%`;
                             }
-                            color: {
-                                if (!brief.worst)
-                                    return Appearance.colour.textDim;
-                                if (brief.worst.overuse > 0)
-                                    return Appearance.colour.overuse[0];
-                                if (Math.round((brief.worst.left + brief.worst.surplus) * 100) > 100)
-                                    return root.surplusColor(AgentLimits.colorFor(brief.modelData.id), Math.max(1, Math.ceil(brief.worst.surplus)));
-                                return Appearance.colour.textDim;
-                            }
+                            plain: brief.worst?.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.textDim
                         }
                     }
 
@@ -459,7 +464,6 @@ DeskWidget {
         readonly property int overusePercent: Math.round(line.overuse * 100)
         readonly property real surplus: Math.max(0, Number(line.window.surplus) || 0)
         readonly property int totalPercent: Math.round((line.share + line.surplus) * 100)
-        readonly property bool hasSurplus: line.overuse <= 0 && line.totalPercent > 100
 
         spacing: Appearance.padding.hair
 
@@ -480,13 +484,14 @@ DeskWidget {
                 elide: Text.ElideRight
             }
 
-            StyledText {
+            GoldText {
                 id: lineValue
 
                 anchors.right: lineReset.left
                 anchors.rightMargin: Appearance.padding.normal
                 text: line.overuse > 0 ? (line.overusePercent > 0 ? `-${line.overusePercent}%` : "0%") : `${line.totalPercent}%`
-                color: line.overuse > 0 ? Appearance.colour.overuse[0] : line.hasSurplus ? root.surplusColor(AgentLimits.colorFor(line.owner), Math.max(1, Math.ceil(line.surplus))) : Appearance.colour.text
+                metal: root.goldFor(line.share, line.surplus, line.overuse)
+                plain: line.overuse > 0 ? Appearance.colour.overuse[0] : Appearance.colour.text
                 font.weight: Font.DemiBold
             }
 
@@ -540,10 +545,6 @@ DeskWidget {
         readonly property real surplusDay: Math.max(0, surplusLevel.value - bar.fullSurplusDays)
         readonly property real surplusWidth: bar.surplusDay > 0 ? Math.min(bar.width, Math.max(bar.height * 3, bar.width * bar.surplusDay)) : 0
 
-        function surplusTone(level: int): color {
-            return root.surplusColor(bar.tint, level);
-        }
-
         tint: AgentLimits.colorFor(owner)
         note: Logic.paceWords(AgentLimits.paceNote(share + surplus - overuse, pace, durationMins))
 
@@ -556,19 +557,17 @@ DeskWidget {
             startsAtTarget: true
         }
 
-        SquircleRect {
+        GoldBar {
             visible: bar.overuse <= 0 && bar.fullSurplusDays > 0
             anchors.fill: parent
-            pill: "object"
-            color: bar.surplusTone(bar.fullSurplusDays)
+            metal: root.goldOf(bar.fullSurplusDays)
         }
 
-        SquircleRect {
+        GoldBar {
             visible: bar.overuse <= 0 && bar.surplusWidth > 0
             width: bar.surplusWidth
             height: bar.height
-            pill: "object"
-            color: bar.surplusTone(bar.fullSurplusDays + 1)
+            metal: root.goldOf(bar.fullSurplusDays + 1)
         }
 
         Rectangle {

@@ -8,6 +8,8 @@ BuildQueueWidget 1.0 BuildQueueWidget.qml
 ClockWidget 1.0 ClockWidget.qml
 DeskWidget 1.0 DeskWidget.qml
 DesktopWidgets 1.0 DesktopWidgets.qml
+GoldBar 1.0 GoldBar.qml
+GoldText 1.0 GoldText.qml
 MediaWidget 1.0 MediaWidget.qml
 MonthGrid 1.0 MonthGrid.qml
 RemindersWidget 1.0 RemindersWidget.qml

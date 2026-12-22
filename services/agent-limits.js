@@ -374,6 +374,52 @@ function nextDailyResetMs(nowMs, resetHour) {
     return reset.getTime();
 }
 
+function savedDays(unusedByToday, dailySlice) {
+    return Math.round(Math.max(0, unusedByToday / dailySlice - 1) * 10000) / 10000;
+}
+
+var GOLD_LEVELS = 6;
+var GOLD_DULL = {
+    shine: { hue: 46, saturation: 0.3, lightness: 0.66 },
+    body: { hue: 42, saturation: 0.34, lightness: 0.46 },
+    dusk: { hue: 39, saturation: 0.35, lightness: 0.38 },
+    shade: { hue: 36, saturation: 0.36, lightness: 0.27 },
+    gleam: 0.12
+};
+var GOLD_PURE = {
+    shine: { hue: 51, saturation: 1, lightness: 0.8 },
+    body: { hue: 45, saturation: 0.96, lightness: 0.5 },
+    dusk: { hue: 40, saturation: 0.95, lightness: 0.4 },
+    shade: { hue: 34, saturation: 0.95, lightness: 0.27 },
+    gleam: 0.9
+};
+var GOLD_LIGHT_THEME = 0.72;
+
+function goldTone(level, light) {
+    var step = Math.max(1, Math.min(GOLD_LEVELS, Math.ceil(level) || 1)) - 1;
+    var left = 1 - step / (GOLD_LEVELS - 1);
+    var t = 1 - left * left;
+    var mix = function (from, to) {
+        return from + (to - from) * t;
+    };
+    var tone = function (name) {
+        var from = GOLD_DULL[name];
+        var to = GOLD_PURE[name];
+        return {
+            hue: mix(from.hue, to.hue) / 360,
+            saturation: mix(from.saturation, to.saturation),
+            lightness: mix(from.lightness, to.lightness) * (light ? GOLD_LIGHT_THEME : 1)
+        };
+    };
+    return {
+        shine: tone("shine"),
+        body: tone("body"),
+        dusk: tone("dusk"),
+        shade: tone("shade"),
+        gleam: mix(GOLD_DULL.gleam, GOLD_PURE.gleam)
+    };
+}
+
 function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     if (!weekly || !weekly.resetsAt)
         return null;
@@ -392,15 +438,13 @@ function dailyWindowFromWeekly(weekly, nowMs, providerId) {
     var remainingFrac = Math.max(0, Math.min(1, remainingInSlice / dailySlice));
     var dailyUsed = Math.round((1 - remainingFrac) * 1000) / 10;
     var overuse = remainingInSlice < 0 ? Math.round((-remainingInSlice / dailySlice) * 10000) / 10000 : 0;
-    var savedDays = Math.max(0, remainingInSlice / dailySlice - 1);
-    var surplus = Math.round(savedDays * 10000) / 10000;
     return {
         id: (providerId || "claude") + "-daily",
         kind: "daily",
         label: "Daily",
         usedPercent: dailyUsed,
         overuse: overuse,
-        surplus: surplus,
+        surplus: savedDays(allowedByToday - used, dailySlice),
         resetsAt: new Date(nextResetMs).toISOString(),
         durationMins: 1440,
         artificial: true
