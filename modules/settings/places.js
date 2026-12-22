@@ -8,9 +8,8 @@ const PARTS = [
         more: [
             { t: "Clock and date", rows: ["sbClock", "sbClockSize", "sbDate"] },
             { t: "Icons", rows: ["sbUpdate", "sbSound", "sbBatt", "specialsShown"] },
-            { t: "AI limits", rows: ["agentLimitsSidebar", "agentLimitsSize", "agentLimitsClaude", "agentLimitsAntigravity", "agentLimitsCodex"] }
-        ],
-        eyes: { iconMode: "rail middle", persistent: "rail middle", specialsShown: "rail middle", sbUpdate: "rail bottom", sbSound: "rail bottom", sbBatt: "rail bottom", sbClock: "rail clock", sbClockSize: "rail clock", sbDate: "rail clock", sbGlance: "rail clock", agentLimitsSidebar: "rail bottom", agentLimitsSize: "rail bottom" }
+            { t: "Tray", rows: ["tray", "trayMax"] }
+        ]
     },
     {
         id: "launcher", name: "Launcher", icon: "search", kw: "search menu apps start",
@@ -63,8 +62,7 @@ const PARTS = [
             { t: "Layout", rows: ["w:winLayouts"] },
             { t: "Moving windows", rows: ["edgeLift", "dropMode", "followSent", "workspaceSlide"] },
             { t: "Screen edges", rows: ["roundOuter", "fullscreenEdge", "bare", "menuW"] }
-        ],
-        eyes: { follow: "window corner", rounding: "window corner", power: "window corner", border: "window corner", pushBorders: "window corner", roundOuter: "window corner" }
+        ]
     },
     {
         id: "wallpaper", name: "Wallpaper", icon: "image", kw: "background picture",
@@ -279,14 +277,6 @@ function resolve(name) {
         return spotOf(widget, false);
     const page = Catalogue.pageOf(key);
     return page ? { place: PAGE_PLACE[page], section: sectionOfPage(PAGE_PLACE[page], page), row: null } : sectionCalled(key);
-}
-
-function eyeOf(place, row) {
-    const eyes = (place && place.eyes) || {};
-    for (let r = row; r; r = r.parent)
-        if (r.k && eyes[r.k])
-            return eyes[r.k];
-    return "";
 }
 
 function names() {

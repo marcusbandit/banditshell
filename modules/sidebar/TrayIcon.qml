@@ -14,11 +14,7 @@ Item {
     readonly property bool hovered: mouse.containsMouse
     readonly property bool urgent: Tray.urgent(root.item)
 
-    property bool longPressed: false
-
-    signal activated
-
-    signal requested(bool deliberate)
+    signal asked
 
     Accessible.role: Accessible.Button
     Accessible.name: Tray.nameOf(root.item)
@@ -27,8 +23,8 @@ Item {
         root.press()
 
     function press(): void {
-        if (!Tray.activate(root.item))
-            root.requested(true);
+        if (Tray.hasMenu(root.item) || !Tray.activate(root.item))
+            root.asked();
     }
 
     readonly property alias drawn: drawing
@@ -47,7 +43,7 @@ Item {
 
         AppMark {
             anchors.centerIn: parent
-            size: Appearance.sizes.trayIcon
+            size: Appearance.sizes.trayRailIcon
             spec: Tray.markFor(root.item)
             fits: AppIcons.fits
             onMeasured: (path, box) => AppIcons.recordFit(path, box)
@@ -78,28 +74,11 @@ Item {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
-        onEntered: root.requested(false)
-
-        onPressed: root.longPressed = false
-
-        pressAndHoldInterval: Appearance.animation.longPress
-
-        onPressAndHold: {
-            root.longPressed = true;
-            root.requested(true);
-        }
-
         onClicked: event => {
-
-            if (root.longPressed) {
-                root.longPressed = false;
-                return;
-            }
-
             if (event.button === Qt.MiddleButton)
                 Tray.secondary(root.item);
             else if (event.button === Qt.RightButton)
-                root.requested(true);
+                root.asked();
             else
                 root.press();
         }

@@ -300,17 +300,14 @@ const PAGES_SOURCE = {
                 { icon: "format_size", label: "Clock size at rest", k: "sbClockSize", kind: "seg", o: ["small", "large"], cfg: "sidebar.clock.size", dis: s => !["rail", "rail top"].includes(s.v("sbGlance")) || s.v("sbClock") === "off", kw: "sidebar clock size big small large rail rest compact" },
                 { icon: "calendar_today", label: "Date", k: "sbDate", kind: "seg", o: [["day and month", "14 Oct"], ["day", "14"], ["off", "off"]], cfg: "sidebar.clock.date", kw: "sidebar calendar date hide" }
             ] },
+            { t: "Tray", rows: [
+                { icon: "apps", label: "Tray", k: "tray", kind: "toggle", cfg: "sidebar.tray.enabled", state: s => `${s.trayCount} apps`, kw: "tray sidebar icons apps running" },
+                { icon: "more_horiz", label: "Most icons", k: "trayMax", kind: "step", min: 1, max: 12, cfg: "sidebar.tray.max", fmt: v => `${v}`, dis: s => !s.v("tray"), kw: "tray icons count" }
+            ] },
             { t: "Status", rows: [
                 { icon: "sync", label: "Update button", k: "sbUpdate", kind: "seg", o: [["always", "always"], ["new", "when available"], ["never", "never"]], cfg: "sidebar.update", kw: "sidebar update button hide" },
                 { icon: "volume_up", label: "Sound", k: "sbSound", kind: "toggle", cfg: "sidebar.status.sound", kw: "sidebar status icons" },
                 { icon: "battery_5_bar", label: "Battery", k: "sbBatt", kind: "toggle", cfg: "sidebar.status.battery", state: s => s.hasBattery ? "" : "no battery in this machine", dis: s => !s.hasBattery, kw: "sidebar status icons" }
-            ] },
-            { t: "AI limits", rows: [
-                { icon: "speed", label: "Show AI limits", k: "agentLimitsSidebar", kind: "toggle", cfg: "agentLimits.sidebar", kw: "ai agent limits claude antigravity codex quota sidebar rail" },
-                { icon: "height", label: "Limit bar size", k: "agentLimitsSize", kind: "seg", o: ["small", "normal", ["tall", "large"], ["huge", "extra large"]], cfg: "agentLimits.size", dis: s => !s.v("agentLimitsSidebar"), kw: "ai agent limits bar height size length tall huge small normal" },
-                { icon: "neurology", label: "Claude", k: "agentLimitsClaude", kind: "toggle", cfg: "agentLimits.claude", kw: "ai agent limits claude anthropic quota" },
-                { icon: "neurology", label: "Antigravity", k: "agentLimitsAntigravity", kind: "toggle", cfg: "agentLimits.antigravity", kw: "ai agent limits antigravity gemini quota" },
-                { icon: "neurology", label: "Codex", k: "agentLimitsCodex", kind: "toggle", cfg: "agentLimits.codex", kw: "ai agent limits codex openai quota" }
             ] }
         ]
     },

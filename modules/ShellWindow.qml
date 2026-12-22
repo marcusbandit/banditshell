@@ -382,6 +382,11 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
+            item: pressAway.watching ? pressAway : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
             item: glance.timeItem
         }
 
@@ -557,6 +562,7 @@ PanelWindow {
             expansion: chassis.railOpen
 
             menusShown: menuLayer.open
+            openKey: menuLayer.currentKey
 
             pullSpan: Math.hypot(win.width, win.height)
 
@@ -650,10 +656,6 @@ PanelWindow {
                 }
                 win.openMenu(key, deliberate);
             }
-
-            function onReleased(): void {
-                menuLayer.release();
-            }
         }
 
         Connections {
@@ -700,18 +702,6 @@ PanelWindow {
                 }
                 win.openMenu("update", deliberate);
             }
-
-            function onAgentLimitsRequested(deliberate: bool): void {
-                if (deliberate && menuLayer.pinned && menuLayer.currentKey === "agentLimits") {
-                    menuLayer.hide();
-                    return;
-                }
-                win.openMenu("agentLimits", deliberate);
-            }
-
-            function onAgentLimitsReleased(): void {
-                menuLayer.release();
-            }
         }
 
         NotificationCorner {
@@ -737,6 +727,33 @@ PanelWindow {
             shellHovered: onShell.hovered
 
             keyboardHeld: win.panelOpen
+        }
+
+        Item {
+            id: pressAway
+
+            readonly property bool watching: Shell.windows.some(w => w.menus.closesOnPressAway)
+
+            anchors.fill: parent
+            z: 300
+
+            function inside(item: Item, at: point): bool {
+                return item.visible && item.contains(item.mapFromItem(pressAway, at));
+            }
+
+            PointHandler {
+                enabled: pressAway.watching
+                acceptedButtons: Qt.AllButtons
+
+                onActiveChanged: {
+                    if (!active)
+                        return;
+                    const kept = pressAway.inside(menuLayer.maskItem, point.pressPosition) || pressAway.inside(sidebar.tray, point.pressPosition);
+                    for (const other of Shell.windows)
+                        if (other.menus.closesOnPressAway && !(kept && other === win))
+                            other.menus.hide();
+                }
+            }
         }
 
         ActionSheet {

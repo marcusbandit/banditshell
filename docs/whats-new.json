@@ -13,7 +13,7 @@
         {
           "type": "features",
           "severity": "minor",
-          "text": "Press a part of your desktop in Settings to change it",
+          "text": "Settings opens on a colour map of your screen: press a part to edit",
           "go": "panel settings open sidebar"
         },
         {
@@ -32,6 +32,33 @@
       "impact": {
         "restart": true
       }
+    },
+    {
+      "id": "2026-12-22-rail-tray",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The sidebar shows your tray apps as small icons",
+          "go": "panel settings open tray"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Click a tray icon for its menu, click anywhere else to close it"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Tray menus open from the top left corner, sized to what they hold"
+        },
+        {
+          "type": "config",
+          "severity": "major",
+          "text": "AI limits left the sidebar; the desktop widget still shows them"
+        }
+      ]
     },
     {
       "id": "2026-12-22-accessible-controls",
