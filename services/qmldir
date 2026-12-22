@@ -26,6 +26,7 @@ singleton Currency 1.0 Currency.qml
 singleton DarkMode 1.0 DarkMode.qml
 singleton DebugViews 1.0 DebugViews.qml
 singleton DefaultApps 1.0 DefaultApps.qml
+singleton Desk 1.0 Desk.qml
 singleton DesktopIndex 1.0 DesktopIndex.qml
 singleton DesktopLayout 1.0 DesktopLayout.qml
 singleton DevUtilities 1.0 DevUtilities.qml
