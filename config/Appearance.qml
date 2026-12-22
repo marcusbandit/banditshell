@@ -158,7 +158,10 @@ Singleton {
 
         readonly property color chosen: root.colour.text
 
-        readonly property color onChosen: root.colour.ink
+        property color onChosen
+
+        onInkChanged: root.colour.onChosen = root.colour.ink
+        Component.onCompleted: root.colour.onChosen = root.colour.ink
 
         readonly property color text: root.veil(root.labelAlphas[0])
         readonly property color textDim: root.veil(root.labelAlphas[1])
@@ -443,11 +446,13 @@ Singleton {
         readonly property int normal: fade.normal
         readonly property int slow: fade.slow
 
-        readonly property real trackSpeed: root.config.anim.trackSpeed
-        readonly property real travelSpeed: root.config.anim.travelSpeed ?? 22
-        readonly property real revealSpeed: root.config.anim.revealSpeed
-        readonly property real railSpeed: root.config.anim.railSpeed
-        readonly property real resizeSpeed: root.config.anim.resizeSpeed
+        readonly property real pace: Config.defaults.anim.base / Math.max(1, root.config.anim.base)
+
+        readonly property real trackSpeed: root.config.anim.trackSpeed * pace
+        readonly property real travelSpeed: (root.config.anim.travelSpeed ?? 22) * pace
+        readonly property real revealSpeed: root.config.anim.revealSpeed * pace
+        readonly property real railSpeed: root.config.anim.railSpeed * pace
+        readonly property real resizeSpeed: root.config.anim.resizeSpeed * pace
         readonly property real scrollSpeed: root.config.anim.scrollSpeed
         readonly property real settleSpeed: revealSpeed * 0.5
         readonly property real snapSpeed: revealSpeed * 1.5
