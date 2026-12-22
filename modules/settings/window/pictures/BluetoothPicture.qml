@@ -104,10 +104,24 @@ Item {
             device: sat.modelData
         }
 
+        SquircleRect {
+            x: -width / 2
+            y: sat.size / 2 + 6
+            width: tag.width + 16
+            height: tag.height + 6
+            visible: root.map.named
+            radius: Appearance.rounding.small
+            color: SettingsLook.pane
+            stroke: SettingsLook.line
+            strokeWidth: 1
+        }
+
         StyledText {
+            id: tag
+
             Accessible.ignored: true
             x: -width / 2
-            y: sat.size / 2 + 8
+            y: sat.size / 2 + 9
             width: Math.min(implicitWidth, root.map.across * 0.22)
             visible: root.map.named
             horizontalAlignment: Text.AlignHCenter

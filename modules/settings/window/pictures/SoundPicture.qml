@@ -228,7 +228,7 @@ Item {
         x: Math.min(root.map.across - width - root.map.gap * 1.5, root.micX - width / 2)
         y: root.startY + root.box + root.map.gap
         icon: "mic"
-        text: root.map.named ? SettingsState.inputName : ""
+        text: root.map.named ? Catalogue.sentence(SettingsState.inputName) : ""
         on: mic.on
         color: SettingsLook.pane
         room: root.map.named ? root.map.across * 0.24 : 44

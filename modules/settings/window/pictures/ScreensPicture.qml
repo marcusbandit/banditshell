@@ -126,7 +126,7 @@ Item {
 
                         anchors.horizontalCenter: parent?.horizontalCenter
                         height: 28
-                        icon: index === 0 ? "desktop_windows" : index === 1 ? "aspect_ratio" : "grid_view"
+                        icon: mon.width < 130 ? "" : index === 0 ? "desktop_windows" : index === 1 ? "aspect_ratio" : "grid_view"
                         text: modelData
                         color: SettingsLook.pane
                         visible: mon.height > 34 + index * 34

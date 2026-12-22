@@ -61,7 +61,7 @@ const PAGES_SOURCE = {
             { away: s => !!s.networkMissing, rows: [
                 { icon: "wifi", label: "Wi-Fi", k: "wifi", kind: "toggle", state: s => s.wifiBlocked || (s.v("wifi") ? s.wifiState : "off"), dis: s => s.wifiBlocked !== "" },
                 { kind: "w", w: "nets", kw: "networks join password forget qr share scan portal sign in" },
-                { icon: "autorenew", label: "Join Wi-Fi automatically", k: "autoJoin", kind: "toggle", state: s => s.v("autoJoin") ? "" : "waits to be told", dis: s => !s.v("wifi"), kw: "auto-join known networks" },
+                { icon: "autorenew", label: "Join Wi-Fi automatically", k: "autoJoin", kind: "toggle", state: s => s.v("autoJoin") ? "" : "waits to be told", dis: s => !!s.wifiBlocked || !s.v("wifi"), kw: "auto-join known networks" },
                 { icon: "radar", label: "Refresh networks automatically", k: "keepFresh", kind: "toggle", cfg: "network.keepListFresh" }
             ] },
             { t: "Checks", away: s => !!s.networkMissing, rows: [

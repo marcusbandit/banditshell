@@ -17,8 +17,8 @@ PagePane {
     readonly property bool online: root.checked && Network.online
     readonly property bool stuck: root.checked && Network.reachLabel() !== ""
     readonly property int bars: Network.bars(Network.active)
-    readonly property string middle: root.wired ? Network.wiredLabel : root.joined ? Network.activeName : root.joining ? Network.connectingName || "Ethernet" : Network.enabled ? "Not connected" : "Wi-Fi is off"
-    readonly property string quality: root.wired ? "Ethernet" : root.joined ? `${["Very weak", "Weak", "Fair", "Good", "Strong"][root.bars]}, ${Math.round(Network.activeStrength)}%` : root.joining ? "Connecting" : ""
+    readonly property string middle: root.wired ? "Ethernet" : root.joined ? Network.activeName : root.joining ? Network.connectingName || "Ethernet" : Network.enabled ? "Not connected" : "Wi-Fi is off"
+    readonly property string quality: root.wired ? "Connected" : root.joined ? `${["Very weak", "Weak", "Fair", "Good", "Strong"][root.bars]}, ${Math.round(Network.activeStrength)}%` : root.joining ? "Connecting" : ""
     readonly property string reach: !root.joined ? "" : !root.checked ? "Not checked" : Network.captive ? "Sign in needed" : root.stuck ? "No answer" : root.online ? "Online" : "Checking"
     readonly property real station: Math.min(76, root.width * 0.14)
     readonly property real third: (root.width - root.pad * 2) / 3
@@ -76,7 +76,7 @@ PagePane {
 
             RouteWords {
                 width: root.third
-                name: "This computer"
+                name: "Computer"
                 state: root.joined ? Network.ipAddress : ""
             }
 
@@ -95,17 +95,22 @@ PagePane {
         }
     }
 
-    Flow {
+    Grid {
         id: acts
 
-        x: Math.max(0, (parent.width - childrenRect.width) / 2)
+        readonly property int count: visibleChildren.length
+        readonly property int across: Math.max(1, root.width < 640 ? Math.min(2, acts.count) : acts.count)
+        readonly property real cell: Math.min(170, (parent.width - (acts.across - 1) * acts.spacing) / acts.across)
+
+        x: (parent.width - width) / 2
         y: line.height + Appearance.padding.card
-        width: parent.width
+        columns: acts.across
         spacing: Appearance.padding.small
         visible: root.joined
         height: visible ? implicitHeight : 0
 
         SettingsButton {
+            width: acts.cell
             visible: root.stuck && Network.captive
             style: "accent"
             icon: "login"
@@ -114,6 +119,7 @@ PagePane {
         }
 
         SettingsButton {
+            width: acts.cell
             visible: root.checked && !Network.captive
             icon: "refresh"
             text: "Check now"
@@ -121,9 +127,10 @@ PagePane {
         }
 
         SettingsButton {
+            width: acts.cell
             visible: Network.ipAddress !== ""
             icon: "content_copy"
-            text: "Copy address"
+            text: "Copy IP"
             onClicked: {
                 Network.copyAddress();
                 SettingsView.drop("address copied", "content_copy");
@@ -131,6 +138,7 @@ PagePane {
         }
 
         SettingsButton {
+            width: acts.cell
             visible: !root.wired && Network.connected
             icon: "qr_code"
             text: "Share"
@@ -138,6 +146,7 @@ PagePane {
         }
 
         SettingsButton {
+            width: acts.cell
             visible: !root.wired && Network.connected
             icon: "link_off"
             text: "Disconnect"
@@ -153,7 +162,8 @@ PagePane {
         property bool alarm: false
 
         StyledText {
-            width: parent.width
+            x: Appearance.padding.small
+            width: parent.width - x * 2
             horizontalAlignment: Text.AlignHCenter
             text: said.name
             font.weight: Font.DemiBold

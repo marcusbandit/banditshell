@@ -137,6 +137,8 @@ Item {
                     }]), root.sinks.indexOf(at));
             }
 
+            Accessible.role: Accessible.ListItem
+            Accessible.name: app.modelData.name
             y: root.appsTop + app.index * root.step
             width: root.appsWide
             height: root.strip

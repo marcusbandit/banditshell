@@ -80,7 +80,7 @@ Column {
         interactive: false
         icon: "add"
         label: "Add a tunnel"
-        detail: Tunnels.importTrouble || "WireGuard .conf or OpenVPN .ovpn"
+        detail: Tunnels.importTrouble
         detailColour: Tunnels.importTrouble ? Appearance.colour.alarm : Appearance.colour.textFaint
 
         SettingsField {

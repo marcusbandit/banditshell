@@ -28,7 +28,7 @@ Item {
     readonly property var others: !root.radio ? [] : Network.networks.filter(n => !n.connected).map(n => ({
                 net: n,
                 bars: Network.bars(n)
-            })).sort((a, b) => b.bars - a.bars || a.net.name.localeCompare(b.net.name)).slice(0, root.map.down < 240 ? 2 : 4)
+            })).sort((a, b) => b.bars - a.bars || a.net.name.localeCompare(b.net.name)).slice(0, !root.map.named ? 1 : root.map.down < 240 ? 2 : 4)
 
     property int wave: 0
 
@@ -131,7 +131,7 @@ Item {
         x: root.wired ? (root.map.across - width) / 2 : Math.max(root.midX + root.stop, Math.min(root.globeX - root.stop * 1.6 - width, root.midX + root.wide(root.ringAt(Network.bars(root.joined))) - height))
         y: root.midY - height / 2
         icon: root.wired ? "lan" : SettingsState.v("autoJoin") ? "autorenew" : "wifi"
-        text: root.wired ? Network.wiredLabel : root.joined?.name ?? ""
+        text: root.wired ? "Ethernet" : root.joined?.name ?? ""
         loud: true
         room: root.map.across * 0.36
     }
@@ -189,7 +189,7 @@ Item {
             text: "Unplugged"
             on: false
             color: SettingsLook.pane
-            room: root.map.across * 0.3
+            room: root.map.named ? root.map.across * 0.3 : 44
         }
     }
 
@@ -200,7 +200,7 @@ Item {
         icon: "vpn_lock"
         text: SettingsState.vpnOn
         color: SettingsLook.pane
-        room: root.map.across * 0.34
+        room: root.map.named ? root.map.across * 0.34 : 44
     }
 
     ChangedFact {

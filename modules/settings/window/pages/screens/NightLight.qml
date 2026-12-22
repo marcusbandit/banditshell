@@ -16,6 +16,7 @@ PagePane {
 
     readonly property string mode: SettingsState.v("nightSched")
     readonly property bool lost: root.mode !== "off" && !Display.warmWindow
+    readonly property var altered: ["nightSched", "warmFrom", "warmTo"].filter(k => SettingsState.offersReset(k))
     readonly property var modes: Catalogue.options(Catalogue.ROW_BY_KEY.nightSched, SettingsState)
 
     MuteButton {
@@ -34,6 +35,16 @@ PagePane {
         y: 2
         text: "Night light"
         font.weight: Font.DemiBold
+    }
+
+    SettingsTool {
+        x: name.x + name.implicitWidth + 4
+        y: name.y + (name.height - height) / 2
+        size: 30
+        visible: root.altered.length > 0
+        icon: "restart_alt"
+        tip: "reset the schedule"
+        onClicked: root.altered.forEach(k => SettingsState.reset(k))
     }
 
     StyledText {

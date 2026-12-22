@@ -19,7 +19,7 @@ PagePane {
     }
     readonly property bool beside: root.width >= 700 && root.shape < 2
     readonly property real side: 236
-    readonly property int columns: root.beside ? 1 : root.width >= 700 ? 4 : 2
+    readonly property int columns: root.beside ? 1 : root.width >= 860 ? 4 : 2
     readonly property real cell: (knobs.width - (root.columns - 1) * knobs.spacing) / root.columns
 
     pad: 0
@@ -34,7 +34,7 @@ PagePane {
             property var row: Places.rowFor("scr:layout")
 
             width: root.beside ? parent.width - root.side - 40 : parent.width
-            height: root.beside ? parent.height : Math.max(280, Math.min(380, parent.width / root.shape + 150))
+            height: root.beside ? parent.height : Math.max(240, Math.min(420, (parent.width - 56) / root.shape + 144))
             editable: true
         }
 

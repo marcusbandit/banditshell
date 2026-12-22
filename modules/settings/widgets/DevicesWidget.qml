@@ -15,7 +15,7 @@ Column {
 
     readonly property var mine: Bluetooth.enabled ? Bluetooth.devices.filter(d => d.paired || d.bonded || d.connected || d.blocked) : []
     readonly property var others: Bluetooth.enabled && root.adding ? Bluetooth.strangers.filter(d => !d.connected && !d.blocked) : []
-    readonly property int columns: root.width >= 480 ? 2 : 1
+    readonly property int columns: root.width >= 640 ? 2 : 1
     readonly property real cell: (root.width - (root.columns - 1) * Appearance.padding.small) / root.columns
 
     width: parent ? parent.width : 0
