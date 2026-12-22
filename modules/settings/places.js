@@ -4,11 +4,9 @@
 const PARTS = [
     {
         id: "sidebar", name: "Sidebar", icon: "dock_to_right", kw: "bar rail dock",
-        top: ["sidebar", "railWidth", "sbGlance", "iconMode", "persistent"],
+        top: ["sidebar", "railWidth", "barScreens", "tray", "trayMax", "iconMode", "persistent", "sbUpdate", "sbSound", "sbGlance", "sbClock", "sbClockSize", "sbDate", "sbBatt"],
         more: [
-            { t: "Clock and date", rows: ["sbClock", "sbClockSize", "sbDate"] },
-            { t: "Icons", rows: ["sbUpdate", "sbSound", "sbBatt", "specialsShown"] },
-            { t: "Tray", rows: ["tray", "trayMax"] }
+            { t: "More", rows: ["specialsShown"] }
         ]
     },
     {
@@ -74,7 +72,7 @@ const PARTS = [
     },
     {
         id: "quick", name: "Quick settings", icon: "tune", kw: "quick controls panel right edge arc pie radial tiles",
-        top: ["arcEdge", "arcSize", "arcSounds"],
+        top: ["quickHidden", "quickOrder", "arcEdge", "quickSliders", "quickEdge", "quickEdgeLength", "quickLinger", "arcSize", "arcSounds"],
         more: []
     }
 ];

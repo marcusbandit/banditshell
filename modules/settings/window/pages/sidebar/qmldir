@@ -1,0 +1,8 @@
+module qs.modules.settings.window.pages.sidebar
+DrawnRow 1.0 DrawnRow.qml
+GlanceRow 1.0 GlanceRow.qml
+RailClock 1.0 RailClock.qml
+RailStretch 1.0 RailStretch.qml
+RailTray 1.0 RailTray.qml
+ScreensRow 1.0 ScreensRow.qml
+WorkspacesRow 1.0 WorkspacesRow.qml
