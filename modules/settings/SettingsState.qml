@@ -196,6 +196,7 @@ Singleton {
             roleHeadphones: "audio.headphones",
             warmest: "screen.warmest",
             nightSched: "screen.schedule",
+            warmEase: "screen.easeMinutes",
             warmFrom: "screen.warmFrom",
             warmTo: "screen.warmTo",
             clock24: "region.clock24",
@@ -976,6 +977,10 @@ Singleton {
         return !root.stagedSpec(name)?.disabled;
     }
 
+    function barOn(name: string): bool {
+        return SidebarState.visibleOn(name);
+    }
+
     function screenMirror(name: string): string {
         return root.stagedSpec(name)?.mirror ?? "";
     }
@@ -1446,12 +1451,13 @@ Singleton {
 
     readonly property string reach: !Network.managerRunning ? "unknown" : Network.online ? "online" : Network.reachLabel() || (Network.linked ? "checking" : "offline")
 
+    readonly property string btMissing: Bluetooth.available ? "" : "no Bluetooth adapter"
     readonly property string btName: Bluetooth.adapterName || "this machine"
     readonly property var btConnected: Bluetooth.connectedDevices.map(d => d.name || d.deviceName || "device")
     readonly property int btNear: Bluetooth.strangers.length
 
-    readonly property string wiredDetail: Network.wiredConnected ? `${Network.wiredDeviceName}${Network.wiredLabel ? " · " + Network.wiredLabel : ""}` : Network.wiredAvailable ? "unplugged" : "no port"
-    readonly property string wiredFact: [Network.wiredDeviceName, Network.wiredAddress].filter(Boolean).join(" · ")
+    readonly property bool wiredMissing: !Network.wiredAvailable
+    readonly property string wiredDetail: Network.wiredConnected ? `${Network.wiredDeviceName}${Network.wiredLabel ? " · " + Network.wiredLabel : ""}` : Network.wiredAvailable ? "unplugged" : "no Ethernet port"
 
     readonly property int tunnelCount: Tunnels.list.length
 
@@ -1465,6 +1471,7 @@ Singleton {
     readonly property string weatherPlaceTrouble: Weather.failed && Weather.failure === "place" && Weather.failedFor === Weather.location ? Weather.location ? `no place called "${Weather.location}"` : "could not place you" : ""
     readonly property var weatherSuggestion: root.weatherPlaceTrouble !== "" ? Weather.placeSuggestion : null
     readonly property string networkMissing: Network.managerRunning ? "" : Network.managerStarting === "started" ? "Restart the shell to use NetworkManager" : "needs NetworkManager"
+    readonly property string wifiBlocked: root.networkMissing || (!Network.available ? "no Wi-Fi adapter" : !Network.hardwareEnabled ? "blocked by a switch on this computer" : "")
     readonly property string networkTile: Network.managerRunning ? "" : Network.managerStarting === "started" ? "restart the shell" : "needs NetworkManager"
     readonly property string managerStage: Network.managerStarting === "started" ? "restart" : Network.managerStart ? "start" : !Network.managerInstalled && Network.managerInstall ? "install" : ""
     readonly property bool managerInstalled: Network.managerInstalled
@@ -2190,13 +2197,15 @@ Singleton {
         return TimeFormat.clock(Math.floor(minutes / 60), minutes % 60);
     }
 
+    readonly property string brightnessMissing: Display.brightnessReady ? "" : Display.ddcutilMissing ? "needs ddcutil" : "no screen here answers"
+
     readonly property string scheduleDetail: {
         const mode = Config.values.screen.schedule;
         const w = Display.warmWindow;
         if (mode === "off")
             return "";
         if (!w)
-            return mode === "sunset" ? "needs a place · pick a zone below" : "pick two different times";
+            return mode === "sunset" ? "needs your time zone" : "pick two different times";
         if (!isFinite(w.start) || !isFinite(w.end))
             return mode === "sunset" ? "the sun does not set here now" : "";
         const span = `${TimeFormat.time(new Date(w.start), false)} to ${TimeFormat.time(new Date(w.end), false)}`;
