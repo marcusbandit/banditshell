@@ -282,6 +282,15 @@ test("Claude and Gemini (Antigravity) get an artificial daily bar sliced into 1/
     assert.deepEqual(Array.from(hidden[0].windows.map(w => w.label)), ["Weekly"]);
 });
 
+test("the daily bar counts every saved day in full, however many days are left", () => {
+    const nowMs = new Date(2026, 11, 14, 12, 0).getTime();
+    const surplusWith = daysAfterToday => {
+        const resetsAt = new Date(2026, 11, 15 + daysAfterToday, 5, 0).toISOString();
+        return Logic.dailyWindowFromWeekly({ usedPercent: 0, resetsAt, durationMins: 10080 }, nowMs, "claude").surplus;
+    };
+    assert.deepEqual([6, 5, 3, 0].map(surplusWith), [0, 1, 3, 6]);
+});
+
 test("unionIds keeps the provider order and drops repeats", () => {
     assert.deepEqual(Array.from(Logic.unionIds(["codex", "claude"], ["claude", "antigravity", "other"])), ["claude", "antigravity", "codex"]);
 });

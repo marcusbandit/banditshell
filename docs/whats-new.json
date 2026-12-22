@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-limits-1a29ba75282",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Daily now counts every saved day in full, about 386% instead of 172%"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-limits-1a29b9b823e",
       "date": "2026-12-22",
       "changes": [
