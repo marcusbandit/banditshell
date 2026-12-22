@@ -11,7 +11,7 @@ Singleton {
     id: root
 
     readonly property var cfg: Config.values.widgets?.edit ?? ({})
-    readonly property var targets: Logic.targets(root.cfg)
+    readonly property var targets: Logic.targets(root.cfg, root.models)
     readonly property bool available: root.hasT3 && root.targets.length > 0
     readonly property string cacheDir: `${Config.cacheDir}/widget-edit`
     readonly property string statePath: `${Config.stateDir}/widget-edits.json`
@@ -26,6 +26,7 @@ Singleton {
     property bool draftsLoaded: false
     property bool stateLoaded: false
     property bool hasT3: false
+    property var models: ({})
     property int tokenCount: 0
 
     readonly property var trackedThreadIds: {
@@ -530,6 +531,14 @@ Singleton {
         repeat: true
         running: root.hasDoneJob
         onTriggered: root.sweepDone()
+    }
+
+    FileView {
+        path: `${Quickshell.env("T3CODE_HOME") || `${Quickshell.env("HOME")}/.t3`}/userdata/model-manifest.json`
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.models = Logic.currentModels(text())
     }
 
     FileView {
