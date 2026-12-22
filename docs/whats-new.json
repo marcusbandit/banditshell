@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-rail-tray",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "The sidebar shows your tray apps as small icons",
+          "go": "panel settings open tray"
+        },
+        {
+          "type": "config",
+          "severity": "major",
+          "text": "AI limits left the sidebar; the desktop widget still shows them"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-limits-1a29b9b823e",
       "date": "2026-12-22",
       "changes": [

@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/sidebar/placement.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const { between, rail } = new Function(src + "\nreturn { between, rail };")();
+const { between, rail, trayLimit } = new Function(src + "\nreturn { between, rail, trayLimit };")();
 
 test.describe("between", () => {
     test.it("centres the workspaces when nothing is in the way", () => {
@@ -41,5 +41,19 @@ test.describe("rail", () => {
     test.it("never gives the marks less than the reserve while it fits", () => {
         for (let foot = 324; foot <= 900; foot += 7)
             assert.ok(rail(120, 1000, 40, foot, 132, 32).room >= 132, String(foot));
+    });
+});
+
+test.describe("trayLimit", () => {
+    test.it("leaves the setting alone while every icon has room", () => {
+        assert.strictEqual(trayLimit(5, 8, 400, 26), 8);
+    });
+
+    test.it("gives up a slot for the count when the rail is short", () => {
+        assert.strictEqual(trayLimit(8, 8, 160, 26), 5);
+    });
+
+    test.it("folds everything behind the count when only one slot fits", () => {
+        assert.strictEqual(trayLimit(3, 8, 30, 26), 0);
     });
 });

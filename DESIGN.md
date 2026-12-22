@@ -2218,7 +2218,7 @@ battery each place shows the time alone. The low-battery anomaly stays only for 
 where the battery can be out of view: the pill steps back for the island, and `off` shows
 nothing. The clock style `off` and the sidebar's battery toggle still hide each half, and bare
 mode draws no glance outside the rail. `wide` widens the rail but not its workspace marks. This
-bends 2.1 for two readings everyone asks for; nothing else joins them at rest.
+bends 2.1 for two readings everyone asks for; the tray (below) is the only other thing at rest.
 
 **THE RAIL ONLY, 2026-11-27 (#923): the full column is retired.** The sidebar is always the
 rail. `Appearance.sizes.sidebarRail` is fixed true, so a saved `sidebar.style: "full"` reads as
@@ -2227,9 +2227,18 @@ keeps `railOpen` at 0. The full body's code stays in `Sidebar.qml` until its con
 home (sound, network, Bluetooth and battery go to quick controls in #903); it is never visible,
 so it takes no input, and its workspace plates are not built at all. Its status icons still
 supply the menus the rail's marks open. Every menu asked of the rail opens beside it at the item
-that asked: the time, the date, the AI limit bars or the mark; a menu with no item on the rail
-(a tray app, or sound while no mark shows) opens at the rail's head or foot. Settings lost the
+that asked: the time, the date, a tray icon or the mark; a menu with no item on the rail
+(sound while no mark shows) opens at the rail's foot. Settings lost the
 style choice and every row that only changed the open column.
+
+**THE TRAY ON THE RAIL, 2026-12-22 (#1119).** The AI limit bars left the sidebar for good, with
+their menu and settings; the desktop widget is the one place they live. The rail's head holds the
+tray instead, small: one mark per app, drawn to the rail's width. A named glyph wears the dim text
+colour; a picture the app draws itself keeps its own colours when `workspaces.iconMode` is
+`colour`, because its unread badge is drawn into it and a tint wipes the badge out. A press opens the app, a right press or a
+hold opens its menu beside the icon. The tray takes at most the top third of the rail or
+`sidebar.tray.max` icons; the rest sit behind a `+N`. With the clock at `rail top` it starts under
+the clock.
 
 **BARE, same day, the rest of the promise.** `edge.bare` is the chrome's master switch: the
 chassis draws nothing on any screen (a full-window hole, zero inset, zero radius, no

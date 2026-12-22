@@ -135,34 +135,6 @@ function paceWords(note) {
     return "Right on pace";
 }
 
-function compactEntries(providers) {
-    var out = [];
-    for (var i = 0; i < (providers || []).length; i++) {
-        var p = providers[i];
-        var primary = p.primary || [];
-        if (primary.length === 0)
-            continue;
-        out.push({
-            id: p.id,
-            name: p.name || (PROVIDER_META[p.id] ? PROVIDER_META[p.id].name : p.id),
-            windows: primary
-        });
-    }
-    return out;
-}
-
-var BAR_HEIGHTS = {
-    small: { rail: 48, full: 36 },
-    normal: { rail: 76, full: 56 },
-    tall: { rail: 112, full: 80 },
-    huge: { rail: 156, full: 110 }
-};
-
-function barHeight(size, rail) {
-    var entry = BAR_HEIGHTS[size] || BAR_HEIGHTS.tall;
-    return rail ? entry.rail : entry.full;
-}
-
 function minutesOr(value, fallback) {
     var n = value === undefined || value === null ? NaN : Number(value);
     return Math.max(1, isFinite(n) ? n : fallback);
@@ -297,15 +269,6 @@ function knownProviders() {
     var out = [];
     for (var i = 0; i < PROVIDER_ORDER.length; i++)
         out.push({ id: PROVIDER_ORDER[i], name: PROVIDER_META[PROVIDER_ORDER[i]].name });
-    return out;
-}
-
-function unionIds(first, second) {
-    var all = (first || []).concat(second || []);
-    var out = [];
-    for (var i = 0; i < PROVIDER_ORDER.length; i++)
-        if (all.indexOf(PROVIDER_ORDER[i]) >= 0)
-            out.push(PROVIDER_ORDER[i]);
     return out;
 }
 

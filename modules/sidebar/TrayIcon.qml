@@ -36,7 +36,7 @@ Item {
 
         AppMark {
             anchors.centerIn: parent
-            size: Appearance.sizes.trayIcon
+            size: Appearance.sizes.trayRailIcon
             spec: Tray.markFor(root.item)
             fits: AppIcons.fits
             onMeasured: (path, box) => AppIcons.recordFit(path, box)

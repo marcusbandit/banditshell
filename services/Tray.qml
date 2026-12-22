@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
+import qs.config
 
 Singleton {
     id: root
@@ -45,16 +46,21 @@ Singleton {
 
     function markFor(item: var): string {
         const id = item?.id ?? "";
-        if (!id) {
-            const bare = item?.icon ?? "";
-            return bare ? `mono:${bare}` : "";
-        }
+        if (!id)
+            return root.artFor(item?.icon ?? "");
         const cls = root.classFor(id);
         const picked = AppIcons.markFor(id) || AppIcons.markFor(id.toLowerCase()) || (cls ? AppIcons.markFor(cls) : "");
         if (picked)
             return picked;
-        const art = item?.icon ?? "";
-        return art ? `mono:${art}` : "";
+        return root.artFor(item?.icon ?? "");
+    }
+
+    function artFor(art: string): string {
+        if (!art)
+            return "";
+        const drawnByApp = !art.startsWith("image://icon/");
+        const colourful = Config.values.sidebar.workspaces.iconMode === "colour";
+        return `${drawnByApp && colourful ? "image" : "mono"}:${art}`;
     }
 
     function urgent(item: var): bool {

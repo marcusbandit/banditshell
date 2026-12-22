@@ -684,8 +684,6 @@ Singleton {
                 claude: true,
                 antigravity: true,
                 codex: false,
-                sidebar: true,
-                size: "tall",
                 minutes: 2,
                 antigravityMinutes: 15
             },

@@ -7,6 +7,7 @@ import qs.components
 import qs.services
 import qs.modules.controls
 import qs.modules.menu.content
+import "placement.js" as Placement
 
 Item {
     id: root
@@ -17,6 +18,8 @@ Item {
     property string hoveredKey: ""
 
     property bool menusShown: false
+
+    property real room: Infinity
 
     onHoveredKeyChanged: {
         root.markItem(root.hoveredKey);
@@ -35,8 +38,9 @@ Item {
     readonly property string moreKey: "tray:more"
 
     readonly property var everything: Config.values.sidebar.tray.enabled ? Tray.items : []
-    readonly property var shown: root.everything.slice(0, Config.values.sidebar.tray.max)
-    readonly property var folded: root.everything.slice(Config.values.sidebar.tray.max)
+    readonly property int limit: Placement.trayLimit(root.everything.length, Config.values.sidebar.tray.max, root.room, root.pitch)
+    readonly property var shown: root.everything.slice(0, root.limit)
+    readonly property var folded: root.everything.slice(root.limit)
     readonly property int slotCount: root.shown.length + (root.folded.length > 0 ? 1 : 0)
 
     function markItem(key: string): void {
