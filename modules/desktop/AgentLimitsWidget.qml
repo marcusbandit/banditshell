@@ -30,7 +30,8 @@ DeskWidget {
     }
 
     function surplusColor(base: color, level: int): color {
-        return Appearance.saturate(base, level);
+        const tone = Logic.surplusTone(base.hslHue, base.hslSaturation, base.hslLightness, level, Appearance.light);
+        return Appearance.hsl(tone.hue, tone.saturation, tone.lightness);
     }
 
     function tightest(windows: var): var {

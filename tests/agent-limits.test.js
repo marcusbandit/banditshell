@@ -291,6 +291,28 @@ test("the daily bar counts every saved day in full, however many days are left",
     assert.deepEqual([6, 5, 3, 0].map(surplusWith), [0, 1, 3, 6]);
 });
 
+test("every saved day makes the surplus colour brighter, and never red", () => {
+    const luminance = ({ hue, saturation, lightness }) => {
+        const channel = n => {
+            const k = (n + hue * 12) % 12;
+            const v = lightness - saturation * Math.min(lightness, 1 - lightness) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+    };
+    for (const [hue, saturation, lightness] of [[0.041, 0.63, 0.6], [0.699, 0.49, 0.65]]) {
+        let last = luminance({ hue, saturation, lightness });
+        for (const level of [1, 2, 3, 4]) {
+            const tone = Logic.surplusTone(hue, saturation, lightness, level, false);
+            assert.equal(tone.saturation, 1);
+            assert.ok(tone.hue > 30 / 360 && tone.hue < 300 / 360);
+            assert.ok(luminance(tone) > last * 1.05, `level ${level} is brighter`);
+            last = luminance(tone);
+        }
+    }
+    assert.deepEqual(Logic.surplusTone(-1, 0, 1, 6, false), Logic.surplusTone(0.041, 0.63, 0.6, 4, false));
+});
+
 test("unionIds keeps the provider order and drops repeats", () => {
     assert.deepEqual(Array.from(Logic.unionIds(["codex", "claude"], ["claude", "antigravity", "other"])), ["claude", "antigravity", "codex"]);
 });
