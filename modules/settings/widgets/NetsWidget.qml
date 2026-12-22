@@ -36,7 +36,8 @@ Column {
     function join(n: var): void {
         if (n.connected)
             return SettingsView.openPin("net", n.name, n.name);
-        if (n.known || !Network.secured(n)) {
+        const refused = Network.failedName === n.name && Network.failureKind(Network.failedReason) === "password";
+        if (n.known && !refused || !Network.secured(n)) {
             root.asking = "";
             return Network.join(n, "");
         }
@@ -215,13 +216,14 @@ Column {
                 Component {
                     id: secret
 
-                    Row {
+                    Item {
                         id: asker
 
                         property string typed: ""
                         readonly property bool enough: asker.typed.length >= 8
 
-                        spacing: Appearance.padding.small
+                        width: parent.width
+                        implicitHeight: line.height
                         Component.onCompleted: field.take()
 
                         function send(): void {
@@ -229,26 +231,37 @@ Column {
                                 Network.join(net.modelData, asker.typed);
                         }
 
-                        SettingsSecret {
-                            id: field
-
-                            Accessible.name: `Password for ${net.name}`
-                            boxWidth: asker.parent.width - 38 - go.width - asker.spacing
-                            boxHeight: SettingsLook.control
-                            text: asker.typed
-                            alarm: net.failed
-                            onEdited: text => asker.typed = text
-                            onAccepted: asker.send()
+                        MouseArea {
+                            Accessible.ignored: true
+                            anchors.fill: parent
                         }
 
-                        SettingsButton {
-                            id: go
+                        Row {
+                            id: line
 
-                            anchors.verticalCenter: parent.verticalCenter
-                            style: "accent"
-                            text: net.busy ? "Joining" : "Join"
-                            interactive: asker.enough && !net.busy
-                            onClicked: asker.send()
+                            spacing: Appearance.padding.small
+
+                            SettingsSecret {
+                                id: field
+
+                                Accessible.name: `Password for ${net.name}`
+                                boxWidth: asker.width - 38 - go.width - line.spacing
+                                boxHeight: SettingsLook.control
+                                text: asker.typed
+                                alarm: net.failed
+                                onEdited: text => asker.typed = text
+                                onAccepted: asker.send()
+                            }
+
+                            SettingsButton {
+                                id: go
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                style: "accent"
+                                text: net.busy ? "Joining" : "Join"
+                                interactive: asker.enough && !net.busy
+                                onClicked: asker.send()
+                            }
                         }
                     }
                 }
