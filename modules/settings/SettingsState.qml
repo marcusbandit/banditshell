@@ -7,6 +7,7 @@ import qs.config
 import qs.services
 import "catalogue.js" as Catalogue
 import "durations.js" as Durations
+import "launcher-place.js" as LauncherPlace
 import "../../services/dictation-events.js" as DictationEvents
 import "screens.js" as Screens
 import "settings-store.js" as Store
@@ -187,6 +188,7 @@ Singleton {
             aiBackend: "launcher.ai.backend",
             aiModel: "launcher.ai.model",
             aiAddress: "launcher.ai.openaiAddress",
+            aiOllama: "launcher.ai.ollamaAddress",
             keepFresh: "network.keepListFresh",
             netCheck: "network.checkForInternet",
             portalUri: "network.portalUri",
@@ -314,10 +316,19 @@ Singleton {
             systemRecordingFolder: "launcher.systemControls.recordingFolder",
             currency: "launcher.currency",
             launcherIcon: "launcher.iconSize",
+            alphabetIcon: "launcher.alphabet.icon",
+            alphabetW: "launcher.alphabet.width",
+            alphabetFavourites: "launcher.alphabet.favourites",
+            shellRecent: "launcher.shell.recent",
+            shellKeys: "launcher.shell.keys",
+            shellActions: "launcher.shell.actions",
+            shellTray: "launcher.shell.tray",
+            shellWorkspaces: "launcher.shell.workspaces",
             halfLife: "launcher.halfLifeDays",
             scriptsFolder: "launcher.powerTools.scriptsFolder",
             projectFolders: "launcher.powerTools.projectFolders",
             projectDepth: "launcher.powerTools.projectDepth",
+            projectSkip: "launcher.powerTools.projectSkip",
             noteFolders: "launcher.powerTools.noteFolders",
             noteVault: "launcher.powerTools.noteVault",
             noteSkip: "launcher.powerTools.noteSkip",
@@ -1442,7 +1453,24 @@ Singleton {
     }
 
     readonly property string wifiNet: Network.enabled && Network.connected ? Network.activeName : ""
-    readonly property real launcherPlaced: Panels.host?.forScreen(Settings.screenName)?.launcher?.placedAt ?? -1
+    readonly property real screenHeight: Quickshell.screens.find(s => s.name === Settings.screenName)?.height ?? 0
+    readonly property real launcherPlaced: root.screenHeight > 0 ? root.launcherBox(root.screenHeight).placed : -1
+
+    function launcherBox(height: real): var {
+        return LauncherPlace.box({
+            height,
+            at: root.v("searchAt"),
+            icon: root.v("launcherIcon"),
+            row: Appearance.sizes.rowHeight,
+            inset: Appearance.sizes.border,
+            melt: Appearance.sizes.melt,
+            field: Appearance.font.line.normal,
+            header: Appearance.font.line.small,
+            small: Appearance.padding.small,
+            normal: Appearance.padding.normal,
+            large: Appearance.padding.large
+        });
+    }
 
     readonly property string reach: !Network.managerRunning ? "unknown" : Network.online ? "online" : Network.reachLabel() || (Network.linked ? "checking" : "offline")
 
@@ -1571,7 +1599,7 @@ Singleton {
             missing: `${(Assistant.agentInfo?.name ?? "")} is not installed`
         })[Assistant.phase] ?? "" : ""
     readonly property string aiAddressNote: Assistant.keyHeld ? "plain http, so the key is not sent" : ""
-    readonly property string aiModelNote: Assistant.autoNote || (Assistant.modelName ? `${Assistant.modelName} in use` : "")
+    readonly property string aiModelNote: Assistant.autoNote || (Assistant.modelName ? `Using ${Assistant.modelName}` : "")
 
     readonly property string polkitNote: Polkit.serving ? "the shell asks" : "another program asks"
     readonly property string ratesNote: Currency.date ? `rates from ${Currency.date}` : "no rates yet"
