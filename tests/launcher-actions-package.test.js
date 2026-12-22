@@ -10,7 +10,8 @@ function lib(file, names) {
     return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
 
-const Search = lib("modules/launcher/search.js", ["parentQuery", "sectioned", "secondaryAction", "aliasTarget", "aliasesById"]);
+const Search = lib("modules/launcher/search.js", ["parentQuery", "sectioned", "secondaryAction"]);
+const Aliases = lib("services/launcher-aliases.js", ["aliasTarget", "aliasesById"]);
 const Chords = lib("services/chords.js", ["hotkeyCommand", "toggleStep", "sameChord"]);
 const Protocol = lib("services/plugin-protocol.js", ["withoutCommands", "commandOf"]);
 
@@ -94,12 +95,12 @@ test.describe("disabled aliases", () => {
     const aliases = { ff: { id: "app:firefox", label: "Firefox" }, tm: { id: "app:term", label: "Term", off: true } };
 
     test.it("do not resolve when typed", () => {
-        assert.strictEqual(Search.aliasTarget(aliases, "ff"), "app:firefox");
-        assert.strictEqual(Search.aliasTarget(aliases, "tm"), "");
+        assert.strictEqual(Aliases.aliasTarget(aliases, "ff"), "app:firefox");
+        assert.strictEqual(Aliases.aliasTarget(aliases, "tm"), "");
     });
 
     test.it("are not shown as the alias of their row", () => {
-        assert.deepStrictEqual(Search.aliasesById(aliases), { "app:firefox": "ff" });
+        assert.deepStrictEqual(Aliases.aliasesById(aliases), { "app:firefox": "ff" });
     });
 });
 

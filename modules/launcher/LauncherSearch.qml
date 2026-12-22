@@ -9,6 +9,7 @@ import qs.services
 import qs.modules.settings
 import qs.modules.launcher.sources
 import "search.js" as Search
+import "../../services/launcher-aliases.js" as Aliases
 import "prefixes.js" as Prefixes
 import "shellcli.js" as ShellCli
 import "../files/marks.js" as Marks
@@ -1181,9 +1182,9 @@ QtObject {
         return row.kind === "app" ? row.entry.name : row.label;
     }
 
-    readonly property string aliasId: Search.aliasTarget(Config.values.launcher.aliases, root.text)
+    readonly property string aliasId: Aliases.aliasTarget(Config.values.launcher.aliases, root.text)
     readonly property var aliasRow: root.aliasId ? root.rowById(root.aliasId) : null
-    readonly property var aliasOf: Search.aliasesById(Config.values.launcher.aliases)
+    readonly property var aliasOf: Aliases.aliasesById(Config.values.launcher.aliases)
 
     function withAlias(kind: string, rows: var): var {
         const hit = root.aliasRow;
