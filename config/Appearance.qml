@@ -19,7 +19,7 @@ Singleton {
 
     readonly property bool oled: root.config.colour.oled === true && !root.light
 
-    readonly property var theme: root.light ? Scheme.lightTheme(root.chosenTheme) : root.oled ? Scheme.oledTheme(root.chosenTheme, Math.ceil(root.config.colour.surface)) : root.chosenTheme
+    readonly property var theme: Scheme.dressed(root.chosenTheme, root.light, root.oled, root.config.colour.surface)
 
     readonly property real surfaceAlpha: root.oled ? 1 : root.config.material.surfaceAlpha
 
@@ -140,7 +140,10 @@ Singleton {
     }
 
     function glassAt(i: real, alpha: real): color {
-        const c = root.rampAt(i, 1);
+        return root.glassOf(root.rampAt(i, 1), alpha);
+    }
+
+    function glassOf(c: color, alpha: real): color {
         const grey = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         const keep = Math.max(0, Math.min(1, root.config.material.surfaceHue));
         return Qt.rgba(grey + (c.r - grey) * keep, grey + (c.g - grey) * keep, grey + (c.b - grey) * keep, alpha);

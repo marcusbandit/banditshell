@@ -2,4 +2,6 @@ module qs.modules.settings.scenes
 MiniDesk 1.0 MiniDesk.qml
 RoundFrame 1.0 RoundFrame.qml
 SceneClock 1.0 SceneClock.qml
+ShellSample 1.0 ShellSample.qml
+ThemeFile 1.0 ThemeFile.qml
 WindowScene 1.0 WindowScene.qml

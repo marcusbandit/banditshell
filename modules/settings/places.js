@@ -109,13 +109,9 @@ const COMPUTER = [
     },
     {
         id: "colours", name: "Colour and text", icon: "palette", kw: "theme look appearance",
-        top: ["scheme", "oled", "w:themes", "fontBase", "font"],
+        top: ["scheme", "oled", "w:themes", "w:themeEditor", "surface", "surfaceAlpha", "hues", "fontBase", "font", "iconFont", "iconScale", "accent"],
         more: [
-            { t: "Icons", rows: ["iconFont", "iconScale"] },
-            { t: "Accent colour", rows: ["accent", "hues", "fromWall"] },
-            { t: "Panels", rows: ["surface", "surfaceAlpha"] },
-            { t: "Day and night themes", rows: ["lightTheme", "darkTheme"] },
-            { t: "Make a theme", rows: ["w:themeEditor"] },
+            { t: "Day and night themes", rows: ["lightTheme", "darkTheme", "fromWall"] },
             { t: "Accessibility", from: ["access", ""] }
         ]
     },

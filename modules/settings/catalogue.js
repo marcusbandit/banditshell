@@ -218,7 +218,7 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { icon: "dark_mode", label: "Light or dark", k: "scheme", kind: "seg", o: ["light", "dark", "auto"], cfg: "colour.mode", state: s => s.schemeDetail, extra: { icon: "schedule", tip: "set night light’s schedule", act: "nightSchedule" }, kw: "dark mode dark apps light mode night theme colour scheme apps appearance auto" },
-                { icon: "contrast", label: "OLED black", k: "oled", kind: "toggle", cfg: "colour.oled", dis: s => s.lightShell, kw: "oled amoled pure black true black dark panels screen pixels off" },
+                { icon: "contrast", label: "OLED black", k: "oled", kind: "toggle", cfg: "colour.oled", dis: s => s.lightShell, state: s => s.lightShell ? "only when dark" : "", kw: "oled amoled pure black true black dark panels screen pixels off" },
                 { kind: "w", w: "themes", kw: "theme palette" },
                 { kind: "w", w: "themeEditor", kw: "theme editor studio custom colours create own theme save" },
                 { icon: "light_mode", label: "Light theme", k: "lightTheme", kind: "choice", o: s => s.themeChoices, cfg: "colour.lightTheme", kw: "theme light mode day set as light theme" },
@@ -226,8 +226,8 @@ const PAGES_SOURCE = {
                 { icon: "colorize", label: "Match wallpaper colour", k: "fromWall", kind: "toggle", cfg: "themeFromWallpaper", state: s => s.v("fromWall") ? s.wallName : "", kw: "theme from wallpaper" },
                 { icon: "format_color_fill", label: "Highlight strength", k: "accent", kind: "seg", o: [["dim", "soft"], ["mid", "normal"], ["bright", "strong"]], swatches: true, cfg: "colour.accent", kw: "accent strength dim mid bright" },
                 { icon: "colors", label: "Colour coding", k: "hues", kind: "seg", o: [["off", "off"], ["panels", "panels"], ["everywhere", "everywhere"]], cfg: "colour.hues", kw: "colour coding hues colourful icons system colours network bluetooth sound brightness memory processor flat grey" },
-                { icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
-                { icon: "opacity", label: "Panel transparency", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, dis: s => s.v("oled") && !s.lightShell, cfg: "material.surfaceAlpha", kw: "transparency" }
+                { icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, state: s => s.v("oled") && !s.lightShell ? "black while OLED black is on" : "", cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
+                { icon: "opacity", label: "Panel transparency", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, dis: s => s.v("oled") && !s.lightShell, state: s => s.v("oled") && !s.lightShell ? "black while OLED black is on" : "", cfg: "material.surfaceAlpha", kw: "transparency" }
             ] }
         ]
     },

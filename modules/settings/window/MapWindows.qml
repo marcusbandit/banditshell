@@ -71,6 +71,7 @@ MapBlock {
 
             required property int index
 
+            readonly property bool front: pane.index === 0 && root.map.subject === "colours" && SettingsState.v("pushBorders")
             readonly property real split: Math.round(root.height * 0.62)
 
             y: pane.index ? pane.split + root.map.gap / 2 : 0
@@ -80,8 +81,8 @@ MapBlock {
             opacity: 1 - root.focal
             radius: root.radius
             color: root.skin
-            stroke: root.outline
-            strokeWidth: root.outlineWidth
+            stroke: pane.front && !root.hot ? Appearance.colour.accent : root.outline
+            strokeWidth: pane.front ? 2 : root.outlineWidth
 
             SquircleRect {
                 id: strip

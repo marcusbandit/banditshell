@@ -1,5 +1,6 @@
 module qs.modules.settings
 AppPicker 1.0 AppPicker.qml
+HueTrack 1.0 HueTrack.qml
 KeyCaps 1.0 KeyCaps.qml
 MiniWorkspaces 1.0 MiniWorkspaces.qml
 ModeIpc 1.0 ModeIpc.qml
