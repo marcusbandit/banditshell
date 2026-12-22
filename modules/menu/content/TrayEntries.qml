@@ -52,6 +52,9 @@ Column {
                 width: entry.width
                 visible: !entry.divider
 
+                Accessible.checkable: entry.button !== QsMenuButtonType.None
+                Accessible.checked: entry.ticked
+
                 iconSource: entry.modelData?.icon ?? ""
                 label: entry.modelData?.text ?? ""
                 interactive: entry.modelData?.enabled ?? false
@@ -65,6 +68,7 @@ Column {
 
                 Toggle {
                     visible: entry.button === QsMenuButtonType.CheckBox
+                    Accessible.name: entry.modelData?.text ?? ""
                     checked: entry.ticked
                     onToggled: entry.modelData?.triggered()
                 }

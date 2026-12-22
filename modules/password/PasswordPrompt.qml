@@ -151,6 +151,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -160,6 +162,9 @@ Item {
 
     Item {
         id: panel
+
+        Accessible.role: Accessible.Dialog
+        Accessible.name: root.ask.secret
 
         readonly property real bandY: root.height - root.inset
         readonly property real centredY: Math.max(root.inset, (root.height - panel.height) / 2)
@@ -175,6 +180,7 @@ Item {
         enabled: root.open
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
         }
 
@@ -290,6 +296,8 @@ Item {
                         Toggle {
                             id: choice
 
+                            Accessible.name: root.ask.choice
+
                             anchors.verticalCenter: parent.verticalCenter
                             checked: root.source.choiceChosen
 
@@ -297,6 +305,7 @@ Item {
                         }
 
                         StyledText {
+                            Accessible.ignored: true
                             width: Math.min(implicitWidth, page.width - choice.width - Appearance.padding.normal)
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.ask.choice
@@ -327,6 +336,10 @@ Item {
                     height: Appearance.font.line.small + Appearance.padding.small
 
                     Row {
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.detailed ? "Hide details" : "Details"
+                        Accessible.onPressAction: if (root.open)
+                            root.detailed = !root.detailed
                         anchors.left: parent.left
                         anchors.leftMargin: Appearance.padding.normal
                         anchors.verticalCenter: parent.verticalCenter
@@ -341,6 +354,7 @@ Item {
                         }
 
                         StyledText {
+                            Accessible.ignored: true
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.detailed ? "Hide details" : "Details"
                             color: moreHover.hovered ? Appearance.colour.text : Appearance.colour.textFaint
@@ -388,6 +402,11 @@ Item {
     component Action: Row {
         id: action
 
+        Accessible.role: Accessible.Button
+        Accessible.name: action.label
+        Accessible.onPressAction: if (root.open)
+            action.pressed()
+
         property string label: ""
         property string cap: ""
         property bool strong: false
@@ -398,6 +417,7 @@ Item {
         spacing: Appearance.padding.normal
 
         StyledText {
+            Accessible.ignored: true
             anchors.verticalCenter: parent.verticalCenter
             text: action.label
             color: action.strong || actionHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
@@ -444,6 +464,8 @@ Item {
 
         StyledText {
             id: capText
+
+            Accessible.ignored: true
 
             anchors.centerIn: parent
             text: cap.text

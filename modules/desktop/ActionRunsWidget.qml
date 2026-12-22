@@ -233,6 +233,7 @@ DeskWidget {
             StyledText {
                 visible: glance.extra > 0
                 text: `+${glance.extra}`
+                Accessible.name: `${glance.extra} more`
                 color: Appearance.colour.textFaint
                 font.pixelSize: Appearance.font.size.small
             }
@@ -292,6 +293,9 @@ DeskWidget {
         }
 
         Gauge {
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `${Math.round(line.progress * 100)}% done`
+
             width: parent.width
             implicitHeight: 4
             visible: line.live
@@ -486,6 +490,9 @@ DeskWidget {
         }
 
         Gauge {
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `${Math.round(run.progress * 100)}% done`
+
             width: parent.width
             implicitHeight: 4
             visible: !run.staged
@@ -527,6 +534,9 @@ DeskWidget {
 
                     required property int index
                     readonly property var lane: run.parts[part.index] ?? ({})
+
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: `${part.lane.name ?? "Job"} ${part.lane.state ?? ""}`
 
                     width: (track.width - track.gap * (run.parts.length - 1)) / Math.max(1, run.parts.length)
                     height: track.height

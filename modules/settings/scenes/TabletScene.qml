@@ -8,6 +8,9 @@ import "../boards.js" as Boards
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Tablet preview"
+
     readonly property real stageHeight: 260
 
     readonly property var output: Monitors.active.find(m => m.name.startsWith("eDP")) ?? Monitors.active[0] ?? null

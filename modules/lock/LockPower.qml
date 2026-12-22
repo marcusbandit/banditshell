@@ -127,6 +127,32 @@ Item {
                 delegate: Item {
                     id: choice
 
+                    Accessible.role: Accessible.Button
+                    Accessible.name: choice.modelData.label.charAt(0).toUpperCase() + choice.modelData.label.slice(1)
+                    Accessible.description: choice.armed ? "Press again" : ""
+                    Accessible.onPressAction: choice.press()
+
+                    property bool armed: false
+
+                    function press(): void {
+                        if (!root.open)
+                            return;
+                        if (!choice.armed) {
+                            choice.armed = true;
+                            disarm.restart();
+                            return;
+                        }
+                        choice.armed = false;
+                        root.run(choice.modelData.key);
+                    }
+
+                    Timer {
+                        id: disarm
+
+                        interval: 4000
+                        onTriggered: choice.armed = false
+                    }
+
                     required property var modelData
                     required property int index
 

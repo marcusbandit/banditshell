@@ -23,6 +23,43 @@ Item {
     signal moved(int value)
     signal committed(int value)
 
+    Accessible.ignored: true
+
+    Item {
+        id: treeField
+
+        property int value: 0
+        readonly property int from: root.from
+        readonly property int to: root.to
+        readonly property int stepSize: 1
+
+        anchors.fill: parent
+
+        Accessible.role: Accessible.SpinBox
+        Accessible.name: root.Accessible.name
+        Accessible.focusable: root.keyable
+        Accessible.onIncreaseAction: treeField.nudge(1)
+        Accessible.onDecreaseAction: treeField.nudge(-1)
+        Accessible.onPressAction: if (root.enabled)
+            root.edit("")
+
+        function nudge(units: int): void {
+            if (root.enabled && !root.typing)
+                root.nudge(units);
+        }
+
+        onValueChanged: if (root.enabled && !root.typing && treeField.value !== root.shown) {
+            root.hold();
+            root.step(Math.max(root.from, Math.min(root.to, treeField.value)));
+            root.release();
+            treeField.value = root.shown;
+        }
+
+        Binding on value {
+            value: root.shown
+        }
+    }
+
     property bool typing: false
 
     readonly property bool keyable: !root.typing
@@ -200,6 +237,8 @@ Item {
     StyledText {
         id: digits
 
+        Accessible.ignored: true
+
         anchors.centerIn: parent
 
         visible: !root.typing
@@ -210,6 +249,9 @@ Item {
 
     TextInput {
         id: entry
+
+        Accessible.role: Accessible.EditableText
+        Accessible.name: root.Accessible.name
 
         readonly property bool typable: true
 
@@ -238,6 +280,8 @@ Item {
 
     MouseArea {
         id: pointer
+
+        Accessible.ignored: true
 
         property real fromY: 0
         property int startValue: 0

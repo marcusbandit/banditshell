@@ -5,6 +5,8 @@ import qs.components
 Row {
     id: root
 
+    Accessible.ignored: true
+
     property real value: 0
     property real from: 0
     property real to: 1
@@ -44,6 +46,8 @@ Row {
 
     Slider {
         id: bar
+
+        Accessible.name: root.Accessible.name
 
         anchors.verticalCenter: parent.verticalCenter
         width: root.track

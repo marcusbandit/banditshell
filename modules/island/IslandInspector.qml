@@ -1145,6 +1145,8 @@ Scope {
                         Button {
                             id: closeButton
 
+                            Accessible.name: "Close"
+
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             icon: "close"
@@ -1198,6 +1200,16 @@ Scope {
                                 Item {
                                     id: row
 
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: row.modelData.name
+                                    Accessible.selected: row.current
+                                    Accessible.onPressAction: row.press()
+
+                                    function press(): void {
+                                        card.forceActiveFocus();
+                                        root.apply(row.index);
+                                    }
+
                                     required property var modelData
                                     required property int index
 
@@ -1213,6 +1225,8 @@ Scope {
                                     }
 
                                     StyledText {
+                                        Accessible.ignored: true
+
                                         x: Appearance.padding.normal
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - x - number.width - Appearance.padding.normal * 2
@@ -1224,6 +1238,8 @@ Scope {
                                     StyledText {
                                         id: number
 
+                                        Accessible.ignored: true
+
                                         anchors.right: parent.right
                                         anchors.rightMargin: Appearance.padding.normal
                                         anchors.verticalCenter: parent.verticalCenter
@@ -1234,13 +1250,12 @@ Scope {
                                     MouseArea {
                                         id: rowPress
 
+                                        Accessible.ignored: true
+
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            card.forceActiveFocus();
-                                            root.apply(row.index);
-                                        }
+                                        onClicked: row.press()
                                     }
                                 }
                             }
@@ -1253,11 +1268,15 @@ Scope {
                             spacing: Appearance.padding.normal
 
                             StyledText {
+                                Accessible.ignored: true
+
                                 text: "voice"
                                 color: Appearance.colour.textFaint
                             }
 
                             Segments {
+                                Accessible.name: "Voice"
+
                                 width: parent.width
                                 options: ["off", "listening", "processing", "discarded", "partly"]
                                 current: Math.max(0, ["off", "listening", "processing", "discarded", "partly"].indexOf(root.voice))
@@ -1314,6 +1333,8 @@ Scope {
                                 height: timingToggle.implicitHeight
 
                                 StyledText {
+                                    Accessible.ignored: true
+
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "new ones time out"
                                     color: Appearance.colour.textDim
@@ -1321,6 +1342,8 @@ Scope {
 
                                 Toggle {
                                     id: timingToggle
+
+                                    Accessible.name: "New notifications time out"
 
                                     anchors.right: parent.right
                                     checked: root.timing
@@ -1443,6 +1466,8 @@ Scope {
                                 height: pinToggle.implicitHeight
 
                                 StyledText {
+                                    Accessible.ignored: true
+
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "overview pinned open"
                                     color: Appearance.colour.textDim
@@ -1451,6 +1476,8 @@ Scope {
                                 Toggle {
                                     id: pinToggle
 
+                                    Accessible.name: "Pin overview open"
+
                                     anchors.right: parent.right
                                     checked: root.island?.pinned ?? false
                                     onToggled: root.island.pinned = !root.island.pinned
@@ -1458,6 +1485,8 @@ Scope {
                             }
 
                             StyledText {
+                                Accessible.ignored: true
+
                                 text: "held part way open"
                                 color: Appearance.colour.textFaint
                             }
@@ -1468,6 +1497,8 @@ Scope {
 
                                 Slider {
                                     id: hold
+
+                                    Accessible.name: "Overview open amount"
 
                                     anchors.left: parent.left
                                     anchors.right: letGo.left

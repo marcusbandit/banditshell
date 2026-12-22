@@ -9,6 +9,9 @@ import "../../../components/squircle.js" as Squircle
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Frame preview"
+
     readonly property real stageHeight: 220
 
     readonly property real band: Appearance.bare ? 0 : Appearance.sizes.border * 0.5
@@ -118,6 +121,7 @@ Item {
                 }
 
                 Toggle {
+                    Accessible.ignored: true
                     checked: true
                     scale: 0.6
                     transformOrigin: Item.Left

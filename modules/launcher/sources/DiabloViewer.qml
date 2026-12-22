@@ -8,6 +8,9 @@ import qs.services
 FocusScope {
     id: root
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: "Picture viewer"
+
     property var files: []
     property int index: 0
     property string place: ""
@@ -72,6 +75,8 @@ FocusScope {
         color: Appearance.withAlpha(Appearance.colour.scrim, 0.9)
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.AllButtons
@@ -105,6 +110,8 @@ FocusScope {
             radius: Appearance.rounding.normal
 
             MouseArea {
+                Accessible.ignored: true
+
                 anchors.fill: parent
             }
         }
@@ -129,6 +136,8 @@ FocusScope {
     Button {
         id: shut
 
+        Accessible.name: "Close"
+
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: root.pad
@@ -140,6 +149,8 @@ FocusScope {
         model: root.several ? [back, forth, facts] : [facts]
 
         delegate: MouseArea {
+            Accessible.ignored: true
+
             required property Item modelData
 
             anchors.fill: modelData
@@ -148,6 +159,8 @@ FocusScope {
 
     Button {
         id: back
+
+        Accessible.name: "Previous picture"
 
         visible: root.several
         x: root.pad
@@ -159,6 +172,8 @@ FocusScope {
 
     Button {
         id: forth
+
+        Accessible.name: "Next picture"
 
         visible: root.several
         x: root.width - width - root.pad
@@ -194,6 +209,10 @@ FocusScope {
             TextEdit {
                 id: path
 
+                Accessible.role: Accessible.StaticText
+                Accessible.name: root.place || "File path"
+                Accessible.readOnly: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(Math.ceil(measure.advanceWidth) + 2, facts.width - take.width - Appearance.padding.small)
                 text: root.place
@@ -218,6 +237,8 @@ FocusScope {
 
             Button {
                 id: take
+
+                Accessible.name: root.copied ? "Copied" : "Copy path"
 
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.place !== ""

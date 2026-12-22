@@ -8,6 +8,12 @@ Item {
 
     signal requested(bool deliberate)
 
+    Accessible.role: Accessible.Button
+    Accessible.name: "Update"
+    Accessible.description: Update.headline
+    Accessible.onPressAction: if (root.enabled && root.visible)
+        root.requested(true)
+
     readonly property string state: Update.state
 
     readonly property bool busy: Update.busy

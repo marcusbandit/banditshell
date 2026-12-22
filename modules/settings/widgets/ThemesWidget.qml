@@ -70,6 +70,7 @@ Item {
             model: root.cards
 
             delegate: StyledText {
+                Accessible.ignored: true
                 required property var modelData
 
                 text: modelData.name
@@ -88,6 +89,23 @@ Item {
 
             delegate: Item {
                 id: card
+
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: card.modelData.name
+                Accessible.checkable: true
+                Accessible.checked: card.on
+                Accessible.onPressAction: card.press()
+                Accessible.onToggleAction: card.press()
+
+                function press(): void {
+                    if (card.modelData.wall) {
+                        SettingsState.set("fromWall", true);
+                        return;
+                    }
+                    if (root.fromWall)
+                        SettingsState.set("fromWall", false);
+                    SettingsState.set("theme", card.modelData.name);
+                }
 
                 required property var modelData
                 required property int index
@@ -129,6 +147,7 @@ Item {
                     spacing: Appearance.padding.small
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: card.modelData.name
                         color: card.modelData.foreground
@@ -156,15 +175,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (card.modelData.wall) {
-                            SettingsState.set("fromWall", true);
-                            return;
-                        }
-                        if (root.fromWall)
-                            SettingsState.set("fromWall", false);
-                        SettingsState.set("theme", card.modelData.name);
-                    }
+                    onClicked: card.press()
                 }
             }
         }

@@ -40,6 +40,7 @@ Column {
             spacing: Appearance.padding.small
 
             StyledText {
+                Accessible.ignored: true
                 width: parent.width - toggleCtl.width - Appearance.padding.small
                 text: toggleRow.modelData.label
                 color: Appearance.colour.textDim
@@ -49,6 +50,8 @@ Column {
 
             Toggle {
                 id: toggleCtl
+
+                Accessible.name: toggleRow.modelData.label
 
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -102,6 +105,7 @@ Column {
             spacing: Appearance.padding.small
 
             StyledText {
+                Accessible.ignored: true
                 text: choiceRow.modelData.label
                 color: Appearance.colour.textDim
             }
@@ -111,6 +115,8 @@ Column {
 
                 delegate: Segments {
                     id: rowCtl
+
+                    Accessible.name: choiceRow.modelData.label
 
                     required property int index
 
@@ -151,6 +157,8 @@ Column {
                 StyledText {
                     id: valueLabel
 
+                    Accessible.ignored: true
+
                     text: valueRow.modelData.label
                     color: Appearance.colour.textDim
                 }
@@ -165,6 +173,8 @@ Column {
 
             Slider {
                 id: valueCtl
+
+                Accessible.name: valueRow.modelData.label
 
                 property real own: valueRow.modelData.initial ?? 0
 

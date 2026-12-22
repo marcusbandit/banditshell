@@ -57,6 +57,8 @@ Item {
     Button {
         id: shut
 
+        Accessible.name: "Close"
+
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         icon: "close"

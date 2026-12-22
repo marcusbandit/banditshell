@@ -7,6 +7,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Config broken"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1.25
@@ -86,6 +89,8 @@ Item {
 
             Button {
                 id: shut
+
+                Accessible.name: "Close"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter

@@ -19,6 +19,8 @@ Item {
     StyledText {
         id: label
 
+        Accessible.ignored: true
+
         anchors.centerIn: parent
         text: root.text
         font.pixelSize: Appearance.font.size.small

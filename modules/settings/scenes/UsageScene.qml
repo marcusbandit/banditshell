@@ -10,6 +10,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Screen time preview"
+
     readonly property real stageHeight: 260
     readonly property var hours: SettingsState.usageHours
     readonly property int nowHour: new Date(SettingsState.tick).getHours()

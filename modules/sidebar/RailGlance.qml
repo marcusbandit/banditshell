@@ -69,12 +69,14 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: TimeFormat.hourPart(clock.date)
+                Accessible.ignored: true
                 font.pixelSize: root.timeSize
             }
 
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: TimeFormat.minutePart(clock.date)
+                Accessible.ignored: true
                 font.pixelSize: root.timeSize
             }
         }
@@ -89,6 +91,8 @@ Item {
 
             StyledText {
                 id: sideways
+
+                Accessible.ignored: true
 
                 anchors.centerIn: parent
                 text: TimeFormat.time(clock.date, false)
@@ -107,6 +111,7 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatDateTime(clock.date, "d")
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: Appearance.colour.textFaint
             }
@@ -115,6 +120,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !root.dayOnly
                 text: Qt.formatDateTime(clock.date, "MMM").toUpperCase()
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: Appearance.colour.textFaint
             }
@@ -131,6 +137,8 @@ Item {
             StyledText {
                 id: sidewaysDateText
 
+                Accessible.ignored: true
+
                 anchors.centerIn: parent
                 text: root.dayOnly ? Qt.formatDateTime(clock.date, "d") : Qt.formatDateTime(clock.date, "d MMM").toUpperCase()
                 font.pixelSize: Appearance.font.size.small
@@ -143,6 +151,9 @@ Item {
             id: cell
 
             readonly property real barWidth: Math.max(4, Math.round(Appearance.sizes.railWidth * 0.36))
+
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `Battery ${root.battery.percent}%${root.battery.charging ? ", charging" : ""}`
 
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Appearance.padding.small / 2
@@ -178,6 +189,7 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.battery.percent
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: root.battery.labelColour
             }
@@ -202,12 +214,14 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: TimeFormat.hourPart(clock.date)
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.normal
             }
 
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: TimeFormat.minutePart(clock.date)
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.normal
             }
         }
@@ -219,6 +233,13 @@ Item {
     }
 
     Item {
+        id: timePress
+
+        Accessible.role: Accessible.Button
+        Accessible.name: `Clock, ${TimeFormat.time(clock.date, false)}`
+        Accessible.onPressAction: if (timePress.enabled && timePress.visible)
+            root.clockRequested(true)
+
         x: 0
         y: root.timeItem ? root.timeItem.parent.y + root.timeItem.y : 0
         width: root.width
@@ -232,6 +253,13 @@ Item {
     }
 
     Item {
+        id: datePress
+
+        Accessible.role: Accessible.Button
+        Accessible.name: `Calendar, ${TimeFormat.dateText(clock.date, "headline")}`
+        Accessible.onPressAction: if (datePress.enabled && datePress.visible)
+            root.calendarRequested(true)
+
         x: 0
         y: root.dateItem ? root.dateItem.parent.y + root.dateItem.y : 0
         width: root.width

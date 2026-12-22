@@ -18,6 +18,8 @@ Column {
     StyledText {
         id: widest
 
+        Accessible.ignored: true
+
         visible: false
         text: "00 h 00 min"
     }

@@ -349,6 +349,8 @@ PanelWindow {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: m => {
@@ -463,6 +465,9 @@ PanelWindow {
 
     Item {
         id: desk
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Desktop widgets"
 
         anchors.fill: parent
         enabled: win.live

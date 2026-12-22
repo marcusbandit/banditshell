@@ -7,6 +7,8 @@ import "../../components/wheel-pass.js" as WheelPass
 Item {
     id: root
 
+    Accessible.ignored: true
+
     property real value: 0
     property real to: 1
     property real step: 0.05
@@ -35,6 +37,36 @@ Item {
         root.dragged = wanted / Math.max(0.0001, root.to);
         glide.value = root.dragged;
         root.moved(wanted);
+    }
+
+    Item {
+        id: treeSlider
+
+        property real value: 0
+        readonly property real from: 0
+        readonly property real to: root.to
+        readonly property real stepSize: root.step
+
+        anchors.fill: parent
+
+        Accessible.role: Accessible.Slider
+        Accessible.name: root.Accessible.name
+        Accessible.onIncreaseAction: treeSlider.adjust(1)
+        Accessible.onDecreaseAction: treeSlider.adjust(-1)
+
+        function adjust(steps: int): void {
+            if (root.enabled)
+                root.ask(root.value + steps * root.step);
+        }
+
+        onValueChanged: if (root.enabled && Math.abs(treeSlider.value - root.value) > 0.0001) {
+            root.ask(treeSlider.value);
+            treeSlider.value = root.value;
+        }
+
+        Binding on value {
+            value: root.value
+        }
     }
 
     Follow {
@@ -104,6 +136,8 @@ Item {
 
     MouseArea {
         id: pointer
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         anchors.leftMargin: -Appearance.padding.small

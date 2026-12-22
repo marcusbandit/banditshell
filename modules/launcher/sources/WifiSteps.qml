@@ -21,6 +21,10 @@ Column {
         Item {
             id: step
 
+            Accessible.role: Accessible.ListItem
+            Accessible.name: step.modelData.label
+            Accessible.description: step.phase === "done" ? "Done" : step.phase === "failed" ? "Failed" : step.phase === "warning" ? "Warning" : step.active ? "In progress" : "Waiting"
+
             required property var modelData
 
             readonly property string phase: step.modelData.state
@@ -68,6 +72,8 @@ Column {
 
                 StyledText {
                     id: label
+
+                    Accessible.ignored: true
 
                     anchors.left: parent.left
                     anchors.leftMargin: root.mark + Appearance.padding.normal

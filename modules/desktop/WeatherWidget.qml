@@ -319,10 +319,16 @@ DeskWidget {
 
                         required property var modelData
 
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: `${slotHour.text} ${slot.modelData.temp}°${slot.modelData.rain >= 20 ? ` ${slot.modelData.rain}% rain` : ""}`
+
                         width: hourly.cell
                         spacing: Appearance.padding.hair
 
                         StyledText {
+                            id: slotHour
+
+                            Accessible.ignored: true
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: TimeFormat.clock(slot.modelData.hour, 0).replace(/:00/, "")
                             color: Appearance.colour.textFaint
@@ -337,12 +343,14 @@ DeskWidget {
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: `${slot.modelData.temp}°`
+                            Accessible.ignored: true
                             font.weight: Font.DemiBold
                         }
 
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: slot.modelData.rain >= 20 ? `${slot.modelData.rain}%` : " "
+                            Accessible.ignored: true
                             color: Appearance.colour.textFaint
                             font.pixelSize: Appearance.font.size.small
                         }
@@ -369,6 +377,12 @@ DeskWidget {
                         readonly property bool hasHours: root.hourDates.indexOf(String(dayRow.modelData.date)) >= 0
                         readonly property bool shown: root.dayShown === String(dayRow.modelData.date)
 
+                        Accessible.role: dayRow.hasHours ? Accessible.Button : Accessible.ListItem
+                        Accessible.name: `${dayName.text} high ${dayRow.modelData.high}° low ${dayRow.modelData.low}°`
+                        Accessible.selected: dayRow.shown
+                        Accessible.onPressAction: if (dayRow.enabled && dayRow.hasHours)
+                            root.pickDay(String(dayRow.modelData.date), dayRow.first)
+
                         width: parent.width
                         height: Math.max(dayName.implicitHeight, dayIcon.height)
 
@@ -384,6 +398,8 @@ DeskWidget {
 
                         StyledText {
                             id: dayName
+
+                            Accessible.ignored: true
 
                             width: Math.round(Appearance.font.size.small * 4)
                             anchors.verticalCenter: parent.verticalCenter
@@ -401,6 +417,8 @@ DeskWidget {
 
                         StyledText {
                             id: dayLow
+
+                            Accessible.ignored: true
 
                             x: dayIcon.x + dayIcon.width + Appearance.padding.normal
                             width: Math.round(Appearance.font.size.small * 2.2)
@@ -436,6 +454,8 @@ DeskWidget {
                         StyledText {
                             id: dayHigh
 
+                            Accessible.ignored: true
+
                             anchors.right: parent.right
                             width: Math.round(Appearance.font.size.small * 2.2)
                             anchors.verticalCenter: parent.verticalCenter
@@ -462,6 +482,8 @@ DeskWidget {
         }
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             enabled: root.searching
             onClicked: root.closeSearch()
@@ -497,6 +519,11 @@ DeskWidget {
 
                 Item {
                     id: shut
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Close"
+                    Accessible.onPressAction: if (shut.enabled)
+                        root.closeSearch()
 
                     x: parent.width - width
                     width: field.height
@@ -543,6 +570,16 @@ DeskWidget {
                     required property int index
 
                     readonly property bool usable: entry.modelData.auto || root.fresh
+                    readonly property bool current: entry.modelData.auto ? Weather.location === "" : entry.modelData.text === Weather.location
+
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: entry.modelData.name
+                    Accessible.description: entry.modelData.detail
+                    Accessible.checkable: true
+                    Accessible.checked: entry.current
+                    Accessible.selected: entry.index === root.lit
+                    Accessible.onPressAction: if (entry.enabled)
+                        root.choose(entry.index)
 
                     width: finder.width
                     height: Appearance.font.line.normal + Appearance.font.line.small + Appearance.padding.small
@@ -573,6 +610,7 @@ DeskWidget {
                         StyledText {
                             width: parent.width
                             text: entry.modelData.name
+                            Accessible.ignored: true
                             elide: Text.ElideRight
                         }
 
@@ -580,6 +618,7 @@ DeskWidget {
                             width: parent.width
                             visible: entry.modelData.detail !== ""
                             text: entry.modelData.detail
+                            Accessible.ignored: true
                             font.pixelSize: Appearance.font.size.small
                             color: Appearance.colour.textFaint
                             elide: Text.ElideRight
@@ -591,7 +630,7 @@ DeskWidget {
 
                         x: parent.width - width - Appearance.padding.normal
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: entry.modelData.auto ? Weather.location === "" : entry.modelData.text === Weather.location
+                        visible: entry.current
                         name: "check"
                         size: Appearance.icon.small
                         color: Appearance.colour.textDim
@@ -649,6 +688,12 @@ DeskWidget {
             Row {
                 id: placeRow
 
+                Accessible.role: now.full ? Accessible.Button : Accessible.StaticText
+                Accessible.name: root.placeLabel
+                Accessible.description: now.full ? "Search for a town" : ""
+                Accessible.onPressAction: if (placeTouch.enabled)
+                    root.openSearch()
+
                 x: now.mirrored ? placeLine.width - width : 0
                 height: parent.height
                 spacing: Appearance.padding.hair
@@ -666,6 +711,8 @@ DeskWidget {
 
                 StyledText {
                     id: placeName
+
+                    Accessible.ignored: true
 
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, placeLine.width - (sunRow.visible ? sunRow.width + Appearance.padding.large : 0) - (autoMark.visible ? autoMark.width + placeRow.spacing : 0) - (more.visible ? more.width + placeRow.spacing : 0))
@@ -695,12 +742,14 @@ DeskWidget {
 
                 Fact {
                     icon: "sunrise"
+                    Accessible.name: `Sunrise ${text}`
                     sky: true
                     text: root.sun ? root.sunText(root.sun.rise) : ""
                 }
 
                 Fact {
                     icon: "sunset"
+                    Accessible.name: `Sunset ${text}`
                     sky: true
                     text: root.sun ? root.sunText(root.sun.set) : ""
                 }
@@ -708,6 +757,8 @@ DeskWidget {
 
             MouseArea {
                 id: placeTouch
+
+                Accessible.ignored: true
 
                 x: placeRow.x
                 width: placeRow.width
@@ -782,11 +833,13 @@ DeskWidget {
 
             Fact {
                 icon: "air"
+                Accessible.name: `Wind ${text}`
                 text: root.facts?.wind ?? ""
             }
 
             Fact {
                 icon: "humidity_percentage"
+                Accessible.name: `Humidity ${text}`
                 text: root.facts?.humidity ?? ""
             }
 
@@ -799,6 +852,9 @@ DeskWidget {
         property string icon: ""
         property string text: ""
         property bool sky: false
+
+        Accessible.role: Accessible.StaticText
+        Accessible.name: fact.text
 
         visible: fact.text !== ""
         spacing: Appearance.padding.hair
@@ -815,6 +871,7 @@ DeskWidget {
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
             text: fact.text
+            Accessible.ignored: true
             color: Appearance.colour.textDim
             font.pixelSize: Appearance.font.size.small
         }

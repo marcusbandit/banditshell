@@ -8,6 +8,10 @@ import "floating.js" as Floating
 FocusScope {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Settings"
+    Accessible.ignored: !root.open
+
     required property real originX
     required property real band
 
@@ -225,6 +229,7 @@ FocusScope {
         clip: true
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
         }
 
@@ -234,6 +239,8 @@ FocusScope {
 
         Item {
             id: grip
+
+            Accessible.ignored: true
 
             width: parent.width
             height: root.padding + 52
@@ -370,6 +377,7 @@ FocusScope {
                     }
 
                     MouseArea {
+                        Accessible.ignored: true
                         anchors.fill: parent
                         anchors.margins: -paneHolder.inset
                     }

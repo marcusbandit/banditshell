@@ -70,6 +70,7 @@ Column {
             onPointed: SettingsView.hovered = root.row
 
             Toggle {
+                Accessible.name: tunnel.label
                 anchors.verticalCenter: parent.verticalCenter
                 checked: !!tunnel.modelData.on
                 enabled: !tunnel.modelData.busy
@@ -94,6 +95,8 @@ Column {
 
         SettingsField {
             id: pathField
+
+            Accessible.name: "File path"
 
             anchors.verticalCenter: parent.verticalCenter
             placeholder: "file path"

@@ -285,6 +285,8 @@ Item {
         StyledText {
             id: label
 
+            Accessible.ignored: true
+
             anchors.centerIn: parent
             visible: !!root.shownBadge?.text
             text: root.shownBadge?.text ?? ""

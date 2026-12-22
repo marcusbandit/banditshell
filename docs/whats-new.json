@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-accessible-controls",
+      "date": "2026-12-22",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Screen readers and AI agents can now read every control in the shell",
+          "go": "panel settings open access"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-limits-1a29bc0a4fe",
       "date": "2026-12-22",
       "changes": [

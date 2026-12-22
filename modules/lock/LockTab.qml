@@ -8,6 +8,12 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: "Look for your face"
+    Accessible.description: root.canLook ? "" : "Unavailable"
+    Accessible.onPressAction: if (root.canLook)
+        root.asked()
+
     property string style: "dots"
 
     property bool looking: false

@@ -4,6 +4,7 @@ import qs.components
 import qs.modules.settings
 
 SceneGauge {
+    Accessible.name: "About preview"
     Icon {
         anchors.horizontalCenter: parent.horizontalCenter
         name: "deployed_code"

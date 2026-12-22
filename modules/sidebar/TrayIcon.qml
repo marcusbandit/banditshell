@@ -20,6 +20,17 @@ Item {
 
     signal requested(bool deliberate)
 
+    Accessible.role: Accessible.Button
+    Accessible.name: Tray.nameOf(root.item)
+    Accessible.description: [Tray.detailOf(root.item), root.urgent ? "Needs attention" : ""].filter(part => part !== "").join(", ")
+    Accessible.onPressAction: if (root.enabled)
+        root.press()
+
+    function press(): void {
+        if (!Tray.activate(root.item))
+            root.requested(true);
+    }
+
     readonly property alias drawn: drawing
 
     implicitWidth: drawing.width
@@ -89,9 +100,8 @@ Item {
                 Tray.secondary(root.item);
             else if (event.button === Qt.RightButton)
                 root.requested(true);
-            else if (!Tray.activate(root.item))
-
-                root.requested(true);
+            else
+                root.press();
         }
 
         onWheel: event => {

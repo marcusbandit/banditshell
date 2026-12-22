@@ -8,6 +8,12 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: label.text
+    Accessible.description: kind.text
+    Accessible.selected: root.selected
+    Accessible.onPressAction: root.picked()
+
     property bool input: false
     property bool selected: false
 
@@ -112,9 +118,20 @@ Item {
         Row {
             id: picker
 
+            Accessible.ignored: !root.picks
+            Accessible.role: Accessible.Button
+            Accessible.name: root.input ? "Listen with" : "Play on"
+            Accessible.description: root.name
+            Accessible.onPressAction: if (root.picks)
+                root.chooseDevice()
+
             spacing: Appearance.padding.hair
 
             StyledText {
+                id: label
+
+                Accessible.ignored: true
+
                 width: Math.max(0, Math.min(implicitWidth, words.width - (chevron.visible ? chevron.width + picker.spacing : 0)))
                 text: root.node ? Audio.deviceLabel(root.node) : root.input ? "No microphone" : "No output"
                 color: Appearance.colour.text
@@ -146,6 +163,10 @@ Item {
         }
 
         StyledText {
+            id: kind
+
+            Accessible.ignored: true
+
             width: parent.width
             text: root.muted ? "Muted" : [root.input ? "Input" : "Output", root.node ? Audio.deviceTransport(root.node) : ""].filter(Boolean).join(", ")
             color: root.muted ? Appearance.colour.alarm : Appearance.colour.textFaint
@@ -156,6 +177,8 @@ Item {
 
     MixerControls {
         id: controls
+
+        name: label.text
 
         span: root.width
         anchors.right: parent.right

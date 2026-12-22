@@ -72,6 +72,8 @@ MenuRow {
         }
 
         StyledText {
+            Accessible.ignored: true
+
             visible: !root.result?.missing
             anchors.verticalCenter: parent.verticalCenter
             text: "copy"

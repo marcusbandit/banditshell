@@ -145,6 +145,8 @@ Column {
             Segments {
                 id: split
 
+                Accessible.name: "Breakdown"
+
                 anchors.right: parent.right
                 fit: true
                 family: Diablo.family

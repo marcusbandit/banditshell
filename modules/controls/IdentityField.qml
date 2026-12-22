@@ -11,6 +11,9 @@ import "certificate-files.js" as CertificateFiles
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: `Sign in to ${root.placeholder}`
+
     property string placeholder: ""
 
     property var methods: ["peap", "ttls", "tls"]
@@ -409,6 +412,8 @@ Item {
         StyledText {
             id: heading
 
+            Accessible.ignored: true
+
             anchors.left: parent.left
             anchors.leftMargin: Appearance.padding.normal
             height: entry.label ? implicitHeight + Appearance.padding.small : 0
@@ -439,6 +444,11 @@ Item {
 
             TextInput {
                 id: box
+
+                Accessible.role: entry.secret ? Accessible.Client : Accessible.EditableText
+                Accessible.ignored: entry.secret
+                Accessible.name: entry.label
+                Accessible.description: entry.hint
 
                 readonly property bool typable: true
 
@@ -472,6 +482,7 @@ Item {
                     root.capsAsked()
 
                 StyledText {
+                    Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !box.text && !box.activeFocus
                     text: entry.hint
@@ -480,8 +491,23 @@ Item {
                 }
             }
 
+            Item {
+                Accessible.role: Accessible.EditableText
+                Accessible.ignored: !entry.secret
+                Accessible.name: entry.label
+                Accessible.description: "Password, text stays hidden"
+                Accessible.editable: true
+                Accessible.focused: box.activeFocus
+
+                anchors.fill: parent
+                visible: entry.secret
+            }
+
             Icon {
                 id: caps
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: "Caps lock is on"
 
                 anchors.right: eye.left
                 anchors.rightMargin: Appearance.padding.small
@@ -498,6 +524,10 @@ Item {
 
             Icon {
                 id: eye
+
+                Accessible.role: Accessible.Button
+                Accessible.name: entry.shown ? "Hide password" : "Show password"
+                Accessible.onPressAction: entry.shown = !entry.shown
 
                 anchors.right: parent.right
                 anchors.rightMargin: Appearance.padding.normal
@@ -578,6 +608,8 @@ Item {
 
                     Button {
                         id: shut
+
+                        Accessible.name: "Close"
 
                         anchors.right: parent.right
                         anchors.rightMargin: Appearance.padding.small
@@ -754,6 +786,8 @@ Item {
                     StyledText {
                         id: moreHead
 
+                        Accessible.ignored: true
+
                         anchors.left: parent.left
                         anchors.leftMargin: Appearance.padding.normal
                         anchors.verticalCenter: parent.verticalCenter
@@ -782,6 +816,8 @@ Item {
                     Expander {
                         id: opener
 
+                        Accessible.name: "More"
+
                         anchors.right: parent.right
                         anchors.rightMargin: Appearance.padding.normal
                         anchors.verticalCenter: parent.verticalCenter
@@ -792,6 +828,7 @@ Item {
                     }
 
                     MouseArea {
+                        Accessible.ignored: true
                         anchors.left: parent.left
                         anchors.right: opener.left
                         anchors.top: parent.top

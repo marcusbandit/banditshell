@@ -11,6 +11,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Lock screen preview"
+
     readonly property real stageHeight: 220
 
     property double now: Date.now()
@@ -91,6 +94,7 @@ Item {
         scale: f.s
 
         StyledText {
+            Accessible.ignored: true
             anchors.horizontalCenter: parent.horizontalCenter
             text: TimeFormat.time(new Date(root.now), false)
             font.pixelSize: Appearance.font.size.large

@@ -7,6 +7,9 @@ import qs.modules.notifications
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Notification"
+
     property bool watched: false
     property real maxHeight: 0
     property var entry: null

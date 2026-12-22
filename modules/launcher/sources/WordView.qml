@@ -10,6 +10,9 @@ import "../../../services/dictionary.js" as Words
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Dictionary"
+
     property string typed: ""
 
     signal leave(var what)

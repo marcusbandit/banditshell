@@ -80,6 +80,7 @@ Item {
         }
 
         CrossfadeText {
+            echo: true
             x: root.offset + root.span
             width: line.shownWidth
             visible: root.overflows

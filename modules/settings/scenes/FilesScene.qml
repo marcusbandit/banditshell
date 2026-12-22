@@ -9,6 +9,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Files preview"
+
     readonly property real stageHeight: 464
     readonly property bool list: SettingsState.v("filesView") === "list"
     readonly property string sort: SettingsState.v("filesSort")
@@ -85,6 +88,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 text: "~"
                 color: Appearance.colour.textFaint
             }
@@ -194,6 +198,7 @@ Item {
                             }
 
                             StyledText {
+                                Accessible.ignored: true
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 28 - size.implicitWidth - 16
                                 text: fi.modelData[0]
@@ -202,6 +207,7 @@ Item {
                             }
 
                             StyledText {
+                                Accessible.ignored: true
                                 id: size
 
                                 anchors.verticalCenter: parent.verticalCenter
@@ -234,6 +240,7 @@ Item {
                     visible: root.kind === "md"
 
                     StyledText {
+                        Accessible.ignored: true
                         visible: root.rendered
                         text: "notes"
                     }

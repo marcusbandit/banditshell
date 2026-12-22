@@ -233,6 +233,9 @@ DeskWidget {
 
                     readonly property var worst: root.tightest(brief.modelData.windows)
 
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: `${brief.modelData.name} ${briefLeft.text}`
+
                     width: parent.width
                     spacing: Appearance.padding.hair
 
@@ -255,10 +258,14 @@ DeskWidget {
 
                             x: Appearance.padding.normal
                             text: brief.modelData.name
+                            Accessible.ignored: true
                             font.weight: Font.DemiBold
                         }
 
                         GoldText {
+                            id: briefLeft
+
+                            Accessible.ignored: true
                             anchors.right: parent.right
                             metal: brief.worst ? root.goldFor(brief.worst.left, brief.worst.surplus, brief.worst.overuse) : null
                             text: {
@@ -344,6 +351,11 @@ DeskWidget {
                 Item {
                     id: refresh
 
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Refresh"
+                    Accessible.onPressAction: if (refresh.enabled)
+                        AgentLimits.refresh()
+
                     anchors.right: parent.right
                     width: Math.round(Appearance.font.iconSize * 1.6)
                     height: refresh.width
@@ -391,6 +403,9 @@ DeskWidget {
 
                 required property var modelData
 
+                Accessible.role: Accessible.Grouping
+                Accessible.name: providerBlock.modelData.name
+
                 width: list.width
                 spacing: Appearance.padding.normal
 
@@ -409,6 +424,7 @@ DeskWidget {
 
                         x: Appearance.padding.normal
                         text: providerBlock.modelData.name
+                        Accessible.ignored: true
                         font.weight: Font.DemiBold
                     }
                 }
@@ -520,6 +536,10 @@ DeskWidget {
         property string owner: ""
         property int durationMins: 0
         property real surplus: 0
+
+        Accessible.role: Accessible.Graphic
+        Accessible.name: bar.note
+        Accessible.ignored: bar.note === ""
 
         readonly property int fullSurplusDays: Math.max(0, Math.ceil(surplusLevel.value) - 1)
         readonly property real surplusDay: Math.max(0, surplusLevel.value - bar.fullSurplusDays)

@@ -10,6 +10,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Window layout preview"
+
     readonly property real stageHeight: 260
     readonly property bool dropping: ["dropMode", "edgeLift", "followSent"].indexOf(SettingsView.hovered?.k ?? "") >= 0
     readonly property string layout: SettingsView.layoutHover || SettingsState.v("layout")

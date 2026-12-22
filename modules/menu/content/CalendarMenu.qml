@@ -60,6 +60,14 @@ Column {
 
     signal relit
 
+    function turnTo(day: date): void {
+        const delta = (day.getFullYear() * 12 + day.getMonth()) - (root.shownYear * 12 + root.shownMonth);
+        if (delta === 0)
+            return;
+        root.page(delta);
+        root.glide();
+    }
+
     readonly property var usageTones: [Appearance.colour.fill, Appearance.colour.fillStrong, Appearance.colour.fillStronger]
 
     property real slide: 0
@@ -120,15 +128,16 @@ Column {
         const lead = TimeFormat.weekdayLead(first);
         const day = new Date(first.getFullYear(), first.getMonth(), 1 - lead + row * root.columns + col);
 
-        const delta = (day.getFullYear() * 12 + day.getMonth()) - (root.shownYear * 12 + root.shownMonth);
-        if (delta === 0)
-            return;
-        root.page(delta);
-        root.glide();
+        root.turnTo(day);
     }
 
     Item {
         id: heading
+
+        Accessible.role: Accessible.Button
+        Accessible.name: monthName.text
+        Accessible.onPressAction: if (heading.enabled)
+            root.home()
 
         width: parent.width
         height: Math.max(Appearance.sizes.minTarget, monthName.implicitHeight)
@@ -162,6 +171,8 @@ Column {
         StyledText {
             id: monthName
 
+            Accessible.ignored: true
+
             anchors.left: parent.left
             anchors.leftMargin: Appearance.padding.small
             anchors.verticalCenter: parent.verticalCenter
@@ -188,6 +199,8 @@ Column {
             Button {
                 id: previous
 
+                Accessible.name: "Previous month"
+
                 style: "bare"
                 icon: "chevron_left"
 
@@ -203,6 +216,8 @@ Column {
 
             Button {
                 id: next
+
+                Accessible.name: "Next month"
 
                 style: "bare"
                 icon: "chevron_right"
@@ -237,6 +252,7 @@ Column {
                 horizontalAlignment: Text.AlignHCenter
 
                 text: TimeFormat.weekdayInitial(modelData)
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: Appearance.colour.textFaint
             }
@@ -259,6 +275,8 @@ Column {
 
         MouseArea {
             id: pager
+
+            Accessible.ignored: true
 
             property real fromX: 0
             property real fromY: 0
@@ -442,6 +460,9 @@ Column {
                         delegate: StyledText {
                             id: weekText
 
+                            Accessible.name: `Week ${weekText.text}`
+                            Accessible.ignored: pane.modelData !== 0
+
                             required property int index
 
                             x: 0
@@ -462,6 +483,14 @@ Column {
 
                         delegate: StyledText {
                             id: cellText
+
+                            Accessible.role: Accessible.Cell
+                            Accessible.name: TimeFormat.dateText(cellText.day, "headline")
+                            Accessible.ignored: pane.modelData !== 0
+                            Accessible.selectable: true
+                            Accessible.selected: cellText.isToday
+                            Accessible.onPressAction: if (cellText.enabled)
+                                root.turnTo(cellText.day)
 
                             required property int index
 

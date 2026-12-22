@@ -292,6 +292,9 @@ Column {
             TextEdit {
                 id: reportBody
 
+                Accessible.role: Accessible.EditableText
+                Accessible.name: "Report what broke"
+
                 readonly property bool typable: true
 
                 anchors.fill: parent
@@ -321,6 +324,7 @@ Column {
                     width: parent.width
                     visible: !reportBody.text
                     text: "What broke, and what did you expect?"
+                    Accessible.ignored: true
                     color: Appearance.colour.textFaint
                     wrapMode: Text.WordWrap
                 }

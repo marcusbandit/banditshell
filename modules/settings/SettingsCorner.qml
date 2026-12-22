@@ -131,6 +131,10 @@ Item {
     MouseArea {
         id: zone
 
+        Accessible.role: Accessible.Button
+        Accessible.name: "Settings"
+        Accessible.onPressAction: root.activated()
+
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 

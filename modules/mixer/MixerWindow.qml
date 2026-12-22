@@ -112,6 +112,9 @@ Scope {
             Item {
                 id: body
 
+                Accessible.role: Accessible.Pane
+                Accessible.name: "Volume mixer"
+
                 anchors.fill: parent
                 focus: true
 

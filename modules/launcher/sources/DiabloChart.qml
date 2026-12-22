@@ -198,6 +198,8 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.NoButton

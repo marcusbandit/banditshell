@@ -8,6 +8,8 @@ import "catalogue.js" as Catalogue
 Column {
     id: root
 
+    readonly property string label: Catalogue.labelOf(root.row)
+
     property var row: ({})
     property bool joinedAbove: false
     property bool joinedBelow: false
@@ -141,7 +143,7 @@ Column {
 
         width: root.width
         icon: root.row.icon ?? ""
-        label: Catalogue.labelOf(root.row)
+        label: root.label
         detail: root.stateText
         detailColour: root.bad ? Appearance.colour.alarm : Appearance.colour.textFaint
         detailLines: root.row.lines ?? 3
@@ -168,6 +170,9 @@ Column {
 
             SettingsTool {
                 id: reset
+
+                Accessible.name: `${root.label}, reset to default`
+                Accessible.description: root.fallbackText || "empty"
 
                 anchors.centerIn: parent
                 visible: root.resettable && !root.held && (root.changed || shown.value > 0)
@@ -270,6 +275,10 @@ Column {
 
         SettingsTool {
             id: more
+
+            Accessible.name: `${root.label}, more`
+            Accessible.checkable: true
+            Accessible.checked: root.unrolled
 
             anchors.verticalCenter: parent.verticalCenter
             visible: root.hasLayer
@@ -426,6 +435,7 @@ Column {
         id: toggleControl
 
         Toggle {
+            Accessible.name: root.label
             checked: !!root.value
             enabled: !root.off
             onToggled: root.set(!root.value)
@@ -441,6 +451,8 @@ Column {
 
             Segments {
                 id: segments
+
+                Accessible.name: root.label
 
                 visible: !root.cramped
                 connected: true
@@ -474,6 +486,8 @@ Column {
         SettingsSlider {
             id: slider
 
+            Accessible.name: root.label
+
             tailWidth: (SettingsView.tailColumns[root.groupKey] ?? 0) - root.afterControls
             room: root.lineRoom
             trackWidth: SettingsView.tiny ? 120 : 180
@@ -500,6 +514,7 @@ Column {
         id: stepControl
 
         SettingsStepper {
+            Accessible.name: root.label
             value: Number(root.value ?? 0)
             from: Catalogue.val(root.row.min, SettingsState)
             to: Catalogue.val(root.row.max, SettingsState)
@@ -525,6 +540,7 @@ Column {
             }
 
             SettingsTool {
+                Accessible.name: `${root.label}, choose`
                 anchors.verticalCenter: parent.verticalCenter
                 icon: root.menus ? "chevron_right" : "expand_more"
                 turned: !root.menus && root.unrolled
@@ -540,6 +556,8 @@ Column {
 
         SettingsField {
             id: textField
+
+            Accessible.name: root.label
 
             implicitWidth: Math.max(120, Math.min(frame.inner - frame.leadWidth, Math.ceil(Math.max(valueWidth.advanceWidth, placeholderWidth.advanceWidth)) + Appearance.padding.normal * 2 + 2))
             framed: true
@@ -576,6 +594,7 @@ Column {
         id: secretControl
 
         SettingsSecret {
+            Accessible.name: root.label
             text: String(root.value ?? "")
             alarm: root.bad
             enabled: !root.off
@@ -587,6 +606,7 @@ Column {
         id: pathControl
 
         SettingsPathEdit {
+            Accessible.name: root.label
             path: String(root.value ?? "")
             readOnly: !!root.row.ro
             onCommitted: p => root.set(p)

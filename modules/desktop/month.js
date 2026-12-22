@@ -12,6 +12,7 @@ function cells(year, month, firstDay) {
             day: at.getDate(),
             inMonth: at.getMonth() === month,
             key: at.getFullYear() * 10000 + at.getMonth() * 100 + at.getDate(),
+            date: at,
             rowStart: i % 7 === 0 ? at : null
         });
     }

@@ -18,6 +18,18 @@ Flow {
         delegate: Item {
             id: chip
 
+            Accessible.role: Accessible.Button
+            Accessible.name: chip.name
+            Accessible.selected: chip.current
+            Accessible.onPressAction: chip.activate()
+
+            function activate(): void {
+                if (chip.current && chip.modelData.canRaise)
+                    chip.modelData.raise();
+                else
+                    Media.choose(chip.modelData);
+            }
+
             required property MprisPlayer modelData
 
             readonly property bool current: chip.modelData === Media.active
@@ -60,6 +72,8 @@ Flow {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
+
                     anchors.verticalCenter: parent.verticalCenter
                     visible: chip.current
                     text: chip.name
@@ -77,16 +91,13 @@ Flow {
             MouseArea {
                 id: press
 
+                Accessible.ignored: true
+
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
 
-                onClicked: {
-                    if (chip.current && chip.modelData.canRaise)
-                        chip.modelData.raise();
-                    else
-                        Media.choose(chip.modelData);
-                }
+                onClicked: chip.activate()
             }
 
             HoverTip {

@@ -74,6 +74,8 @@ Column {
             SettingsField {
                 id: nameField
 
+                Accessible.name: "Name"
+
                 width: (form.inner - Appearance.padding.small) * 0.6
                 text: form.snippet.name
                 placeholder: "name"
@@ -81,6 +83,8 @@ Column {
 
             SettingsField {
                 id: keyword
+
+                Accessible.name: "Keyword"
 
                 width: (form.inner - Appearance.padding.small) * 0.4
                 text: form.snippet.keyword
@@ -105,6 +109,10 @@ Column {
 
             TextEdit {
                 id: body
+
+                Accessible.role: Accessible.EditableText
+                Accessible.name: "Text to type"
+                Accessible.multiLine: true
 
                 anchors.fill: parent
                 anchors.margins: Appearance.padding.normal
@@ -131,6 +139,7 @@ Column {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     visible: !body.text
                     text: "text to type"
                     color: Appearance.colour.textFaint

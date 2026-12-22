@@ -9,6 +9,11 @@ import "../../services/tour.js" as Logic
 Item {
     id: root
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: root.title
+    Accessible.onPressAction: if (root.mode === "parting")
+        root.closed()
+
     property string mode: "ask"
     property string title: ""
     property string intro: ""
@@ -47,6 +52,9 @@ Item {
     component Words: Flow {
         id: words
 
+        Accessible.role: Accessible.StaticText
+        Accessible.name: words.text
+
         property string text: ""
         property color colour: Appearance.colour.text
 
@@ -81,6 +89,8 @@ Item {
                 StyledText {
                     id: front
 
+                    Accessible.ignored: true
+
                     text: token.modelData.before ?? ""
                     font.pixelSize: Appearance.font.size.normal
                     color: words.colour
@@ -98,6 +108,8 @@ Item {
                 StyledText {
                     id: piece
 
+                    Accessible.ignored: true
+
                     x: token.lead
                     visible: !token.key
                     text: token.modelData.text
@@ -108,6 +120,8 @@ Item {
                 KeyCaps {
                     id: caps
 
+                    Accessible.ignored: true
+
                     x: token.lead
                     anchors.verticalCenter: parent.verticalCenter
                     visible: token.key
@@ -116,6 +130,8 @@ Item {
 
                 StyledText {
                     id: rest
+
+                    Accessible.ignored: true
 
                     x: token.lead + token.body + (token.typed ? Appearance.padding.hair : 0)
                     text: token.modelData.after
@@ -194,6 +210,10 @@ Item {
             StyledText {
                 id: leave
 
+                Accessible.role: Accessible.Button
+                Accessible.name: "Skip the tour"
+                Accessible.onPressAction: root.quit()
+
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Skip the tour"
@@ -233,6 +253,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 width: body.width - (mark.visible ? mark.width + parent.spacing : 0)
                 text: root.title

@@ -9,6 +9,9 @@ import "catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: SettingsView.title
+
     property real trailRoom: 0
     property bool covered: false
     property bool showing: true
@@ -177,6 +180,8 @@ Item {
 
                     StyledText {
                         id: titleText
+
+                        Accessible.role: Accessible.Heading
 
                         width: parent.width
                         text: SettingsView.title
@@ -372,6 +377,7 @@ Item {
                             }
 
                             StyledText {
+                                Accessible.role: Accessible.Heading
                                 x: Appearance.padding.small
                                 visible: group.heading !== ""
                                 bottomPadding: Appearance.padding.normal
@@ -429,6 +435,7 @@ Item {
         visible: pinnedHead.past > 0.01
 
         StyledText {
+            Accessible.ignored: true
             x: Appearance.padding.small
             width: parent.width - x
             anchors.verticalCenter: parent.verticalCenter
@@ -440,6 +447,8 @@ Item {
 
     StyledText {
         id: status
+
+        Accessible.name: Accessible.stripHtml(status.text)
 
         readonly property var r: SettingsView.hovered && SettingsView.hovered.page === SettingsView.current ? SettingsView.hovered : null
         readonly property var w: SettingsState.wrote

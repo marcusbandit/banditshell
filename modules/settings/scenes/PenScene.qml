@@ -9,6 +9,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Tablet preview"
+
     readonly property real stageHeight: 220
     readonly property bool on: SettingsState.v("pen")
     readonly property string target: SettingsState.v("penScreen")
@@ -149,6 +152,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.rightMargin: 8
@@ -159,6 +163,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.centerIn: parent
                 visible: !root.on
                 text: "off"

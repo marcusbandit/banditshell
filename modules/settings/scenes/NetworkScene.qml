@@ -10,6 +10,9 @@ import "keyframes.js" as Frames
 SceneGauge {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Network"
+
     readonly property bool on: SettingsState.v("wifi") && SettingsState.wifiNet !== ""
     readonly property bool live: SettingsState.v("keepFresh") && SettingsState.v("wifi")
     readonly property int sig: Network.active ? Network.bars(Network.active) : 0
@@ -158,10 +161,18 @@ SceneGauge {
         width: Math.min(parent.width, command.implicitWidth + Appearance.padding.normal * 2)
         height: command.height + Appearance.padding.small * 2
         radius: Appearance.rounding.small
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Copy command"
+        Accessible.description: Network.managerCommand
+        Accessible.onPressAction: copy.press()
+
         color: copy.containsMouse ? Appearance.colour.fillStrong : Appearance.colour.fill
 
         StyledText {
             id: command
+
+            Accessible.ignored: true
 
             anchors.centerIn: parent
             width: Math.min(implicitWidth, parent.width - Appearance.padding.normal * 2)
@@ -173,13 +184,15 @@ SceneGauge {
         MouseArea {
             id: copy
 
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
+            function press(): void {
                 System.copyText(Network.managerCommand);
                 SettingsView.drop("command copied", "content_copy");
             }
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: copy.press()
         }
     }
 

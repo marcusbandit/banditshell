@@ -46,6 +46,8 @@ Item {
     Segments {
         id: stateChoice
 
+        Accessible.name: "Widget state"
+
         x: root.pad
         visible: root.situations.length > 0
         width: root.width - root.pad * 2
@@ -156,6 +158,12 @@ Item {
 
         readonly property bool resting: root.restHidden
 
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: "Hidden"
+        Accessible.checkable: true
+        Accessible.checked: hiddenRow.resting
+        Accessible.onPressAction: root.restPicked(root.situation, "hidden")
+
         implicitWidth: root.thumbWidth + root.pad * 3 + hiddenSide.implicitWidth
         implicitHeight: hiddenThumb.height + root.pad * 2
         width: implicitWidth
@@ -207,12 +215,14 @@ Item {
 
             StyledText {
                 text: "Hidden"
+                Accessible.ignored: true
                 color: hiddenRow.resting ? Appearance.colour.text : Appearance.colour.textDim
                 font.weight: hiddenRow.resting ? Font.DemiBold : Font.Normal
             }
 
             Button {
                 icon: "push_pin"
+                Accessible.name: "Keep hidden"
                 iconFill: hiddenRow.resting ? 1 : 0
                 style: hiddenRow.resting ? "accent" : "ring"
                 onClicked: root.restPicked(root.situation, "hidden")
@@ -233,6 +243,12 @@ Item {
         readonly property real fit: card.box.width > 0 && card.box.height > 0 ? root.thumbWidth / card.box.width : 1
         readonly property bool resting: !root.restHidden && root.restIndex === card.index
         readonly property bool opening: root.opensIndex === card.index
+
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: `${card.cols} × ${card.rows}`
+        Accessible.checkable: true
+        Accessible.checked: card.resting
+        Accessible.onPressAction: root.restPicked(root.situation, card.size)
 
         implicitWidth: root.thumbWidth + root.pad * 3 + side.implicitWidth
         implicitHeight: thumb.height + root.pad * 2
@@ -321,6 +337,7 @@ Item {
 
             StyledText {
                 text: `${card.cols} × ${card.rows}`
+                Accessible.ignored: true
                 color: card.resting ? Appearance.colour.text : Appearance.colour.textDim
                 font.weight: card.resting ? Font.DemiBold : Font.Normal
             }
@@ -330,6 +347,8 @@ Item {
 
                 Button {
                     icon: "push_pin"
+                    Accessible.name: `Keep at ${card.cols} × ${card.rows}`
+                    Accessible.checked: card.resting
                     iconFill: card.resting ? 1 : 0
                     style: card.resting ? "accent" : "ring"
                     onClicked: root.restPicked(root.situation, card.size)
@@ -337,6 +356,8 @@ Item {
 
                 Button {
                     icon: "touch_app"
+                    Accessible.name: `Open at ${card.cols} × ${card.rows}`
+                    Accessible.checked: card.opening
                     iconFill: card.opening ? 1 : 0
                     style: card.opening ? "accent" : "ring"
                     onClicked: root.opensPicked(card.size)

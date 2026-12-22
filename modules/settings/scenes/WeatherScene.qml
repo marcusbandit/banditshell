@@ -7,6 +7,9 @@ import qs.modules.settings
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Weather preview"
+
     readonly property real stageHeight: 200
     readonly property bool shown: SettingsState.v("weatherShow")
     readonly property bool imperial: SettingsState.v("weatherUnits") === "imperial"
@@ -51,6 +54,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 id: time
 
                 x: -clockInk.tightBoundingRect.x
@@ -60,6 +64,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.right: parent.right
                 y: 0
                 text: TimeFormat.dateText(clock.date, "brief")?.toLowerCase() ?? ""
@@ -80,6 +85,7 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     id: temperature
 
                     text: root.lost ? "" : root.sample

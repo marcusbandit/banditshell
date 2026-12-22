@@ -38,6 +38,8 @@ FocusScope {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             hoverEnabled: true
             onClicked: root.closed()
@@ -47,6 +49,9 @@ FocusScope {
 
     SquircleRect {
         id: panel
+
+        Accessible.role: Accessible.Dialog
+        Accessible.name: "Usage"
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.pad
@@ -58,6 +63,8 @@ FocusScope {
         strokeWidth: Appearance.stroke.line
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             hoverEnabled: true
             onClicked: picker.visible = false
@@ -107,6 +114,8 @@ FocusScope {
                 spacing: Appearance.padding.normal
 
                 Segments {
+                    Accessible.name: "Period"
+
                     visible: !root.limits
                     fit: true
                     family: Diablo.family
@@ -118,6 +127,8 @@ FocusScope {
                 }
 
                 Segments {
+                    Accessible.name: "Show"
+
                     fit: true
                     family: Diablo.family
                     options: ["Cost", "Tokens", "Limits"]
@@ -130,6 +141,8 @@ FocusScope {
 
             Button {
                 id: shut
+
+                Accessible.name: "Close"
 
                 anchors.right: parent.right
                 y: root.narrow ? 0 : Math.round((parent.height - height) / 2)
@@ -235,6 +248,8 @@ FocusScope {
             strokeWidth: Appearance.stroke.line
 
             MouseArea {
+                Accessible.ignored: true
+
                 anchors.fill: parent
             }
 
@@ -274,6 +289,13 @@ FocusScope {
     component Choice: SquircleRect {
         id: option
 
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: option.name
+        Accessible.checkable: true
+        Accessible.checked: option.checked
+        Accessible.onPressAction: option.picked()
+        Accessible.onToggleAction: option.picked()
+
         property string name: ""
         property bool checked: false
         property color tint: "transparent"
@@ -308,6 +330,8 @@ FocusScope {
         }
 
         StyledText {
+            Accessible.ignored: true
+
             x: dot.visible ? dot.x + dot.width + Appearance.padding.small : dot.x
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - Appearance.padding.small
@@ -318,6 +342,8 @@ FocusScope {
 
         MouseArea {
             id: over
+
+            Accessible.ignored: true
 
             anchors.fill: parent
             hoverEnabled: true

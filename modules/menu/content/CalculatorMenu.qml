@@ -315,6 +315,13 @@ Column {
 
         required property var spec
 
+        Accessible.role: Accessible.Button
+        Accessible.name: key.spec.tag === "back" ? "Backspace" : key.spec.tag === "clear" ? "Clear" : key.spec.label ?? ""
+        Accessible.selectable: key.spec.tag === "op"
+        Accessible.selected: key.lit
+        Accessible.onPressAction: if (key.enabled)
+            root.press(key.spec)
+
         readonly property bool lit: key.spec.tag === "op" && root.op === key.spec.label
 
         readonly property int span: key.spec.span ?? 1
@@ -390,6 +397,7 @@ Column {
 
             visible: !key.spec.icon
             text: key.spec.label ?? ""
+            Accessible.ignored: true
             font.pixelSize: Appearance.font.size.normal
             color: labelTone.value
 
@@ -419,6 +427,12 @@ Column {
 
         Item {
             id: expander
+
+            Accessible.role: Accessible.Button
+            Accessible.name: root.expanded ? "Shrink" : "Expand"
+            Accessible.ignored: !root.expandable
+            Accessible.onPressAction: if (expander.enabled && root.expandable)
+                root.expandToggled()
 
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter

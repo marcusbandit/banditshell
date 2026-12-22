@@ -8,6 +8,12 @@ import "../../../services/diablo-images.js" as Images
 TextEdit {
     id: root
 
+    Accessible.role: Accessible.EditableText
+    Accessible.name: "Message"
+    Accessible.editable: true
+    Accessible.multiLine: true
+    Accessible.focusable: true
+
     property alias files: links.files
     property string words: ""
     property color linkColour: Appearance.colour.accent
@@ -106,11 +112,15 @@ TextEdit {
     TextEdit {
         id: plain
 
+        Accessible.ignored: true
+
         visible: false
         textFormat: TextEdit.PlainText
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.MiddleButton
         cursorShape: Qt.IBeamCursor

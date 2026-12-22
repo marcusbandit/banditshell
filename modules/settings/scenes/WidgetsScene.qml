@@ -12,6 +12,9 @@ import "../../../components/squircle.js" as Squircle
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Widgets preview"
+
     readonly property real stageHeight: 260
 
     readonly property var screen: Quickshell.screens.find(s => s.name === Settings.screenName) ?? Quickshell.screens[0] ?? null
@@ -93,6 +96,7 @@ Item {
                     spacing: -Math.round(root.column * 0.08)
 
                     StyledText {
+                        Accessible.ignored: true
                         anchors.right: parent.right
                         text: "14"
                         font.family: Appearance.font.lock
@@ -102,6 +106,7 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         anchors.right: parent.right
                         text: "32"
                         font.family: Appearance.font.lock

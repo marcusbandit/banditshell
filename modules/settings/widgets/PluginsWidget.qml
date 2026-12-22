@@ -161,6 +161,8 @@ Column {
             MenuRow {
                 id: sample
 
+                Accessible.ignored: true
+
                 width: parent.width
                 labelSize: Appearance.font.size.small
                 inlineDetail: true
@@ -290,6 +292,7 @@ Column {
                 }
 
                 Toggle {
+                    Accessible.name: head.label
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !plugin.modelData.error
                     checked: plugin.on
@@ -323,6 +326,7 @@ Column {
                     onPointed: SettingsView.hovered = root.row
 
                     Toggle {
+                        Accessible.name: command.label
                         anchors.verticalCenter: parent.verticalCenter
                         checked: command.commandOn
                         onToggled: root.setCommand(plugin.modelData.id, command.modelData.word, !command.commandOn)
@@ -355,6 +359,7 @@ Column {
                     onPointed: SettingsView.hovered = root.row
 
                     Toggle {
+                        Accessible.name: pref.label
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pref.modelData.type === "toggle"
                         checked: !!root.valueOf(plugin.modelData.id, pref.modelData)
@@ -362,6 +367,7 @@ Column {
                     }
 
                     SettingsField {
+                        Accessible.name: pref.label
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pref.modelData.type === "text"
                         text: String(root.valueOf(plugin.modelData.id, pref.modelData) ?? "")
@@ -371,6 +377,7 @@ Column {
                     }
 
                     SettingsSecret {
+                        Accessible.name: pref.label
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pref.modelData.type === "secret"
                         text: root.secrets[plugin.modelData.id]?.[pref.modelData.key] ?? ""

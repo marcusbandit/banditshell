@@ -6,6 +6,9 @@ import qs.modules.mixer
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Volume mixer"
+
     property string typed: ""
     property string query: ""
     property string selection: ""

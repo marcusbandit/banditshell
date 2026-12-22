@@ -43,16 +43,19 @@ Item {
             model: [
                 {
                     icon: "arrow_back",
+                    label: "Back",
                     enabled: Files.back.length > 0,
                     run: () => Files.goBack()
                 },
                 {
                     icon: "arrow_forward",
+                    label: "Forward",
                     enabled: Files.forward.length > 0,
                     run: () => Files.goForward()
                 },
                 {
                     icon: "arrow_upward",
+                    label: "Up",
                     enabled: Files.cwd !== "/",
                     run: () => Files.go(Files.parentOf(Files.cwd))
                 }
@@ -62,6 +65,12 @@ Item {
                 id: button
 
                 required property var modelData
+
+                Accessible.role: Accessible.Button
+                Accessible.name: button.modelData.label
+                Accessible.description: button.modelData.enabled ? "" : "Unavailable"
+                Accessible.onPressAction: if (press.enabled)
+                    button.modelData.run()
 
                 implicitWidth: Math.max(Appearance.sizes.minTarget, Files.zoomed(Appearance.sizes.minTarget))
                 implicitHeight: Math.max(Appearance.sizes.minTarget, Files.zoomed(Appearance.sizes.minTarget))
@@ -174,12 +183,20 @@ Item {
                 readonly property real lead: crumb.index > 0 && !crumb.folded ? crumbs.mark : 0
                 readonly property real natural: (crumb.index > 0 ? crumbs.mark : 0) + whole.implicitWidth + crumbs.gap
 
+                Accessible.role: Accessible.Button
+                Accessible.name: crumb.modelData.name
+                Accessible.selected: crumb.last
+                Accessible.onPressAction: if (crumb.enabled)
+                    Files.go(crumb.modelData.path)
+
                 visible: crumb.index >= crumbs.kept - 1
                 implicitWidth: crumb.folded ? crumbs.fold : Math.min(crumb.natural, crumbs.width - (crumb.last && crumbs.kept > 0 ? crumbs.fold : 0))
                 implicitHeight: label.implicitHeight + Appearance.padding.small * 2
 
                 StyledText {
                     id: whole
+
+                    Accessible.ignored: true
 
                     visible: false
                     text: crumb.modelData.name
@@ -190,6 +207,7 @@ Item {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     visible: crumb.lead > 0
+                    Accessible.ignored: true
 
                     text: "›"
                     leftPadding: Appearance.padding.hair
@@ -210,6 +228,8 @@ Item {
 
                 StyledText {
                     id: label
+
+                    Accessible.ignored: true
 
                     x: crumb.lead + crumbs.gap / 2
                     anchors.verticalCenter: parent.verticalCenter
@@ -242,6 +262,13 @@ Item {
     }
 
     MouseArea {
+        id: typing
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Type a path"
+        Accessible.onPressAction: if (typing.enabled)
+            root.edit()
+
         anchors.left: crumbs.left
         anchors.right: crumbs.right
         anchors.top: parent.top
@@ -272,6 +299,9 @@ Item {
 
         TextInput {
             id: entry
+
+            Accessible.role: Accessible.EditableText
+            Accessible.name: "Path"
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -327,6 +357,16 @@ Item {
 
     Item {
         id: search
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Search"
+        Accessible.onPressAction: if (search.enabled)
+            search.begin()
+
+        function begin(): void {
+            Files.setSearching(true);
+            Files.focus = "grid";
+        }
 
         readonly property bool shown: Files.searching || Files.search !== ""
         readonly property string status: {
@@ -385,6 +425,9 @@ Item {
 
         TextInput {
             id: field
+
+            Accessible.role: Accessible.EditableText
+            Accessible.name: "Search"
 
             anchors.left: glass.right
             anchors.right: said.left
@@ -448,14 +491,13 @@ Item {
         }
 
         TapHandler {
-            onTapped: {
-                Files.setSearching(true);
-                Files.focus = "grid";
-            }
+            onTapped: search.begin()
         }
 
         SettingChoice {
             id: scope
+
+            label: "Search reaches"
 
             zoom: Files.magnification
             width: Math.min(implicitWidth, search.width - Files.zoomed(120))

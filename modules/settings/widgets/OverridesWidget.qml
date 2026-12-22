@@ -79,6 +79,7 @@ Column {
         onPointed: SettingsView.hovered = root.row
 
         SettingsField {
+            Accessible.name: "Symbol or file"
             anchors.verticalCenter: parent.verticalCenter
             visible: !!root.chosen
             placeholder: "symbol or file"

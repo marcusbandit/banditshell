@@ -45,6 +45,8 @@ Item {
         height: picture.height + root.pad * 2
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onWheel: wheel => wheel.accepted = true
         }
@@ -52,6 +54,9 @@ Item {
 
     Item {
         id: picture
+
+        Accessible.role: Accessible.Graphic
+        Accessible.name: "Crop area"
 
         anchors.centerIn: parent
         width: Math.round(Math.min(root.width - root.pad * 2, (root.height - root.pad * 2) * root.aspect))
@@ -92,6 +97,8 @@ Item {
 
         MouseArea {
             id: drag
+
+            Accessible.ignored: true
 
             property real gripX: 0
             property real gripY: 0

@@ -26,6 +26,40 @@ Item {
 
     signal toggled
 
+    Accessible.ignored: true
+
+    Item {
+        id: treeSlider
+
+        property real value: 0
+        readonly property real from: root.from
+        readonly property real to: root.to
+        readonly property real stepSize: root.step
+
+        anchors.fill: parent
+
+        Accessible.role: Accessible.Slider
+        Accessible.name: root.Accessible.name
+        Accessible.description: root.Accessible.description || root.reading
+        Accessible.focusable: root.keyable
+        Accessible.onIncreaseAction: treeSlider.adjust(1)
+        Accessible.onDecreaseAction: treeSlider.adjust(-1)
+
+        function adjust(steps: int): void {
+            if (root.enabled)
+                root.adjust(steps);
+        }
+
+        onValueChanged: if (root.enabled && Math.abs(treeSlider.value - root.value) > 0.0001) {
+            root.ask(treeSlider.value);
+            treeSlider.value = root.value;
+        }
+
+        Binding on value {
+            value: root.value
+        }
+    }
+
     readonly property bool keyable: root.enabled
     readonly property string adjusts: "horizontal"
 
@@ -101,6 +135,7 @@ Item {
         anchors.rightMargin: Math.round(root.height / 2)
         anchors.verticalCenter: parent.verticalCenter
         text: root.reading
+        Accessible.ignored: true
         color: Appearance.colour.textDim
         font.pixelSize: Appearance.font.size.small
     }
@@ -129,12 +164,23 @@ Item {
                 x: readingBelow.x
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.reading
+                Accessible.ignored: true
                 color: root.ink
                 font.pixelSize: Appearance.font.size.small
             }
         }
 
         Icon {
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: root.Accessible.name
+            Accessible.ignored: !root.toggles
+            Accessible.checkable: true
+            Accessible.checked: !root.dimmed
+            Accessible.onPressAction: if (root.enabled)
+                root.press()
+            Accessible.onToggleAction: if (root.enabled)
+                root.press()
+
             x: Math.round((root.height - width) / 2)
             anchors.verticalCenter: parent.verticalCenter
             name: root.icon
@@ -150,6 +196,8 @@ Item {
 
     MouseArea {
         id: pointer
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         anchors.topMargin: -Math.max(0, (Appearance.sizes.minTarget - root.height) / 2)

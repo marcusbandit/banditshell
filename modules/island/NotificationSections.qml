@@ -506,6 +506,8 @@ Item {
                                     StyledText {
                                         id: nameFlyer
 
+                                        Accessible.ignored: true
+
                                         readonly property Item fromItem: flight.line?.nameItem ?? null
                                         readonly property Item toItem: flight.card?.headingItem ?? null
                                         readonly property point start: {

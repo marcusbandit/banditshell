@@ -4,6 +4,9 @@ import qs.config
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Preview"
+
     default property alias content: column.data
     property real bottomPad: Appearance.padding.large
     readonly property real stageHeight: column.implicitHeight + Appearance.padding.large + root.bottomPad

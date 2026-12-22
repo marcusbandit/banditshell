@@ -129,6 +129,8 @@ Item {
             StyledText {
                 id: backgroundLabel
 
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.indent
                 text: "Hide background until hover"
@@ -140,6 +142,7 @@ Item {
             }
 
             MouseArea {
+                Accessible.ignored: true
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: toggle.press()
@@ -147,6 +150,8 @@ Item {
 
             Toggle {
                 id: toggle
+
+                Accessible.name: backgroundLabel.text
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -184,6 +189,16 @@ Item {
 
             Item {
                 id: optionsEditButton
+
+                Accessible.role: Accessible.Button
+                Accessible.name: "Edit widget settings"
+                Accessible.onPressAction: optionsEditButton.press()
+
+                function press(): void {
+                    const ok = root.grabToImage(result => root.editAsked("options", result));
+                    if (!ok)
+                        root.editAsked("options", null);
+                }
 
                 readonly property real iconSize: Math.round(Appearance.button.iconSize(0) * 0.85)
                 readonly property color bg: {
@@ -251,11 +266,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        const ok = root.grabToImage(result => root.editAsked("options", result));
-                        if (!ok)
-                            root.editAsked("options", null);
-                    }
+                    onClicked: optionsEditButton.press()
                 }
 
                 FloatingTooltip {
@@ -341,6 +352,7 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
             enabled: option.kind === "toggle"
             visible: enabled
@@ -350,6 +362,8 @@ Item {
 
         StyledText {
             id: optionLabel
+
+            Accessible.ignored: true
 
             visible: option.kind === "toggle" || option.kind === "choice"
             x: root.indent
@@ -361,6 +375,8 @@ Item {
         Toggle {
             id: optionToggle
 
+            Accessible.name: optionLabel.text
+
             visible: option.kind === "toggle"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -370,6 +386,8 @@ Item {
 
         Segments {
             id: optionChoice
+
+            Accessible.name: optionLabel.text
 
             readonly property var choices: option.modelData.choices ?? []
 
@@ -452,6 +470,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData.label
+                        Accessible.ignored: true
                         color: Appearance.colour.textFaint
                     }
                 }
@@ -491,6 +510,7 @@ Item {
 
                         StyledText {
                             x: root.indent
+                            Accessible.ignored: true
                             anchors.verticalCenter: parent.verticalCenter
                             text: line.modelData.label
                             color: lineHover.hovered ? Appearance.colour.text : Appearance.colour.textDim
@@ -507,6 +527,13 @@ Item {
 
                                 readonly property string key: Options.gridKey(option.modelData.key, cell.modelData.key, line.modelData.key)
                                 readonly property bool checked: root.valueOf(cell.key) === true
+
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.name: `${line.modelData.label} ${cell.modelData.label}`
+                                Accessible.checkable: true
+                                Accessible.checked: cell.checked
+                                Accessible.onPressAction: root.choose(cell.key, !cell.checked)
+                                Accessible.onToggleAction: root.choose(cell.key, !cell.checked)
 
                                 x: option.columnX(cell.index)
                                 width: option.column
@@ -636,6 +663,8 @@ Item {
         StyledText {
             id: label
 
+            Accessible.ignored: true
+
             x: root.dot + Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
             text: row.modelData.label
@@ -662,6 +691,12 @@ Item {
                     readonly property size tile: row.tileOf(cell.modelData)
                     readonly property var span: row.spans[cell.modelData]
 
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: `${row.modelData.label} ${cell.hidden ? "hidden" : cell.span ? `${cell.span.cols} × ${cell.span.rows}` : cell.modelData}`
+                    Accessible.checkable: true
+                    Accessible.checked: cell.chosen
+                    Accessible.onPressAction: root.restPicked(row.modelData.key, cell.modelData)
+
                     width: (cell.hidden ? root.cellHeight - root.cellPad * 2 : cell.tile.width) + root.cellPad * 2
                     height: root.cellHeight
 
@@ -687,6 +722,7 @@ Item {
                             anchors.centerIn: parent
                             visible: !!cell.span
                             text: cell.span ? `${cell.span.cols} × ${cell.span.rows}` : ""
+                            Accessible.ignored: true
                             color: cell.chosen ? Appearance.colour.onChosen : Appearance.colour.textDim
                             font.pixelSize: Appearance.font.size.small
                         }

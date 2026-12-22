@@ -5,6 +5,8 @@ import "pull-settle.js" as Settle
 MouseArea {
     id: root
 
+    Accessible.ignored: true
+
     required property real dirX
     required property real dirY
 

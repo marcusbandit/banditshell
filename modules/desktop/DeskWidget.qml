@@ -132,6 +132,20 @@ Item {
     signal menuAsked(real x, real y)
     signal editBadgeAsked(real x, real y)
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: WidgetEditor.metaFor(root).label
+    Accessible.onPressAction: if (grip.enabled)
+        root.press(root.width / 2, root.height / 2)
+
+    function press(x: real, y: real): void {
+        if (root.resizing) {
+            root.resizing = false;
+            return;
+        }
+        root.tapped(x, y);
+        root.toggle();
+    }
+
     function cellsWide(count: real): real {
         return Placement.cellSpan(count, root.grid.px, root.grid.gap);
     }
@@ -441,6 +455,8 @@ Item {
         property point pressAt: Qt.point(0, 0)
         property point latest: Qt.point(0, 0)
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
@@ -482,11 +498,8 @@ Item {
             if (m.button === Qt.RightButton) {
                 const at = grip.mapToItem(root.parent, m.x, m.y);
                 root.menuAsked(at.x, at.y);
-            } else if (root.resizing) {
-                root.resizing = false;
-            } else if (!root.dragged) {
-                root.tapped(m.x, m.y);
-                root.toggle();
+            } else if (root.resizing || !root.dragged) {
+                root.press(m.x, m.y);
             }
         }
     }
@@ -617,6 +630,8 @@ Item {
         property rect start: Qt.rect(0, 0, 0, 0)
         property point pressAt: Qt.point(0, 0)
 
+        Accessible.ignored: true
+
         enabled: root.resizing
         visible: root.resizing
         cursorShape: handle.across ? Qt.SizeHorCursor : Qt.SizeVerCursor
@@ -668,6 +683,11 @@ Item {
 
     Item {
         id: badgeButton
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Keep this size"
+        Accessible.onPressAction: if (badgeButton.enabled && badgeButton.visible)
+            root.pin()
 
         readonly property bool leftSide: Placement.badgeSide({
             side: root.side
@@ -738,6 +758,36 @@ Item {
         readonly property color dotTone: root.editJob?.targetId === "claude" ? Appearance.colour.providerClaude : root.editJob?.targetId === "gemini" ? Appearance.colour.providerAntigravity : Appearance.colour.text
 
         property real pulse: 0
+
+        readonly property string words: {
+            if (editBadgeButton.status === "working")
+                return `${root.editJob?.targetName || "Agent"} is editing`;
+            if (editBadgeButton.status === "question") {
+                const count = root.editJob?.questions?.length ?? 0;
+                return count > 1 ? `${count} questions` : "Question";
+            }
+            if (editBadgeButton.status === "done")
+                return "Edit finished";
+            if (editBadgeButton.status === "failed")
+                return "Edit failed";
+            return "";
+        }
+
+        Accessible.role: Accessible.Button
+        Accessible.name: editBadgeButton.words
+        Accessible.onPressAction: if (editBadgeButton.enabled && editBadgeButton.visible)
+            editBadgeButton.press()
+
+        function press(): void {
+            if (editBadgeButton.status === "question" || editBadgeButton.status === "failed") {
+                const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
+                root.editBadgeAsked(at.x, at.y);
+            } else if (editBadgeButton.status === "working" && root.editJob?.link) {
+                WidgetEditor.openThread(root.key);
+            } else {
+                WidgetEditor.dismissJob(root.key);
+            }
+        }
 
         width: editBadgeButton.status === "working" ? Math.round(editBadgeButton.baseSize * 1.45) : editBadgeButton.baseSize
         height: editBadgeButton.baseSize
@@ -842,32 +892,11 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                if (editBadgeButton.status === "question" || editBadgeButton.status === "failed") {
-                    const at = editBadgeButton.mapToItem(root.parent, editBadgeButton.width / 2, editBadgeButton.height);
-                    root.editBadgeAsked(at.x, at.y);
-                } else if (editBadgeButton.status === "working" && root.editJob?.link) {
-                    WidgetEditor.openThread(root.key);
-                } else {
-                    WidgetEditor.dismissJob(root.key);
-                }
-            }
+            onClicked: editBadgeButton.press()
         }
 
         FloatingTooltip {
-            text: {
-                if (editBadgeButton.status === "working")
-                    return `${root.editJob?.targetName || "Agent"} is editing...`;
-                if (editBadgeButton.status === "question") {
-                    const count = root.editJob?.questions?.length ?? 0;
-                    return count > 1 ? `${count} questions - click to answer` : "Question - click to answer";
-                }
-                if (editBadgeButton.status === "done")
-                    return "Edit finished";
-                if (editBadgeButton.status === "failed")
-                    return "Edit failed - click to try again";
-                return "";
-            }
+            text: editBadgeButton.words + (editBadgeButton.status === "working" ? "..." : editBadgeButton.status === "question" ? " - click to answer" : editBadgeButton.status === "failed" ? " - click to try again" : "")
             shown: editHover.hovered
         }
     }

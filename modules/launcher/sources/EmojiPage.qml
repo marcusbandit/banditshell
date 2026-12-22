@@ -11,6 +11,9 @@ import "../../../services/emoji-table.js" as EmojiTable
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Emoji and symbols"
+
     property string typed: ""
     property string query: ""
     property string selection: ""
@@ -175,6 +178,8 @@ Item {
     implicitHeight: root.headerPitch * 2 + (root.tile + root.gap) * 5 + footer.implicitHeight
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         onWheel: wheel => wheel.accepted = true
@@ -220,6 +225,11 @@ Item {
                     delegate: Item {
                         id: cell
 
+                        Accessible.role: Accessible.Button
+                        Accessible.name: cell.modelData.name
+                        Accessible.selected: cell.chosen
+                        Accessible.onPressAction: root.selected = cell.at
+
                         required property var modelData
                         required property int index
 
@@ -252,6 +262,8 @@ Item {
 
                         MouseArea {
                             id: tap
+
+                            Accessible.ignored: true
 
                             anchors.fill: parent
                             hoverEnabled: true

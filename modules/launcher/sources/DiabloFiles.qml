@@ -66,6 +66,11 @@ Flow {
             }
 
             MouseArea {
+                Accessible.role: Accessible.Button
+                Accessible.name: shown.modelData.name || "Picture"
+                Accessible.onPressAction: if (shown.picture)
+                    root.opened(shown.modelData)
+
                 anchors.fill: parent
                 visible: shown.picture
                 cursorShape: Qt.PointingHandCursor

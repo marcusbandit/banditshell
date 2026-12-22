@@ -9,6 +9,9 @@ import "../../../services/keyboards.js" as KeyboardsJs
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Keyboard sheet preview"
+
     readonly property real stageHeight: 240
     readonly property string shape: SettingsState.v("sheetKeyboard")
     readonly property bool fromFile: root.shape === "file" && !!Keyboards.board

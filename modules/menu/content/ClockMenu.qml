@@ -149,6 +149,9 @@ Column {
     SquircleRect {
         id: ringing
 
+        Accessible.role: Accessible.Dialog
+        Accessible.name: "Alarm"
+
         readonly property var alarm: Clock.ringing
 
         readonly property double due: Clock.ringingSince - Clock.ringingLate
@@ -331,6 +334,8 @@ Column {
                 delegate: ClockCard {
                     id: zoneCard
 
+                    Accessible.name: zoneCard.modelData.city
+
                     required property var modelData
 
                     readonly property var at: Clock.zoneTime(zoneCard.modelData.offsetMinutes, root.now)
@@ -355,6 +360,7 @@ Column {
                         StyledText {
                             width: parent.width
                             text: zoneCard.modelData.city
+                            Accessible.ignored: true
                             color: Appearance.colour.textDim
                             elide: Text.ElideRight
                         }
@@ -476,6 +482,8 @@ Column {
         delegate: ClockCard {
             id: timerCard
 
+            Accessible.name: timerCard.modelData.label || "Timer"
+
             required property var modelData
 
             readonly property string focusGroup: "timer"
@@ -506,6 +514,9 @@ Column {
 
             Icon {
                 id: pauseMark
+
+                Accessible.role: Accessible.Graphic
+                Accessible.name: "Paused"
 
                 anchors.left: remaining.right
                 anchors.leftMargin: Appearance.padding.small
@@ -538,6 +549,7 @@ Column {
 
                 visible: text !== ""
                 text: timerCard.modelData.label
+                Accessible.ignored: true
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
                 elide: Text.ElideRight
@@ -545,6 +557,9 @@ Column {
 
             SquircleRect {
                 id: track
+
+                Accessible.role: Accessible.Graphic
+                Accessible.name: `${Math.round(timerCard.fraction * 100)}% left`
 
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -589,6 +604,7 @@ Column {
             spacing: Appearance.padding.small
 
             ClockScrubField {
+                Accessible.name: "Hours"
                 value: root.setHours
                 to: 23
                 detent: 1
@@ -603,6 +619,7 @@ Column {
             }
 
             ClockScrubField {
+                Accessible.name: "Minutes"
                 value: root.setMinutes
                 detent: root.scrubDetent
                 onMoved: v => root.setMinutes = v
@@ -616,6 +633,7 @@ Column {
             }
 
             ClockScrubField {
+                Accessible.name: "Seconds"
                 value: root.setSeconds
                 detent: root.scrubDetent
                 onMoved: v => root.setSeconds = v
@@ -696,6 +714,9 @@ Column {
         delegate: ClockCard {
             id: alarmCard
 
+            Accessible.name: `${alarmTime.text} ${alarmCard.modelData.label}`.trim()
+            Accessible.description: root.alarmDetail(alarmCard.modelData)
+
             required property var modelData
 
             readonly property string focusGroup: "alarm"
@@ -736,6 +757,8 @@ Column {
                         StyledText {
                             id: alarmTime
 
+                            Accessible.ignored: true
+
                             text: TimeFormat.clock(alarmCard.modelData.hour, alarmCard.modelData.minute)
                             font.pixelSize: Appearance.font.size.normal
                         }
@@ -748,6 +771,7 @@ Column {
 
                             visible: text !== ""
                             text: alarmCard.modelData.label
+                            Accessible.ignored: true
                             color: Appearance.colour.textDim
                             font.pixelSize: Appearance.font.size.small
                             elide: Text.ElideRight
@@ -757,6 +781,7 @@ Column {
                     StyledText {
                         width: parent.width
                         text: root.alarmDetail(alarmCard.modelData)
+                        Accessible.ignored: true
                         color: Appearance.colour.textFaint
                         font.pixelSize: Appearance.font.size.small
                         elide: Text.ElideRight
@@ -765,6 +790,8 @@ Column {
 
                 Toggle {
                     id: armed
+
+                    Accessible.name: `${alarmTime.text} ${alarmCard.modelData.label}`.trim()
 
                     anchors.right: parent.right
                     anchors.rightMargin: alarmCard.discSpace
@@ -792,6 +819,7 @@ Column {
                     spacing: Appearance.padding.small
 
                     ClockScrubField {
+                        Accessible.name: "Hours"
                         value: TimeFormat.clock24 ? alarmCard.modelData.hour : Clock.hour12(alarmCard.modelData.hour)
                         from: TimeFormat.clock24 ? 0 : 1
                         to: TimeFormat.clock24 ? 23 : 12
@@ -811,6 +839,7 @@ Column {
                     }
 
                     ClockScrubField {
+                        Accessible.name: "Minutes"
                         value: alarmCard.modelData.minute
                         detent: root.scrubDetent
                         zeroIsEmpty: false
@@ -846,6 +875,7 @@ Column {
 
                             width: (days.width - days.spacing * (root.daysInWeek - 1)) / root.daysInWeek
 
+                            Accessible.name: Qt.locale().dayName(modelData, Locale.LongFormat)
                             text: TimeFormat.weekdayInitial(modelData)
                             checkable: true
                             checked: alarmCard.modelData.days.includes(stored)
@@ -872,6 +902,8 @@ Column {
 
                 Segments {
                     id: modeChoice
+
+                    Accessible.name: "When it rings"
 
                     readonly property var modes: ["none", "command", "cloud"]
 

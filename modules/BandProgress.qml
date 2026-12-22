@@ -5,6 +5,10 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: `Progress ${Math.round(root.last * 100)}%`
+    Accessible.ignored: !root.active
+
     property real progress: -1
     property real span: 0
 

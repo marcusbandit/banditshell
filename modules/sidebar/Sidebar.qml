@@ -12,6 +12,9 @@ import "placement.js" as Placement
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Sidebar"
+
     property alias status: status
     property alias tray: tray
 
@@ -237,6 +240,13 @@ Item {
 
             Item {
                 id: mode
+
+                Accessible.role: Accessible.Button
+                Accessible.name: root.slotEntry?.title ?? ""
+                Accessible.description: root.slotEntry?.hint ?? ""
+                Accessible.ignored: !mode.visible
+                Accessible.onPressAction: if (mode.enabled && mode.visible)
+                    root.markPressed(root.slotEntry.opens)
 
                 anchors.left: parent.left
                 anchors.right: parent.right

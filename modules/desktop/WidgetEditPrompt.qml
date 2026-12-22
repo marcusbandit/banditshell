@@ -173,6 +173,22 @@ Item {
             root.toggleVoice();
     }
 
+    function dropShot(): void {
+        root.attachShot = false;
+        input.forceActiveFocus();
+    }
+
+    function dropState(): void {
+        root.attachState = false;
+        input.forceActiveFocus();
+    }
+
+    function pickTarget(id: string): void {
+        root.selectedTarget = id;
+        WidgetEditor.lastTarget = root.selectedTarget;
+        input.forceActiveFocus();
+    }
+
     function cycleTarget(): void {
         if (root.targets.length < 2)
             return;
@@ -237,6 +253,8 @@ Item {
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -245,6 +263,9 @@ Item {
 
     GlassPanel {
         id: panel
+
+        Accessible.role: Accessible.Dialog
+        Accessible.name: heading.text
 
         x: root.panelX
         y: root.panelY
@@ -255,6 +276,8 @@ Item {
         backdrop: root.backdrop
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
         }
@@ -279,6 +302,9 @@ Item {
                     spacing: Appearance.padding.small
 
                     StyledText {
+                        id: heading
+
+                        Accessible.ignored: true
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.isCreate ? "Create widget" : root.isOptions ? `Edit ${root.meta.label} settings` : `Edit ${root.meta.label}`
                         color: Appearance.colour.text
@@ -297,6 +323,10 @@ Item {
 
                 Item {
                     id: closeButton
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Close"
+                    Accessible.onPressAction: root.dismiss()
 
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -393,6 +423,10 @@ Item {
                         }
 
                         Item {
+                            Accessible.role: Accessible.Button
+                            Accessible.name: root.isOptions ? "Remove settings" : "Remove screenshot"
+                            Accessible.onPressAction: root.dropShot()
+
                             anchors.verticalCenter: parent.verticalCenter
                             width: Appearance.icon.small
                             height: Appearance.icon.small
@@ -411,10 +445,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.attachShot = false;
-                                    input.forceActiveFocus();
-                                }
+                                onClicked: root.dropShot()
                             }
                         }
                     }
@@ -471,6 +502,10 @@ Item {
                         }
 
                         Item {
+                            Accessible.role: Accessible.Button
+                            Accessible.name: root.isOptions ? "Remove options" : "Remove state"
+                            Accessible.onPressAction: root.dropState()
+
                             anchors.verticalCenter: parent.verticalCenter
                             width: Appearance.icon.small
                             height: Appearance.icon.small
@@ -489,10 +524,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.attachState = false;
-                                    input.forceActiveFocus();
-                                }
+                                onClicked: root.dropState()
                             }
                         }
                     }
@@ -529,6 +561,8 @@ Item {
                 }
 
                 MouseArea {
+                    Accessible.ignored: true
+
                     anchors.fill: parent
                     cursorShape: Qt.IBeamCursor
                     onPressed: mouse => {
@@ -556,6 +590,9 @@ Item {
 
                     TextEdit {
                         id: input
+
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: root.isCreate ? "Describe the widget to create" : root.isOptions ? "Describe what settings to change" : "Describe what to change"
 
                         width: scroller.width
                         height: Math.max(scroller.height, contentHeight)
@@ -621,6 +658,7 @@ Item {
 
                         StyledText {
                             visible: input.text === "" && !input.inputMethodComposing
+                            Accessible.ignored: !root.listening && !root.processing
                             width: parent.width
                             text: root.listening ? "Listening..." : root.processing ? "Turning speech into text..." : root.isCreate ? "Describe the widget to create..." : root.isOptions ? "Describe what settings to change..." : "Describe what to change..."
                             font.pixelSize: Appearance.font.size.small
@@ -632,6 +670,8 @@ Item {
 
                 Button {
                     id: actionButton
+
+                    Accessible.name: actionButton.words
 
                     anchors.right: parent.right
                     anchors.rightMargin: fieldBox.btnInset
@@ -645,12 +685,14 @@ Item {
                     interactive: !root.processing
                     onClicked: root.actionPress()
 
+                    readonly property string words: root.listening ? "Stop dictation" : root.processing ? "Transcribing..." : root.hasText ? `Send with ${root.activeTarget?.name ?? ""}` : "Dictate"
+
                     HoverHandler {
                         id: actionHover
                     }
 
                     FloatingTooltip {
-                        text: root.listening ? "Stop dictation" : root.processing ? "Transcribing..." : root.hasText ? `Send with ${root.activeTarget?.name ?? ""}` : "Dictate"
+                        text: actionButton.words
                         shown: actionHover.hovered
                     }
                 }
@@ -712,6 +754,13 @@ Item {
                             readonly property real covered: seg.width > 0 ? Math.max(0, 1 - Math.abs(slide.value - seg.x) / seg.width) : 0
                             readonly property real markOpacity: seg.covered > 0.5 ? 1 : segHover.hovered ? 0.85 : 0.45
 
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: seg.modelData.name
+                            Accessible.description: seg.modelData.detail ?? ""
+                            Accessible.checkable: true
+                            Accessible.checked: seg.index === root.selectedIndex
+                            Accessible.onPressAction: root.pickTarget(seg.modelData.id)
+
                             x: seg.index * picker.slot
                             width: picker.slot
                             height: picker.height
@@ -738,11 +787,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.selectedTarget = seg.modelData.id;
-                                    WidgetEditor.lastTarget = root.selectedTarget;
-                                    input.forceActiveFocus();
-                                }
+                                onClicked: root.pickTarget(seg.modelData.id)
                             }
 
                             FloatingTooltip {
@@ -755,6 +800,9 @@ Item {
 
                 Item {
                     id: singleMark
+
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: root.activeTarget?.name ?? ""
 
                     visible: root.targets.length === 1
                     anchors.left: parent.left

@@ -141,6 +141,11 @@ Column {
         SquircleRect {
             id: refreshButton
 
+            Accessible.role: Accessible.Button
+            Accessible.name: "Refresh"
+            Accessible.onPressAction: if (refreshButton.enabled)
+                AgentLimits.refresh()
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: refreshIcon.implicitWidth + Appearance.padding.normal

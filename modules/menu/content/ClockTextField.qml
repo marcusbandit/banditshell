@@ -67,6 +67,9 @@ Item {
     TextInput {
         id: input
 
+        Accessible.role: Accessible.EditableText
+        Accessible.name: root.placeholder
+
         readonly property bool typable: true
 
         anchors.fill: parent
@@ -101,12 +104,15 @@ Item {
 
             visible: !input.text && !input.activeFocus
             text: root.placeholder
+            Accessible.ignored: true
             color: Appearance.colour.textFaint
             font.pixelSize: Appearance.font.size.small
         }
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: !root.autoFocus
         cursorShape: Qt.IBeamCursor

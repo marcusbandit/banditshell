@@ -6,6 +6,9 @@ import qs.services
 Column {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Join a hidden network"
+
     readonly property var kinds: ["open", "wpa", "sae"]
 
     property int kind: 1
@@ -54,6 +57,7 @@ Column {
     Component.onDestruction: Prompts.release(name)
 
     StyledText {
+        Accessible.ignored: true
         width: parent.width
         leftPadding: Appearance.padding.normal
         text: "Join a hidden network"
@@ -78,6 +82,9 @@ Column {
 
         TextInput {
             id: name
+
+            Accessible.role: Accessible.EditableText
+            Accessible.name: "Network name"
 
             readonly property bool typable: true
 
@@ -108,6 +115,7 @@ Column {
             Keys.onEscapePressed: root.cancelled()
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !name.text && !name.activeFocus
                 text: "network name"
@@ -118,6 +126,7 @@ Column {
     }
 
     Segments {
+        Accessible.name: "Security"
         width: parent.width
         options: ["Open", "WPA", "WPA3"]
         current: root.kind

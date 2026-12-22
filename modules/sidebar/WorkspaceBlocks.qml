@@ -48,6 +48,13 @@ Item {
             readonly property bool isActive: layout.active === slotItem.info.id
             readonly property bool isOccupied: slotItem.info.windows.length > 0
 
+            Accessible.role: Accessible.PageTab
+            Accessible.name: `Workspace ${slotItem.info.id}`
+            Accessible.selectable: true
+            Accessible.selected: slotItem.isActive
+            Accessible.onPressAction: if (slotItem.enabled)
+                Hypr.switchTo(slotItem.info.id)
+
             y: slotItem.geom.y
             width: root.width
             height: slotItem.geom.h
@@ -92,6 +99,12 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool focused: Hypr.isFocused(cell.modelData.client)
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: cell.modelData.client?.title || cell.modelData.client?.lastIpcObject?.title || Apps.nameFor(Hypr.classOf(cell.modelData.client))
+                    Accessible.selected: cell.focused
+                    Accessible.onPressAction: if (cell.enabled)
+                        Hypr.focusClient(cell.modelData.client)
 
                     x: (cell.modelData.col ?? cell.index) * root.step
                     y: (cell.modelData.row ?? 0) * root.step

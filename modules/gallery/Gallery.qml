@@ -7,6 +7,9 @@ import qs.config
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Gallery"
+
     readonly property int navWidth: 250
     readonly property int knobWidth: 300
     readonly property int inset: Appearance.padding.normal
@@ -120,6 +123,12 @@ Item {
                             delegate: Item {
                                 id: row
 
+                                Accessible.role: Accessible.PageTab
+                                Accessible.name: row.modelData.title
+                                Accessible.selectable: true
+                                Accessible.selected: row.taken
+                                Accessible.onPressAction: Registry.current = row.modelData.key
+
                                 required property var modelData
 
                                 readonly property bool taken: root.entry.key === row.modelData.key
@@ -149,6 +158,7 @@ Item {
                                     }
 
                                     StyledText {
+                                        Accessible.ignored: true
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: row.width - Appearance.padding.small * 2 - navIcon.implicitWidth - parent.spacing - 12
                                         text: row.modelData.title

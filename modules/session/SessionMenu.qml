@@ -164,6 +164,8 @@ Item {
     StyledText {
         id: widest
 
+        Accessible.ignored: true
+
         visible: false
         text: root.lines
     }
@@ -209,6 +211,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -218,6 +222,9 @@ Item {
 
     Item {
         id: panel
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Session menu"
 
         x: root.width - root.panelWidth + root.slide
         y: (root.height - root.panelHeight) / 2
@@ -262,6 +269,19 @@ Item {
                     delegate: Item {
                         id: cell
 
+                        Accessible.role: Accessible.Button
+                        Accessible.name: cell.modelData.label
+                        Accessible.selected: cell.chosen
+                        Accessible.description: cell.armed ? root.again : ""
+                        Accessible.onPressAction: cell.press()
+
+                        function press(): void {
+                            if (!root.open)
+                                return;
+                            root.choose(cell.index);
+                            root.activate(cell.index);
+                        }
+
                         required property var modelData
                         required property int index
 
@@ -294,6 +314,8 @@ Item {
                         StyledText {
                             id: name
 
+                            Accessible.ignored: true
+
                             anchors.top: glyph.bottom
                             anchors.topMargin: Appearance.padding.hair
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -303,6 +325,7 @@ Item {
                         }
 
                         StyledText {
+                            Accessible.ignored: true
                             anchors.top: name.bottom
                             anchors.topMargin: Appearance.padding.hair
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -319,10 +342,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onEntered: root.choose(cell.index)
-                            onClicked: {
-                                root.choose(cell.index);
-                                root.activate(cell.index);
-                            }
+                            onClicked: cell.press()
                         }
                     }
                 }

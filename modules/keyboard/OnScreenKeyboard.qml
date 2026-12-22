@@ -9,6 +9,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "On-screen keyboard"
+
     required property real originX
 
     required property int inset
@@ -129,6 +132,24 @@ Item {
         return key.lo ?? "";
     }
 
+    readonly property var iconNames: ({
+            arrow_back: "Left",
+            arrow_downward: "Down",
+            arrow_forward: "Right",
+            arrow_upward: "Up",
+            backspace: "Backspace",
+            first_page: "Home",
+            keyboard_double_arrow_down: "Page down",
+            keyboard_double_arrow_up: "Page up",
+            keyboard_hide: "Hide keyboard",
+            keyboard_return: "Enter",
+            keyboard_tab: "Tab",
+            last_page: "End",
+            shift: "Shift",
+            space_bar: "Space",
+            splitscreen: "Dock"
+        })
+
     readonly property int reserveHeight: Math.round(root.panelHeight)
 
     function armed(key: var): bool {
@@ -245,8 +266,10 @@ Item {
                             seam: root.seam
 
                             label: root.capOf(modelData.key)
+                            name: root.iconNames[modelData.key.icon] ?? root.capOf(modelData.key)
                             icon: modelData.key.icon ?? ""
                             tone: root.toneOf(modelData.key)
+                            latches: !!modelData.key.mod || modelData.key.act === "dock"
                             latched: root.armed(modelData.key)
                             repeats: modelData.key.repeats ?? false
 

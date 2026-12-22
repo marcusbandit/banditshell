@@ -27,6 +27,14 @@ Item {
 
     signal tapped
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label || "Space"
+    Accessible.description: root.blocked ? "Shortcut blocked" : root.lit ? "Has shortcut" : ""
+    Accessible.checked: root.latched
+    Accessible.selected: root.selected
+    Accessible.onPressAction: if (root.enabled)
+        root.tapped()
+
     readonly property bool stepped: root.foot > 0 && root.span > 1
 
     readonly property real headHeight: root.stepped ? root.pitch - root.seam : root.span * root.pitch - root.seam
@@ -119,6 +127,7 @@ Item {
             elide: Text.ElideRight
 
             text: root.label
+            Accessible.ignored: true
             color: root.ink
             font.strikeout: root.blocked
         }
@@ -155,6 +164,8 @@ Item {
             StyledText {
                 id: word
 
+                Accessible.ignored: true
+
                 anchors.verticalCenter: parent.verticalCenter
                 x: sigil.implicitWidth + pair.gap
                 width: Math.max(0, pair.width - word.x)
@@ -168,6 +179,8 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: root.tapped()
@@ -175,6 +188,8 @@ Item {
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         x: parent.width - width
         y: root.headHeight
         width: root.legWidth

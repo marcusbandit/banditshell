@@ -5,6 +5,13 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.description: [root.detail, ...root.columns.map(column => column.text)].filter(part => !!part).join(", ")
+    Accessible.focusable: root.keyable
+    Accessible.selected: root.selected
+    Accessible.onPressAction: root.pressFromTree()
+
     property string icon: ""
 
     property string iconSource: ""
@@ -48,6 +55,11 @@ Item {
 
     function press(): void {
         root.activated();
+    }
+
+    function pressFromTree(): void {
+        if (root.interactive && root.enabled)
+            root.press();
     }
 
     readonly property bool hovered: interactive && pointer.containsMouse
@@ -161,6 +173,8 @@ Item {
         StyledText {
             id: title
 
+            Accessible.ignored: true
+
             anchors.left: parent.left
             anchors.top: parent.top
 
@@ -174,6 +188,8 @@ Item {
 
         StyledText {
             id: detail
+
+            Accessible.ignored: true
 
             anchors.right: root.inlineDetail ? parent.right : undefined
             anchors.left: root.inlineDetail ? undefined : parent.left
@@ -225,6 +241,8 @@ Item {
                 id: field
 
                 required property var modelData
+
+                Accessible.ignored: true
 
                 width: Math.ceil(digits.advanceWidth("0") * (field.modelData.chars ?? field.modelData.text.length))
                 opacity: fields.x + field.x + field.width <= trailingSlot.x - Appearance.padding.normal ? 1 : 0

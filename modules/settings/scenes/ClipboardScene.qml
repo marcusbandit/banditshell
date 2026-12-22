@@ -9,6 +9,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Clipboard preview"
+
     readonly property bool recording: SettingsState.v("clip")
     readonly property real pitch: Appearance.font.line.small + Appearance.padding.small * 2
     readonly property real stageHeight: Appearance.padding.card * 2 + 5 * root.pitch + 4 * Appearance.padding.small
@@ -141,6 +144,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
+                    Accessible.name: ""
                     x: Appearance.padding.normal
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - Appearance.padding.normal * 2

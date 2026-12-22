@@ -7,6 +7,10 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Launcher"
+    Accessible.ignored: !root.open
+
     required property real originX
     required property real inset
 

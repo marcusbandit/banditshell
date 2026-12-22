@@ -71,6 +71,8 @@ Column {
             SettingsField {
                 id: address
 
+                Accessible.name: "Address"
+
                 anchors.verticalCenter: parent.verticalCenter
                 text: Obs.endpoint.label
                 placeholder: "localhost:4455"
@@ -93,6 +95,8 @@ Column {
 
             SettingsSecret {
                 id: password
+
+                Accessible.name: "Password"
 
                 property var draft: null
 

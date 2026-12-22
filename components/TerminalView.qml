@@ -8,6 +8,9 @@ import "terminal-wheel.js" as Wheel
 Item {
     id: root
 
+    Accessible.role: Accessible.Terminal
+    Accessible.name: "Terminal"
+
     required property var term
 
     required property int revision
@@ -99,6 +102,7 @@ Item {
 
                 property var line: ({
                         markup: "",
+                        words: "",
                         runs: []
                     })
 
@@ -130,6 +134,10 @@ Item {
                     lineHeightMode: Text.FixedHeight
 
                     renderType: Text.QtRendering
+
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: row.line.words ?? ""
+                    Accessible.ignored: !row.line.words
 
                     text: row.line.markup
                     textFormat: Text.StyledText

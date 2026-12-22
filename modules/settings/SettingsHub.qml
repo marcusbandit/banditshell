@@ -96,6 +96,19 @@ Column {
             delegate: Item {
                 id: tile
 
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: tile.modelData.label
+                Accessible.description: tile.det
+                Accessible.checkable: true
+                Accessible.checked: tile.on
+                Accessible.onPressAction: tile.press()
+                Accessible.onToggleAction: tile.press()
+
+                function press(): void {
+                    if (!tile.off)
+                        root.flip(tile.modelData);
+                }
+
                 required property var modelData
                 required property int index
 
@@ -172,6 +185,7 @@ Column {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: tile.modelData.label
                         elide: Text.ElideRight
@@ -179,6 +193,7 @@ Column {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: tile.det
                         elide: Text.ElideRight
@@ -196,7 +211,7 @@ Column {
                     anchors.fill: parent
                     enabled: !tile.off
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.flip(tile.modelData)
+                    onClicked: tile.press()
                 }
             }
         }

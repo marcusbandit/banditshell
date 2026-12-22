@@ -11,6 +11,8 @@ import "keyframes.js" as Frames
 SceneGauge {
     id: root
 
+    Accessible.name: "Sound preview"
+
     readonly property real v: Audio.muted ? 0 : Audio.volume
     readonly property real ceiling: Audio.maxVolume
     readonly property bool over: root.ceiling > 1 && root.v > 1

@@ -133,6 +133,10 @@ DeskWidget {
         property var feed: Reminders
         property int textLines: 4
 
+        Accessible.role: Accessible.ListItem
+        Accessible.name: reminder.text
+        Accessible.description: clock.text
+
         implicitHeight: words.y + words.implicitHeight
 
         Icon {
@@ -147,6 +151,8 @@ DeskWidget {
         StyledText {
             id: clock
 
+            Accessible.ignored: true
+
             x: bell.width + Appearance.padding.normal
             text: reminder.feed.clockOf(reminder.due, reminder.feed.now)
             color: Appearance.colour.accent
@@ -159,6 +165,8 @@ DeskWidget {
 
         StyledText {
             id: words
+
+            Accessible.ignored: true
 
             y: clock.implicitHeight + Appearance.padding.hair
             width: parent.width

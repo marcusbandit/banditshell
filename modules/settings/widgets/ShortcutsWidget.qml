@@ -60,6 +60,7 @@ Column {
         onPointed: SettingsView.hovered = root.row
 
         Segments {
+            Accessible.name: "Show"
             anchors.verticalCenter: parent.verticalCenter
             visible: root.everyName.length > 0
             width: 200

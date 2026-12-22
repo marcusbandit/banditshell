@@ -85,6 +85,8 @@ Item {
                 StyledText {
                     id: words
 
+                    Accessible.ignored: true
+
                     visible: piece.modelData.kind !== "matrix"
                     anchors.right: parent.right
                     y: piece.raised ? Math.max(0, (root.height - piece.base) / 2 - Math.round(root.size * 0.1)) : (root.height - height) / 2

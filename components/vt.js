@@ -326,6 +326,7 @@ function escapeMarkup(s) {
 }
 
 Terminal.prototype.renderLine = function (row) {
+    var words = "";
     var out = "";
     var runs = [];
     var i = 0;
@@ -361,9 +362,10 @@ Terminal.prototype.renderLine = function (row) {
         if (bg !== null)
             runs.push({x: i, len: j - i, colour: bg});
 
-        var body = escapeMarkup(text);
         if (a & HIDDEN)
-            body = escapeMarkup(text.replace(/[^\s]/g, " "));
+            text = text.replace(/[^\s]/g, " ");
+        words += text;
+        var body = escapeMarkup(text);
         body = body.replace(/ /g, "&nbsp;");
         if (a & BOLD)
             body = "<b>" + body + "</b>";
@@ -380,7 +382,7 @@ Terminal.prototype.renderLine = function (row) {
         i = j;
     }
 
-    return {markup: out, runs: runs};
+    return {markup: out, runs: runs, words: words.replace(/ +$/, "")};
 };
 
 Terminal.prototype.rendered = function (row) {

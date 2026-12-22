@@ -7,6 +7,8 @@ import "../catalogue.js" as Catalogue
 SceneGauge {
     id: root
 
+    Accessible.name: "Mode preview"
+
     readonly property var mode: Catalogue.MODES.find(m => m.id === SettingsState.v("mode")) ?? Catalogue.MODES[0]
     readonly property var keys: Object.keys(root.mode.set)
 

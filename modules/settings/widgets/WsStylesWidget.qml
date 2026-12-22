@@ -34,6 +34,13 @@ Item {
             delegate: Item {
                 id: card
 
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: card.modelData.charAt(0).toUpperCase() + card.modelData.slice(1)
+                Accessible.checkable: true
+                Accessible.checked: card.on
+                Accessible.onPressAction: SettingsState.set("wsStyle", card.modelData)
+                Accessible.onToggleAction: SettingsState.set("wsStyle", card.modelData)
+
                 required property string modelData
 
                 readonly property bool on: SettingsState.v("wsStyle") === card.modelData
@@ -82,6 +89,7 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: mini.y + mini.height + Appearance.padding.small
                     text: card.modelData

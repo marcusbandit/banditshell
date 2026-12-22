@@ -196,6 +196,9 @@ Item {
             Text {
                 id: count
 
+                Accessible.role: Accessible.StaticText
+                Accessible.name: root.shownTotal === 1 ? "1 notification" : `${root.shownTotal} notifications`
+
                 anchors.centerIn: parent
                 text: root.shownTotal
                 color: Appearance.colour.ink
