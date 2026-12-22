@@ -274,6 +274,10 @@ test("Claude and Gemini (Antigravity) get an artificial daily bar sliced into 1/
     assert.equal(shownSurplus[1].windows[0].overuse, 0);
     assert.equal(shownSurplus[1].windows[0].surplus, 0.9);
 
+    const barelyUsed = [{ ...readings[0], primary: [{ ...readings[0].primary[0], usedPercent: 1 }] }];
+    const shownBarelyUsed = Logic.shownProviders(barelyUsed, ["claude"], {}, "medium", day4);
+    assert.equal(shownBarelyUsed[0].windows[0].surplus, 2.93);
+
     const hidden = Logic.shownProviders(readings, ["claude"], { "windows.medium.daily": false }, "medium", day1);
     assert.deepEqual(Array.from(hidden[0].windows.map(w => w.label)), ["Weekly"]);
 });
