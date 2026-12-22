@@ -14,11 +14,7 @@ Item {
     readonly property bool hovered: mouse.containsMouse
     readonly property bool urgent: Tray.urgent(root.item)
 
-    property bool longPressed: false
-
-    signal activated
-
-    signal requested(bool deliberate)
+    signal asked
 
     readonly property alias drawn: drawing
 
@@ -67,31 +63,11 @@ Item {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
-        onEntered: root.requested(false)
-
-        onPressed: root.longPressed = false
-
-        pressAndHoldInterval: Appearance.animation.longPress
-
-        onPressAndHold: {
-            root.longPressed = true;
-            root.requested(true);
-        }
-
         onClicked: event => {
-
-            if (root.longPressed) {
-                root.longPressed = false;
-                return;
-            }
-
             if (event.button === Qt.MiddleButton)
                 Tray.secondary(root.item);
-            else if (event.button === Qt.RightButton)
-                root.requested(true);
-            else if (!Tray.activate(root.item))
-
-                root.requested(true);
+            else if (event.button === Qt.RightButton || Tray.hasMenu(root.item) || !Tray.activate(root.item))
+                root.asked();
         }
 
         onWheel: event => {

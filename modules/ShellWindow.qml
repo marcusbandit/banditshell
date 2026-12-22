@@ -393,6 +393,11 @@ PanelWindow {
 
         Region {
             intersection: Intersection.Combine
+            item: menuLayer.closesOnPressAway ? pressAway : null
+        }
+
+        Region {
+            intersection: Intersection.Combine
             item: glance.timeItem
         }
 
@@ -661,10 +666,6 @@ PanelWindow {
                 }
                 win.openMenu(key, deliberate);
             }
-
-            function onReleased(): void {
-                menuLayer.release();
-            }
         }
 
         Connections {
@@ -736,6 +737,28 @@ PanelWindow {
             shellHovered: onShell.hovered
 
             keyboardHeld: win.panelOpen
+        }
+
+        Item {
+            id: pressAway
+
+            anchors.fill: parent
+            z: 300
+
+            function inside(item: Item, at: point): bool {
+                return item.visible && item.contains(item.mapFromItem(pressAway, at));
+            }
+
+            PointHandler {
+                enabled: menuLayer.closesOnPressAway
+                acceptedButtons: Qt.AllButtons
+
+                onActiveChanged: {
+                    if (!active || pressAway.inside(menuLayer.maskItem, point.pressPosition) || pressAway.inside(sidebar.tray, point.pressPosition))
+                        return;
+                    menuLayer.hide();
+                }
+            }
         }
 
         ActionSheet {

@@ -2233,10 +2233,12 @@ style choice and every row that only changed the open column.
 
 **THE TRAY ON THE RAIL, 2026-12-22 (#1119).** The AI limit bars left the sidebar for good, with
 their menu and settings; the desktop widget is the one place they live. The rail's head holds the
-tray instead, small: one mark per app, drawn to the rail's width. A named glyph wears the dim text
-colour; a picture the app draws itself keeps its own colours when `workspaces.iconMode` is
-`colour`, because its unread badge is drawn into it and a tint wipes the badge out. A press opens the app, a right press or a
-hold opens its menu beside the icon. The tray takes at most the top third of the rail or
+tray instead, small: one mark per app, drawn to the rail's width. At rest the whole tray is grey,
+and it takes its colours while the pointer is on it. Grey is a loss of saturation and not a tint,
+because an app draws its unread badge into its picture and a tint wipes the badge out. It works
+the way the Windows tray does: a press, left or right, opens the app's menu beside the icon, picking
+an entry closes it, and so does a press anywhere else, which that press spends. Only an app with no
+menu opens on a press. The rows behind `+N` answer the same way. The tray takes at most the top third of the rail or
 `sidebar.tray.max` icons; the rest sit behind a `+N`. With the clock at `rail top` it starts under
 the clock.
 

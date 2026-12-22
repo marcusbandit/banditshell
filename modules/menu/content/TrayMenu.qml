@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.config
 import qs.components
 import qs.services
@@ -26,7 +27,10 @@ Column {
         visible: !!root.item && !root.item.onlyMenu
         icon: "open_in_full"
         label: "Show it"
-        onActivated: Tray.activate(root.item)
+        onActivated: {
+            Tray.activate(root.item);
+            root.QsWindow.window?.menus?.hide();
+        }
     }
 
     Separator {
@@ -44,8 +48,8 @@ Column {
     StyledText {
         width: parent.width
         leftPadding: Appearance.padding.normal
-        visible: !entries.entries.length
-        text: root.item?.onlyMenu ? "nothing here yet" : "no menu; click it to show it"
+        visible: !entries.entries.length && (root.item?.onlyMenu ?? false)
+        text: "nothing here yet"
         color: Appearance.colour.textFaint
         font.pixelSize: Appearance.font.size.small
         wrapMode: Text.WordWrap

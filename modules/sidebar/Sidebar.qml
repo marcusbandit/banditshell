@@ -257,7 +257,6 @@ Item {
         room: root.height * 0.3
 
         onRequested: key => root.requested(key)
-        onReleased: root.released()
         menusShown: root.menusShown
     }
 

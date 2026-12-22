@@ -67,6 +67,10 @@ Singleton {
         return item?.status === Status.NeedsAttention;
     }
 
+    function hasMenu(item: var): bool {
+        return !!item && (item.hasMenu || item.onlyMenu);
+    }
+
     function activate(item: var): bool {
         if (!item || item.onlyMenu)
             return false;

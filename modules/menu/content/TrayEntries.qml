@@ -21,6 +21,11 @@ Column {
         menu: root.menu
     }
 
+    function pick(entry: var): void {
+        entry?.triggered();
+        root.QsWindow.window?.menus?.hide();
+    }
+
     readonly property var entries: [...opener.children.values]
 
     Repeater {
@@ -60,13 +65,13 @@ Column {
                     if (entry.branch)
                         root.opened = entry.showing ? -1 : entry.index;
                     else
-                        entry.modelData?.triggered();
+                        root.pick(entry.modelData);
                 }
 
                 Toggle {
                     visible: entry.button === QsMenuButtonType.CheckBox
                     checked: entry.ticked
-                    onToggled: entry.modelData?.triggered()
+                    onToggled: root.pick(entry.modelData)
                 }
 
                 Icon {

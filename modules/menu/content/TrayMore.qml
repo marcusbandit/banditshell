@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.config
 import qs.components
 import qs.services
@@ -40,8 +41,10 @@ Column {
             }
 
             onActivated: {
-                if (!Tray.activate(row.modelData))
+                if (Tray.hasMenu(row.modelData) || !Tray.activate(row.modelData))
                     root.picked = row.modelData;
+                else
+                    root.QsWindow.window?.menus?.hide();
             }
 
             onAsked: root.picked = row.modelData

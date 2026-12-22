@@ -35,6 +35,8 @@ Item {
 
     readonly property bool pinned: root.pinnedKey !== "" && root.pinnedKey === root.currentKey
 
+    readonly property bool closesOnPressAway: root.pinned && root.currentKey.startsWith("tray:")
+
     property bool sawPointer: false
 
     readonly property bool needsKeyboard: root.open && Prompts.activeIn(root.shellWindow)

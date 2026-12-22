@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import qs.config
 import qs.components
@@ -13,7 +14,6 @@ Item {
     id: root
 
     signal requested(string key, bool deliberate)
-    signal released
 
     property string hoveredKey: ""
 
@@ -21,15 +21,7 @@ Item {
 
     property real room: Infinity
 
-    onHoveredKeyChanged: {
-        root.markItem(root.hoveredKey);
-
-        if (root.hoveredKey) {
-            if (root.menusShown)
-                root.requested(root.hoveredKey, false);
-        } else
-            root.released();
-    }
+    onHoveredKeyChanged: root.markItem(root.hoveredKey)
 
     property int markedIndex: 0
 
@@ -143,6 +135,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Appearance.sizes.trayGap
 
+        layer.enabled: lit.value < 1
+        layer.effect: MultiEffect {
+            saturation: lit.value - 1
+        }
+
         Repeater {
             id: repeater
 
@@ -162,15 +159,13 @@ Item {
                 item: icon.modelData
                 tipped: !root.menusShown
 
-                onRequested: deliberate => {
-                    if (deliberate)
-                        root.requested(icon.key, true);
-                    else
+                onAsked: root.requested(icon.key, true)
+                onHoveredChanged: {
+                    if (icon.hovered)
                         root.hoveredKey = icon.key;
+                    else if (root.hoveredKey === icon.key)
+                        root.hoveredKey = "";
                 }
-                onHoveredChanged: if (!icon.hovered && root.hoveredKey === icon.key)
-                    root.hoveredKey = ""
-
             }
         }
 
