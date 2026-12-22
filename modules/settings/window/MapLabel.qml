@@ -11,7 +11,7 @@ Row {
     property color ink: Appearance.colour.text
     property color mark: SettingsLook.hueOf(root.part)
     property bool named: true
-    property real glyph: 22
+    property real glyph: 20 * SettingsState.v("iconScale")
 
     readonly property var place: Places.PLACE_BY_ID[root.part]
     readonly property real full: root.glyph + (root.named ? root.spacing + words.implicitWidth : 0)

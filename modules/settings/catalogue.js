@@ -68,7 +68,7 @@ function screensWritten(text) {
 
 const WIDGET_TITLES = {
     winLayouts: "Layout", via: "VIA layout", modes: "Modes", usage: "Today", recent: "Recent changes", nets: "Networks",
-    devices: "Devices", volume: "Volume", apps: "Volume by app", walls: "Wallpapers", themes: "Theme", wsStyles: "Workspace style",
+    devices: "Devices", volume: "Volume", apps: "Volume by app", walls: "Wallpapers", wallPlace: "Position", themes: "Theme", wsStyles: "Workspace style",
     chips: "Apps", folders: "Folders", overrides: "Icon overrides", startup: "Startup apps", rules: "App rules", clocks: "Other time zones",
     obs: "OBS", keys: "Keys", kbLayouts: "Layouts", battery: "Battery", update: "Updates", changes: "What’s new", about: "About",
     tunnels: "Tunnels", shortcuts: "Aliases and hotkeys", snippets: "Snippets", quicklinks: "Quicklinks", plugins: "Plugins", widgetPicker: "On the desktop"
@@ -246,7 +246,7 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { icon: "dark_mode", label: "Light or dark", k: "scheme", kind: "seg", o: ["light", "dark", "auto"], cfg: "colour.mode", state: s => s.schemeDetail, extra: { icon: "schedule", tip: "set night light’s schedule", act: "nightSchedule" }, kw: "dark mode dark apps light mode night theme colour scheme apps appearance auto" },
-                { icon: "contrast", label: "OLED black", k: "oled", kind: "toggle", cfg: "colour.oled", dis: s => s.lightShell, kw: "oled amoled pure black true black dark panels screen pixels off" },
+                { icon: "contrast", label: "OLED black", k: "oled", kind: "toggle", cfg: "colour.oled", dis: s => s.lightShell, state: s => s.lightShell ? "only when dark" : "", kw: "oled amoled pure black true black dark panels screen pixels off" },
                 { kind: "w", w: "themes", kw: "theme palette" },
                 { kind: "w", w: "themeEditor", kw: "theme editor studio custom colours create own theme save" },
                 { icon: "light_mode", label: "Light theme", k: "lightTheme", kind: "choice", o: s => s.themeChoices, cfg: "colour.lightTheme", kw: "theme light mode day set as light theme" },
@@ -254,8 +254,8 @@ const PAGES_SOURCE = {
                 { icon: "colorize", label: "Match wallpaper colour", k: "fromWall", kind: "toggle", cfg: "themeFromWallpaper", state: s => s.v("fromWall") ? s.wallName : "", kw: "theme from wallpaper" },
                 { icon: "format_color_fill", label: "Highlight strength", k: "accent", kind: "seg", o: [["dim", "soft"], ["mid", "normal"], ["bright", "strong"]], swatches: true, cfg: "colour.accent", kw: "accent strength dim mid bright" },
                 { icon: "colors", label: "Colour coding", k: "hues", kind: "seg", o: [["off", "off"], ["panels", "panels"], ["everywhere", "everywhere"]], cfg: "colour.hues", kw: "colour coding hues colourful icons system colours network bluetooth sound brightness memory processor flat grey" },
-                { icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
-                { icon: "opacity", label: "Panel transparency", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, dis: s => s.v("oled") && !s.lightShell, cfg: "material.surfaceAlpha", kw: "transparency" }
+                { icon: "layers", label: "Panel shade", k: "surface", kind: "slider", min: 0, max: 6, step: 1, fmtS: (s, v) => shadeWord(s?.lightShell, v), dis: s => s.v("oled") && !s.lightShell, state: s => s.v("oled") && !s.lightShell ? "black while OLED black is on" : "", cfg: "colour.surface", kw: "surface depth ramp background darker lighter" },
+                { icon: "opacity", label: "Panel transparency", k: "surfaceAlpha", kind: "slider", min: 0, max: 0.5, step: 0.01, fmt: pct, dis: s => s.v("oled") && !s.lightShell, state: s => s.v("oled") && !s.lightShell ? "black while OLED black is on" : "", cfg: "material.surfaceAlpha", kw: "transparency" }
             ] }
         ]
     },
@@ -263,17 +263,18 @@ const PAGES_SOURCE = {
         id: "wallpaper", name: "Wallpaper", icon: "wallpaper",
         groups: [
             { rows: [
-                { icon: "wallpaper", label: "Show it", k: "wallOn", kind: "toggle", cfg: "wallpaper.enabled", state: s => s.v("wallOn") ? "" : "the surface colour shows" },
-                { icon: "select_window", label: "Apply to", k: "wallTarget", kind: "seg", o: ["this screen", ["everywhere", "all screens"]], cfg: "wallpaper.perScreen", dis: s => !s.v("wallOn"), kw: "one screen everywhere" },
+                { icon: "wallpaper", label: "Show wallpaper", k: "wallOn", kind: "toggle", cfg: "wallpaper.enabled", kw: "wallpaper off black background none" },
+                { icon: "select_window", label: "Apply to", k: "wallTarget", kind: "seg", o: ["this screen", ["everywhere", "all screens"]], cfg: "wallpaper.perScreen", away: s => s.screenCount < 2, kw: "one screen everywhere" },
                 { kind: "w", w: "walls", kw: "pick wallpaper" },
+                { kind: "w", w: "wallPlace", away: s => !s.v("wallOn") || !s.cropped, kw: "wallpaper position crop focus part shown move" },
                 { icon: "folder", label: "Folder", k: "wallDir", kind: "path", cfg: "wallpaper.dir", kw: "wallpaper folder" }
             ] },
             { t: "Motion", rows: [
                 { icon: "animation", label: "Play animated wallpapers", k: "wallAnim", kind: "toggle", cfg: "wallpaper.animate", kw: "animated wallpapers" },
-                { icon: "volume_up", label: "Play sound", k: "wallAudio", kind: "toggle", cfg: "wallpaper.audio", dis: s => !s.v("wallAnim"), kw: "wallpaper audio" },
+                { icon: "volume_up", label: "Play their sound", k: "wallAudio", kind: "toggle", cfg: "wallpaper.audio", dis: s => !s.v("wallAnim"), kw: "wallpaper audio" },
                 { icon: "grain", label: "Transition", k: "wallTransition", kind: "seg", o: [["pixels", "pixels"], ["reveal", "reveal"]], cfg: "wallpaper.transition", kw: "wallpaper transition contagion pixels reveal" },
-                { icon: "person", label: "Character outlines", kind: "button", btn: s => s.cutoutButton, act: "installCutout", state: s => s.cutoutNote, dis: s => s.v("wallTransition") !== "pixels" || s.cutoutBusy, kw: "wallpaper transition outline character cut out" },
-                { icon: "blur_circular", label: "Reveal", k: "wallReveal", kind: "slider", min: 0, max: 2000, step: 50, fmt: v => v ? `${v} ms` : "cut", cfg: "wallpaper.reveal", extra: { icon: "play_arrow", tip: "play it", act: "previewReveal" }, kw: "reveal animation" },
+                { icon: "person", label: "Character outlines", kind: "button", btn: s => s.cutoutButton, act: "installCutout", state: s => s.cutoutNote, away: s => s.v("wallTransition") !== "pixels", dis: s => s.cutoutBusy, kw: "wallpaper transition outline character cut out" },
+                { icon: "blur_circular", label: "Transition time", k: "wallReveal", kind: "slider", min: 0, max: 2000, step: 50, fmt: v => v ? `${v} ms` : "instant", cfg: "wallpaper.reveal", extra: { icon: "play_arrow", tip: "play it", act: "previewReveal" }, kw: "reveal animation" },
                 { icon: "crop", label: "Crop allowance", k: "wallFit", kind: "slider", min: 1, max: 2, step: 0.05, fmt: v => `${v.toFixed(2)}×`, cfg: "wallpaper.fit", kw: "wallpaper fit" }
             ] }
         ]
@@ -299,11 +300,13 @@ const PAGES_SOURCE = {
                 { icon: "border_outer", label: "Frame width", k: "border", kind: "slider", min: 0, max: 24, fmt: v => `${v} px`, cfg: "edge.border", dis: s => s.v("bare"), kw: "gaps window border band" },
                 { icon: "rounded_corner", label: "Rounded screen corners", k: "roundOuter", kind: "toggle", cfg: "edge.roundOuter", kw: "outer screen corners" },
                 { icon: "fit_screen", label: "Edge over fullscreen", k: "fullscreenEdge", kind: "toggle", cfg: "edge.fullscreen", state: s => s.v("fullscreenEdge") ? "glass ring" : "plain fullscreen", dis: s => s.v("bare"), kw: "fullscreen border ring film letterbox" },
-                { icon: "border_color", label: "Custom window borders", k: "pushBorders", kind: "toggle", cfg: "compositor.pushBorders", state: s => s.v("sourceEdits") ? "" : "needs Hyprland edits on", dis: s => !s.v("sourceEdits"), kw: "push theme window borders" },
+                { icon: "border_color", label: "Accent window borders", k: "pushBorders", kind: "toggle", cfg: "compositor.pushBorders", away: s => !s.hyprland, kw: "push theme window borders colour" },
+                { icon: "border_style", label: "Border thickness", k: "borderSize", kind: "slider", min: 0, max: 8, fmt: v => v ? `${v} px` : "none", away: s => !s.hyprland, kw: "window border size width hyprland border_size" },
+                { icon: "space_bar", label: "Space between windows", k: "gapsIn", kind: "slider", min: 0, max: 20, fmt: v => v ? `${v * 2} px` : "none", away: s => !s.hyprland, kw: "window gaps inner gap spacing hyprland gaps_in" },
                 { icon: "crop_free", label: "Hide outer frame", k: "bare", kind: "toggle", cfg: "edge.bare", kw: "bare mode" }
             ] },
             { t: "Motion", rows: [
-                { icon: "motion_blur", label: "Animation speed", k: "anim", kind: "slider", min: 80, max: 500, step: 10, fmt: v => `${v} ms`, cfg: "anim.base", dis: s => s.v("reduceMotion"), kw: "animation speed" },
+                { icon: "motion_blur", label: "Animation time", k: "anim", kind: "slider", min: 80, max: 500, step: 10, fmt: v => `${v} ms`, cfg: "anim.base", dis: s => s.v("reduceMotion"), kw: "animation speed" },
                 { icon: "swipe_vertical", label: "Workspace slide", k: "workspaceSlide", kind: "slider", min: 0, max: 250, step: 10, fmt: v => v > 0 ? `${v} ms` : "off", cfg: "anim.workspaceSlide", dis: s => s.v("reduceMotion"), kw: "workspace switch animation hyprland slide" }
             ] }
         ]
@@ -620,14 +623,15 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { icon: "mouse", label: "Mouse speed", k: "mouseSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, kw: "mouse speed" },
-                { icon: "touchpad_mouse", label: "Touchpad speed", k: "padSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, state: s => s.touchpads.length ? s.touchpads.map(t => t.label).join(" · ") : "no touchpad here", dis: s => !s.touchpads.length, kw: "touchpad speed" },
-                { icon: "swipe_vertical", label: "Natural scrolling", k: "naturalScroll", kind: "toggle" },
-                { icon: "touch_app", label: "Tap to click", k: "tapClick", kind: "toggle" }
+                { icon: "swipe_vertical", label: "Natural mouse scrolling", k: "mouseNatural", kind: "toggle", kw: "mouse wheel reverse scroll direction" },
+                { icon: "touchpad_mouse", label: "Touchpad speed", k: "padSpeed", kind: "slider", min: -1, max: 1, step: 0.05, fmt: signed, away: s => !s.touchpads.length, state: s => s.touchpads.length ? s.touchpads.map(t => t.label).join(" · ") : "no touchpad here", dis: s => !s.touchpads.length, kw: "touchpad speed" },
+                { icon: "swipe_vertical", label: "Natural scrolling", k: "naturalScroll", kind: "toggle", away: s => !s.touchpads.length, kw: "touchpad scroll direction" },
+                { icon: "touch_app", label: "Tap to click", k: "tapClick", kind: "toggle", away: s => !s.touchpads.length, kw: "touchpad" }
             ] }
         ]
     },
     tablet: {
-        id: "tablet", name: "Tablet", icon: "tablet",
+        id: "tablet", name: "Tablet", icon: "tablet", away: s => !s.hasTouch,
         groups: [
             { t: "Touch", rows: [
                 { icon: "border_left", label: "Finger-sized edges", k: "touchEdges", kind: "toggle", cfg: "control.touchEdges" },
@@ -642,7 +646,7 @@ const PAGES_SOURCE = {
         ]
     },
     pen: {
-        id: "pen", name: "Pen", icon: "stylus_note",
+        id: "pen", name: "Pen", icon: "stylus_note", away: s => !s.hasPen,
         groups: [
             { rows: [
                 { icon: "stylus", label: "Use pen", k: "pen", kind: "toggle", cfg: "pen.enabled", state: s => s.v("pen") ? s.penName : "off", kw: "pen device" },
@@ -687,13 +691,14 @@ const PAGES_SOURCE = {
                 { icon: "blur_on", label: "Background blur", k: "lockBlur", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.blur", kw: "lock screen look" },
                 { icon: "brightness_4", label: "Background dim", k: "lockDim", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.dim", kw: "lock screen look" },
                 { icon: "filter_b_and_w", label: "Fade to grey", k: "lockDesat", kind: "slider", min: 0, max: 1, step: 0.05, fmt: pct, cfg: "lock.desaturate", kw: "lock screen look" },
+                { icon: "schedule", label: "Lock screen clock", k: "lockClock", kind: "seg", o: [["row", "one line"], ["stacked", "two lines"]], cfg: "lock.clockLayout", kw: "lock screen look clock stacked" },
                 { icon: "lock", label: "Test lock screen", kind: "button", btn: "Lock", act: "lockNow" }
             ] },
             { t: "When idle", rows: [
                 { kind: "fact", name: "idleNote", text: s => idleNote(s) },
                 { icon: "lock_clock", label: "Lock after", k: "idleLock", kind: "choice", o: ["1 min", "5 min", "15 min", "never"], cfg: "idle.lock", held: s => idleHeld(s, "lock"), kw: "auto-lock idle" },
                 { icon: "monitor", label: "Screens off after", k: "idleOff", kind: "choice", o: ["5 min", "10 min", "30 min", "never"], cfg: "idle.screensOff", held: s => idleHeld(s, "screensOff"), kw: "screen-off idle" },
-                { icon: "bedtime", label: "Sleep after", k: "idleSuspend", kind: "choice", o: ["15 min", "30 min", "1 h", "never"], cfg: "idle.sleep", held: s => idleHeld(s, "sleep"), kw: "suspend idle" }
+                { icon: "bedtime", label: "Sleep after", k: "idleSuspend", kind: "choice", away: s => !s.hasBattery && !s.idleHandled, o: ["15 min", "30 min", "1 h", "never"], cfg: "idle.sleep", held: s => idleHeld(s, "sleep"), kw: "suspend idle" }
             ] }
         ]
     },
@@ -792,7 +797,8 @@ const PAGES_SOURCE = {
         groups: [
             { rows: [
                 { kind: "w", w: "update", kw: "updates check download restart" },
-                { icon: "alt_route", label: "Update channel", k: "branch", kind: "choice", o: s => s.branches, cfg: "updates.branch", kw: "updates branch" },
+                { icon: "alt_route", label: "Update channel", k: "updChannel", kind: "seg", o: [["stable", "stable"], ["main", "newest"]], cfg: "updates.channel", dis: s => !["", "main"].includes(s.v("branch")), state: s => ["", "main"].includes(s.v("branch")) ? "" : `follows ${s.v("branch")}`, kw: "updates channel stable main" },
+                { icon: "commit", label: "Update branch", k: "branch", kind: "choice", o: s => s.branches, cfg: "updates.branch", kw: "updates branch" },
                 { icon: "cloud", label: "Update source", k: "remote", kind: "text", mono: true, cfg: "updates.remote", kw: "updates remote" },
                 { icon: "update", label: "Check every", k: "updEvery", kind: "step", min: 5, max: 240, step: 5, unit: " min", cfg: "updates.interval", kw: "updates interval" }
             ] },
@@ -968,7 +974,7 @@ function pair(x) {
     return x !== null && typeof x === "object" && typeof x.length === "number";
 }
 
-const FACTUAL = ["alerts", "hotspot", "fontBase", "capHours", "zone", "lang", "region", "aiModel", "lowAction", "lidBattery", "padSpeed", "pushBorders", "profile", "chargeLimit"];
+const FACTUAL = ["alerts", "hotspot", "fontBase", "capHours", "zone", "lang", "region", "aiModel", "lowAction", "lidBattery", "padSpeed", "profile", "chargeLimit"];
 
 function sentence(text) {
     return /^[a-z][a-z-]*(?=$|[\s,:]|\.(\s|$))/.test(text) ? text[0].toUpperCase() + text.slice(1) : text;

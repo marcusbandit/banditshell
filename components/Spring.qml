@@ -63,7 +63,7 @@ QtObject {
                 root.snap();
                 return;
             }
-            const next = Physics.step(x, root.velocity, root.stiffness, root.damping, root.mass, Math.min(root.driver.frameTime, root.longestFrame));
+            const next = Physics.step(x, root.velocity, root.stiffness, root.damping, root.mass, Math.min(root.driver.frameTime, root.longestFrame) * Appearance.animation.pace);
             root.velocity = next.v;
             root.value = root.target + next.x;
         }

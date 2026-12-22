@@ -1,0 +1,4 @@
+module qs.modules.settings.window.pages.wallpaper
+ChangeCards 1.0 ChangeCards.qml
+ChangeStage 1.0 ChangeStage.qml
+ScreenTarget 1.0 ScreenTarget.qml

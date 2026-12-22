@@ -1,0 +1,9 @@
+module qs.modules.settings.window.pages.colours
+AccentCards 1.0 AccentCards.qml
+DayNight 1.0 DayNight.qml
+FontCards 1.0 FontCards.qml
+HueCards 1.0 HueCards.qml
+IconCards 1.0 IconCards.qml
+ModeCards 1.0 ModeCards.qml
+ShadeStrip 1.0 ShadeStrip.qml
+TextCards 1.0 TextCards.qml

@@ -302,7 +302,7 @@ test("values read the way the rows say them", () => {
     assert.strictEqual(Catalogue.show(row("volStep"), 0.05, s), "5%");
     assert.strictEqual(Catalogue.format(row("snooze"), 9, s), "9 min");
     assert.strictEqual(Catalogue.format(row("surfaceAlpha"), 0.12, s), "12%");
-    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "cut");
+    assert.strictEqual(Catalogue.format(row("wallReveal"), 0, s), "instant");
     assert.strictEqual(Catalogue.format(row("mouseSpeed"), 0, s), "as is");
     assert.strictEqual(Catalogue.format(row("warmth"), 0, s), "off");
 });
@@ -548,11 +548,11 @@ test("every mode setting can be written by the panel", () => {
 
 test("settings Hyprland owns are served by the state: not stored, read and written by case", () => {
     const state = fs.readFileSync(STATE, "utf8");
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "layout"]) {
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize", "layout"]) {
         assert.ok(!(k in CONFIG_BACKED), `${k} is stored in config.json`);
         assert.strictEqual(state.split(`case "${k}":`).length - 1, 2, `${k} should be one case in v() and one in write()`);
     }
-    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick"])
+    for (const k of ["kbDelay", "kbRate", "mouseSpeed", "padSpeed", "naturalScroll", "tapClick", "gapsIn", "borderSize"])
         assert.ok(Catalogue.ROW_BY_KEY[k], `${k} has a row`);
 });
 

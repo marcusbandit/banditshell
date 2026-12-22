@@ -438,6 +438,7 @@ Singleton {
             streamScreen: "stream.screen",
             streamHeight: "stream.height",
             lockBlur: "lock.blur",
+            lockClock: "lock.clockLayout",
             lockDim: "lock.dim",
             lockDesat: "lock.desaturate",
             filesView: "files.view",
@@ -471,6 +472,7 @@ Singleton {
             branch: "updates.branch",
             remote: "updates.remote",
             updEvery: "updates.interval",
+            updChannel: "updates.channel",
             sourceEdits: "sourceEdits.acknowledged",
             chargeLimit: "battery.holdCharge",
             chargeMax: "battery.holdAt",
@@ -493,6 +495,10 @@ Singleton {
             power: "roundingPower",
             border: "gapsOut"
         })
+    readonly property bool hyprland: Compositor.isHyprland
+    readonly property int screenCount: Quickshell.screens.length
+    readonly property bool cropped: Wallpaper.spills(Wallpaper.currentOn(Settings.screenName), Wallpaper.screenAspect(Settings.screenName))
+
     readonly property bool followed: !!Config.values.compositor.follow && Compositor.available && !Config.values.edge.bare
     property string unfollowedBy: ""
 
@@ -570,7 +576,7 @@ Singleton {
         case "region":
             return Localisation.formatsId;
         case "theme":
-            return Config.values.theme;
+            return Themes.activeName;
         case "sidebar":
             return SidebarState.enabled;
         case "sheetKeyboard":
@@ -619,9 +625,13 @@ Singleton {
         case "kbDelay":
         case "kbRate":
         case "mouseSpeed":
+        case "mouseNatural":
         case "naturalScroll":
         case "tapClick":
             return root.hyprRead(k);
+        case "gapsIn":
+        case "borderSize":
+            return root.hyprAsked(k) ?? Compositor[k];
         case "layout":
             return root.layoutId;
         case "padSpeed":
@@ -641,10 +651,16 @@ Singleton {
         }
         if (root.plannedKey(k))
             return root.planDefaults[k];
+        if (root.inputOptions.includes(k))
+            return root.hyprOptions[k].fallback;
         return undefined;
     }
 
+    readonly property var inputOptions: ["kbDelay", "kbRate", "mouseSpeed", "mouseNatural", "naturalScroll", "tapClick"]
+
     function resettable(k: string): bool {
+        if (root.inputOptions.includes(k))
+            return root.optionsProbed;
         const cfg = root.configBacked[k];
         if (!cfg || root.follows(k) || !Catalogue.resettable(root.rowOf(k)))
             return false;
@@ -809,8 +825,11 @@ Singleton {
         case "kbDelay":
         case "kbRate":
         case "mouseSpeed":
+        case "mouseNatural":
         case "naturalScroll":
         case "tapClick":
+        case "gapsIn":
+        case "borderSize":
         case "layout":
             return root.hyprWrite(k, value);
         case "padSpeed":
@@ -1770,6 +1789,10 @@ Singleton {
                 path: "input:sensitivity",
                 fallback: 0
             },
+            mouseNatural: {
+                path: "input:natural_scroll",
+                fallback: false
+            },
             naturalScroll: {
                 path: "input:touchpad:natural_scroll",
                 fallback: false
@@ -1793,6 +1816,16 @@ Singleton {
             },
             border: {
                 path: "general:gaps_out",
+                integer: true,
+                fallback: 0
+            },
+            gapsIn: {
+                path: "general:gaps_in",
+                integer: true,
+                fallback: 0
+            },
+            borderSize: {
+                path: "general:border_size",
                 integer: true,
                 fallback: 0
             },
@@ -1821,13 +1854,18 @@ Singleton {
     property bool pluginsProbed: false
     property var hyprPlugins: []
     property var hyprMice: []
+    property bool devicesKnown: false
+    property bool touchFound: false
+    property bool penFound: false
+    readonly property bool hasTouch: root.touchFound || !root.devicesKnown
+    readonly property bool hasPen: root.penFound || !root.devicesKnown
     property var pointers: []
     property var liveBinds: []
     property bool switchBindWanted: false
 
     readonly property string switchChord: "SUPER + SPACE"
 
-    readonly property var layoutPool: [["danish", "dk"], ["english (us)", "us"], ["english (uk)", "gb"], ["german", "de"], ["norwegian", "no"], ["swedish", "se"], ["french", "fr"], ["colemak", "us(colemak)"]]
+    readonly property var layoutPool: [["danish", "dk"], ["english (us)", "us"], ["english (uk)", "gb"], ["german", "de"], ["norwegian", "no"], ["swedish", "se"], ["french", "fr"], ["spanish", "es"], ["portuguese", "pt"], ["italian", "it"], ["dutch", "nl"], ["swiss", "ch"], ["belgian", "be"], ["finnish", "fi"], ["icelandic", "is"], ["polish", "pl"], ["czech", "cz"], ["hungarian", "hu"], ["turkish", "tr"], ["greek", "gr"], ["russian", "ru"], ["ukrainian", "ua"], ["japanese", "jp"], ["korean", "kr"], ["colemak", "us(colemak)"], ["dvorak", "us(dvorak)"]]
 
     readonly property var switchOptions: ({
             "grp:switch": "right alt",
@@ -2028,7 +2066,11 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.hyprMice = (JSON.parse(text).mice ?? []).map(m => m.name);
+                    const found = JSON.parse(text);
+                    root.hyprMice = (found.mice ?? []).map(m => m.name);
+                    root.touchFound = (found.touch ?? []).length > 0;
+                    root.penFound = (found.tablets ?? []).length > 0;
+                    root.devicesKnown = true;
                 } catch (e) {}
             }
         }
