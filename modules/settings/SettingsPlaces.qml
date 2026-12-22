@@ -82,6 +82,13 @@ Item {
             delegate: Item {
                 id: place
 
+                Accessible.role: Accessible.ListItem
+                Accessible.name: place.modelData.text
+                Accessible.selectable: true
+                Accessible.selected: place.chosen
+                Accessible.onPressAction: if (root.fresh)
+                    root.picked(place.modelData.text)
+
                 required property var modelData
                 required property int index
 
@@ -107,6 +114,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: place.modelData.name
                         color: Appearance.colour.text
@@ -114,6 +122,7 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         width: parent.width
                         text: place.modelData.text.slice(place.modelData.name.length).replace(/^,\s*/, "")
                         font.pixelSize: Appearance.font.size.small

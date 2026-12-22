@@ -17,6 +17,9 @@ Item {
 
     property bool up: false
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: "Properties"
+
     function show(path: string): void {
         root.path = path;
         root.stat = null;
@@ -96,6 +99,8 @@ Item {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onClicked: root.close()
         }
@@ -154,6 +159,9 @@ Item {
 
                     required property var modelData
 
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: `${line.modelData.label} ${line.modelData.value}`
+
                     width: body.width
                     spacing: Appearance.padding.normal
 
@@ -161,6 +169,7 @@ Item {
                         width: Files.zoomed(Appearance.font.size.small) * 0.6 * 10
 
                         text: line.modelData.label
+                        Accessible.ignored: true
                         font.pixelSize: Files.zoomed(Appearance.font.size.small)
                         color: Appearance.colour.textFaint
                     }
@@ -169,6 +178,7 @@ Item {
                         width: line.width - Files.zoomed(Appearance.font.size.small) * 0.6 * 10 - Appearance.padding.normal
 
                         text: line.modelData.value
+                        Accessible.ignored: true
                         font.pixelSize: Files.zoomed(Appearance.font.size.small)
                         elide: Text.ElideMiddle
                     }

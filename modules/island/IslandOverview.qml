@@ -9,6 +9,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Overview"
+
     property var activities: []
     property var notifications: []
     property var holders: []
@@ -34,14 +37,23 @@ Item {
     component Spot: MouseArea {
         id: spot
 
+        Accessible.role: Accessible.Button
+        Accessible.name: spot.kind.charAt(0).toUpperCase() + spot.kind.slice(1)
+        Accessible.onPressAction: if (spot.enabled)
+            spot.choose()
+
+        function choose(): void {
+            root.chosen({
+                kind: spot.kind
+            });
+        }
+
         property string kind: ""
 
         z: -1
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.chosen({
-            kind: spot.kind
-        })
+        onClicked: spot.choose()
 
         Follow {
             id: lit
@@ -173,6 +185,8 @@ Item {
                 StyledText {
                     id: time
 
+                    Accessible.name: `${time.text}${seconds.text}`
+
                     x: -clockInk.tightBoundingRect.x
                     y: -(time.baselineOffset + clockInk.tightBoundingRect.y)
                     text: `${TimeFormat.hourPart(clock.date)}:${TimeFormat.minutePart(clock.date)}`
@@ -181,6 +195,8 @@ Item {
 
                 StyledText {
                     id: seconds
+
+                    Accessible.ignored: true
 
                     anchors.left: time.right
                     anchors.baseline: time.baseline
@@ -220,6 +236,9 @@ Item {
                 StyledText {
                     id: briefDate
 
+                    Accessible.ignored: dateHover.hovered
+                    Accessible.name: fullDate.text
+
                     anchors.right: parent.right
                     anchors.rightMargin: -(briefInk.advanceWidth - briefInk.tightBoundingRect.x - briefInk.tightBoundingRect.width)
                     y: -(briefDate.baselineOffset + dateCap.tightBoundingRect.y)
@@ -231,6 +250,8 @@ Item {
 
                 StyledText {
                     id: fullDate
+
+                    Accessible.ignored: !dateHover.hovered
 
                     anchors.right: parent.right
                     y: briefDate.y

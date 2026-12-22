@@ -109,6 +109,12 @@ test.describe("vt: colour", () => {
         assert.strictEqual(markup(t), "<font color=\"#ff0000\">red</font>");
     });
 
+    test.it("hands over the same line as plain words, with hidden text blanked", () => {
+        const t = term();
+        t.write("\x1b[31ma<b\x1b[0m \x1b[8mpin\x1b[0m!");
+        assert.strictEqual(t.renderLine(t.screen.lines[0]).words, "a<b    !");
+    });
+
     test.it("resolves an indexed background as a run rather than markup", () => {
         const t = term();
         t.write("\x1b[42mgo");

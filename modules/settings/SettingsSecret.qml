@@ -9,6 +9,8 @@ import qs.modules.controls
 Row {
     id: root
 
+    Accessible.ignored: true
+
     property string text: ""
     property bool alarm: false
     property bool shown: false
@@ -42,6 +44,8 @@ Row {
         }
 
         Icon {
+            Accessible.role: Accessible.StaticText
+            Accessible.name: "Caps lock is on"
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
@@ -90,6 +94,8 @@ Row {
             }
 
             StyledText {
+                Accessible.ignored: true
+                Accessible.name: ""
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.shown && input.length > 0
                 text: input.text
@@ -99,6 +105,7 @@ Row {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.length === 0
                 text: "password"
@@ -106,8 +113,21 @@ Row {
             }
         }
 
+        Item {
+            Accessible.role: Accessible.EditableText
+            Accessible.name: root.Accessible.name || "Password"
+            Accessible.description: "Typed text stays hidden"
+            Accessible.editable: true
+            Accessible.focused: input.activeFocus
+
+            anchors.fill: parent
+        }
+
         TextInput {
             id: input
+
+            Accessible.role: Accessible.Client
+            Accessible.ignored: true
 
             anchors.fill: parent
             opacity: 0
@@ -137,6 +157,7 @@ Row {
         }
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
             onClicked: input.forceActiveFocus()
@@ -144,6 +165,7 @@ Row {
     }
 
     SettingsTool {
+        Accessible.name: [root.shown ? "Hide" : "Show", (root.Accessible.name || "password").replace(/^[A-Z](?=[a-z])/, first => first.toLowerCase())].join(" ")
         anchors.verticalCenter: parent.verticalCenter
         icon: root.shown ? "visibility_off" : "visibility"
         tip: root.shown ? "hide" : "show"

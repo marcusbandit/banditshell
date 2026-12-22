@@ -34,6 +34,11 @@ Column {
         Diablo.want(String(root.block.file))
 
     Item {
+        Accessible.role: Accessible.Button
+        Accessible.name: String(root.block?.caption ?? "") || "Picture"
+        Accessible.onPressAction: if (root.pictureUrl !== "")
+            root.viewed()
+
         visible: root.kind === "image" && root.pictureUrl !== ""
         width: root.width
         height: visible ? Math.round(root.width * (shot.aspect > 0 ? 1 / Math.max(0.4, shot.aspect) : 0.75)) : 0
@@ -48,6 +53,8 @@ Column {
         }
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: root.viewed()

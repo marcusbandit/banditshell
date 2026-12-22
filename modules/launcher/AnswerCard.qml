@@ -80,6 +80,11 @@ Item {
     SquircleRect {
         id: card
 
+        Accessible.role: Accessible.Button
+        Accessible.name: root.said
+        Accessible.description: root.question
+        Accessible.onPressAction: root.copied()
+
         y: head.height + Appearance.padding.small
         width: parent.width
         height: Math.max(Appearance.padding.large * 2 + Appearance.font.line.large * 1.5 + (root.captioned ? Appearance.padding.normal + Appearance.font.line.small + Appearance.padding.small * 2 : 0), typedFormula.shown ? Appearance.padding.large * 2 + typedFormula.height : 0, resultFormula.shown ? Appearance.padding.large * 2 + resultFormula.height : 0)
@@ -152,6 +157,8 @@ Item {
                 spacing: Appearance.padding.normal
 
                 StyledText {
+                    Accessible.ignored: true
+
                     visible: !(side.index === 0 ? typedFormula.shown : resultFormula.shown)
                     width: side.width
                     height: Appearance.font.line.large * 1.5
@@ -240,6 +247,8 @@ Item {
 
         MouseArea {
             id: press
+
+            Accessible.ignored: true
 
             anchors.fill: parent
             hoverEnabled: true

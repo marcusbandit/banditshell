@@ -72,6 +72,9 @@ Column {
         BatteryTank {
             id: tank
 
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `Battery ${Math.round(Battery.percentage)}%`
+
             level: Battery.percentage
             charging: Battery.charging
 

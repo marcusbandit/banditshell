@@ -396,6 +396,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -404,6 +406,9 @@ Item {
 
     Item {
         id: body
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Wallpapers"
 
         width: root.width
         height: root.height
@@ -516,6 +521,21 @@ Item {
                 Item {
                     id: card
 
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: card.path ? root.titleOf(card.path) : ""
+                    Accessible.selectable: true
+                    Accessible.selected: card.entry === Math.round(glide.value)
+                    Accessible.onPressAction: card.press()
+
+                    function press(): void {
+                        if (!root.open || !card.visible)
+                            return;
+                        if (card.entry === Math.round(glide.value))
+                            root.acceptAt(card.mapToItem(root, card.width / 2, card.height / 2));
+                        else
+                            strip.goal = card.entry;
+                    }
+
                     required property int index
 
                     readonly property real offset: {
@@ -564,6 +584,10 @@ Item {
                     Button {
                         id: badge
 
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: root.kindWords(card.path)
+                        Accessible.description: ""
+
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.margins: Appearance.padding.small
@@ -584,6 +608,8 @@ Item {
 
         MouseArea {
             id: swipe
+
+            Accessible.ignored: true
 
             anchors.fill: parent
             enabled: root.open
@@ -700,6 +726,7 @@ Item {
             height: Math.max(about.implicitHeight, actions.implicitHeight) + Appearance.padding.small * 2
 
             MouseArea {
+                Accessible.ignored: true
                 anchors.fill: parent
             }
 
@@ -758,6 +785,15 @@ Item {
                     Item {
                         id: swatch
 
+                        Accessible.role: Accessible.CheckBox
+                        Accessible.name: `${swatch.modelData.name[0].toUpperCase()}${swatch.modelData.name.slice(1)}`
+                        Accessible.checkable: true
+                        Accessible.checked: swatch.picked
+                        Accessible.onPressAction: if (swatch.enabled)
+                            root.pickColour(swatch.modelData.name)
+                        Accessible.onToggleAction: if (swatch.enabled)
+                            root.pickColour(swatch.modelData.name)
+
                         required property var modelData
 
                         readonly property bool picked: root.colour === swatch.modelData.name
@@ -811,6 +847,8 @@ Item {
 
                 Button {
                     id: searchButton
+
+                    Accessible.name: root.searching ? "Stop searching" : "Search by name"
 
                     anchors.verticalCenter: parent.verticalCenter
                     keyed: keys.active
@@ -870,6 +908,8 @@ Item {
                 Button {
                     id: tune
 
+                    Accessible.name: "Tune the outline"
+
                     anchors.verticalCenter: parent.verticalCenter
                     keyed: keys.active
                     visible: !!strip.currentPath && Wallpaper.kindOf(strip.currentPath) === "still"
@@ -902,6 +942,8 @@ Item {
 
                 Button {
                     id: shuffle
+
+                    Accessible.name: "Jump to a random wallpaper"
 
                     anchors.verticalCenter: parent.verticalCenter
                     keyed: keys.active

@@ -33,6 +33,7 @@ Column {
     }
 
     Segments {
+        Accessible.name: "Screen"
         x: Appearance.padding.normal
         width: Math.min(implicitWidth, root.width - Appearance.padding.normal * 2)
         options: LayoutDraft.shapes.map(s => `${s.width}×${s.height}`)
@@ -59,6 +60,7 @@ Column {
             }
 
             SettingsSlider {
+                Accessible.name: "Windows"
                 anchors.verticalCenter: parent.verticalCenter
                 trackWidth: 140
                 from: 1

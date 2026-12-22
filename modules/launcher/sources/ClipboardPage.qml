@@ -15,6 +15,9 @@ import "../../../services/link-facts.js" as Links
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Clipboard history"
+
     property string typed: ""
     property string query: ""
     property string selection: ""
@@ -104,6 +107,7 @@ Item {
     readonly property var colour: root.entry && root.shape === "colour" ? Page.colourOf(root.entry, Colours.parseColour) : null
     readonly property string picture: root.entry && root.shape === "image" ? root.entry.file || (root.entry.paths ?? [])[0] || "" : ""
     readonly property bool masked: !!root.currentRow?.masked
+    readonly property bool secret: !!root.currentRow?.secret
     readonly property string address: root.shape === "link" ? String(root.entry?.text ?? "").trim() : ""
     readonly property var linkInfo: root.address ? Links.describe(root.address) : null
     readonly property var linkPage: root.address ? LinkPreviews.pages[root.address] ?? null : null
@@ -537,6 +541,8 @@ Item {
     implicitHeight: root.rowPitch * 14 + footer.implicitHeight
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         onWheel: wheel => wheel.accepted = true
@@ -584,6 +590,9 @@ Item {
     GlideList {
         id: list
 
+        Accessible.role: Accessible.List
+        Accessible.name: "Clipboard entries"
+
         y: banner.visible ? banner.height + Appearance.padding.small : 0
         width: Math.round(root.width * 0.4)
         height: root.height - footer.height - Appearance.padding.small - y
@@ -622,6 +631,10 @@ Item {
             }
 
             MenuRow {
+                id: row
+
+                Accessible.name: line.made?.secret ? "Secret" : row.label
+
                 visible: !line.modelData.header
                 width: parent.width
                 height: parent.height
@@ -748,6 +761,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: root.secret
+
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: {
@@ -765,6 +780,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: root.secret
+
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.shape !== "email"
@@ -835,6 +852,8 @@ Item {
                         spacing: Appearance.padding.hair
 
                         StyledText {
+                            Accessible.ignored: root.secret
+
                             width: parent.width
                             text: Links.bestTitle(root.linkInfo, root.linkPage)
                             font.pixelSize: Appearance.font.size.large
@@ -845,6 +864,8 @@ Item {
                         }
 
                         StyledText {
+                            Accessible.ignored: root.secret
+
                             width: parent.width
                             text: `${root.linkInfo?.kind ?? ""} · ${root.linkInfo?.host ?? ""}`
                             font.pixelSize: Appearance.font.size.small
@@ -855,6 +876,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: root.secret
+
                     width: parent.width
                     visible: text !== ""
                     text: root.linkPage?.description ?? ""
@@ -866,6 +889,8 @@ Item {
                 }
 
                 StyledText {
+                    Accessible.ignored: root.secret
+
                     width: parent.width
                     text: Links.masked(root.address)
                     font.pixelSize: Appearance.font.size.small
@@ -895,6 +920,7 @@ Item {
                 CodeBlock {
                     anchors.fill: parent
                     anchors.margins: Appearance.padding.normal
+                    secret: root.secret
                     text: textCard.visible ? root.body.slice(0, 20000) : ""
                     language: root.shape === "json" ? "json" : ""
                     wrap: root.shape === "text" || root.shape === "speech"

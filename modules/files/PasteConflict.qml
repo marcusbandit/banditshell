@@ -26,6 +26,9 @@ Item {
 
     signal dismissed
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: heading.text
+
     onUpChanged: {
         if (root.up) {
             Qt.callLater(root.forceActiveFocus);
@@ -93,6 +96,8 @@ Item {
         color: Appearance.colour.scrim
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             onClicked: FilesPaste.cancel()
         }
@@ -110,6 +115,8 @@ Item {
         strokeWidth: Appearance.stroke.ring
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
         }
 
@@ -121,6 +128,9 @@ Item {
             spacing: Appearance.padding.normal
 
             StyledText {
+                id: heading
+
+                Accessible.ignored: true
                 width: parent.width
 
                 text: root.question ? `${root.question.name} is already in ${root.folder}` : ""
@@ -194,6 +204,8 @@ Item {
                 Toggle {
                     id: allToggle
 
+                    Accessible.name: allLabel.text
+
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     checked: root.all
@@ -204,6 +216,8 @@ Item {
 
                 StyledText {
                     id: allLabel
+
+                    Accessible.ignored: true
 
                     anchors.left: allToggle.right
                     anchors.right: parent.right

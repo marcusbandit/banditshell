@@ -52,6 +52,14 @@ Item {
     signal dragged(point position)
     signal dropped(point position)
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.entry.name
+    Accessible.description: [root.entry.kind === "dir" ? "Folder" : Files.humanSize(root.entry.size), root.place].filter(part => part !== "").join(", ")
+    Accessible.selectable: true
+    Accessible.selected: root.picked
+    Accessible.onPressAction: if (root.enabled)
+        root.activated()
+
     SquircleRect {
         anchors.fill: parent
         anchors.leftMargin: mark.reach
@@ -156,6 +164,8 @@ Item {
         StyledText {
             id: label
 
+            Accessible.ignored: true
+
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
@@ -181,6 +191,8 @@ Item {
 
         StyledText {
             id: tilePlace
+
+            Accessible.ignored: true
 
             width: parent.width
             visible: root.place !== ""
@@ -235,6 +247,8 @@ Item {
         StyledText {
             id: rowName
 
+            Accessible.ignored: true
+
             anchors.left: rowMark.right
             anchors.leftMargin: Appearance.padding.small
             anchors.verticalCenter: parent.stacked ? undefined : parent.verticalCenter
@@ -267,6 +281,8 @@ Item {
         StyledText {
             id: rowPlace
 
+            Accessible.ignored: true
+
             anchors.left: parent.stacked ? rowName.left : rowName.right
             anchors.leftMargin: parent.stacked ? 0 : Appearance.padding.normal
             anchors.right: parent.stacked ? rowDate.left : rowSize.left
@@ -282,6 +298,8 @@ Item {
 
         StyledText {
             id: rowSize
+
+            Accessible.ignored: true
 
             anchors.right: parent.stacked ? parent.right : rowDate.left
             anchors.rightMargin: parent.stacked || !parent.showsDate ? 0 : parent.gap
@@ -299,6 +317,8 @@ Item {
 
         StyledText {
             id: rowDate
+
+            Accessible.ignored: true
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.stacked ? undefined : parent.verticalCenter
@@ -336,6 +356,8 @@ Item {
     }
 
     MouseArea {
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor

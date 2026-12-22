@@ -201,6 +201,9 @@ DeskWidget {
 
         readonly property real size: Appearance.font.size.hero
 
+        Accessible.role: Accessible.StaticText
+        Accessible.name: `${TimeFormat.hourPart(clock.date)}:${TimeFormat.minutePart(clock.date)}`
+
         x: root.trailing ? parent.width - width : 0
         spacing: root.tighten
 
@@ -209,6 +212,7 @@ DeskWidget {
 
             x: root.trailing ? parent.width - width : 0
             text: TimeFormat.hourPart(clock.date)
+            Accessible.ignored: true
             font.family: Appearance.font.lock
             font.pixelSize: digitsColumn.size
             font.weight: Font.Bold
@@ -218,6 +222,7 @@ DeskWidget {
         StyledText {
             x: root.trailing ? parent.width - width : 0
             text: TimeFormat.minutePart(clock.date)
+            Accessible.ignored: true
             font.family: Appearance.font.lock
             font.pixelSize: digitsColumn.size
             font.weight: Font.Bold
@@ -242,6 +247,9 @@ DeskWidget {
         property string value: ""
         property string aside: ""
 
+        Accessible.role: Accessible.StaticText
+        Accessible.name: [fact.label, fact.value, fact.aside].filter(part => part !== "").join(" ")
+
         implicitHeight: Math.max(factLabel.implicitHeight, factIcon.height)
 
         Icon {
@@ -256,6 +264,8 @@ DeskWidget {
         StyledText {
             id: factLabel
 
+            Accessible.ignored: true
+
             x: factIcon.width + Appearance.padding.small
             width: factValue.x - x - Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
@@ -267,6 +277,8 @@ DeskWidget {
         StyledText {
             id: factAside
 
+            Accessible.ignored: true
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: fact.aside
@@ -275,6 +287,8 @@ DeskWidget {
 
         StyledText {
             id: factValue
+
+            Accessible.ignored: true
 
             anchors.right: factAside.left
             anchors.rightMargin: fact.aside ? Appearance.padding.normal : 0

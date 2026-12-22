@@ -48,6 +48,8 @@ Column {
         }
 
         Text {
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
             anchors.verticalCenter: parent.verticalCenter
             text: alerts.total === 1 ? "1 notification" : `${alerts.total} notifications`
             color: Appearance.colour.textDim
@@ -91,6 +93,8 @@ Column {
         }
 
         Text {
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
             anchors.verticalCenter: parent.verticalCenter
             text: root.remaining !== "" ? `${Battery.percent}%, ${root.remaining}` : `${Battery.percent}%`
             color: Appearance.colour.textDim
@@ -103,6 +107,12 @@ Column {
 
     Item {
         id: player
+
+        Accessible.role: Accessible.Button
+        Accessible.name: "Player controls"
+        Accessible.checkable: true
+        Accessible.checked: player.pinned
+        Accessible.onPressAction: player.pinned = !player.pinned
 
         objectName: "player"
         anchors.horizontalCenter: parent.horizontalCenter
@@ -152,6 +162,8 @@ Column {
                 spacing: 1
 
                 Text {
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                     width: Math.min(implicitWidth, root.deckWidth - root.artSize * 2)
                     text: Media.title
                     color: Appearance.colour.text
@@ -163,6 +175,8 @@ Column {
                 }
 
                 Text {
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                     width: Math.min(implicitWidth, root.deckWidth - root.artSize * 2)
                     visible: !!Media.artist
                     text: Media.artist

@@ -11,6 +11,9 @@ import "catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Sidebar preview"
+
     signal picked(string key)
 
     property bool walking: true
@@ -65,6 +68,7 @@ Item {
                     }
 
                     MouseArea {
+                        Accessible.ignored: true
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.picked("tray")
@@ -124,6 +128,7 @@ Item {
             }
 
             MouseArea {
+                Accessible.ignored: true
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.picked("wsStyles")
@@ -160,6 +165,7 @@ Item {
                 }
 
                 MouseArea {
+                    Accessible.ignored: true
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.picked("sbUpdate")
@@ -197,6 +203,7 @@ Item {
                             model: [clock.hh, clock.mm]
 
                             delegate: StyledText {
+                                Accessible.ignored: true
                                 required property string modelData
 
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -209,6 +216,8 @@ Item {
                     StyledText {
                         id: sideways
 
+                        Accessible.ignored: true
+
                         anchors.centerIn: parent
                         visible: clock.style === "one line"
                         text: `${clock.hh}:${clock.mm}`
@@ -217,6 +226,7 @@ Item {
                     }
 
                     MouseArea {
+                        Accessible.ignored: true
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.picked("sbClockWide")
@@ -241,6 +251,8 @@ Item {
                     StyledText {
                         id: dateText
 
+                        Accessible.ignored: true
+
                         anchors.centerIn: parent
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Appearance.font.size.small
@@ -249,6 +261,7 @@ Item {
                     }
 
                     MouseArea {
+                        Accessible.ignored: true
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.picked("sbDate")
@@ -275,6 +288,7 @@ Item {
                 }
 
                 MouseArea {
+                    Accessible.ignored: true
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: SettingsView.go("modes")
@@ -323,6 +337,7 @@ Item {
                         }
 
                         MouseArea {
+                            Accessible.ignored: true
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.picked(part.modelData[0])

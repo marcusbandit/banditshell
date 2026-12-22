@@ -146,6 +146,9 @@ ShellRoot {
             SquircleRect {
                 id: card
 
+                Accessible.role: Accessible.Dialog
+                Accessible.name: "Administrator password"
+
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 width: Math.max(560, Math.min(620, parent.width - Theme.padHuge * 2))
@@ -170,12 +173,16 @@ ShellRoot {
                     spacing: Theme.padNormal
 
                     InstallerText {
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         text: "banditshell"
                         font.pixelSize: Theme.large
                         color: Theme.text
                     }
 
                     InstallerText {
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         width: parent.width
                         wrapMode: Text.WordWrap
                         color: Theme.textFaint
@@ -252,6 +259,9 @@ ShellRoot {
                         TextInput {
                             id: field
 
+                            Accessible.role: Accessible.Client
+                            Accessible.ignored: true
+
                             x: Theme.padLarge
                             y: parent.height - height - Theme.padNormal
                             width: parent.width - Theme.padLarge - reveal.width - Theme.padLarge * 2
@@ -294,8 +304,27 @@ ShellRoot {
                             }
                         }
 
+                        Item {
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: "Password"
+                            Accessible.description: "Password, text stays hidden"
+                            Accessible.editable: true
+                            Accessible.focused: field.activeFocus
+
+                            anchors.fill: parent
+                        }
+
                         InstallerText {
                             id: reveal
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: root.revealed ? "Hide password" : "Show password"
+                            Accessible.onPressAction: reveal.press()
+
+                            function press(): void {
+                                root.revealed = !root.revealed;
+                                field.forceActiveFocus();
+                            }
 
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.padLarge
@@ -312,10 +341,7 @@ ShellRoot {
                                 anchors.margins: -Theme.padSmall
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.revealed = !root.revealed;
-                                    field.forceActiveFocus();
-                                }
+                                onClicked: reveal.press()
                             }
                         }
 
@@ -334,6 +360,8 @@ ShellRoot {
                         height: Theme.small * Theme.leading
 
                         InstallerText {
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
                             color: root.errorState ? Theme.alarm : Theme.ramp[6]
                             text: root.errorState ? `Incorrect password. Attempt ${root.attempt} of 3.` : "Enter to unlock, Escape to cancel the install."
                         }
@@ -349,6 +377,9 @@ ShellRoot {
                         spacing: Theme.padNormal
 
                         SquircleRect {
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Cancel"
+                            Accessible.onPressAction: root.cancel()
                             width: cancelLabel.implicitWidth + Theme.padLarge * 2
                             height: 52
                             radius: Theme.rNormal
@@ -377,6 +408,12 @@ ShellRoot {
 
                         SquircleRect {
                             id: submit
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Unlock"
+                            Accessible.description: submit.ready ? "" : "Unavailable"
+                            Accessible.onPressAction: if (submit.ready)
+                                root.send(root.secret)
 
                             readonly property bool ready: root.secret.length > 0
 

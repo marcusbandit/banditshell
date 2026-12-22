@@ -11,6 +11,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Startup preview"
+
     readonly property real stageHeight: 260
     readonly property var apps: SettingsState.v("startup").filter(a => a.on)
     readonly property var rects: Catalogue.dwindleRects(Math.max(1, root.apps.length))

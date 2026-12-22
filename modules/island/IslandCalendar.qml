@@ -9,6 +9,9 @@ import "../../services/dates.js" as Dates
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Calendar"
+
     property bool watched: false
     property real maxHeight: 0
     readonly property real span: 1

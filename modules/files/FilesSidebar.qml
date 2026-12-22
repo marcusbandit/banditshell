@@ -18,6 +18,9 @@ Item {
 
     signal touched
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Places and drives"
+
     readonly property bool more: scroller.contentHeight - scroller.contentY - scroller.height > Appearance.padding.hair
 
     readonly property real natural: {
@@ -74,6 +77,7 @@ Item {
 
                     StyledText {
                         text: section.modelData.title.toUpperCase()
+                        Accessible.name: section.modelData.title
                         font.pixelSize: Files.zoomed(Appearance.font.size.small)
                         font.letterSpacing: Files.zoomed(Appearance.font.size.small) * 0.12
                         color: Appearance.colour.textFaint
@@ -96,6 +100,18 @@ Item {
                             readonly property bool here: Files.cwd === place.modelData.path
 
                             readonly property var usage: place.modelData.usage ?? null
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: place.modelData.name
+                            Accessible.description: place.usage ? `${Files.humanSize(place.usage.used)} of ${Files.humanSize(place.usage.size)} used` : place.modelData.detail ?? ""
+                            Accessible.selected: place.here
+                            Accessible.onPressAction: if (place.enabled)
+                                place.go()
+
+                            function go(): void {
+                                root.touched();
+                                Files.go(place.modelData.path);
+                            }
 
                             width: section.width
 
@@ -133,6 +149,7 @@ Item {
                                 anchors.verticalCenter: glyph.verticalCenter
 
                                 text: place.modelData.name
+                                Accessible.ignored: true
                                 font.pixelSize: Files.zoomed(Appearance.font.size.small)
                                 elide: Text.ElideRight
                                 color: place.here ? Appearance.colour.text : Appearance.colour.textDim
@@ -140,6 +157,8 @@ Item {
 
                             StyledText {
                                 id: detail
+
+                                Accessible.ignored: true
 
                                 anchors.right: parent.right
                                 anchors.rightMargin: Appearance.padding.normal
@@ -184,10 +203,7 @@ Item {
                             }
 
                             TapHandler {
-                                onTapped: {
-                                    root.touched();
-                                    Files.go(place.modelData.path);
-                                }
+                                onTapped: place.go()
                             }
                         }
                     }

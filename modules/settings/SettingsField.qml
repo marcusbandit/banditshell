@@ -6,6 +6,8 @@ import qs.services
 Item {
     id: root
 
+    Accessible.ignored: true
+
     property string text: ""
     property string placeholder: ""
     property bool mono: false
@@ -50,8 +52,25 @@ Item {
         strokeWidth: root.alarm || input.activeFocus || root.framed ? Appearance.stroke.ring : 0
     }
 
+    Item {
+        Accessible.role: Accessible.EditableText
+        Accessible.ignored: !root.masked
+        Accessible.name: root.Accessible.name || root.placeholder
+        Accessible.description: "Password, text stays hidden"
+        Accessible.editable: true
+        Accessible.focused: input.activeFocus
+
+        anchors.fill: parent
+        visible: root.masked
+    }
+
     TextInput {
         id: input
+
+        Accessible.role: root.masked ? Accessible.Client : Accessible.EditableText
+        Accessible.ignored: root.masked
+        Accessible.name: root.Accessible.name || root.placeholder
+        Accessible.description: root.placeholder
 
         anchors.fill: parent
         anchors.leftMargin: Appearance.padding.normal
@@ -99,6 +118,7 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
             anchors.verticalCenter: parent.verticalCenter
             visible: !input.text
             text: root.placeholder

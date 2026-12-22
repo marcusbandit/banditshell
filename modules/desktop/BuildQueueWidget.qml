@@ -280,17 +280,22 @@ DeskWidget {
                             required glyph
                             required tint
 
+                            readonly property var facts: ({
+                                    title: next.title,
+                                    thread: next.thread,
+                                    project: next.project,
+                                    repo: next.repo,
+                                    slug: next.slug
+                                })
+
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: `${BuildQueue.project(next.facts)} waiting`
+
                             width: glance.markSide
                             height: glance.markSide
                             visible: !next.building && next.index - glance.lead < glance.marks
                             opacity: 0.75
-                            letter: BuildQueue.initial({
-                                title: next.title,
-                                thread: next.thread,
-                                project: next.project,
-                                repo: next.repo,
-                                slug: next.slug
-                            })
+                            letter: BuildQueue.initial(next.facts)
                         }
                     }
 
@@ -304,6 +309,7 @@ DeskWidget {
                         StyledText {
                             anchors.centerIn: parent
                             text: `+${glance.hiddenBuilds + glance.waiting - glance.marks}`
+                            Accessible.name: `${glance.hiddenBuilds + glance.waiting - glance.marks} more`
                             color: Appearance.colour.textDim
                             font.pixelSize: Appearance.font.size.small
                         }
@@ -381,6 +387,9 @@ DeskWidget {
         }
 
         Gauge {
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `${Math.round(line.progress * 100)}% built`
+
             x: lineName.x
             y: line.side - height
             width: parent.width - x
@@ -542,6 +551,7 @@ DeskWidget {
             StyledText {
                 anchors.centerIn: parent
                 text: mark.glyph !== "" ? mark.glyph : mark.letter
+                Accessible.ignored: true
                 color: mark.tint !== "" ? mark.hue : Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.normal
                 font.weight: Font.DemiBold
@@ -647,6 +657,9 @@ DeskWidget {
             }
 
             Gauge {
+                Accessible.role: Accessible.Graphic
+                Accessible.name: `${Math.round(job.progress * 100)}% built`
+
                 width: parent.width
                 implicitHeight: 4
                 visible: job.building

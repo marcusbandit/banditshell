@@ -1297,6 +1297,12 @@ LauncherConcept {
                     Icon {
                         id: searchGlyph
 
+                        Accessible.ignored: !root.shownView
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Back"
+                        Accessible.onPressAction: if (root.shownView)
+                            root.closeView()
+
                         anchors.left: parent.left
                         anchors.leftMargin: Appearance.padding.normal
                         anchors.verticalCenter: parent.verticalCenter
@@ -1320,6 +1326,9 @@ LauncherConcept {
 
                     TextInput {
                         id: query
+
+                        Accessible.role: Accessible.Client
+                        Accessible.ignored: true
 
                         anchors.left: searchGlyph.right
                         anchors.leftMargin: Appearance.padding.normal
@@ -1348,6 +1357,10 @@ LauncherConcept {
                             search.openPending()
 
                         StyledText {
+                            id: queryHint
+
+                            Accessible.ignored: true
+
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !query.text
 
@@ -1359,6 +1372,9 @@ LauncherConcept {
 
                     TextInput {
                         id: maskedQuery
+
+                        Accessible.role: Accessible.Client
+                        Accessible.ignored: true
 
                         anchors.fill: query
                         visible: !!root.maskSpan
@@ -1376,6 +1392,32 @@ LauncherConcept {
                         cursorVisible: query.cursorVisible
 
                         onTextChanged: root.mirrorMask()
+                    }
+
+                    Item {
+                        id: treeQuery
+
+                        readonly property bool hidden: !!root.maskSpan || search.secretTyped
+                        readonly property string shown: root.maskSpan ? maskedQuery.text : treeQuery.hidden ? "" : query.text
+                        property string text: ""
+
+                        Accessible.ignored: !!root.pageSecret
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: queryHint.text || root.viewWord
+                        Accessible.description: treeQuery.hidden ? "Secret, text stays hidden" : ""
+                        Accessible.editable: !query.readOnly
+                        Accessible.searchEdit: true
+                        Accessible.focusable: true
+                        Accessible.focused: query.activeFocus
+
+                        anchors.fill: query
+
+                        onTextChanged: if (treeQuery.text !== treeQuery.shown && !treeQuery.hidden && !query.readOnly)
+                            query.text = treeQuery.text
+
+                        Binding on text {
+                            value: treeQuery.shown
+                        }
                     }
 
                     SecretField {
@@ -1450,6 +1492,11 @@ LauncherConcept {
                     Item {
                         id: choicePill
 
+                        Accessible.role: Accessible.Button
+                        Accessible.name: choicePill.chosen?.label ?? ""
+                        Accessible.onPressAction: if (choicePill.visible)
+                            root.chooseFilter()
+
                         readonly property var choices: root.shownView ? viewLoader.item?.choices ?? [] : []
                         readonly property var chosen: choicePill.choices[viewLoader.item?.choice ?? 0] ?? null
 
@@ -1480,6 +1527,8 @@ LauncherConcept {
                             }
 
                             StyledText {
+                                Accessible.ignored: true
+
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: choicePill.chosen?.label ?? ""
                                 font.pixelSize: Appearance.font.size.small
@@ -1719,6 +1768,18 @@ LauncherConcept {
                             delegate: Item {
                                 id: cell
 
+                                Accessible.role: Accessible.Button
+                                Accessible.name: cell.modelData.entry.name ?? ""
+                                Accessible.selected: cell.chosen
+                                Accessible.onPressAction: cell.pressFromTree()
+
+                                function pressFromTree(): void {
+                                    if (!pointer.enabled || !root.quick)
+                                        return;
+                                    root.tile = cell.index;
+                                    root.accept();
+                                }
+
                                 required property var modelData
                                 required property int index
 
@@ -1813,6 +1874,8 @@ LauncherConcept {
                                 MouseArea {
                                     id: pointer
 
+                                    Accessible.ignored: true
+
                                     anchors.fill: parent
                                     enabled: !root.asking
                                     hoverEnabled: true
@@ -1901,6 +1964,9 @@ LauncherConcept {
                     GlideList {
                         id: list
 
+                        Accessible.role: Accessible.List
+                        Accessible.name: "Results"
+
                         readonly property real needed: Math.max(root.rowPitch, root.results.reduce((sum, r) => sum + (r.header ? root.headerPitch : r.span === 0 ? root.fitOf(r.key) : root.rowPitch * (r.span ?? 1)), 0))
 
                         y: (quickLaunch.full + Appearance.padding.large) * gridIn.value
@@ -1963,6 +2029,9 @@ LauncherConcept {
                             MenuRow {
                                 id: row
 
+                                Accessible.name: line.modelData.secret ? "Secret" : line.modelData.label ?? ""
+                                Accessible.description: line.modelData.columns ? [row.detail, ...line.modelData.columns.map(column => column.text)].filter(Boolean).join(", ") : row.detail
+
                                 visible: !line.modelData.header
                                 opacity: line.modelData.faded ? 0.45 : 1
                                 width: parent.width
@@ -2016,6 +2085,8 @@ LauncherConcept {
                                         active: !!line.modelData.reserve && !line.shownButtons.length
 
                                         sourceComponent: Button {
+                                            Accessible.ignored: true
+
                                             opacity: 0
                                             enabled: false
                                             icon: line.modelData.reserve.icon
@@ -2030,6 +2101,8 @@ LauncherConcept {
 
                                         delegate: Button {
                                             id: button
+
+                                            Accessible.name: button.modelData.label
 
                                             required property var modelData
                                             required property int index
@@ -2061,6 +2134,8 @@ LauncherConcept {
                                         visible: active
 
                                         sourceComponent: Slider {
+                                            Accessible.name: line.modelData.label ?? ""
+
                                             width: root.panelWidth * 0.22
                                             to: line.modelData.slider?.to ?? 1
                                             warnAbove: line.modelData.slider?.warnAbove ?? 1
@@ -2076,6 +2151,8 @@ LauncherConcept {
                                         visible: active
 
                                         sourceComponent: Toggle {
+                                            Accessible.name: line.modelData.label ?? ""
+
                                             height: Appearance.font.size.normal
                                             width: root.switchWidth
                                             checked: !!line.modelData.toggle

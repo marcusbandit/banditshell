@@ -284,6 +284,7 @@ DeskWidget {
             anchors.verticalCenter: smallArt.verticalCenter
             visible: !smallFace.idle
             icon: smallFace.feed.playing ? "pause" : "play_arrow"
+            Accessible.name: smallFace.feed.playing ? "Pause" : "Play"
             onClicked: Media.toggle()
         }
     }
@@ -381,6 +382,9 @@ DeskWidget {
         }
 
         Item {
+            Accessible.role: Accessible.Graphic
+            Accessible.name: `${Math.round(mediumFace.progress * 100)}% played`
+
             x: mediumControls.x + mediumControls.width + Appearance.padding.normal
             width: parent.width - x - root.pad
             height: 3
@@ -612,6 +616,12 @@ DeskWidget {
             spacing: Appearance.padding.large
 
             Art {
+                Accessible.role: Accessible.Button
+                Accessible.name: "Open media"
+                Accessible.ignored: largeFace.idle
+                Accessible.onPressAction: if (enabled && !largeFace.idle)
+                    Panels.open("media", {})
+
                 feed: largeFace.feed
                 size: parent.width
                 corner: Appearance.rounding.large
@@ -767,12 +777,14 @@ DeskWidget {
 
         Press {
             icon: "skip_previous"
+            Accessible.name: "Previous track"
             big: controls.big
             onClicked: Media.previous()
         }
 
         Press {
             icon: controls.feed.playing ? "pause" : "play_arrow"
+            Accessible.name: controls.feed.playing ? "Pause" : "Play"
             big: controls.big
             main: true
             onClicked: Media.toggle()
@@ -780,6 +792,7 @@ DeskWidget {
 
         Press {
             icon: "skip_next"
+            Accessible.name: "Next track"
             big: controls.big
             onClicked: Media.next()
         }
@@ -793,6 +806,10 @@ DeskWidget {
         property bool main: false
 
         signal clicked
+
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: if (press.enabled && press.visible)
+            press.clicked()
 
         width: Math.round(Appearance.font.iconSize * (press.big ? (press.main ? 2.6 : 2.1) : 1.8))
         height: press.width

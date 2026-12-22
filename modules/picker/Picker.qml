@@ -11,6 +11,9 @@ import "picker-place.js" as Place
 MouseArea {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Screenshot"
+
     required property PickerState state
     required property ShellScreen screen
 
@@ -190,6 +193,10 @@ MouseArea {
 
         MouseArea {
             id: cancel
+
+            Accessible.role: Accessible.Button
+            Accessible.name: "Cancel"
+            Accessible.onPressAction: root.state.close()
 
             anchors.fill: parent
             hoverEnabled: true

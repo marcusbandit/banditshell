@@ -21,6 +21,8 @@ Item {
     Toggle {
         id: ctl
 
+        Accessible.name: "Sample switch"
+
         anchors.centerIn: parent
         checked: page.checked
         onToggled: page.checked = !page.checked

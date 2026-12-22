@@ -68,6 +68,9 @@ Item {
                     Chord {
                         id: heading
 
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: root.sheet.chordWords(section.modelData.mask, "") || root.bareName
+
                         visible: !section.modelData.woven
 
                         parts: section.headParts.length > 0 ? section.headParts : root.bareParts
@@ -103,6 +106,10 @@ Item {
                     delegate: Item {
                         id: line
 
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: root.sheet.chordWords(line.modelData.mask, line.modelData.key) || line.modelData.action
+                        Accessible.description: line.modelData.action
+
                         required property var modelData
 
                         width: section.width
@@ -125,6 +132,7 @@ Item {
                             elide: Text.ElideRight
 
                             text: line.modelData.action
+                            Accessible.ignored: true
                             color: Appearance.colour.textDim
                         }
                     }

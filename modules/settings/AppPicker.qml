@@ -28,6 +28,8 @@ Column {
         SettingsField {
             id: field
 
+            Accessible.name: "Find an app"
+
             x: Appearance.padding.normal
             y: Appearance.padding.small
             width: root.width - Appearance.padding.normal * 2

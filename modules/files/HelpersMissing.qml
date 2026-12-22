@@ -6,6 +6,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Files"
+
     Column {
         anchors.centerIn: parent
         spacing: Files.zoomed(Appearance.padding.large)

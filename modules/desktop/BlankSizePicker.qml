@@ -98,6 +98,7 @@ Item {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: row.label
+            Accessible.ignored: true
             color: Appearance.colour.textDim
         }
 
@@ -110,6 +111,7 @@ Item {
 
             Button {
                 icon: "remove"
+                Accessible.name: `Decrease ${row.label.toLowerCase()}`
                 style: "plate"
                 size: 0
                 interactive: row.value > row.min
@@ -121,12 +123,14 @@ Item {
                 width: Math.round(Appearance.font.size.small * 3)
                 horizontalAlignment: Text.AlignHCenter
                 text: `${row.value}`
+                Accessible.name: `${row.label} ${row.value}`
                 color: Appearance.colour.text
                 font.weight: Font.DemiBold
             }
 
             Button {
                 icon: "add"
+                Accessible.name: `Increase ${row.label.toLowerCase()}`
                 style: "plate"
                 size: 0
                 interactive: row.value < row.max

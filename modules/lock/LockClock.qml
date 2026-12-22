@@ -8,6 +8,9 @@ import "../../components/font-axes.js" as FontAxes
 Item {
     id: root
 
+    Accessible.role: Accessible.StaticText
+    Accessible.name: `${root.hours}:${root.minutes} ${root.suffix}`.trim()
+
     property string hours: "00"
 
     property string minutes: "00"

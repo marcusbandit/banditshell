@@ -18,6 +18,9 @@ import "pointer-watch.js" as PointerWatch
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Island"
+
     property int border: Appearance.sizes.border
 
     property real edge: root.border
@@ -1161,6 +1164,19 @@ Item {
     Pull {
         id: zone
 
+        Accessible.ignored: false
+        Accessible.role: Accessible.Button
+        Accessible.name: root.tasking ? "Close" : root.pinned ? "Close overview" : "Open overview"
+        Accessible.onPressAction: if (zone.enabled)
+            zone.toggle()
+
+        function toggle(): void {
+            if (root.tasking)
+                root.close();
+            else
+                root.pinned = !root.pinned;
+        }
+
         z: 1
 
         hoverEnabled: true
@@ -1174,12 +1190,7 @@ Item {
         angle: Config.values.control.pullAngleEdge
         travel: Math.max(1, overview.implicitHeight - root.compactHeight)
 
-        onTapped: {
-            if (root.tasking)
-                root.close();
-            else
-                root.pinned = !root.pinned;
-        }
+        onTapped: zone.toggle()
         onPulled: fraction => {
             if (!root.tasking)
                 root.dragTo(fraction);
@@ -1332,6 +1343,8 @@ Item {
                             active: layer.index === 0 && (!!root.ghost || ghostCard.status === Loader.Ready)
 
                             sourceComponent: NotificationCard {
+                                Accessible.ignored: true
+
                                 y: -uncovered.y
                                 width: root.largeWidth
                                 entry: root.ghost
@@ -1483,6 +1496,8 @@ Item {
                 Pull {
                     id: shut
 
+                    Accessible.ignored: true
+
                     x: root.pillX
                     y: root.pillY
                     width: root.pillWidth
@@ -1501,6 +1516,8 @@ Item {
 
                 Pull {
                     id: grab
+
+                    Accessible.ignored: true
 
                     x: root.pillX
                     y: root.pillY
@@ -1728,6 +1745,15 @@ Item {
                 Item {
                     id: bubble
 
+                    Accessible.role: Accessible.Button
+                    Accessible.name: face.label || bubble.titled(bubble.group?.kind ?? "activity")
+                    Accessible.onPressAction: if (tap.enabled)
+                        root.tapBubble(bubble.key)
+
+                    function titled(kind: string): string {
+                        return kind.charAt(0).toUpperCase() + kind.slice(1);
+                    }
+
                     required property string modelData
                     required property int index
 
@@ -1819,6 +1845,8 @@ Item {
                     MouseArea {
                         id: tap
 
+                        Accessible.ignored: true
+
                         anchors.fill: parent
                         hoverEnabled: true
                         enabled: bubble.here && root.openness === 0
@@ -1842,6 +1870,8 @@ Item {
 
                         StyledText {
                             id: label
+
+                            Accessible.ignored: true
 
                             anchors.centerIn: parent
                             text: face.label

@@ -83,6 +83,18 @@ Item {
             }
 
             StyledText {
+                id: action
+
+                Accessible.role: Accessible.Button
+                Accessible.name: action.text
+                Accessible.onPressAction: action.press()
+
+                function press(): void {
+                    const act = root.toast?.action;
+                    rise.target = 0;
+                    if (act)
+                        act.run();
+                }
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !!root.toast?.action
                 text: root.toast?.action?.label ?? ""
@@ -93,12 +105,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: -Appearance.padding.small
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        const act = root.toast?.action;
-                        rise.target = 0;
-                        if (act)
-                            act.run();
-                    }
+                    onClicked: action.press()
                 }
             }
         }

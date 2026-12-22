@@ -319,6 +319,9 @@ Item {
                     delegate: KeyCap {
                         id: cap
 
+                        Accessible.name: cap.modelData.cap || root.sheet.modNames(cap.modelData.mod)[0] || cap.modelData.matrix || "Space"
+                        Accessible.checkable: !!cap.modelData.mod
+
                         required property var modelData
 
                         readonly property var note: Keyboards.blockedNote(cap.modelData)
@@ -451,6 +454,10 @@ Item {
                         delegate: Item {
                             id: hit
 
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: root.sheet.chordWords(hit.modelData.mask, hit.modelData.key)
+                            Accessible.description: hit.modelData.action
+
                             required property var modelData
 
                             width: lines.width
@@ -469,6 +476,7 @@ Item {
                                 elide: Text.ElideRight
 
                                 text: hit.modelData.action
+                                Accessible.ignored: true
                                 color: Appearance.colour.textDim
                             }
                         }

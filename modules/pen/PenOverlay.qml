@@ -174,6 +174,8 @@ Scope {
     MouseArea {
         id: pen
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
@@ -449,6 +451,9 @@ Scope {
     Item {
         id: readout
 
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Tablet area"
+
         readonly property string words: PenMap.aspectLocked ? `aspect ${PenMap.surfaceAspect.toFixed(2)}` : "aspect free"
         readonly property string mark: PenMap.aspectLocked ? "lock" : "lock_open"
 
@@ -507,6 +512,8 @@ Scope {
         Button {
             id: measure
 
+            Accessible.ignored: true
+
             visible: false
             interactive: false
             text: readout.words
@@ -515,6 +522,8 @@ Scope {
 
         Button {
             id: followMeasure
+
+            Accessible.ignored: true
 
             visible: false
             interactive: false
@@ -525,6 +534,8 @@ Scope {
 
         Button {
             id: centreMeasure
+
+            Accessible.ignored: true
 
             visible: false
             interactive: false
@@ -566,6 +577,12 @@ Scope {
             Button {
                 id: aspect
 
+                Accessible.name: "Lock proportions"
+                Accessible.description: readout.words
+                Accessible.checkable: true
+                Accessible.checked: PenMap.aspectLocked
+                Accessible.onPressAction: aspect.clicked()
+
                 anchors.verticalCenter: parent.verticalCenter
                 interactive: false
                 text: readout.wordy ? readout.words : ""
@@ -579,6 +596,12 @@ Scope {
 
             Button {
                 id: follow
+
+                Accessible.name: "Follow window"
+                Accessible.description: readout.followWords
+                Accessible.checkable: true
+                Accessible.checked: PenMap.followWindow
+                Accessible.onPressAction: follow.clicked()
 
                 anchors.verticalCenter: parent.verticalCenter
                 interactive: false
@@ -594,6 +617,10 @@ Scope {
 
             Button {
                 id: centre
+
+                Accessible.name: "Centre"
+                Accessible.description: ""
+                Accessible.onPressAction: centre.clicked()
 
                 anchors.verticalCenter: parent.verticalCenter
                 interactive: false

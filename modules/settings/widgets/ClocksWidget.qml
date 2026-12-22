@@ -81,6 +81,8 @@ Column {
         SettingsField {
             id: zone
 
+            Accessible.name: "Time zone"
+
             anchors.verticalCenter: parent.verticalCenter
             placeholder: "Europe/Oslo"
             onCommitted: t => {

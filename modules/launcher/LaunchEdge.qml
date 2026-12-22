@@ -80,6 +80,11 @@ Item {
     MouseArea {
         id: zone
 
+        Accessible.role: Accessible.Button
+        Accessible.name: "Launcher"
+        Accessible.onPressAction: if (root.armed)
+            root.finished(true)
+
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: root.span

@@ -73,6 +73,7 @@ Item {
             }
 
             Button {
+                Accessible.name: "Shuffle"
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "shuffle"
 
@@ -83,6 +84,7 @@ Item {
             }
 
             Toggle {
+                Accessible.name: "Sample switch"
                 anchors.verticalCenter: parent.verticalCenter
                 checked: page.checked
                 onToggled: page.checked = !page.checked
@@ -94,6 +96,7 @@ Item {
             }
 
             Segments {
+                Accessible.name: "Sample segments"
                 anchors.verticalCenter: parent.verticalCenter
                 options: ["Hour", "Day", "Week"]
                 current: page.taken

@@ -84,6 +84,8 @@ Item {
             ]
 
             StyledText {
+                Accessible.ignored: true
+
                 font.pixelSize: root.pixelSize
                 renderType: Text.QtRendering
                 visible: !syllable.letters
@@ -105,6 +107,8 @@ Item {
                         opacity: 0.45
 
                         StyledText {
+                            Accessible.ignored: true
+
                             font.pixelSize: root.pixelSize
                             renderType: Text.QtRendering
                             text: syllable.modelData.text
@@ -118,6 +122,8 @@ Item {
                         clip: true
 
                         StyledText {
+                            Accessible.ignored: true
+
                             font.pixelSize: root.pixelSize
                             renderType: Text.QtRendering
                             text: syllable.modelData.text
@@ -166,6 +172,8 @@ Item {
                     ]
 
                     StyledText {
+                        Accessible.ignored: true
+
                         font.pixelSize: root.pixelSize
                         renderType: Text.QtRendering
                         text: syllable.modelData.text.charAt(letter.index)
@@ -173,6 +181,8 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
+
                         font.pixelSize: root.pixelSize
                         renderType: Text.QtRendering
                         text: syllable.modelData.text.charAt(letter.index)

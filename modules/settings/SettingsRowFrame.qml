@@ -233,6 +233,8 @@ Item {
         StyledText {
             id: labelText
 
+            Accessible.ignored: true
+
             width: parent.width
             text: root.label
             elide: Text.ElideRight
@@ -243,6 +245,8 @@ Item {
 
         StyledText {
             id: detailText
+
+            Accessible.ignored: true
 
             width: parent.width
             text: root.detail
@@ -266,6 +270,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 width: words.width - 6 - Appearance.padding.small
                 text: root.pending
                 wrapMode: Text.Wrap

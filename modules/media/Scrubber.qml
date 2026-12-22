@@ -95,6 +95,36 @@ Item {
         }
     }
 
+    Item {
+        id: treeSlider
+
+        property real value: 0
+        readonly property real from: 0
+        readonly property real to: Math.floor(root.trackLength)
+        readonly property real stepSize: Config.values.media.wheelSeek
+        readonly property real second: Math.floor(root.shown * root.trackLength)
+
+        anchors.fill: parent
+
+        Accessible.ignored: !root.timed
+        Accessible.role: Accessible.Slider
+        Accessible.name: "Position"
+        Accessible.onIncreaseAction: treeSlider.adjust(1)
+        Accessible.onDecreaseAction: treeSlider.adjust(-1)
+
+        function adjust(steps: int): void {
+            if (pointer.enabled)
+                Media.seekBy(steps * Config.values.media.wheelSeek);
+        }
+
+        onValueChanged: if (pointer.enabled && Math.abs(treeSlider.value - treeSlider.second) >= 1)
+            Media.seekTo(treeSlider.value)
+
+        Binding on value {
+            value: treeSlider.second
+        }
+    }
+
     Follow {
         id: glide
 
@@ -241,6 +271,8 @@ Item {
         StyledText {
             id: peekText
 
+            Accessible.ignored: true
+
             anchors.centerIn: parent
             text: Media.timeLabel(peek.at * Media.length)
             font.family: root.family
@@ -249,6 +281,8 @@ Item {
 
     MouseArea {
         id: pointer
+
+        Accessible.ignored: true
 
         readonly property real grow: Math.max(0, (Appearance.sizes.minTarget - root.band) / 2)
 

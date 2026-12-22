@@ -12,6 +12,9 @@ import "search.js" as Search
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Preview"
+
     property var row: null
     property bool wanted: false
     property real longestFrame: Infinity
@@ -273,6 +276,8 @@ Item {
 
                             StyledText {
                                 id: lineText
+
+                                Accessible.ignored: !!root.row?.secret || textLine.modelData === ""
 
                                 x: Appearance.padding.small
                                 width: parent.width - Appearance.padding.small * 2

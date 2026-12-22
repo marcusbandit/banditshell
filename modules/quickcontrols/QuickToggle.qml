@@ -17,6 +17,15 @@ Item {
 
     signal toggled
 
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: root.label
+    Accessible.checkable: true
+    Accessible.checked: root.on
+    Accessible.onPressAction: if (root.enabled)
+        root.toggled()
+    Accessible.onToggleAction: if (root.enabled)
+        root.toggled()
+
     readonly property bool keyable: true
 
     function press(): void {
@@ -90,6 +99,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         elide: Text.ElideRight
         text: root.label
+        Accessible.ignored: true
         color: root.on || pointer.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
     }
 

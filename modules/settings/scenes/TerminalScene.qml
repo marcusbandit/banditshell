@@ -8,6 +8,9 @@ import qs.modules.settings
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Terminal preview"
+
     readonly property real stageHeight: 220
     readonly property bool oneDark: SettingsState.v("termColours") === "one dark"
     readonly property var c: root.oneDark ? {

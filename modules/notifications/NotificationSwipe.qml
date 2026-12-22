@@ -109,6 +109,8 @@ Item {
     MouseArea {
         id: press
 
+        Accessible.ignored: true
+
         property real anchorX: 0
         property real anchorY: 0
         property real startedAt: 0

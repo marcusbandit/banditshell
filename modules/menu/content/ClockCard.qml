@@ -17,6 +17,10 @@ Item {
     signal tapped
     signal dismissed
 
+    Accessible.role: root.tappable ? Accessible.Button : Accessible.ListItem
+    Accessible.onPressAction: if (root.enabled)
+        root.press()
+
     readonly property bool keyable: true
 
     function press(): void {
@@ -217,6 +221,11 @@ Item {
 
         Item {
             id: disc
+
+            Accessible.role: Accessible.Button
+            Accessible.name: "Remove"
+            Accessible.onPressAction: if (root.enabled)
+                root.dismissed()
 
             anchors.right: parent.right
             anchors.rightMargin: Appearance.padding.small

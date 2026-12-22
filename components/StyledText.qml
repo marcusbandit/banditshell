@@ -5,7 +5,8 @@ Text {
     id: root
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: root.text
+    Accessible.name: root.textFormat === Text.PlainText ? root.text : Accessible.stripHtml(root.text)
+    Accessible.ignored: root.text === ""
 
     font.family: Appearance.font.family
 

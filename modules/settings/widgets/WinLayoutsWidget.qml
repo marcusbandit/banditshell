@@ -46,6 +46,27 @@ Column {
             delegate: Item {
                 id: card
 
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: card.modelData.name
+                Accessible.description: card.ready ? "" : "Not available"
+                Accessible.checkable: true
+                Accessible.checked: card.on
+                Accessible.onPressAction: card.press()
+                Accessible.onToggleAction: card.press()
+
+                function press(): void {
+                    const id = card.modelData.id;
+                    if (id === "custom") {
+                        root.customOpen = !root.customOpen;
+                        return;
+                    }
+                    root.customOpen = false;
+                    if (card.ready)
+                        SettingsState.set("layout", id);
+                    else
+                        SettingsView.drop(`${card.modelData.name} is not loaded · ${SettingsState.layoutHowTo(id)}`, "extension");
+                }
+
                 required property var modelData
 
                 readonly property bool on: root.picked === card.modelData.id
@@ -89,6 +110,7 @@ Column {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: mini.y + mini.height + Appearance.padding.small
                     width: Math.min(implicitWidth, parent.width - Appearance.padding.small * 2)
@@ -109,18 +131,7 @@ Column {
 
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        const id = card.modelData.id;
-                        if (id === "custom") {
-                            root.customOpen = !root.customOpen;
-                            return;
-                        }
-                        root.customOpen = false;
-                        if (card.ready)
-                            SettingsState.set("layout", id);
-                        else
-                            SettingsView.drop(`${card.modelData.name} is not loaded · ${SettingsState.layoutHowTo(id)}`, "extension");
-                    }
+                    onClicked: card.press()
                 }
             }
         }

@@ -14,6 +14,9 @@ import "../../services/files-find.js" as Find
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Files"
+
     focus: true
 
     readonly property var keyNames: Chords.names(Qt)
@@ -894,6 +897,16 @@ Item {
     Item {
         id: failure
 
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: failureText.text
+        Accessible.onPressAction: if (failure.enabled && failure.visible)
+            failure.dismiss()
+
+        function dismiss(): void {
+            Files.failure = "";
+            FilesUndo.notice = "";
+        }
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: terminal.top
@@ -903,6 +916,8 @@ Item {
 
         StyledText {
             id: failureText
+
+            Accessible.ignored: true
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -936,10 +951,7 @@ Item {
         }
 
         TapHandler {
-            onTapped: {
-                Files.failure = "";
-                FilesUndo.notice = "";
-            }
+            onTapped: failure.dismiss()
         }
     }
 

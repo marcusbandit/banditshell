@@ -41,6 +41,25 @@ Item {
             delegate: Item {
                 id: wp
 
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: Wallpaper.nameOf(wp.modelData)
+                Accessible.checkable: true
+                Accessible.checked: wp.on
+                Accessible.onPressAction: wp.pick(wp.width / 2, wp.height / 2)
+                Accessible.onToggleAction: wp.pick(wp.width / 2, wp.height / 2)
+
+                function pick(x: real, y: real): void {
+                    if (!root.usable)
+                        return;
+                    const at = wp.mapToItem(null, x, y);
+                    const w = wp.Window.width || 1;
+                    const h = wp.Window.height || 1;
+                    if (SettingsState.v("wallTarget") === "everywhere")
+                        Wallpaper.setFromAll(wp.modelData, at.x / w, at.y / h);
+                    else
+                        Wallpaper.setFrom(root.screen, wp.modelData, at.x / w, at.y / h);
+                }
+
                 required property string modelData
 
                 readonly property bool on: wp.modelData === root.shown
@@ -101,15 +120,7 @@ Item {
                     anchors.fill: parent
                     enabled: root.usable
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        const at = wp.mapToItem(null, mouse.x, mouse.y);
-                        const w = wp.Window.width || 1;
-                        const h = wp.Window.height || 1;
-                        if (SettingsState.v("wallTarget") === "everywhere")
-                            Wallpaper.setFromAll(wp.modelData, at.x / w, at.y / h);
-                        else
-                            Wallpaper.setFrom(root.screen, wp.modelData, at.x / w, at.y / h);
-                    }
+                    onClicked: mouse => wp.pick(mouse.x, mouse.y)
                 }
 
                 HoverTip {

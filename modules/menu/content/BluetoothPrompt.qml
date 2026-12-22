@@ -6,6 +6,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Dialog
+    Accessible.name: root.title
+
     readonly property var ask: Bluetooth.question
     readonly property var code: Bluetooth.displayed
 
@@ -36,6 +39,7 @@ Item {
         StyledText {
             width: parent.width
             text: root.title
+            Accessible.ignored: true
             color: Appearance.colour.text
             font.pixelSize: Appearance.font.size.small
             wrapMode: Text.WordWrap

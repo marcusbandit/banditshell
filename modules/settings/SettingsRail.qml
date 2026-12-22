@@ -80,6 +80,9 @@ Item {
         TextInput {
             id: query
 
+            Accessible.role: Accessible.EditableText
+            Accessible.name: "Search settings"
+
             x: glass.x + glass.width + Appearance.padding.small
             width: (count.visible ? count.x - Appearance.padding.small : clear.visible ? clear.x : parent.width - Appearance.padding.normal) - x
             anchors.verticalCenter: parent.verticalCenter
@@ -130,6 +133,7 @@ Item {
             }
 
             StyledText {
+                Accessible.ignored: true
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !query.text
                 text: "search"
@@ -138,6 +142,7 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
             anchors.fill: parent
             visible: !query.activeFocus
             cursorShape: Qt.IBeamCursor
@@ -252,6 +257,9 @@ Item {
 
         Column {
             id: tree
+
+            Accessible.role: Accessible.PageTabList
+            Accessible.name: "Pages"
 
             x: Appearance.padding.small
             width: root.width
@@ -414,6 +422,9 @@ Item {
         Column {
             id: found
 
+            Accessible.role: Accessible.List
+            Accessible.name: "Search results"
+
             x: Appearance.padding.small
             width: root.width
             visible: SettingsView.searching
@@ -458,6 +469,17 @@ Item {
     component RailRow: Item {
         id: rr
 
+        Accessible.role: Accessible.PageTab
+        Accessible.name: rr.label
+        Accessible.selectable: true
+        Accessible.selected: rr.on
+        Accessible.onPressAction: rr.press()
+
+        function press(): void {
+            SettingsView.query = "";
+            rr.clicked();
+        }
+
         property string icon: ""
         property string label: ""
         property bool on: false
@@ -501,6 +523,7 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
             x: mark.x + mark.width + Appearance.padding.normal
             width: parent.width - x - Appearance.padding.normal
             anchors.verticalCenter: parent.verticalCenter
@@ -525,15 +548,18 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                SettingsView.query = "";
-                rr.clicked();
-            }
+            onClicked: rr.press()
         }
     }
 
     component HitRow: Item {
         id: hr
+
+        Accessible.role: Accessible.Button
+        Accessible.name: hr.label
+        Accessible.description: hr.detail || Accessible.stripHtml(hr.cuts[0] ?? "")
+        Accessible.selected: hr.active
+        Accessible.onPressAction: hr.picked()
 
         property string icon: ""
         property string label: ""
@@ -573,6 +599,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
+                Accessible.ignored: true
                 width: parent.width
                 textFormat: Text.StyledText
                 text: hr.markedLabel
@@ -582,6 +609,8 @@ Item {
 
             StyledText {
                 id: crumb
+
+                Accessible.ignored: true
 
                 width: parent.width
                 textFormat: Text.StyledText

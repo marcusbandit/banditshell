@@ -59,6 +59,8 @@ Column {
         SettingsField {
             id: nameField
 
+            Accessible.name: "Theme name"
+
             width: form.inner
             placeholder: `name, a copy of ${Themes.activeName}`
         }
@@ -82,6 +84,7 @@ Column {
                 }
 
                 StyledText {
+                    Accessible.ignored: true
                     width: form.inner * 0.3
                     anchors.verticalCenter: parent.verticalCenter
                     text: shade.modelData[1]
@@ -91,6 +94,8 @@ Column {
 
                 SettingsField {
                     id: field
+
+                    Accessible.name: shade.modelData[1]
 
                     width: form.inner - Appearance.sizes.rowHeight * 0.6 - form.inner * 0.3 - Appearance.padding.small * 2
                     text: ThemeEditor.current[shade.modelData[0]]

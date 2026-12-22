@@ -7,11 +7,7 @@ import "secret-marks.js" as SecretMarks
 Item {
     id: root
 
-    Accessible.role: Accessible.EditableText
-    Accessible.name: root.placeholder || "Password"
-    Accessible.description: "Password, hidden from this tree"
-    Accessible.editable: true
-    Accessible.focused: field.activeFocus
+    Accessible.ignored: true
 
     property string placeholder: ""
 
@@ -117,6 +113,7 @@ Item {
     TextInput {
         id: field
 
+        Accessible.role: Accessible.Client
         Accessible.ignored: true
 
         readonly property bool typable: true
@@ -152,6 +149,16 @@ Item {
         readonly property bool surfaceActive: field.Window.active
         onSurfaceActiveChanged: if (field.surfaceActive && root.visible)
             field.forceActiveFocus()
+    }
+
+    Item {
+        Accessible.role: Accessible.EditableText
+        Accessible.name: root.Accessible.name || root.placeholder || "Password"
+        Accessible.description: "Password, text stays hidden"
+        Accessible.editable: true
+        Accessible.focused: field.activeFocus
+
+        anchors.fill: parent
     }
 
     Component {
@@ -196,6 +203,7 @@ Item {
     Component.onDestruction: Prompts.release(root)
 
     StyledText {
+        Accessible.ignored: true
         anchors.left: parent.left
         anchors.leftMargin: root.inset
         anchors.verticalCenter: parent.verticalCenter
@@ -346,6 +354,9 @@ Item {
     Icon {
         id: caps
 
+        Accessible.role: Accessible.StaticText
+        Accessible.name: "Caps lock is on"
+
         anchors.right: eye.left
         anchors.rightMargin: Appearance.padding.small
         anchors.verticalCenter: parent.verticalCenter
@@ -363,6 +374,17 @@ Item {
     Icon {
         id: eye
 
+        Accessible.role: Accessible.Button
+        Accessible.name: root.revealed ? "Hide password" : "Show password"
+        Accessible.onPressAction: eye.press()
+
+        function press(): void {
+            if (root.busy)
+                return;
+            root.revealed = !root.revealed;
+            field.forceActiveFocus();
+        }
+
         anchors.right: parent.right
         anchors.rightMargin: root.inset + Appearance.padding.normal
         anchors.verticalCenter: parent.verticalCenter
@@ -377,10 +399,7 @@ Item {
             anchors.margins: -Appearance.padding.small
             enabled: !root.busy
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                root.revealed = !root.revealed;
-                field.forceActiveFocus();
-            }
+            onClicked: eye.press()
         }
 
         HoverTip {

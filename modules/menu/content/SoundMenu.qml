@@ -20,6 +20,8 @@ Column {
     component Level: Item {
         id: level
 
+        property string title: ""
+
         required property string glyph
         required property real value
         required property bool muted
@@ -36,6 +38,15 @@ Column {
 
         Icon {
             id: mark
+
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: `Mute ${level.title.toLowerCase()}`
+            Accessible.checkable: true
+            Accessible.checked: level.muted
+            Accessible.onPressAction: if (mark.enabled)
+                level.toggled()
+            Accessible.onToggleAction: if (mark.enabled)
+                level.toggled()
 
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
@@ -65,6 +76,8 @@ Column {
         Slider {
             id: bar
 
+            Accessible.name: `${level.title} volume`
+
             anchors.left: mark.right
             anchors.leftMargin: Appearance.padding.normal
             anchors.right: readout.left
@@ -80,6 +93,8 @@ Column {
 
         StyledText {
             id: readout
+
+            Accessible.ignored: true
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -115,6 +130,15 @@ Column {
 
         Item {
             id: art
+
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: `Mute ${channel.title}`
+            Accessible.checkable: true
+            Accessible.checked: channel.muted
+            Accessible.onPressAction: if (art.enabled)
+                Audio.toggleStreamMute(channel.node)
+            Accessible.onToggleAction: if (art.enabled)
+                Audio.toggleStreamMute(channel.node)
 
             anchors.left: parent.left
             anchors.top: parent.top
@@ -170,6 +194,8 @@ Column {
         StyledText {
             id: name
 
+            Accessible.ignored: true
+
             anchors.left: art.right
             anchors.leftMargin: Appearance.padding.normal
             anchors.right: readout.left
@@ -184,6 +210,8 @@ Column {
         StyledText {
             id: readout
 
+            Accessible.ignored: true
+
             anchors.right: parent.right
             anchors.baseline: name.baseline
 
@@ -196,6 +224,8 @@ Column {
 
         Slider {
             id: bar
+
+            Accessible.name: `${channel.title} volume`
 
             anchors.left: name.left
             anchors.right: parent.right
@@ -226,6 +256,7 @@ Column {
     Level {
         width: parent.width
         focusGroup: "output"
+        title: "Output"
 
         glyph: Audio.muted ? "no_sound" : Audio.deviceIcon(Audio.sink)
         value: Audio.volume
@@ -279,6 +310,7 @@ Column {
     Level {
         width: parent.width
         focusGroup: "input"
+        title: "Input"
 
         glyph: Audio.sourceMuted || Audio.sourceVolume <= 0 ? "mic_off" : Audio.deviceIcon(Audio.source)
         value: Audio.sourceVolume

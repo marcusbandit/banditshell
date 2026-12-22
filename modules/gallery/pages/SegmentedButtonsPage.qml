@@ -37,6 +37,7 @@ Item {
         spacing: Appearance.padding.normal
 
         Segments {
+            Accessible.name: "Sample segments"
             anchors.horizontalCenter: parent.horizontalCenter
             options: page.options
             current: page.takenIndex

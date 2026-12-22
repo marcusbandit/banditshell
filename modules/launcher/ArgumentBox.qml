@@ -37,6 +37,11 @@ Item {
     TextInput {
         id: input
 
+        Accessible.role: Accessible.EditableText
+        Accessible.name: placeholder.text
+        Accessible.editable: true
+        Accessible.focusable: true
+
         x: Appearance.padding.normal
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(1, Math.min(contentWidth, root.width - Appearance.padding.normal * 2))
@@ -56,6 +61,8 @@ Item {
     StyledText {
         id: ghost
 
+        Accessible.ignored: true
+
         anchors.left: input.right
         anchors.verticalCenter: parent.verticalCenter
         visible: input.activeFocus && text !== ""
@@ -66,6 +73,8 @@ Item {
 
     StyledText {
         id: placeholder
+
+        Accessible.ignored: true
 
         x: Appearance.padding.normal
         anchors.verticalCenter: parent.verticalCenter

@@ -38,6 +38,12 @@ Item {
     Item {
         id: body
 
+        Accessible.role: Accessible.Button
+        Accessible.name: root.label
+        Accessible.description: root.detail
+        Accessible.onPressAction: if (body.enabled)
+            root.opened(false)
+
         readonly property bool keyable: true
 
         function press(): void {
@@ -100,6 +106,7 @@ Item {
             StyledText {
                 width: parent.width
                 text: root.label
+                Accessible.ignored: true
                 color: Appearance.colour.text
                 elide: Text.ElideRight
             }
@@ -107,6 +114,7 @@ Item {
             StyledText {
                 width: parent.width
                 text: root.detail
+                Accessible.ignored: true
                 visible: root.detail !== ""
                 color: Appearance.colour.textDim
                 font.pixelSize: Appearance.font.size.small
@@ -128,6 +136,15 @@ Item {
 
     Item {
         id: dot
+
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: root.label
+        Accessible.checkable: true
+        Accessible.checked: root.on
+        Accessible.onPressAction: if (dot.enabled)
+            root.toggled()
+        Accessible.onToggleAction: if (dot.enabled)
+            root.toggled()
 
         readonly property bool keyable: true
 

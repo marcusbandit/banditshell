@@ -11,6 +11,9 @@ import "../catalogue.js" as Catalogue
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Launcher preview"
+
     readonly property real stageHeight: 420
     readonly property bool alphabetical: SettingsState.v("concept") === "alphabet"
     readonly property int size: SettingsState.v("launcherIcon")
@@ -100,6 +103,7 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         anchors.verticalCenter: parent.verticalCenter
                         text: "fir".slice(0, list.typed.a + list.typed.b + list.typed.c)
                     }
@@ -149,6 +153,7 @@ Item {
                         }
 
                         StyledText {
+                            Accessible.ignored: true
                             anchors.verticalCenter: parent.verticalCenter
                             text: (hit.modelData.name ?? "").toLowerCase()
                             color: hit.index === 0 ? Appearance.colour.text : Appearance.colour.textDim
@@ -199,6 +204,7 @@ Item {
             spacing: 6
 
             StyledText {
+                Accessible.ignored: true
                 text: nia.shown === "fav" ? "favourites" : nia.shown
                 font.pixelSize: Appearance.font.size.normal
                 color: Appearance.colour.accent
@@ -232,6 +238,7 @@ Item {
                     }
 
                     StyledText {
+                        Accessible.ignored: true
                         anchors.verticalCenter: parent.verticalCenter
                         text: (modelData.name ?? "").toLowerCase()
                     }

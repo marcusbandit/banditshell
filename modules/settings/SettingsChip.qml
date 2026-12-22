@@ -5,6 +5,18 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: root.adder ? Accessible.Button : root.toggles ? Accessible.CheckBox : Accessible.Grouping
+    Accessible.name: root.text
+    Accessible.checkable: root.toggles && !root.adder
+    Accessible.checked: root.toggles && !root.adder && !root.dimmed
+    Accessible.onPressAction: root.pressFromTree()
+    Accessible.onToggleAction: root.pressFromTree()
+
+    function pressFromTree(): void {
+        if (root.enabled && (root.adder || root.toggles))
+            root.clicked();
+    }
+
     property string text: ""
     property string tip: ""
     property bool adder: false
@@ -49,12 +61,14 @@ Item {
         }
 
         StyledText {
+            Accessible.ignored: true
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             color: root.adder ? (hover.hovered ? Appearance.colour.text : Appearance.colour.textFaint) : Appearance.colour.textDim
         }
 
         SettingsTool {
+            Accessible.name: `${root.tip.charAt(0).toUpperCase()}${root.tip.slice(1)} ${root.text}`
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.adder
             size: 28

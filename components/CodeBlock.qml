@@ -17,6 +17,8 @@ Item {
 
     property bool gutter: false
 
+    property bool secret: false
+
     property int tabWidth: 4
 
     property string document: ""
@@ -289,6 +291,8 @@ Item {
 
                 StyledText {
                     id: body
+
+                    Accessible.ignored: root.secret || body.text === ""
 
                     x: -root.panX
 

@@ -382,7 +382,7 @@ Terminal.prototype.renderLine = function (row) {
         i = j;
     }
 
-    return {markup: out, runs: runs, words: words};
+    return {markup: out, runs: runs, words: words.replace(/ +$/, "")};
 };
 
 Terminal.prototype.rendered = function (row) {

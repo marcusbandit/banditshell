@@ -47,11 +47,18 @@ Column {
     Item {
         id: timeSlot
 
+        Accessible.role: Accessible.Button
+        Accessible.name: `Clock, ${Services.TimeFormat.time(clock.date, false)}`
+        Accessible.onPressAction: if (timeSlot.enabled && timeSlot.visible)
+            root.clockRequested(true)
+
         width: parent.width
         height: !root.timeShown ? 0 : Math.max(Appearance.sizes.minTarget, root.timeStyle === "one line" ? sideways.implicitWidth : drawnTime.implicitHeight)
         visible: root.timeShown
 
         Pull {
+            Accessible.ignored: true
+
             id: clockSummon
 
             anchors.fill: parent
@@ -85,6 +92,8 @@ Column {
             StyledText {
                 id: hourText
 
+                Accessible.ignored: true
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Services.TimeFormat.hourPart(clock.date)
                 font.pixelSize: root.timeSize
@@ -92,6 +101,8 @@ Column {
 
             StyledText {
                 id: minuteText
+
+                Accessible.ignored: true
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatDateTime(clock.date, "mm")
@@ -101,6 +112,8 @@ Column {
 
         StyledText {
             id: sideways
+
+            Accessible.ignored: true
 
             anchors.centerIn: parent
             visible: root.timeStyle === "one line"
@@ -131,11 +144,18 @@ Column {
     Item {
         id: dateSlot
 
+        Accessible.role: Accessible.Button
+        Accessible.name: `Calendar, ${Services.TimeFormat.dateText(clock.date, "headline")}`
+        Accessible.onPressAction: if (dateSlot.enabled && dateSlot.visible)
+            root.calendarRequested(true)
+
         width: parent.width
         height: root.dateShown ? Math.max(Appearance.sizes.minTarget, drawn.implicitHeight) : 0
         visible: root.dateShown
 
         Pull {
+            Accessible.ignored: true
+
             id: summon
 
             anchors.fill: parent
@@ -173,6 +193,7 @@ Column {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatDateTime(clock.date, "d")
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: dateTone.value
             }
@@ -181,6 +202,7 @@ Column {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.dateStyle !== "day"
                 text: Qt.formatDateTime(clock.date, "MMM").toUpperCase()
+                Accessible.ignored: true
                 font.pixelSize: Appearance.font.size.small
                 color: dateTone.value
             }

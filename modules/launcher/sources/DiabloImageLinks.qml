@@ -74,6 +74,11 @@ Item {
         delegate: Item {
             id: link
 
+            Accessible.role: Accessible.Link
+            Accessible.name: link.file?.name ?? ""
+            Accessible.onPressAction: if (link.file)
+                root.opened(link.file)
+
             required property var modelData
             readonly property var file: root.fileFor(link.modelData.key)
             readonly property rect at: {
@@ -97,6 +102,8 @@ Item {
             }
 
             Text {
+                Accessible.ignored: true
+
                 x: root.mark + root.gap
                 width: link.width - x
                 text: link.file?.name ?? ""

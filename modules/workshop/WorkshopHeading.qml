@@ -11,6 +11,8 @@ Column {
     topPadding: Appearance.padding.card
 
     StyledText {
+        Accessible.role: Accessible.Heading
+        Accessible.name: root.text
         x: Appearance.padding.normal
         text: root.text.toUpperCase()
         color: Appearance.colour.textDim

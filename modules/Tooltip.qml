@@ -74,6 +74,10 @@ Item {
     Item {
         id: pill
 
+        Accessible.role: Accessible.ToolTip
+        Accessible.name: label.text
+        Accessible.ignored: !root.shown
+
         width: root.fullWidth * grow.value
         height: root.fullHeight * grow.value
 
@@ -82,6 +86,8 @@ Item {
 
         StyledText {
             id: label
+
+            Accessible.ignored: true
 
             anchors.centerIn: parent
 

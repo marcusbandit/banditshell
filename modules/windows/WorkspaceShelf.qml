@@ -110,6 +110,10 @@ Item {
         delegate: Item {
             id: plate
 
+            Accessible.role: Accessible.PageTab
+            Accessible.name: plate.modelData.label ? `Workspace ${plate.modelData.label}` : "New workspace"
+            Accessible.selected: plate.here
+
             required property int index
             required property var modelData
 
@@ -163,6 +167,7 @@ Item {
                     visible: !!plate.modelData.label
 
                     text: plate.modelData.label
+                    Accessible.ignored: true
                     font.pixelSize: Appearance.font.size.normal
                     color: plate.here ? Appearance.colour.accent : plate.aimed ? Appearance.colour.text : Appearance.colour.textDim
                 }

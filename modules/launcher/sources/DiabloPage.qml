@@ -12,6 +12,9 @@ import "../../../services/diablo-images.js" as Images
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Diablo"
+
     property string typed: ""
     property string query: ""
     property string selection: ""
@@ -611,6 +614,8 @@ Item {
     }
 
     Button {
+        Accessible.name: "Jump to latest"
+
         anchors.right: live.right
         anchors.bottom: scroller.bottom
         anchors.bottomMargin: Appearance.padding.normal
@@ -699,6 +704,8 @@ Item {
                 Button {
                     id: modeClose
 
+                    Accessible.name: Diablo.editing ? "Cancel edit" : "Cancel reply"
+
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "close"
@@ -718,6 +725,8 @@ Item {
         }
 
         MouseArea {
+            Accessible.ignored: true
+
             anchors.fill: parent
             cursorShape: Qt.IBeamCursor
             onPressed: mouse => {
@@ -728,6 +737,8 @@ Item {
 
         Button {
             id: attach
+
+            Accessible.name: "Attach file"
 
             anchors.left: parent.left
             anchors.leftMargin: composer.edge
@@ -780,6 +791,8 @@ Item {
 
             DiabloInput {
                 id: input
+
+                Accessible.name: inputHint.text
 
                 width: field.width
                 height: Math.max(field.height, contentHeight)
@@ -837,6 +850,10 @@ Item {
                 }
 
                 StyledText {
+                    id: inputHint
+
+                    Accessible.ignored: true
+
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.empty && !input.inputMethodComposing
                     width: parent.width
@@ -851,6 +868,8 @@ Item {
 
         Button {
             id: sendButton
+
+            Accessible.name: sendButton.stops ? "Stop" : Diablo.editing ? "Save" : "Send"
 
             readonly property bool stops: Diablo.waiting && !root.canSend
 

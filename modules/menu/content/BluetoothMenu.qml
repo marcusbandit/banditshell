@@ -59,6 +59,7 @@ Column {
         onActivated: choice.flipped()
 
         Toggle {
+            Accessible.name: choice.label
             checked: choice.on
             onToggled: choice.flipped()
         }
@@ -96,6 +97,7 @@ Column {
 
             Toggle {
                 anchors.verticalCenter: parent.verticalCenter
+                Accessible.name: "Bluetooth"
                 checked: Bluetooth.enabled
                 onToggled: Bluetooth.setEnabled(!Bluetooth.enabled)
             }

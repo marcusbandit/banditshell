@@ -125,6 +125,8 @@ Column {
         QrCode {
             id: code
 
+            Accessible.name: "Wi-Fi code"
+
             anchors.horizontalCenter: parent.horizontalCenter
             y: Appearance.padding.card
             width: 180
@@ -150,10 +152,12 @@ Column {
         visible: !root.on && root.secured && !root.saved
 
         StyledText {
+            Accessible.ignored: true
             text: "password"
         }
 
         SettingsSecret {
+            Accessible.name: "Password"
             boxWidth: parent.width - 38
             text: root.password
             alarm: root.error !== "" || root.failed !== ""

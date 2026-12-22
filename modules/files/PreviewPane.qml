@@ -22,6 +22,9 @@ Item {
 
     signal touched
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Preview"
+
     readonly property real pageHeight: stage.height
 
     function scrollBy(pixels: real): bool {
@@ -265,6 +268,18 @@ Item {
             Item {
                 id: toggle
 
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: "Rendered"
+                Accessible.checkable: true
+                Accessible.checked: root.rendered
+                Accessible.onPressAction: toggle.flip()
+                Accessible.onToggleAction: toggle.flip()
+
+                function flip(): void {
+                    if (toggle.enabled && toggle.visible)
+                        Files.toggleMarkdown();
+                }
+
                 anchors.verticalCenter: parent.verticalCenter
 
                 visible: root.isMarkdown
@@ -444,6 +459,25 @@ Item {
 
                 readonly property real ring: Appearance.font.iconSize + Appearance.padding.normal * 2
 
+                Accessible.role: Accessible.Button
+                Accessible.name: root.player?.playing ? "Pause" : "Play"
+                Accessible.onPressAction: if (transport.enabled && transport.visible)
+                    transport.press()
+
+                function press(): void {
+                    playback.active = true;
+                    if (!root.player)
+                        return;
+                    if (root.player.loaded !== root.path) {
+                        root.player.loaded = root.path;
+                        root.player.source = Urls.fileUrl(root.path);
+                    }
+                    if (root.player.playing)
+                        root.player.pause();
+                    else
+                        root.player.play();
+                }
+
                 scale: pressScale.value
 
                 Follow {
@@ -480,23 +514,13 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
-                    onClicked: {
-                        playback.active = true;
-                        if (!root.player)
-                            return;
-                        if (root.player.loaded !== root.path) {
-                            root.player.loaded = root.path;
-                            root.player.source = Urls.fileUrl(root.path);
-                        }
-                        if (root.player.playing)
-                            root.player.pause();
-                        else
-                            root.player.play();
-                    }
+                    onClicked: transport.press()
                 }
             }
 
             Slider {
+                Accessible.name: "Position"
+
                 width: parent.width
 
                 enabled: (root.player?.duration ?? 0) > 0
@@ -569,6 +593,9 @@ Item {
 
             Text {
                 id: document
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: root.rendered ? body.content : ""
 
                 width: parent.width
 

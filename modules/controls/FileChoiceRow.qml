@@ -5,6 +5,14 @@ import qs.components
 Item {
     id: root
 
+    Accessible.role: Accessible.RadioButton
+    Accessible.name: words.name
+    Accessible.description: root.detail
+    Accessible.checkable: true
+    Accessible.checked: root.picked
+    Accessible.onPressAction: root.chosen()
+    Accessible.onToggleAction: root.chosen()
+
     property string path: ""
     property string detail: ""
     property bool warn: false
@@ -35,6 +43,8 @@ Item {
     Column {
         id: words
 
+        readonly property string name: root.path.slice(root.path.lastIndexOf("/") + 1)
+
         anchors.left: mark.right
         anchors.leftMargin: Appearance.padding.small
         anchors.right: parent.right
@@ -42,14 +52,16 @@ Item {
         y: Appearance.padding.small
 
         StyledText {
+            Accessible.ignored: true
             width: parent.width
-            text: root.path.slice(root.path.lastIndexOf("/") + 1)
+            text: words.name
             elide: Text.ElideMiddle
             color: root.picked ? Appearance.colour.accent : Appearance.colour.text
             font.pixelSize: Appearance.font.size.small
         }
 
         StyledText {
+            Accessible.ignored: true
             width: parent.width
             visible: !!root.detail
             text: root.detail

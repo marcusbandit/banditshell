@@ -114,6 +114,9 @@ Item {
     Item {
         id: card
 
+        Accessible.role: Accessible.Pane
+        Accessible.name: "What's new"
+
         x: root.areaX + (root.areaWidth - root.cardWidth) / 2
         y: root.restY + root.lift
         width: root.cardWidth
@@ -141,6 +144,8 @@ Item {
                     StyledText {
                         id: title
 
+                        Accessible.ignored: true
+
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: "What's new"
@@ -157,6 +162,8 @@ Item {
 
                     Button {
                         id: close
+
+                        Accessible.name: "Close"
 
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -198,6 +205,9 @@ Item {
                             spacing: Appearance.padding.small
 
                             SquircleRect {
+                                Accessible.role: Accessible.Graphic
+                                Accessible.name: "Unread"
+
                                 visible: entry.modelData.unread
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.max(3, Appearance.font.stem * 3)

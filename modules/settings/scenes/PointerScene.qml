@@ -9,6 +9,9 @@ import "keyframes.js" as Frames
 Item {
     id: root
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: "Pointer preview"
+
     readonly property real stageHeight: 240
     readonly property bool natural: SettingsState.v("naturalScroll")
 

@@ -61,6 +61,8 @@ Item {
         }
 
         Button {
+            Accessible.name: "Not now"
+
             icon: "close"
             style: "plate"
             onClicked: ChatNetworks.skip()

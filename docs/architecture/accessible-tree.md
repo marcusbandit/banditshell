@@ -44,8 +44,12 @@ control that ignores a click while it is disabled ignores the press too.
   carries the same words.
 - A panel's outermost item is an `Accessible.Pane` (a dialog is an
   `Accessible.Dialog`) with the panel's name.
-- A secret never enters the tree. Its `TextInput` is `Accessible.ignored`, and
-  the item around it carries the role and the name. Leave
-  `Accessible.passwordEdit` off: Qt then drops the name as well.
+- A secret never enters the tree. Its `TextInput` is `Accessible.Client` and
+  `Accessible.ignored`, and an empty `Item` beside it carries the
+  `Accessible.EditableText` role and the name, as in
+  `modules/controls/SecretField.qml`. Ignoring the field alone is not enough:
+  when the item around it is an `EditableText`, Qt broadcasts the old and new
+  text as the field clears. Leave `Accessible.passwordEdit` off, since Qt then
+  drops the name as well.
 - Setting `Accessible.name` where a component is used replaces the name the
   component gives itself.

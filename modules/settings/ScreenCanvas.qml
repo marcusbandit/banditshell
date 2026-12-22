@@ -9,6 +9,9 @@ import "screens.js" as Screens
 FocusScope {
     id: root
 
+    Accessible.role: root.editable ? Accessible.Pane : Accessible.Graphic
+    Accessible.name: root.editable ? "Screens" : "Screens preview"
+
     property bool editable: false
 
     readonly property var rects: SettingsState.screenRects
@@ -189,6 +192,7 @@ FocusScope {
     }
 
     MouseArea {
+        Accessible.ignored: true
         anchors.fill: parent
         onPressed: mouse => {
             root.forceActiveFocus();
@@ -217,6 +221,7 @@ FocusScope {
             strokeWidth: Appearance.stroke.line
 
             StyledText {
+                Accessible.ignored: true
                 x: 6
                 y: 4
                 visible: ghost.width > implicitWidth + 12
@@ -260,6 +265,19 @@ FocusScope {
 
         delegate: Item {
             id: mon
+
+            Accessible.role: Accessible.RadioButton
+            Accessible.ignored: !root.editable
+            Accessible.name: mon.modelData
+            Accessible.checkable: true
+            Accessible.checked: mon.picked
+            Accessible.onPressAction: mon.pick()
+            Accessible.onToggleAction: mon.pick()
+
+            function pick(): void {
+                if (root.editable)
+                    Monitors.selected = mon.modelData;
+            }
 
             required property string modelData
 
@@ -393,10 +411,12 @@ FocusScope {
                     y: 1
 
                     StyledText {
+                        Accessible.ignored: true
                         text: mon.modelData
                     }
 
                     StyledText {
+                        Accessible.ignored: !root.editable
                         visible: !!mon.follows && mon.height > 44
                         text: `follows ${mon.follows}`
                         color: Appearance.colour.chosen
@@ -530,6 +550,8 @@ FocusScope {
                     StyledText {
                         id: centreWord
 
+                        Accessible.ignored: true
+
                         anchors.centerIn: parent
                         text: "centred"
                         color: Appearance.colour.onChosen
@@ -568,6 +590,8 @@ FocusScope {
 
         StyledText {
             id: where
+
+            Accessible.name: Accessible.stripHtml(where.text)
 
             x: 8
             width: parent.width - 16

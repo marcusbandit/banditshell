@@ -12,6 +12,9 @@ import "../../services/layout-lua.js" as LayoutLua
 Column {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Layout workshop"
+
     property bool withPreview: true
 
     readonly property var region: LayoutDraft.region
@@ -37,6 +40,8 @@ Column {
 
         SettingsField {
             id: nameField
+
+            Accessible.name: "Layout name"
 
             anchors.left: parent.left
             anchors.right: closeTool.left
@@ -101,6 +106,7 @@ Column {
         leftPadding: Appearance.padding.normal
 
         Segments {
+            Accessible.name: "Arrangement"
             options: LayoutDraft.model.arrangements.map((a, i) => LayoutDraft.arrangementName(i))
             current: LayoutDraft.arrangement
             onPicked: index => LayoutDraft.pickArrangement(index)
@@ -130,6 +136,7 @@ Column {
         detail: LayoutDraft.arrangement === LayoutDraft.last ? "" : LayoutModel.whenText(root.current, LayoutDraft.arrangement, LayoutDraft.model.arrangements.length)
 
         SettingsStepper {
+            Accessible.name: "Smallest slot or stack"
             anchors.verticalCenter: parent.verticalCenter
             visible: LayoutDraft.arrangement < LayoutDraft.last
             from: 0
@@ -157,6 +164,7 @@ Column {
             label: condition.modelData[1]
 
             SettingsStepper {
+                Accessible.name: condition.modelData[1]
                 anchors.verticalCenter: parent.verticalCenter
                 from: condition.modelData[3] - condition.modelData[5]
                 to: condition.modelData[4]
@@ -233,6 +241,7 @@ Column {
         label: LayoutDraft.leaf ? "Holds" : "Splits"
 
         Segments {
+            Accessible.name: LayoutDraft.leaf ? "Holds" : "Splits"
             anchors.verticalCenter: parent.verticalCenter
             options: LayoutDraft.leaf ? root.kindNames.map(k => k[1]) : ["across", "down"]
             current: LayoutDraft.leaf ? root.kindNames.findIndex(k => k[0] === root.region.kind) : (root.region.axis === "row" ? 0 : 1)
@@ -252,6 +261,7 @@ Column {
         label: "Windows sit"
 
         Segments {
+            Accessible.name: "Windows sit"
             anchors.verticalCenter: parent.verticalCenter
             options: ["side by side", "top to bottom"]
             current: root.region.axis === "row" ? 0 : 1
@@ -270,6 +280,7 @@ Column {
         detail: LayoutModel.describeSize(root.region.size)
 
         Segments {
+            Accessible.name: "Size"
             anchors.verticalCenter: parent.verticalCenter
             options: root.ruleNames.map(r => r[1])
             current: root.ruleNames.findIndex(r => r[0] === root.region.size.rule)
@@ -289,6 +300,7 @@ Column {
         label: root.region.size.rule === "share" ? "Share of what is left" : root.region.size.rule === "aspect" ? "Width to height" : root.region.size.rule === "fraction" ? "Part of the split" : "Pixels along the split"
 
         SettingsStepper {
+            Accessible.name: "Share of what is left"
             anchors.verticalCenter: parent.verticalCenter
             visible: root.region.size.rule === "share"
             from: 0.5
@@ -305,6 +317,7 @@ Column {
         }
 
         Segments {
+            Accessible.name: "Width to height"
             anchors.verticalCenter: parent.verticalCenter
             visible: root.region.size.rule === "aspect"
             options: root.aspects.map(a => `${a[0]}:${a[1]}`)
@@ -319,6 +332,7 @@ Column {
         }
 
         SettingsSlider {
+            Accessible.name: "Part of the split"
             anchors.verticalCenter: parent.verticalCenter
             visible: root.region.size.rule === "fraction"
             trackWidth: 140
@@ -336,6 +350,7 @@ Column {
         }
 
         SettingsStepper {
+            Accessible.name: "Pixels"
             anchors.verticalCenter: parent.verticalCenter
             visible: root.region.size.rule === "pixels"
             from: 100
@@ -360,6 +375,7 @@ Column {
         label: "Gives its space away when empty"
 
         Toggle {
+            Accessible.name: "Gives its space away when empty"
             anchors.verticalCenter: parent.verticalCenter
             checked: root.region.collapse
             onToggled: LayoutDraft.setRegion({
@@ -404,6 +420,7 @@ Column {
                     model: orderRow.entries
 
                     delegate: Button {
+                        Accessible.name: `Remove ${modelData}`
                         required property string modelData
                         required property int index
 
@@ -419,6 +436,7 @@ Column {
                     model: LayoutDraft.holders
 
                     delegate: Button {
+                        Accessible.name: `Add ${modelData}`
                         required property string modelData
 
                         size: 0
@@ -457,6 +475,7 @@ Column {
         label: "Each press grows or shrinks by"
 
         SettingsStepper {
+            Accessible.name: "Each press grows or shrinks by"
             anchors.verticalCenter: parent.verticalCenter
             from: 1.05
             to: 2

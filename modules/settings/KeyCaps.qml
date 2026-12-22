@@ -8,6 +8,9 @@ import "boards.js" as Boards
 Row {
     id: root
 
+    Accessible.role: Accessible.StaticText
+    Accessible.name: root.parts.length > 0 ? root.parts.join(" + ") : "Not set"
+
     property string combo: ""
     property bool listening: false
 
@@ -33,6 +36,8 @@ Row {
             StyledText {
                 id: cap
 
+                Accessible.ignored: true
+
                 anchors.centerIn: parent
                 text: modelData
                 color: root.listening ? Appearance.colour.onChosen : Appearance.colour.text
@@ -41,6 +46,7 @@ Row {
     }
 
     StyledText {
+        Accessible.ignored: true
         anchors.verticalCenter: parent.verticalCenter
         visible: root.parts.length === 0
         text: "not set"

@@ -9,6 +9,7 @@ Item {
 
     property real volume: 0
     property real most: Audio.maxVolume
+    property string name: ""
     property bool muted: false
     property bool listening: false
     property real peak: 0
@@ -22,6 +23,8 @@ Item {
 
     LevelSlider {
         id: bar
+
+        Accessible.name: root.name
 
         anchors.right: readout.left
         anchors.rightMargin: Appearance.padding.large
@@ -62,6 +65,8 @@ Item {
 
     Button {
         id: mute
+
+        Accessible.name: root.muted ? "Unmute" : "Mute"
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

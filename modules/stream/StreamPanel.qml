@@ -10,6 +10,9 @@ import qs.services
 Item {
     id: root
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Stream"
+
     property real reach: 0
 
     property string openKey: ""
@@ -120,6 +123,11 @@ Item {
                                 delegate: SquircleRect {
                                     id: chip
 
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: `Workspace ${chip.workspace}`
+                                    Accessible.selected: chip.current
+                                    Accessible.onPressAction: Hypr.switchTo(chip.workspace)
+
                                     required property int index
 
                                     readonly property int workspace: section.first + chip.index
@@ -132,6 +140,8 @@ Item {
                                     color: chip.current ? Appearance.colour.fillStronger : press.containsMouse ? Appearance.colour.fill : "transparent"
 
                                     StyledText {
+                                        Accessible.ignored: true
+
                                         anchors.centerIn: parent
                                         text: `${chip.workspace}`
                                         color: chip.current ? Appearance.colour.text : chip.busy ? Appearance.colour.textDim : Appearance.colour.textFaint
@@ -139,6 +149,8 @@ Item {
 
                                     MouseArea {
                                         id: press
+
+                                        Accessible.ignored: true
 
                                         anchors.fill: parent
                                         hoverEnabled: true

@@ -156,6 +156,12 @@ Item {
                 readonly property bool present: mark.entry?.present ?? false
                 readonly property string text: mark.entry?.text ?? mark.modelData.text ?? ""
 
+                Accessible.role: Accessible.Button
+                Accessible.name: mark.entry?.title ?? mark.modelData.title ?? ""
+                Accessible.description: mark.entry?.hint ?? ""
+                Accessible.onPressAction: if (area.enabled)
+                    root.markPressed(mark.entry.opens)
+
                 width: column.width
                 height: Math.round((Appearance.sizes.statusSlot + Appearance.sizes.statusGap) * grow.value)
                 opacity: grow.value
@@ -229,6 +235,8 @@ Item {
                     StyledText {
                         id: code
 
+                        Accessible.ignored: true
+
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, chip.width - Appearance.padding.small)
                         verticalAlignment: Text.AlignVCenter
@@ -271,6 +279,9 @@ Item {
 
             property int count: 0
 
+            Accessible.role: Accessible.StaticText
+            Accessible.name: Anomalies.droppedTitle(root.dropped)
+
             onLiveChanged: if (more.live > 0)
                 more.count = more.live
 
@@ -285,6 +296,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 text: "+" + more.count
+                Accessible.ignored: true
                 color: Appearance.colour.textDim
             }
 

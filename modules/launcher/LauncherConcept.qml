@@ -231,6 +231,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.open
         visible: root.open
@@ -239,6 +241,8 @@ Item {
 
     Pull {
         id: putAway
+
+        Accessible.ignored: true
 
         x: root.surface?.x ?? 0
         y: root.surface?.y ?? 0

@@ -48,6 +48,8 @@ Item {
             x: root.mirrored ? bar.width - width + Appearance.padding.small : -Appearance.padding.small
 
             Button {
+                Accessible.name: root.playing || root.asked ? "Stop reading" : "Read aloud"
+
                 visible: !root.message.mine && !!root.message.id && !!root.message.text
                 style: "bare"
                 size: 0
@@ -56,6 +58,8 @@ Item {
             }
 
             Button {
+                Accessible.name: "Reply"
+
                 visible: !!root.message.id
                 style: "bare"
                 size: 0
@@ -65,6 +69,8 @@ Item {
 
             Button {
                 id: copy
+
+                Accessible.name: root.copied ? "Copied" : "Copy"
 
                 visible: !!root.message.text
                 style: "bare"
@@ -80,6 +86,14 @@ Item {
 
         Item {
             id: from
+
+            Accessible.ignored: !root.telling
+            Accessible.role: Accessible.Button
+            Accessible.name: whence.text
+            Accessible.checkable: true
+            Accessible.checked: root.told
+            Accessible.onPressAction: if (root.telling)
+                root.told = !root.told
 
             anchors.verticalCenter: parent.verticalCenter
             x: root.mirrored ? buttons.x - width - Appearance.padding.small : buttons.x + buttons.width + Appearance.padding.small
@@ -109,6 +123,10 @@ Item {
                 }
 
                 StyledText {
+                    id: whence
+
+                    Accessible.ignored: root.telling
+
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.failed || (root.saying ? "Speaking" : root.where)
                     font.family: Diablo.family

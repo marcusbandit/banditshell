@@ -12,6 +12,9 @@ import "../../files/markdown.js" as Markdown
 Column {
     id: root
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.mine ? "You" : root.message.name || "Diablo"
+
     property var message: ({})
     property real room: 0
     property bool detached: false
@@ -103,6 +106,9 @@ Column {
 
         TextEdit {
             id: words
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: Logic.wordsOf(root.message, Diablo.voiceCues)
 
             width: root.mine ? Math.min(Math.ceil(links.across(root.text)) + 2, root.room) : root.room
             text: root.linked ? links.markup(Images.pieces(root.text, links.files)) : root.shown(Logic.drawnWords(root.message, Diablo.voiceCues))

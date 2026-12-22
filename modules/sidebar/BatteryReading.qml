@@ -9,6 +9,9 @@ Grid {
 
     readonly property BatteryGlance battery: BatteryGlance {}
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: `Battery ${root.battery.percent}%${root.battery.charging ? ", charging" : ""}`
+
     columns: root.stacked ? 1 : 2
     spacing: root.stacked ? Appearance.padding.small / 2 : Appearance.padding.small
     horizontalItemAlignment: Grid.AlignHCenter
@@ -24,6 +27,7 @@ Grid {
 
     StyledText {
         text: `${root.battery.percent}%`
+        Accessible.ignored: true
         font.pixelSize: Appearance.font.size.small
         color: root.battery.labelColour
     }

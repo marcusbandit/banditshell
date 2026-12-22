@@ -257,6 +257,8 @@ Item {
     MouseArea {
         id: catcher
 
+        Accessible.ignored: true
+
         anchors.fill: parent
         enabled: root.pinned
         visible: root.pinned
@@ -269,6 +271,9 @@ Item {
 
     MouseArea {
         id: cardZone
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Quick controls"
 
         anchors.right: parent.right
         y: root.panelY
@@ -434,6 +439,9 @@ Item {
                     QuickToggle {
                         id: record
 
+                        Accessible.name: "Record"
+                        Accessible.description: ScreenRecorder.recording ? ScreenRecorder.clock : ""
+
                         width: toggles.cell
                         visible: ScreenRecorder.enabled && ScreenRecorder.ready
                         icon: ScreenRecorder.recording ? "stop_circle" : "screen_record"
@@ -456,6 +464,9 @@ Item {
                     QuickToggle {
                         id: vpn
 
+                        Accessible.name: "VPN"
+                        Accessible.description: Tunnels.anyOn ? Tunnels.activeName : ""
+
                         width: toggles.cell
                         visible: Tunnels.list.length > 0
                         icon: "vpn_lock"
@@ -473,6 +484,7 @@ Item {
 
                     LevelBar {
                         width: parent.width
+                        Accessible.name: "Volume"
                         icon: Audio.icon(Audio.volume, Audio.muted)
                         value: Audio.volume
                         from: 0
@@ -488,6 +500,7 @@ Item {
                     LevelBar {
                         width: parent.width
                         visible: Display.brightnessReady
+                        Accessible.name: "Brightness"
                         icon: "brightness_6"
                         value: Display.levelKnown ? Display.level : 0
                         from: Display.floor
@@ -500,6 +513,7 @@ Item {
 
                     LevelBar {
                         width: parent.width
+                        Accessible.name: "Night light"
                         icon: "nightlight"
                         value: Display.kelvin > 0 ? Display.kelvin : Display.lastWarm
                         from: Display.warmest
@@ -533,6 +547,11 @@ Item {
 
                     Item {
                         id: backButton
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Back"
+                        Accessible.onPressAction: if (backButton.enabled)
+                            root.back(false)
 
                         readonly property bool keyable: true
 
@@ -656,6 +675,8 @@ Item {
 
     MouseArea {
         id: rail
+
+        Accessible.ignored: true
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

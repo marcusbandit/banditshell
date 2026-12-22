@@ -17,6 +17,11 @@ Item {
     signal requested(bool deliberate)
     signal released
 
+    Accessible.role: Accessible.Button
+    Accessible.name: "AI limits"
+    Accessible.onPressAction: if (area.enabled)
+        root.requested(true)
+
     visible: root.shown
     implicitHeight: root.shown ? stack.implicitHeight + Appearance.padding.small * 2 : 0
 
@@ -75,6 +80,9 @@ Item {
                             readonly property real rem: AgentLimits.remainingFraction(col.modelData.usedPercent)
                             readonly property real pace: AgentLimits.paceFraction(col.modelData.resetsAt, col.modelData.durationMins)
 
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: `${group.modelData.name ?? group.modelData.id} ${col.modelData.label ?? ""} ${col.pct}% left`
+
                             spacing: 3
 
                             Item {
@@ -121,6 +129,7 @@ Item {
 
                             StyledText {
                                 visible: !root.rail
+                                Accessible.ignored: true
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: col.pct + "%"
                                 font.pixelSize: Appearance.font.size.small

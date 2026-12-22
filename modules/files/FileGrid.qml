@@ -9,6 +9,9 @@ import "../../services/files-listing.js" as Listing
 Item {
     id: root
 
+    Accessible.role: Accessible.List
+    Accessible.name: Files.crumbs[Files.crumbs.length - 1]?.name ?? "Files"
+
     required property var entries
 
     property point dragPoint: Qt.point(-1, -1)
@@ -199,6 +202,8 @@ Item {
 
     MouseArea {
         id: empty
+
+        Accessible.ignored: true
 
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton

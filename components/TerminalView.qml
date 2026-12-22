@@ -136,8 +136,8 @@ Item {
                     renderType: Text.QtRendering
 
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: (row.line.words ?? "").trimEnd()
-                    Accessible.ignored: !(row.line.words ?? "").trim()
+                    Accessible.name: row.line.words ?? ""
+                    Accessible.ignored: !row.line.words
 
                     text: row.line.markup
                     textFormat: Text.StyledText
