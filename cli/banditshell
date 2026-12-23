@@ -3967,6 +3967,7 @@ EOF
     cat >"$work/run.sh" <<EOF
 #!/usr/bin/env bash
 cd "\$HOME"
+$(XDG_CACHE_HOME="$work/cache"; QML_CACHE="$work/cache/banditshell/qml"; shell_env_exports "$src")
 qs -p "$src/shell.qml" >"$out/shell.log" 2>&1 &
 shell_pid=\$!
 SHELL_QML="$src/shell.qml" SRC="$src" OUT="$out" BOOT_SHOTS="$shots" bash "$SHELL_DIR/scripts/boot-check-inner.sh" >"$out/inner.log" 2>&1
