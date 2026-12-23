@@ -63,6 +63,7 @@
       "scripts/check-modules.js",
       "scripts/find-qt.sh",
       "scripts/in-terminal.sh",
+      "scripts/outside.sh",
       "scripts/lint-rules.js",
       "scripts/pick-file.py",
       "scripts/qml-compile-check.sh",

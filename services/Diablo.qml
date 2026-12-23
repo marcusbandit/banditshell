@@ -17,6 +17,7 @@ Singleton {
     readonly property string localScript: `${Quickshell.shellDir}/scripts/diablo-local.sh`
     readonly property string pasteScript: `${Quickshell.shellDir}/scripts/diablo-paste.sh`
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/banditshell/diablo`
+    readonly property url windowFile: Qt.resolvedUrl("../modules/launcher/sources/DiabloWindow.qml")
     readonly property string snapshotPath: `${Quickshell.env("XDG_DATA_HOME") || `${Quickshell.env("HOME")}/.local/share`}/diablo/offline.json`
 
     property var hub: ({

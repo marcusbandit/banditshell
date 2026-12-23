@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 const { ROOT, cleanup, directory, stubs, cli } = require("./fixtures/cli-stubs.js");
 
 test.after(cleanup);
@@ -84,4 +85,10 @@ test("an import path of an earlier shell is replaced, one set by hand is kept", 
 
 test("the shell still starts when the cache folder cannot be written", () => {
     assert.deepStrictEqual(cached({ XDG_CACHE_HOME: "/proc/none" }, directory("home")).slice(0, 2), ["unset", "unset"]);
+});
+
+test("a program the shell opens gets none of the values the CLI set, and keeps the user's own", () => {
+    const env = { PATH: process.env.PATH, QML_IMPORT_PATH: "/shell/qml", MALLOC_CONF: "narenas:9", BANDITSHELL_SHELL_ENV: "QML_IMPORT_PATH QML_DISK_CACHE_PATH" };
+    const said = execFileSync(path.join(ROOT, "scripts/outside.sh"), ["sh", "-c", 'echo "${QML_IMPORT_PATH-unset}|${MALLOC_CONF-unset}|${BANDITSHELL_SHELL_ENV-unset}|$1"', "sh", "a b"], { env, encoding: "utf8" });
+    assert.strictEqual(said, "unset|narenas:9|unset|a b\n");
 });

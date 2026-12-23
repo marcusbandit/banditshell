@@ -130,7 +130,7 @@ Singleton {
     function edit(path: string): void {
         const editor = String(Config.values.picker.editor ?? "").trim();
         if (editor)
-            Quickshell.execDetached(["sh", "-c", `${editor} "$1"`, "sh", path]);
+            Quickshell.execDetached([Quickshell.shellPath("scripts/outside.sh"), "sh", "-c", `${editor} "$1"`, "sh", path]);
         else
             Quickshell.execDetached(["xdg-open", path]);
     }

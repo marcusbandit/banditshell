@@ -14,7 +14,7 @@ ShellRoot {
 
     LazyLoader {
         active: Diablo.shown
-        source: Qt.resolvedUrl("modules/launcher/sources/DiabloWindow.qml")
+        source: Diablo.windowFile
     }
 
     Timer {

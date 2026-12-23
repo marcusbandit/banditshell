@@ -1,10 +1,29 @@
 .pragma library
 
 const GRACE = 5 * 60;
+const ESCAPES = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", e: "\x1b" };
+
+function unescape(text) {
+    return text.replace(/\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|(.))/g, (_, four, eight, mark) => mark ? ESCAPES[mark] ?? mark : String.fromCodePoint(parseInt(four || eight, 16)));
+}
+
+function topLevel(text) {
+    const out = [];
+    let depth = 0;
+    for (const line of String(text || "").split("\n")) {
+        const bare = line.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "").replace(/#.*/, "");
+        if (depth === 0 && bare.trim().startsWith("["))
+            break;
+        if (depth === 0)
+            out.push(line);
+        depth = Math.max(0, depth + bare.split("[").length - bare.split("]").length);
+    }
+    return out.join("\n");
+}
 
 function tomlString(text, key) {
-    const found = new RegExp(`^\\s*${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "m").exec(String(text || "").split(/^\s*\[/m)[0]);
-    return found ? found[1] ?? found[2] : "";
+    const found = new RegExp(`^[ \\t]*${key}[ \\t]*=[ \\t]*(?:"((?:[^"\\\\]|\\\\.)*)"|'([^']*)')`, "m").exec(topLevel(text));
+    return found ? found[2] ?? unescape(found[1]) : "";
 }
 
 function envUrl(text) {

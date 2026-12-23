@@ -121,7 +121,7 @@ Singleton {
             Quickshell.execDetached([root.terminalScript, Logic.terminalLine(folder, chosen.command, target === folder ? "" : target)]);
         else
             Quickshell.execDetached({
-                command: [...chosen.command, target],
+                command: [Quickshell.shellPath("scripts/outside.sh"), ...chosen.command, target],
                 workingDirectory: folder
             });
     }

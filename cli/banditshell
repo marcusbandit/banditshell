@@ -1236,13 +1236,18 @@ forget_qml() {
     done
 }
 
-shell_env() {
-    local home name types=cuda,vaapi,vdpau,vulkan
-    local -a own=()
+leave_shell_env() {
+    local name
     for name in "${SHELL_ENV_NAMES[@]}"; do
         case " ${BANDITSHELL_SHELL_ENV:-} " in *" $name "*) unset "$name" ;; esac
     done
     unset BANDITSHELL_SHELL_ENV
+}
+
+shell_env() {
+    local home types=cuda,vaapi,vdpau,vulkan
+    local -a own=()
+    leave_shell_env
     if [ -z "${QSG_ATLAS_WIDTH+set}${QSG_ATLAS_HEIGHT+set}" ]; then
         export QSG_ATLAS_WIDTH=1024 QSG_ATLAS_HEIGHT=1024
         own+=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT)
@@ -3750,7 +3755,7 @@ start_preview() {
     if [ "$limit" -gt 0 ]; then
         command=(timeout "$limit" "${command[@]}")
     fi
-    (cd "$HOME" && exec "${command[@]}") >"$preview_log" 2>&1 &
+    (cd "$HOME" && leave_shell_env && exec "${command[@]}") >"$preview_log" 2>&1 &
     preview_pid=$!
 }
 

@@ -76,6 +76,12 @@ test("the address and token come from the config, and local.env wins the address
     assert.equal(Logic.endpoint(CONFIG.replace(/"/g, "'"), "").token, "not-a-real-token");
 });
 
+test("nested lists above the keys and escaped quotes read as TOML says", () => {
+    assert.equal(Logic.endpoint(`boxes = [\n  ["a", "b"],\n  ["c"]\n]\n${CONFIG}`, "").token, "not-a-real-token");
+    assert.equal(Logic.endpoint(CONFIG.replace("not-a-real-token", 'a\\"b\\\\c\\u0041'), "").token, 'a"b\\cA');
+    assert.equal(Logic.endpoint(`[[old]]\n${CONFIG}`, ""), null);
+});
+
 test("no address, no token or keys under another table means not set up", () => {
     assert.equal(Logic.endpoint("", ""), null);
     assert.equal(Logic.endpoint('hub_url = "http://198.51.100.7"', ""), null);

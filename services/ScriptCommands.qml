@@ -81,7 +81,7 @@ Singleton {
     }
 
     function run(script: var, values: var): void {
-        const command = Scripts.commandFor(script, values);
+        const command = [Quickshell.shellPath("scripts/outside.sh"), ...Scripts.commandFor(script, values)];
         const folder = Scripts.workingFolder(script, System.home);
         if (script.mode === "silent") {
             Quickshell.execDetached({

@@ -56,7 +56,7 @@ fetch() {
     shift
     [ $# -gt 0 ] || return 0
     if [ -n "$token" ]; then
-        curl_config "$@" | curl -sS --fail --globoff --compressed --max-time 20 --parallel --remove-on-error -K - 2>/dev/null
+        curl_config "$@" | curl -q -sS --fail --globoff --compressed --max-time 20 --parallel --remove-on-error -K - 2>/dev/null
     fi
     while [ $# -gt 0 ]; do
         name="$1"

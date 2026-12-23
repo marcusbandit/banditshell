@@ -133,8 +133,10 @@ Singleton {
         id: poller
 
         onTriggered: {
-            if (root.state === "missing")
+            if (root.state === "missing" || root.failures > 0) {
                 configFile.reload();
+                envFile.reload();
+            }
             root.poll();
         }
     }
