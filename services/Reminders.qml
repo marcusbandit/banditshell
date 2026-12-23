@@ -18,6 +18,8 @@ Singleton {
     readonly property bool ready: root.state === "ready"
     property int failures: 0
     property var known: []
+    property var pending: null
+    readonly property string home: `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/diablo`
     property real now: Date.now() / 1000
 
     readonly property ListModel rows: ListModel {}
@@ -57,10 +59,55 @@ Singleton {
         }
     }
 
+    function revive(): void {
+        if (root.state === "missing")
+            root.poll();
+    }
+
     function poll(): void {
-        if (!root.wanted || fetcher.running)
+        if (!root.wanted || root.pending)
             return;
-        fetcher.running = true;
+        const hub = Logic.endpoint(configFile.text(), envFile.text());
+        if (!hub) {
+            root.state = "missing";
+            poller.interval = 15 * 60000;
+            poller.restart();
+            return;
+        }
+        const xhr = new XMLHttpRequest();
+        root.pending = xhr;
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE || root.pending !== xhr)
+                return;
+            root.pending = null;
+            guard.stop();
+            root.answered(xhr.status === 200 ? Logic.parse(xhr.responseText) : null);
+        };
+        xhr.open("GET", hub.url);
+        xhr.setRequestHeader("X-Diablo-Token", hub.token);
+        guard.restart();
+        xhr.send();
+    }
+
+    function answered(fresh: var): void {
+        if (!fresh) {
+            root.failures++;
+            root.schedule();
+            return;
+        }
+        root.failures = 0;
+        root.state = "ready";
+        root.known = Logic.merge(root.known, fresh, Date.now() / 1000);
+        root.refresh();
+        root.schedule();
+    }
+
+    function drop(): void {
+        guard.stop();
+        const xhr = root.pending;
+        root.pending = null;
+        if (xhr)
+            xhr.abort();
     }
 
     function schedule(): void {
@@ -73,6 +120,7 @@ Singleton {
     function start(): void {
         if (!root.wanted) {
             poller.stop();
+            root.drop();
             return;
         }
         root.poll();
@@ -84,7 +132,11 @@ Singleton {
     Timer {
         id: poller
 
-        onTriggered: root.poll()
+        onTriggered: {
+            if (root.state === "missing")
+                configFile.reload();
+            root.poll();
+        }
     }
 
     Timer {
@@ -94,31 +146,36 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    Process {
-        id: fetcher
+    Timer {
+        id: guard
 
-        command: ["python3", "-I", `${Quickshell.shellDir}/scripts/reminders.py`]
-        stdout: StdioCollector {
-            id: fetched
-        }
-        onExited: code => {
-            if (code === 3) {
-                root.state = "missing";
-                poller.interval = 15 * 60000;
-                poller.restart();
-                return;
-            }
-            const fresh = code === 0 ? Logic.parse(fetched.text) : null;
-            if (!fresh) {
-                root.failures++;
-                root.schedule();
-                return;
-            }
-            root.failures = 0;
-            root.state = "ready";
-            root.known = Logic.merge(root.known, fresh, Date.now() / 1000);
-            root.refresh();
+        interval: 5000
+        onTriggered: {
+            root.drop();
+            root.failures++;
             root.schedule();
         }
+    }
+
+    FileView {
+        id: configFile
+
+        path: `${root.home}/config.toml`
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.revive()
+    }
+
+    FileView {
+        id: envFile
+
+        path: `${root.home}/local.env`
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.revive()
     }
 }

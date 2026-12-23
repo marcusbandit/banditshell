@@ -348,10 +348,12 @@ function counts(list) {
     return { active, finished: list.length - active };
 }
 
-function nextPoll(shownRows, failures) {
+function nextPoll(shownRows, failures, activeRows) {
     if (failures > 0)
         return Math.min(600000, 60000 * Math.pow(2, failures - 1));
-    return shownRows > 0 ? 30000 : 180000;
+    if (activeRows > 0)
+        return 30000;
+    return shownRows > 0 ? 60000 : 180000;
 }
 
 function edits(oldIds, newIds) {

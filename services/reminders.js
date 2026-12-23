@@ -2,10 +2,33 @@
 
 const GRACE = 5 * 60;
 
+function tomlString(text, key) {
+    const found = new RegExp(`^\\s*${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "m").exec(String(text || "").split(/^\s*\[/m)[0]);
+    return found ? found[1] ?? found[2] : "";
+}
+
+function envUrl(text) {
+    for (const line of String(text || "").split("\n")) {
+        const at = line.indexOf("=");
+        if (at > 0 && line.slice(0, at).trim() === "DIABLO_HUB_URL") {
+            const value = line.slice(at + 1).trim().replace(/^"+|"+$/g, "");
+            if (value)
+                return value;
+        }
+    }
+    return "";
+}
+
+function endpoint(config, env) {
+    const url = (envUrl(env) || tomlString(config, "hub_url")).replace(/\/+$/, "");
+    const token = tomlString(config, "hub_token");
+    return /^https?:\/\//.test(url) && token ? { url: `${url}/v1/reminders`, token } : null;
+}
+
 function parse(text) {
     let list;
     try {
-        list = JSON.parse(text || "");
+        list = JSON.parse(text || "")?.reminders;
     } catch (e) {
         return null;
     }

@@ -119,7 +119,7 @@ Singleton {
     function schedule(): void {
         if (!root.wanted)
             return;
-        ticker.interval = Logic.nextPoll(root.rows.count, root.failures);
+        ticker.interval = Logic.nextPoll(root.rows.count, root.failures, root.active);
         ticker.restart();
     }
 

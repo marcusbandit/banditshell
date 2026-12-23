@@ -71,8 +71,7 @@ var WIDGETS = {
         files: [
             "modules/desktop/RemindersWidget.qml",
             "services/Reminders.qml",
-            "services/reminders.js",
-            "scripts/reminders.py"
+            "services/reminders.js"
         ]
     }
 };
