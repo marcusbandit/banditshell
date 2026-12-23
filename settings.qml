@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import qs.modules.settings
+import qs.modules.settings.window
 import qs.services
 import "modules/settings/places.js" as Places
 
@@ -69,7 +70,8 @@ ShellRoot {
         id: loader
 
         active: Settings.open
-        source: Qt.resolvedUrl("modules/settings/window/SettingsWindow.qml")
+
+        SettingsWindow {}
     }
 
     Binding {
