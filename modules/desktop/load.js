@@ -1,15 +1,32 @@
 .pragma library
 
-function cpuTimes(stat) {
-    const line = String(stat || "").split("\n").find(l => l.startsWith("cpu "));
-    if (!line)
-        return null;
-    const parts = line.trim().split(/\s+/).slice(1).map(Number);
+function timesOf(fields) {
+    const parts = fields.trim().split(/\s+/).map(Number);
     if (parts.length < 4 || parts.some(n => isNaN(n)))
         return null;
-    const idle = parts[3] + (parts[4] || 0);
-    const total = parts.slice(0, 8).reduce((a, b) => a + b, 0);
-    return { idle, total };
+    let total = 0;
+    for (let i = 0; i < parts.length && i < 8; i++)
+        total += parts[i];
+    return { idle: parts[3] + (parts[4] || 0), total };
+}
+
+function cpuLines(stat) {
+    const text = String(stat || "");
+    const out = [];
+    let at = text.startsWith("cpu") ? 0 : text.indexOf("\ncpu") + 1;
+    while (text.startsWith("cpu", at)) {
+        const end = text.indexOf("\n", at);
+        out.push(end < 0 ? text.slice(at) : text.slice(at, end));
+        if (end < 0)
+            break;
+        at = end + 1;
+    }
+    return out;
+}
+
+function cpuTimes(stat) {
+    const line = cpuLines(stat).find(l => l.startsWith("cpu "));
+    return line ? timesOf(line.slice(4)) : null;
 }
 
 function cpuShare(before, after) {
@@ -24,18 +41,12 @@ function cpuShare(before, after) {
 
 function coreTimes(stat) {
     const cores = [];
-    for (const line of String(stat || "").split("\n")) {
-        const m = line.match(/^cpu(\d+)\s+(.+)$/);
-        if (!m)
-            continue;
-        const parts = m[2].trim().split(/\s+/).map(Number);
-        if (parts.length < 4 || parts.some(n => isNaN(n)))
-            continue;
-        cores.push({
-            id: Number(m[1]),
-            idle: parts[3] + (parts[4] || 0),
-            total: parts.slice(0, 8).reduce((a, b) => a + b, 0)
-        });
+    for (const line of cpuLines(stat)) {
+        const space = line.indexOf(" ");
+        const id = space > 3 ? Number(line.slice(3, space)) : NaN;
+        const times = isNaN(id) ? null : timesOf(line.slice(space));
+        if (times)
+            cores.push({ id, idle: times.idle, total: times.total });
     }
     cores.sort((a, b) => a.id - b.id);
     return cores.length ? cores : null;
@@ -220,6 +231,8 @@ function trailWindow(width, step, phase, pixelRatio) {
     return { span, x: offset / span, width: Math.max(0, width) / span };
 }
 
+const COUNT_TICKS = 12;
+
 function glideTicks(histories, widest, limit, pixelRatio, most) {
     const slide = trailStep(widest, limit) * (pixelRatio > 0 ? pixelRatio : 1);
     let ticks = Math.ceil(slide);
@@ -227,7 +240,7 @@ function glideTicks(histories, widest, limit, pixelRatio, most) {
         if (!Array.isArray(samples) || samples.length < 2)
             continue;
         const jump = Math.abs(Math.round(clamp01(samples[samples.length - 1]) * 100) - Math.round(clamp01(samples[samples.length - 2]) * 100));
-        ticks = Math.max(ticks, Math.ceil(jump * Math.PI / 2));
+        ticks = Math.max(ticks, Math.min(COUNT_TICKS, Math.ceil(jump * Math.PI / 2)));
     }
     return Math.max(1, Math.min(Math.max(1, most || 30), ticks));
 }

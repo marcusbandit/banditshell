@@ -199,11 +199,12 @@ test("parsers refuse anything that is not the script's reply", () => {
     assert.equal(Logic.parseHistory(JSON.stringify({ repo: "example/App", workflow: 3, runs: HISTORY })).key, "example/app#3");
 });
 
-test("polls every 30 s while anything shows, a few minutes when idle, and backs off on failure", () => {
-    assert.equal(Logic.nextPoll(2, 0), 30000);
-    assert.equal(Logic.nextPoll(0, 0), 180000);
-    assert.equal(Logic.nextPoll(0, 2), 120000);
-    assert.equal(Logic.nextPoll(0, 9), 600000);
+test("polls every 30 s while a run is going, each minute while a finished one shows, a few minutes when idle, and backs off on failure", () => {
+    assert.equal(Logic.nextPoll(2, 0, 1), 30000);
+    assert.equal(Logic.nextPoll(2, 0, 0), 60000);
+    assert.equal(Logic.nextPoll(0, 0, 0), 180000);
+    assert.equal(Logic.nextPoll(0, 2, 0), 120000);
+    assert.equal(Logic.nextPoll(0, 9, 0), 600000);
 });
 
 test("the fixture reads as the widget shows it", () => {

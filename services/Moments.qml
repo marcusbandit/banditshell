@@ -38,7 +38,7 @@ Singleton {
             });
             break;
         case "edit":
-            Quickshell.execDetached(Logic.editorCommand(Config.values.picker.editor, path));
+            Quickshell.execDetached([Quickshell.shellPath("scripts/outside.sh"), ...Logic.editorCommand(Config.values.picker.editor, path)]);
             break;
         case "folder":
             Files.reveal(path);

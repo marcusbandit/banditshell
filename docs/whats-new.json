@@ -1,6 +1,30 @@
 {
   "entries": [
     {
+      "id": "2026-12-23",
+      "date": "2026-12-23",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The shell starts about a quarter faster from the second start on"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The Actions and reminders widgets use far less processor time"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The System widget redraws less while its numbers count"
+        }
+      ],
+      "impact": {
+        "restart": true
+      }
+    },
+    {
       "id": "2026-12-22-2",
       "date": "2026-12-22",
       "changes": [

@@ -12,7 +12,7 @@ Item {
 
     onFamilyChanged: root.known = ({})
 
-    TextMetrics {
+    FontMetrics {
         id: probe
 
         font.family: root.family
@@ -24,8 +24,7 @@ Item {
             return true;
         if (name in root.known)
             return root.known[name];
-        probe.text = name;
-        const ok = probe.width <= probe.font.pixelSize * 1.7;
+        const ok = probe.advanceWidth(name) <= Appearance.font.iconSize * 1.7;
         root.known[name] = ok;
         return ok;
     }

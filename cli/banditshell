@@ -499,6 +499,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/banditshell"
 HYPR_DIR="${HYPR_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr}"
 SHIM_NAME=banditshell.lua
 BACKUP="${XDG_CACHE_HOME:-$HOME/.cache}/banditshell/lastgood"
+QML_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/banditshell/qml"
 FAILED_LOG="${XDG_CACHE_HOME:-$HOME/.cache}/banditshell/failed.log"
 STAGED="${XDG_CACHE_HOME:-$HOME/.cache}/banditshell/staged"
 STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/banditshell"
@@ -515,7 +516,7 @@ HOLD_REASON="banditshell is running from here"
 NVIDIA_DRIVER="${BANDITSHELL_NVIDIA_DRIVER:-/proc/driver/nvidia/version}"
 NVIDIA_EGL_VENDOR="${BANDITSHELL_NVIDIA_EGL_VENDOR:-/usr/share/glvnd/egl_vendor.d/10_nvidia.json}"
 DRM_DIR="${BANDITSHELL_DRM_DIR:-/sys/class/drm}"
-SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT __EGL_VENDOR_LIBRARY_FILENAMES QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF)
+SHELL_ENV_NAMES=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT __EGL_VENDOR_LIBRARY_FILENAMES QT_FFMPEG_DECODING_HW_DEVICE_TYPES QT_FFMPEG_ENCODING_HW_DEVICE_TYPES MALLOC_CONF QML_IMPORT_PATH QML_DISK_CACHE_PATH)
 ALLOCATOR_CONF=background_thread:true,narenas:2,dirty_decay_ms:2000,muzzy_decay_ms:0
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
@@ -1220,13 +1221,33 @@ nvidia_decodes() {
     grep -q '^[[:space:]]*libnvcuvid\.so ' < <("$ldconfig" -p 2>/dev/null)
 }
 
-shell_env() {
-    local name types=cuda,vaapi,vdpau,vulkan
-    local -a own=()
+qml_home() {
+    local home
+    home="$QML_CACHE/$(printf '%s' "$1" | cksum | tr ' ' -)"
+    mkdir -p "$home" 2>/dev/null || return 1
+    [ "$(readlink "$home/qs")" = "$1" ] || ln -sfn "$1" "$home/qs" 2>/dev/null || return 1
+    echo "$home"
+}
+
+forget_qml() {
+    local home
+    for home in "$QML_CACHE"/*/; do
+        [ ! -L "${home}qs" ] || [ -e "${home}qs" ] || rm -rf "$home"
+    done
+}
+
+leave_shell_env() {
+    local name
     for name in "${SHELL_ENV_NAMES[@]}"; do
         case " ${BANDITSHELL_SHELL_ENV:-} " in *" $name "*) unset "$name" ;; esac
     done
     unset BANDITSHELL_SHELL_ENV
+}
+
+shell_env() {
+    local home types=cuda,vaapi,vdpau,vulkan
+    local -a own=()
+    leave_shell_env
     if [ -z "${QSG_ATLAS_WIDTH+set}${QSG_ATLAS_HEIGHT+set}" ]; then
         export QSG_ATLAS_WIDTH=1024 QSG_ATLAS_HEIGHT=1024
         own+=(QSG_ATLAS_WIDTH QSG_ATLAS_HEIGHT)
@@ -1243,12 +1264,16 @@ shell_env() {
         export MALLOC_CONF=$ALLOCATOR_CONF
         own+=(MALLOC_CONF)
     fi
+    if [ -z "${QML_IMPORT_PATH+set}${QML_DISK_CACHE_PATH+set}" ] && home=$(qml_home "$1"); then
+        export QML_IMPORT_PATH=$home QML_DISK_CACHE_PATH=$home/units
+        own+=(QML_IMPORT_PATH QML_DISK_CACHE_PATH)
+    fi
     [ "${#own[@]}" -eq 0 ] || export BANDITSHELL_SHELL_ENV="${own[*]}"
 }
 
 shell_env_exports() {
     local name
-    shell_env
+    shell_env "$1"
     for name in "${SHELL_ENV_NAMES[@]}" BANDITSHELL_SHELL_ENV; do
         [ -z "${!name+set}" ] || printf 'export %s=%q\n' "$name" "${!name}"
     done
@@ -1292,7 +1317,8 @@ launch_files() {
     out=$(mktemp)
     [ -x "$1/bin/bs-nothp" ] && nothp=("$1/bin/bs-nothp")
     scoped_command shell setsid "${nothp[@]}" qs -p "$1"
-    pid=$(cd "$HOME" && shell_env && { "${scoped[@]}" </dev/null >/dev/null 2>&1 8>&- & echo "$!"; })
+    forget_qml
+    pid=$(cd "$HOME" && shell_env "$1" && { "${scoped[@]}" </dev/null >/dev/null 2>&1 8>&- & echo "$!"; })
     if ! shell_loaded "$pid"; then
         { log_since "$pid" || true; } >"$out"
         stop_pid "$pid"
@@ -2164,7 +2190,7 @@ diablo_raise() {
         elif [ -z "$started" ]; then
             started=1
             dir=$(diablo_dir)
-            (cd "$HOME" && shell_env && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
+            (cd "$HOME" && shell_env "$dir" && detach diablo qs -p "$dir/diablo.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
         fi
         sleep 0.25
     done
@@ -2315,7 +2341,7 @@ settings_raise() {
         elif [ -z "$started" ]; then
             started=1
             dir=$(settings_dir)
-            (cd "$HOME" && shell_env && export BANDITSHELL_SETTINGS_AT="$page" && detach settings qs -p "$dir/settings.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
+            (cd "$HOME" && shell_env "$dir" && export BANDITSHELL_SETTINGS_AT="$page" && detach settings qs -p "$dir/settings.qml" </dev/null >/dev/null 2>&1 {lock}>&-)
         fi
         sleep 0.15
     done
@@ -3729,7 +3755,7 @@ start_preview() {
     if [ "$limit" -gt 0 ]; then
         command=(timeout "$limit" "${command[@]}")
     fi
-    (cd "$HOME" && exec "${command[@]}") >"$preview_log" 2>&1 &
+    (cd "$HOME" && leave_shell_env && exec "${command[@]}") >"$preview_log" 2>&1 &
     preview_pid=$!
 }
 
@@ -3946,6 +3972,7 @@ EOF
     cat >"$work/run.sh" <<EOF
 #!/usr/bin/env bash
 cd "\$HOME"
+$(XDG_CACHE_HOME="$work/cache"; QML_CACHE="$work/cache/banditshell/qml"; shell_env_exports "$src")
 qs -p "$src/shell.qml" >"$out/shell.log" 2>&1 &
 shell_pid=\$!
 SHELL_QML="$src/shell.qml" SRC="$src" OUT="$out" BOOT_SHOTS="$shots" bash "$SHELL_DIR/scripts/boot-check-inner.sh" >"$out/inner.log" 2>&1
@@ -4055,7 +4082,7 @@ perf_command() {
 EOF
     {
         printf '#!/usr/bin/env bash\ncd "$HOME"\nexport BANDITSHELL_DIR=%q PATH=%q\n' "$src" "$work/shims:$PATH"
-        (shell_env_exports)
+        (XDG_CACHE_HOME="$work/cache" QML_CACHE="$work/cache/banditshell/qml" shell_env_exports "$src")
         printf 'node %q run --shell %q --cli %q --runs %q --boots %q --where %q --out %q' \
             "$SHELL_DIR/scripts/perf.js" "$src/shell.qml" "$src/cli/banditshell" "$runs" "$boots" "headless, private session" "$out"
         [ ${#extra[@]} -eq 0 ] || printf ' %q' "${extra[@]}"
@@ -4301,7 +4328,7 @@ route_dev() {
     widgets) widgets_command "$@" ;;
     run)
         cd "$HOME" || exit 1
-        shell_env
+        shell_env "$SHELL_DIR"
         if [ -x "$SHELL_DIR/bin/bs-nothp" ]; then
             exec "$SHELL_DIR/bin/bs-nothp" qs -p "$SHELL_DIR"
         fi

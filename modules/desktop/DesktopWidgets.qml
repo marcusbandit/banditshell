@@ -884,37 +884,63 @@ PanelWindow {
         onClosed: win.asked = null
     }
 
-    WidgetEditPrompt {
+    Loader {
         id: editor
+
+        readonly property bool wanted: win.editingWidget !== null || win.creatingWidget
 
         anchors.fill: parent
         z: 110
-        widget: win.editingWidget
-        mode: win.editMode
-        createOpen: win.creatingWidget
-        createContext: win.createContext
-        preGrab: win.editPreGrab
-        backdrop: win.under
-        area: win.area
-        anchor: win.editAt
-        onClosed: {
-            win.editingWidget = null;
-            win.creatingWidget = false;
-            win.createContext = null;
-            win.editPreGrab = null;
+        active: false
+        onWantedChanged: if (editor.wanted)
+            editor.active = true
+
+        sourceComponent: WidgetEditPrompt {
+            id: editPrompt
+
+            property bool built: false
+
+            Component.onCompleted: editPrompt.built = true
+            widget: editPrompt.built ? win.editingWidget : null
+            mode: win.editMode
+            createOpen: editPrompt.built && win.creatingWidget
+            createContext: win.createContext
+            preGrab: win.editPreGrab
+            backdrop: win.under
+            area: win.area
+            anchor: win.editAt
+            onClosed: {
+                win.editingWidget = null;
+                win.creatingWidget = false;
+                win.createContext = null;
+                win.editPreGrab = null;
+            }
         }
     }
 
-    WidgetQuestionPrompt {
+    Loader {
         id: questionPrompt
+
+        readonly property bool wanted: win.questionWidget !== null
 
         anchors.fill: parent
         z: 115
-        widget: win.questionWidget
-        backdrop: win.under
-        area: win.area
-        anchor: win.questionAt
-        onClosed: win.questionWidget = null
+        active: false
+        onWantedChanged: if (questionPrompt.wanted)
+            questionPrompt.active = true
+
+        sourceComponent: WidgetQuestionPrompt {
+            id: askPrompt
+
+            property bool built: false
+
+            Component.onCompleted: askPrompt.built = true
+            widget: askPrompt.built ? win.questionWidget : null
+            backdrop: win.under
+            area: win.area
+            anchor: win.questionAt
+            onClosed: win.questionWidget = null
+        }
     }
 
     Component {

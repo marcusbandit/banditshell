@@ -215,10 +215,11 @@ test("trailWindow: the crop moves in whole device pixels and stays inside the te
     assert.deepStrictEqual(Load.trailWindow(0, 0, 0.5, 1), { span: 1, x: 0, width: 0 });
 });
 
-test("glideTicks: enough ticks for the eased numbers to count through every value", () => {
+test("glideTicks: small jumps count through every value, big ones in twelve steps a sample", () => {
     assert.strictEqual(Load.glideTicks([[0.1, 0.13]], 23, 24, 1, 30), 5);
-    assert.strictEqual(Load.glideTicks([[0.5, 0.5], [0.2, 0.35]], 23, 24, 1, 30), 24);
-    assert.strictEqual(Load.glideTicks([[0, 1]], 23, 24, 1, 30), 30);
+    assert.strictEqual(Load.glideTicks([[0.5, 0.5], [0.2, 0.35]], 23, 24, 1, 30), 12);
+    assert.strictEqual(Load.glideTicks([[0, 1]], 23, 24, 1, 30), 12);
+    assert.strictEqual(Load.glideTicks([[0, 1]], 460, 24, 1, 30), 20);
 });
 
 test("glideTicks: at least one tick, history too short is ignored", () => {

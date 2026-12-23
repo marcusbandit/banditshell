@@ -5,7 +5,6 @@
   "owns": {
     "services": ["Reminders"],
     "js": ["services/reminders.js"],
-    "scripts": ["scripts/reminders.py"],
     "tests": ["tests/reminders.test.js"]
   },
   "requires": {

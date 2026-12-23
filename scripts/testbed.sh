@@ -74,7 +74,7 @@ run)
     "$0" reap
     mkdir -p "$STATE"
     chmod 700 "$STATE"
-    (cd "$HOME" && env WAYLAND_DISPLAY="$(bed_display)" "$@" \
+    (cd "$HOME" && exec "$(dirname -- "$(realpath -- "$0")")/outside.sh" env WAYLAND_DISPLAY="$(bed_display)" "$@" \
         nohup qs -p "$qml" >"$STATE/qs.log" 2>&1 &
         echo $! >>"$PIDS")
     sleep "${TESTBED_SETTLE:-5}"
