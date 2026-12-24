@@ -20,27 +20,26 @@ the branch, every commit, the PR title and the squash commit it becomes.
 
 ## Releases
 
-Merging to `main` reaches only the owner's desktop, which follows `main`.
-Everyone else follows releases. The loop is:
+A push to `main` ships. `.github/workflows/release.yml` runs the tests, then
+`scripts/release.sh --auto`, which starts the shell once in a headless session,
+picks the number (minor for a `feat`, patch otherwise), tags it, moves `stable`
+and writes the GitHub release from what's new since the last tag. Every copy
+checks on its own and shows the update notice. So:
 
-1. Merge the PR to `main`.
-2. The owner runs it for a while.
-3. When the owner says "release", run `banditshell dev release --dry-run`
-   from a clean checkout of `origin/main`, then the same without
-   `--dry-run`. It checks main, picks the number (minor for a `feat`, patch
-   otherwise), tags it, moves `stable` and writes the GitHub release from
-   what's new since the last tag.
-4. Write and publish the release post. The post is a Markdown file in
-   `site/blog/`, written ahead of the release as a draft: front matter with
-   `title`, `date`, `release` and `summary`, plus `draft: true`, which keeps it
-   off the blog index and out of the build. Before cutting the tag, finish the
-   post from the merged PRs, remove `draft: true`, set the real `date`, check
-   it with `node site/build.mjs --drafts` and merge it. Then deploy the site
-   (`npm run deploy` in `site/`) so the post is live when the release is.
-   Every release gets a post, a push does not.
+- Merge only what is ready for everyone. Try it live first.
+- A push of only `docs`, `test`, `ci` or `chore` commits ships nothing. It goes
+  out with the next one that has something in it.
+- A failed check ships nothing. Fix it with another PR, or run the job again if
+  the failure was the runner's.
+- `banditshell dev release` still cuts one by hand, from a clean checkout of
+  `origin/main`. `--dry-run` shows what it would do.
 
-Never cut a release the owner did not ask for. `docs/architecture/updates.md`
-has the details.
+A big release can get a post: a Markdown file in `site/blog/` with `title`,
+`date`, `release` and `summary` in its front matter, and `draft: true` until it
+is ready. Check it with `node site/build.mjs --drafts`, merge it, then deploy
+the site with `npm run deploy` in `site/`.
+
+`docs/architecture/updates.md` has the details.
 
 ## Types
 

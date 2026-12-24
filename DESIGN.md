@@ -1944,10 +1944,11 @@ banditshell/
 │   │                            PASS/FAIL rows to calls.tsv
 │   ├── release.sh               cuts a release from a clean checkout of origin/main:
 │   │                            node tests, check-modules, lint-rules, compile check
-│   │                            and the boot check (refused without gamescope unless
-│   │                            --skip-boot-check), gh logged in, then the
+│   │                            and the boot check (refused without gamescope or sway
+│   │                            unless --skip-boot-check), gh logged in, then the
 │   │                            next vX.Y.Z, the tag and stable in one atomic push,
-│   │                            and the GitHub release; --dry-run pushes nothing
+│   │                            and the GitHub release; --dry-run pushes nothing;
+│   │                            --auto is how release.yml runs it on a push to main
 │   │                            (`banditshell dev release`)
 │   ├── redact-config.js         config.json with every key named like a token, key,
 │   │                            secret, password or cookie left out (node, no
@@ -2408,7 +2409,7 @@ banditshell dev password <scene>
 a property that had moved (`Shell.offStageScreen` became `Focus.offStageScreen`), and
 `win["notifications"]` after the tray was removed, a TypeError on every `banditshell panel close`.
 Both fail only when the shell runs. `banditshell dev check boot [--shots] [dir]` runs it: the real
-`shell.qml` of the checkout, in a private headless gamescope with its own D-Bus, fake home and
+`shell.qml` of the checkout, in a private headless gamescope, or sway where there is no gamescope, with its own D-Bus, fake home and
 XDG directories, so nothing reaches the live session. It waits until `qs ipc show` lists
 targets, calls the no-argument `status` of every target in `tests/fixtures/ipc-targets.json`
 (a new target is covered without editing a list), drives a round of verbs through the

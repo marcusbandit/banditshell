@@ -166,6 +166,29 @@ test("nothing new since the last tag is refused", () => {
     refused(world, /nothing new/, "--dry-run");
 });
 
+test("the workflow ships a push on its own and passes over one with nothing in it", () => {
+    const world = makeWorld();
+    assert.strictEqual(release(world, "--auto").status, 0);
+    fs.rmSync(world.ghLog);
+    assert.match(refusedNot(world, "--auto").out, /nothing released: only docs, tests and upkeep since v0\.1\.0/);
+    const passed = commit(world, { "a.txt": "1" }, "docs(cli): a line (#5)");
+    commit(world, { "b.txt": "1" }, "ci: a faster job (#6)");
+    assert.match(refusedNot(world, "--auto").out, /only docs, tests and upkeep/);
+
+    const main = commit(world, { "c.txt": "1" }, "fix(island): the mic settles (#7)");
+    git(world.work, "checkout", "-q", passed);
+    assert.match(refusedNot(world, "--auto").out, /nothing released: main has moved on to [0-9a-f]{7}/);
+    git(world.work, "checkout", "-q", main);
+    assert.match(release(world, "--auto").out, /released v0\.1\.1/);
+    assert.strictEqual(git(world.origin, "rev-parse", "refs/heads/stable"), main);
+});
+
+test("the workflow still refuses a push whose checks fail", () => {
+    const world = makeWorld();
+    commit(world, { "tests/bad.test.js": FAILING_TEST }, "fix: broken");
+    refused(world, /not released: node tests did not pass/, "--auto");
+});
+
 test("a failing check refuses, and every failing check is named", () => {
     const world = makeWorld();
     commit(world, {

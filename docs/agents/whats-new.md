@@ -140,10 +140,9 @@ fallback where no release tag is in reach.
 
 ## Releases
 
-Entries are written at every push to `main`, but people on the default channel only get them when
-the owner cuts a release with `banditshell dev release`. The release notes on GitHub are the entries
-on `main` that the last release tag did not have, so an entry written now is in the next release's
-notes without anything else to do. Agents never run `dev release` without `--dry-run`.
+Every push to `main` ships to everyone through `.github/workflows/release.yml`, so an entry written
+now is read by everyone within the hour. The release notes on GitHub are the entries on `main` that
+the last release tag did not have. Agents never run `dev release` by hand without `--dry-run`.
 `docs/architecture/updates.md` has the whole loop and the channels.
 
 ## The card

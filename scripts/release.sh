@@ -2,20 +2,23 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: release.sh [--dry-run] [--skip-boot-check] [--repo <dir>]"
+    echo "usage: release.sh [--dry-run] [--auto] [--skip-boot-check] [--repo <dir>]"
     echo "  cut the next release from origin/main: check it, pick the number from"
     echo "  the commit types since the last tag, tag it, push the tag and move"
     echo "  stable in one atomic push, then write the GitHub release from the"
     echo "  what's-new entries since the last tag. --dry-run does every check and"
-    echo "  prints what it would do, and pushes nothing. Without gamescope the boot"
-    echo "  check cannot run, and it refuses unless --skip-boot-check is given"
+    echo "  prints what it would do, and pushes nothing. Without gamescope or sway the"
+    echo "  boot check cannot run, and it refuses unless --skip-boot-check is given."
+    echo "  --auto is for the release workflow: a push with nothing to ship, or one"
+    echo "  that main has already moved past, ends quietly instead of refusing"
     exit "${1:-2}"
 }
 
-repo="" dry=0 skip_boot=0
+repo="" dry=0 auto=0 skip_boot=0
 while [ $# -gt 0 ]; do
     case "$1" in
     --dry-run) dry=1 ;;
+    --auto) auto=1 ;;
     --skip-boot-check) skip_boot=1 ;;
     --repo)
         [ $# -ge 2 ] || usage
@@ -39,6 +42,11 @@ red=$'\033[31m' green=$'\033[32m' dim=$'\033[2m' plain=$'\033[0m'
 stop() {
     echo "${red}not released: $1${plain}" >&2
     exit 1
+}
+
+pass_over() {
+    echo "${dim}nothing released: $1${plain}"
+    exit 0
 }
 
 show() { printf '%q ' "$@" | sed 's/ $//'; echo; }
@@ -66,6 +74,9 @@ fi
 [ -z "$(git status --porcelain)" ] || stop "this copy has edits or untracked files; release from a clean checkout of $remote/main"
 main_sha="$(git rev-parse "refs/remotes/$remote/main")"
 head_sha="$(git rev-parse HEAD)"
+if [ "$auto" = 1 ] && [ "$head_sha" != "$main_sha" ] && git merge-base --is-ancestor "$head_sha" "$main_sha"; then
+    pass_over "main has moved on to ${main_sha:0:7}, and that push ships this one too"
+fi
 [ "$head_sha" = "$main_sha" ] || stop "this copy is at ${head_sha:0:7}, not $remote/main (${main_sha:0:7}); check out $remote/main first"
 
 helper="$repo/services/whatsnew.js"
@@ -76,6 +87,9 @@ else
     subjects="$(git log --format=%s "$main_sha")"
 fi
 since="${last:-the start}"
+if [ "$auto" = 1 ] && [ -n "$last" ] && ! grep -qvE '^(docs|test|ci|chore)(\([^)]*\))?: |^$' <<<"$subjects"; then
+    pass_over "only docs, tests and upkeep since $since"
+fi
 next="$(node "$helper" next "$last" <<<"$subjects" 2>&1)" && status=0 || status=$?
 case "$status" in
 0) read -r tag bump <<<"$next" ;;
@@ -125,10 +139,10 @@ check "lint-rules" node scripts/lint-rules.js
 check "qml-compile-check" bash scripts/qml-compile-check.sh "$tree"
 if [ "$skip_boot" = 1 ]; then
     echo "${dim}skip boot check: --skip-boot-check${plain}"
-elif command -v gamescope >/dev/null && [ -x "$tree/cli/banditshell" ]; then
+elif { command -v gamescope || command -v sway; } >/dev/null && [ -x "$tree/cli/banditshell" ]; then
     check "boot check" env -u BANDITSHELL_DIR "$tree/cli/banditshell" dev check boot "$tree.boot"
 else
-    if command -v gamescope >/dev/null; then why="main has no cli/banditshell to boot"; else why="it needs gamescope, which is not installed"; fi
+    if [ ! -x "$tree/cli/banditshell" ]; then why="main has no cli/banditshell to boot"; else why="it needs gamescope or sway, and neither is installed"; fi
     echo "${red}FAIL${plain} boot check: $why; --skip-boot-check releases without it" >&2
     failed+=("boot check")
 fi
