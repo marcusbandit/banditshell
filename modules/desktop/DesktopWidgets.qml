@@ -488,12 +488,10 @@ PanelWindow {
 
         property Item card: null
 
-        x: win.area.x - win.grid.gap / 2
-        y: win.area.y - win.grid.gap / 2
-        width: win.area.width + win.grid.gap
-        height: win.area.height + win.grid.gap
+        anchors.fill: parent
         pitch: Qt.vector2d(win.grid.px, win.grid.py)
-        box: gridLines.card ? Qt.rect(gridLines.card.x - x, gridLines.card.y - y, gridLines.card.width, gridLines.card.height) : Qt.rect(0, 0, 0, 0)
+        origin: Qt.vector2d(win.area.x - win.grid.gap / 2, win.area.y - win.grid.gap / 2)
+        box: gridLines.card ? Qt.rect(gridLines.card.x, gridLines.card.y, gridLines.card.width, gridLines.card.height) : Qt.rect(0, 0, 0, 0)
         reach: gridLines.card ? Math.max(gridLines.card.width, gridLines.card.height) * 0.75 : 1
         colour: Appearance.withAlpha(Appearance.colour.text, 0.28)
         opacity: gridShown.value * shown.value
