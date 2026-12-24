@@ -1321,8 +1321,10 @@ launch_files() {
     pid=$(cd "$HOME" && shell_env "$1" && { "${scoped[@]}" </dev/null >/dev/null 2>&1 8>&- & echo "$!"; })
     if ! shell_loaded "$pid"; then
         { log_since "$pid" || true; } >"$out"
+        HEALTH_WHY="did not load"
+        kill -0 "$pid" 2>/dev/null || [ -z "$(lost_surface "$pid")" ] || shell_gone "$pid" 0
         stop_pid "$pid"
-        launch_failed "$1" "$out" "did not load"
+        launch_failed "$1" "$out" "$HEALTH_WHY"
         return 1
     fi
     if ! health_check "$pid" 0; then

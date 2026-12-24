@@ -18,7 +18,10 @@ jobs:
   release:
     needs: test
     runs-on: ubuntu-latest
-    container: docker.io/library/archlinux:latest
+    timeout-minutes: 20
+    container:
+      image: docker.io/library/archlinux:latest
+      options: --init
     permissions:
       contents: write
     env:
@@ -39,4 +42,4 @@ jobs:
           chown -R releaser .
           runuser -u releaser -- git config user.name "github-actions[bot]"
           runuser -u releaser -- git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          runuser -u releaser -- bash scripts/release.sh --auto
+          runuser -u releaser -- env HOME=/home/releaser bash scripts/release.sh --auto
