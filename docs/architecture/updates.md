@@ -187,6 +187,9 @@ on its next check, at most `updates.interval` minutes later, and shows the notic
 - Every commit since the last tag is `docs`, `test`, `ci` or `chore`. Nobody would notice that
   update, so it waits for the next push that has something in it.
 
+If only the GitHub release failed to be written, run the job again: `--auto` writes the one the newest
+tag is missing. Forks never release; the jobs run only in `marcusbandit/banditshell`.
+
 The tag is made by `github-actions[bot]`. If the signed tags in the design note at the end are ever built, this job
 is what has to change, since the key must never be in CI.
 

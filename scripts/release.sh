@@ -49,6 +49,23 @@ pass_over() {
     exit 0
 }
 
+finish_release() {
+    local before work
+    work="$(mktemp -d)"
+    before="$(git tag --merged "$last^{commit}^" -l 'v*' 2>/dev/null | node "$helper" newest)"
+    git show "$last:docs/whats-new.json" >"$work/after.json"
+    if [ -n "$before" ]; then
+        git show "$before:docs/whats-new.json" >"$work/before.json" 2>/dev/null || : >"$work/before.json"
+        node "$helper" notes "$work/before.json" "$work/after.json" >"$work/notes.md"
+    else
+        node "$helper" notes /dev/null /dev/null --first >"$work/notes.md"
+    fi
+    gh release create "$last" --verify-tag --title "banditshell $last" --notes-file "$work/notes.md" ||
+        stop "$last is out, but its GitHub release still could not be written"
+    rm -rf "$work"
+    echo "${green}wrote the GitHub release $last was missing${plain}"
+}
+
 show() { printf '%q ' "$@" | sed 's/ $//'; echo; }
 
 said() { grep -m1 -E '^[A-Za-z]*Error:' <<<"$1" || tail -n 1 <<<"$1"; }
@@ -87,6 +104,9 @@ else
     subjects="$(git log --format=%s "$main_sha")"
 fi
 since="${last:-the start}"
+if [ "$auto" = 1 ] && [ "$dry" = 0 ] && [ -n "$last" ] && ! gh release view "$last" >/dev/null 2>&1; then
+    finish_release
+fi
 if [ "$auto" = 1 ] && [ -n "$last" ] && ! grep -qvE '^(docs|test|ci|chore)(\([^)]*\))?: |^$' <<<"$subjects"; then
     pass_over "only docs, tests and upkeep since $since"
 fi

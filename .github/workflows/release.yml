@@ -13,9 +13,11 @@ concurrency:
 
 jobs:
   test:
+    if: github.repository == 'marcusbandit/banditshell'
     uses: ./.github/workflows/test.yml
 
   release:
+    if: github.repository == 'marcusbandit/banditshell'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20

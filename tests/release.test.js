@@ -37,7 +37,7 @@ const PASSING_NODE = "process.exit(0);\n";
 const FAILING_NODE = 'console.log("3 violations"); process.exit(1);\n';
 const PASSING_SH = "#!/usr/bin/env bash\necho CHECKED 0 failures\n";
 const FAILING_SH = "#!/usr/bin/env bash\necho FAIL shell.qml\nexit 1\n";
-const FAKE_GH = '#!/usr/bin/env bash\n[ "$1 $2" = "auth status" ] && exit "${GH_AUTH_EXIT:-0}"\nprintf "%s\\n" "$*" >>"$GH_LOG"\nfor a in "$@"; do [ "$prev" = --notes-file ] && cat "$a" >>"$GH_LOG"; prev="$a"; done\nexit "${GH_EXIT:-0}"\n';
+const FAKE_GH = '#!/usr/bin/env bash\n[ "$1 $2" = "auth status" ] && exit "${GH_AUTH_EXIT:-0}"\nif [ "$1 $2" = "release view" ]; then [ "$3" != "${GH_MISSING:-}" ]; exit; fi\nprintf "%s\\n" "$*" >>"$GH_LOG"\nfor a in "$@"; do [ "$prev" = --notes-file ] && cat "$a" >>"$GH_LOG"; prev="$a"; done\nexit "${GH_EXIT:-0}"\n';
 
 const change = (type, text) => ({ type, severity: "minor", text });
 const whatsNew = (...entries) => JSON.stringify({ entries }, null, 4);
@@ -181,6 +181,28 @@ test("the workflow ships a push on its own and passes over one with nothing in i
     git(world.work, "checkout", "-q", main);
     assert.match(release(world, "--auto").out, /released v0\.1\.1/);
     assert.strictEqual(git(world.origin, "rev-parse", "refs/heads/stable"), main);
+});
+
+test("running the workflow again writes the GitHub release that failed", () => {
+    const world = makeWorld();
+    assert.strictEqual(release(world, "--auto").status, 0);
+    const log = whatsNew(
+        { id: "2026-10-22", changes: [change("features", "A dictionary in the launcher")] },
+        { id: "2026-10-20", changes: [change("features", "Before the first release")] }
+    );
+    commit(world, { "docs/whats-new.json": log }, "feat(launcher): a dictionary (#4)");
+    world.env = { GH_EXIT: "1" };
+    assert.strictEqual(release(world, "--auto").status, 1);
+    const refs = remoteRefs(world);
+    fs.rmSync(world.ghLog);
+    world.env = { GH_MISSING: "v0.2.0" };
+    const got = release(world, "--auto");
+    assert.strictEqual(got.status, 0, got.err + got.out);
+    assert.match(got.out, /wrote the GitHub release v0\.2\.0 was missing/);
+    assert.match(ghCalls(world), /^release create v0\.2\.0 --verify-tag /m);
+    assert.match(ghCalls(world), /- A dictionary in the launcher/);
+    assert.doesNotMatch(ghCalls(world), /Before the first release/);
+    assert.strictEqual(remoteRefs(world), refs);
 });
 
 test("the workflow still refuses a push whose checks fail", () => {
