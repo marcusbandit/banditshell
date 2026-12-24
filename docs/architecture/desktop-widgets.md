@@ -180,7 +180,8 @@ Each widget is placed on its own and remembered per screen in
   than fixed so a right- or bottom-anchored widget lands on the same grid as a left one.
 - The widget stays exactly under the pointer while dragged, and nothing snaps while it is held.
   The grid shows as thin lines in the gutters between cells, brightest at the pointer and fading
-  to nothing a few cells away. On release the widget glides softly into the nearest free cell. While any widget is held, the whole screen takes pointer
+  to nothing a few cells away. The lines run on past the widget area and off every edge of the
+  screen, so none of them ends in mid-air. On release the widget glides softly into the nearest free cell. While any widget is held, the whole screen takes pointer
   input, so a fast drag that outruns the widget keeps going.
 - Widgets never overlap at rest. A drop lands on the nearest free cell, and that cell becomes the
   widget's home. Only a drop writes a home (#982).
