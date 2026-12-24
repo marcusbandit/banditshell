@@ -9,6 +9,7 @@ layout(std140, binding = 0) uniform buf {
 
     vec2 size;
     vec2 pitch;
+    vec2 origin;
     vec4 box;
     vec4 colour;
     float weight;
@@ -17,7 +18,8 @@ layout(std140, binding = 0) uniform buf {
 
 void main() {
     vec2 p = qt_TexCoord0 * size;
-    vec2 d = abs(p - floor(p / pitch + 0.5) * pitch);
+    vec2 q = p - origin;
+    vec2 d = abs(q - floor(q / pitch + 0.5) * pitch);
     float inner = weight * 0.5;
     float aa = 0.6;
     float across = 1.0 - smoothstep(inner - aa, inner + aa, d.x);
