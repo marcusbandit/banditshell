@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "2026-12-24-2",
+      "date": "2026-12-24",
+      "changes": [
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "New versions arrive right after each change, not in batches",
+          "go": "panel update open"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "An update no longer rolls back when the screen was briefly lost"
+        }
+      ]
+    },
+    {
       "id": "2026-12-24",
       "date": "2026-12-24",
       "changes": [

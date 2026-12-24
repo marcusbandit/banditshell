@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'marcusbandit/banditshell'
+    uses: ./.github/workflows/test.yml
+
+  release:
+    if: github.repository == 'marcusbandit/banditshell'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: docker.io/library/archlinux:latest
+      options: --init
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: >-
+          pacman -Syu --noconfirm --needed
+          nodejs bash git python lua luajit jq coreutils findutils grep sed gawk diffutils file
+          procps-ng util-linux shadow rsync github-cli dbus
+          quickshell qt6-declarative qt6-multimedia qt6-websockets
+          sway noto-fonts ttf-material-symbols-variable
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          setcap -r /usr/bin/sway
+          useradd -m releaser
+          chown -R releaser .
+          runuser -u releaser -- git config user.name "github-actions[bot]"
+          runuser -u releaser -- git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          runuser -u releaser -- env HOME=/home/releaser bash scripts/release.sh --auto

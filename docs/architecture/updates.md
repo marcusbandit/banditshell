@@ -124,12 +124,12 @@ a shell run from `lastgood` can still update the real one.
 ## Channels
 
 `updates.channel` in `config.json` is `stable` or `main`. The default is `stable`: other people get
-releases, and only the owner's own desktop follows `main`.
+releases, and only the owner's own machines follow `main`.
 
 | Channel  | Follows                | Moves when                                  |
 | -------- | ---------------------- | ------------------------------------------- |
-| `stable` | `origin/stable`        | the owner cuts a release with `banditshell dev release` |
-| `main`   | `origin/main`          | any merge                                   |
+| `stable` | `origin/stable`        | a push to `main` passes every check and is released |
+| `main`   | `origin/main`          | any merge, checked or not                   |
 
 Before releases existed, the shell wrote `"channel": "main"` into every `config.json` it touched, so
 that value says nothing about a choice. The config upgrade in `config/configuration.js` moves it to
@@ -173,6 +173,26 @@ because the branch already points at it. A push to `stable` that is not a fast-f
 by git, so `stable` can never move backwards or sideways. Each fetch also brings the `v*` tags, so
 the version shows as a release number from the first check on.
 
+### Every push to main is a release
+
+`.github/workflows/release.yml` runs on each push to `main`: the whole of `test.yml`, then
+`scripts/release.sh --auto` in an Arch container with Quickshell and sway, which does the steps under
+Cutting a release below. `stable` moves only when all of it passes, and each copy finds the release
+on its next check, at most `updates.interval` minutes later, and shows the notice.
+
+`--auto` ends quietly, with nothing pushed, in two cases where a release by hand refuses or goes on:
+
+- `main` moved on while the tests ran. The newer push has a run of its own and ships both. Runs
+  never overlap (`concurrency: release`), and only the newest waiting one is kept.
+- Every commit since the last tag is `docs`, `test`, `ci` or `chore`. Nobody would notice that
+  update, so it waits for the next push that has something in it.
+
+If only the GitHub release failed to be written, run the job again: `--auto` writes the one the newest
+tag is missing. Forks never release; the jobs run only in `marcusbandit/banditshell`.
+
+The tag is made by `github-actions[bot]`. If the signed tags in the design note at the end are ever built, this job
+is what has to change, since the key must never be in CI.
+
 ### Cutting a release
 
 `banditshell dev release [--dry-run] [--skip-boot-check]`, which runs `scripts/release.sh`. It
@@ -188,7 +208,7 @@ warns about `gh`. Then:
 3. `main` as committed is exported and checked: `node --test tests/*.test.js`,
    `scripts/check-modules.js`, `scripts/lint-rules.js`, `scripts/qml-compile-check.sh`, and the
    headless boot check. Any failure stops it, and every failing check is named. A boot check that
-   cannot run (no gamescope) counts as a failure unless `--skip-boot-check` is given.
+   cannot run (no gamescope or sway) counts as a failure unless `--skip-boot-check` is given.
 4. The release notes are the what's-new entries on `main` that the last tag did not have, grouped
    the way the What's new card groups them.
 5. `git tag -a`, then one `git push --atomic origin <tag> <sha>:stable`, so the tag and `stable`
@@ -281,5 +301,6 @@ not protect against the owner's own machine being compromised, and it does not m
 | The loop itself                   | `update_*` in `cli/banditshell`, then `tests/update-cli.test.js` |
 | The menu or the state shown       | `services/Update.qml`, `modules/menu/content/UpdateMenu.qml` |
 | What a release checks and pushes  | `scripts/release.sh`, `tests/release.test.js`              |
+| When a release happens            | `.github/workflows/release.yml`                            |
 | The release number or notes       | `services/whatsnew.js`, `tests/whatsnew.test.js`           |
 | The version shown                 | `update_label` in `cli/banditshell`                        |
