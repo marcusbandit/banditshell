@@ -63,7 +63,7 @@ Item {
                     text: e.charAt(0).toUpperCase() + e.slice(1),
                     tone: Appearance.colour.failed
                 });
-        const notes = SystemUpgrade.warnings;
+        const notes = root.failed ? [] : SystemUpgrade.warnings;
         for (const w of notes.slice(-3))
             out.push({
                 text: w.charAt(0).toUpperCase() + w.slice(1),

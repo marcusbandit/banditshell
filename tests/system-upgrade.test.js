@@ -141,6 +141,18 @@ test("failures are put in plain words", () => {
     assert.strictEqual(Upgrade.explain(odd, 1), "Something nobody planned for.");
 });
 
+test("a dependency that stops pacman is named", () => {
+    const stopped = lines => run(`warning: solver: local (2.2.0-7) is newer than extra (2.2.0-5)\r\nerror: failed to prepare transaction (could not satisfy dependencies)\r\n${lines}`);
+    const breaks = "\x1b[1;34m::\x1b[0;1m installing dotnet-runtime (11.0.1-1) breaks dependency 'dotnet-runtime-10.0' required by vintagestory\r\n";
+    const said = "vintagestory needs dotnet-runtime-10.0, which the new dotnet-runtime does not provide.";
+    assert.strictEqual(Upgrade.explain(stopped(breaks), 1), said);
+    const missing = ":: unable to satisfy dependency 'libfoo>=2' required by bar\r\n";
+    assert.strictEqual(Upgrade.explain(stopped(missing), 1), "bar needs libfoo>=2, which no package provides.");
+    assert.strictEqual(Upgrade.explain(stopped(breaks + missing), 1), `${said} 1 more problem is in the log.`);
+    const conflict = "error: failed to prepare transaction (conflicting dependencies)\r\n:: foo-10.0-10.0.16-1 and foo-10.0.14-2 are in conflict\r\n";
+    assert.strictEqual(Upgrade.explain(run(conflict), 1), "foo-10.0 and foo cannot be installed together.");
+});
+
 test("the download line names progress, speed and time left", () => {
     const state = run(":: Retrieving packages...\r\n Total ( 3/87)   12.5 MiB  5.00 MiB/s 00:12 [######----]  45%\r");
     assert.strictEqual(state.download.done, 3);

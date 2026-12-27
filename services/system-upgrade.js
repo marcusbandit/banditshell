@@ -63,6 +63,7 @@ function create(tool) {
         asked: "",
         warnings: [],
         errors: [],
+        blockers: [],
         refusal: "",
         detail: "",
         interrupted: false,
@@ -585,6 +586,10 @@ function takePacman(state, line, t) {
         state.detail = `Choose what provides ${m[2]}`;
         return;
     }
+    if ((m = blocker(t))) {
+        keep(state.blockers, m);
+        return;
+    }
     if ((m = /^error:\s*(.+)$/.exec(t))) {
         keep(state.errors, m[1].trim());
         return;
@@ -856,6 +861,19 @@ function outcome(state, code) {
     return "failed";
 }
 
+function blocker(line) {
+    let m;
+    if ((m = /^:: installing (\S+) \(\S+\) breaks dependency '([^']+)' required by (\S+)$/.exec(line)))
+        return `${m[3]} needs ${m[2]}, which the new ${m[1]} does not provide.`;
+    if ((m = /^:: removing (\S+) breaks dependency '([^']+)' required by (\S+)$/.exec(line)))
+        return `${m[3]} needs ${m[2]}, which goes away with ${m[1]}.`;
+    if ((m = /^:: unable to satisfy dependency '([^']+)' required by (\S+)$/.exec(line)))
+        return `${m[2]} needs ${m[1]}, which no package provides.`;
+    if ((m = /^:: (\S+) and (\S+) are in conflict(?: \([^)]*\))?$/.exec(line)))
+        return `${nameOf(m[1])} and ${nameOf(m[2])} cannot be installed together.`;
+    return "";
+}
+
 function explain(state, code) {
     const all = state.errors.join("\n");
     const name = toolNames[state.tool] ?? "pacman";
@@ -882,6 +900,10 @@ function explain(state, code) {
         return name === "pacman" ? "A package signature did not check out. Updating archlinux-keyring first usually fixes this." : "A package signature did not check out. The log names the package.";
     if (/conflicting files|conflicts with file from package|File conflicts/i.test(all))
         return "The update brings files that already exist on this system. The log names them.";
+    if (state.blockers.length > 0) {
+        const more = state.blockers.length - 1;
+        return state.blockers[0] + (more > 0 ? ` ${more} more ${more === 1 ? "problem is" : "problems are"} in the log.` : "");
+    }
     if (/conflicting dependencies|unresolvable package conflicts|could not satisfy dependencies|breaks dependency|Unmet dependencies|^Problem:|conflicting requests/m.test(all))
         return `Two packages need a choice ${name} will not make on its own. Run it in a terminal to answer.`;
     const last = state.errors[state.errors.length - 1];
