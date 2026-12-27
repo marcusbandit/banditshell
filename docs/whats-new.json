@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-27",
+      "date": "2026-12-27",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "A stopped system update names the package that blocks it"
+        }
+      ]
+    },
+    {
       "id": "2026-12-24-2",
       "date": "2026-12-24",
       "changes": [
