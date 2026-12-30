@@ -26,6 +26,14 @@ Singleton {
 
     readonly property bool live: root.phase !== "idle"
 
+    property string note: ""
+    property string lastNote: ""
+    readonly property string words: root.note || (root.shown ? "" : root.lastNote)
+
+    signal noted(text: string)
+
+    readonly property bool shown: root.live || root.cancelled || root.note !== ""
+
     property bool canCancel: false
     property bool cancelled: false
     property var cancelledTyped: null
@@ -43,6 +51,13 @@ Singleton {
         name: "dictation"
         owner: root
         keys: ["lang"]
+    }
+
+    function say(note: string): void {
+        root.note = note;
+        root.lastNote = note;
+        noteTimer.restart();
+        root.noted(note);
     }
 
     function cancel(): void {
@@ -91,9 +106,20 @@ Singleton {
     }
 
     Timer {
-        running: root.cancelled
+        running: root.cancelled && !root.note
         interval: root.cancelledMs
         onTriggered: root.cancelled = false
+    }
+
+    Timer {
+        id: noteTimer
+
+        interval: 4000
+        onTriggered: {
+            if (root.live || root.cancelled)
+                root.lastNote = "";
+            root.note = "";
+        }
     }
 
     readonly property string langTag: root.lang === "auto" ? "" : root.lang.startsWith("en") ? "EN" : root.lang.startsWith("da") ? "DK" : root.lang.startsWith("ja") ? "JP" : root.lang.split(/[-_]/)[0].toUpperCase()
@@ -117,8 +143,11 @@ Singleton {
     onPhaseChanged: {
         if (root.phase !== "idle")
             root.cancelled = false;
-        if (root.phase === "listening")
+        if (root.phase === "listening") {
+            root.note = "";
+            root.lastNote = "";
             root.quiet();
+        }
     }
 
     Component.onCompleted: root.quiet()
@@ -157,6 +186,8 @@ Singleton {
                     root.restorable = e.restorable;
                     root.restoring = e.restoring;
                     if (e.cancelled) {
+                        root.note = "";
+                        root.lastNote = "";
                         root.cancelledTyped = e.typed;
                         root.cancelledKept = e.kept;
                         root.cancelled = true;
@@ -165,6 +196,8 @@ Singleton {
                         root.phase = e.phase;
                     if (e.lang !== null)
                         root.lang = e.lang;
+                    if (e.note)
+                        root.say(e.note);
                     if (e.level !== null && root.phase === "listening")
                         root.heard(e.level);
                 }

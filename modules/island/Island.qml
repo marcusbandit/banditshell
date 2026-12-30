@@ -77,7 +77,7 @@ Item {
         return out;
     }
 
-    readonly property bool voice: root.focused && (Dictation.live || Dictation.cancelled)
+    readonly property bool voice: root.focused && Dictation.shown
     readonly property var voiceActivity: ({
             key: "dictation",
             kind: "dictation"
@@ -91,7 +91,7 @@ Item {
     readonly property real lifted: root.lifting && !root.upgradeOpen && !root.yielded ? SystemUpgrade.progress : -1
 
     readonly property bool trailing: root.voice && root.centreKey === "dictation" && root.openness === 0
-    readonly property bool alone: root.trailing && root.rest === "compact" && root.stackKeys.length === 1 && root.bubbleKeys.length === 0
+    readonly property bool alone: root.trailing && !Dictation.note && root.rest === "compact" && root.stackKeys.length === 1 && root.bubbleKeys.length === 0
 
     property bool near: false
     readonly property bool tucked: root.alone && root.near
@@ -781,6 +781,15 @@ Item {
     onWindowOffsetChanged: root.retrail()
     onOutChanged: root.retrail()
     onSurfaceXChanged: scene.Window.window?.update()
+    Connections {
+        target: Dictation
+
+        function onNoted(text: string): void {
+            if (root.focused && root.yielded)
+                Quickshell.execDetached(["hyprctl", "notify", "-1", "4000", "rgb(e5c07b)", text]);
+        }
+    }
+
     onWatchingChanged: if (!root.watching)
         root.near = false
     onVoiceChanged: if (root.voice)
