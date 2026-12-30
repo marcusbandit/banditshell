@@ -19,7 +19,7 @@ function read(line) {
         restorable: msg.restore === true,
         restoring: msg.restoring === true,
         kept: msg.kept === true,
-        note: typeof msg.notice === "string" ? msg.notice.trim() : "",
+        note: typeof msg.notice === "string" ? msg.notice.replace(/\s+/g, " ").trim() : "",
         typed: typeof msg.typed === "boolean" ? msg.typed : null
     };
 }

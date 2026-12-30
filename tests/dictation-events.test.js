@@ -51,6 +51,7 @@ test.describe("dictation events", () => {
 
     test.it("passes on what the daemon has to say, and nothing that is not words", () => {
         assert.strictEqual(Events.read('{"phase": "idle", "notice": " Nothing to undo "}').note, "Nothing to undo");
+        assert.strictEqual(Events.read('{"phase": "idle", "notice": "One line\\n  and another\\n"}').note, "One line and another");
         assert.strictEqual(Events.read('{"phase": "idle", "notice": 4}').note, "");
         assert.strictEqual(Events.read(listening).note, "");
     });

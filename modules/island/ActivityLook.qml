@@ -32,11 +32,11 @@ QtObject {
                 trailing: "beat"
             };
         case "dictation":
-            if (Dictation.note)
+            if (Dictation.words)
                 return {
                     icon: "mic",
                     tone: Appearance.colour.text,
-                    text: Dictation.note,
+                    text: Dictation.words,
                     trailing: root.lit && Dictation.cancellable ? "actions" : "",
                     actions: [
                         {

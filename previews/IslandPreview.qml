@@ -290,16 +290,60 @@ ShellRoot {
             holds: () => island.rowOfKind("dictation")?.look.bars === true
         },
         {
-            name: "no sound while listening: it says so, then the bars are back",
-            run: () => Dictation.say("No microphone sound"),
-            wait: 4600,
+            name: "no sound while listening: it says so, and still does once the key is up",
+            run: () => {
+                Dictation.say("No microphone sound");
+                Dictation.phase = "processing";
+            },
+            wait: 400,
+            expect: "dictation",
+            holds: () => island.rowOfKind("dictation")?.look.text === "No microphone sound"
+        },
+        {
+            name: "then the bars are back",
+            run: () => {},
+            wait: 4200,
             expect: "dictation",
             holds: () => island.rowOfKind("dictation")?.look.bars === true
         },
         {
-            name: "a note left alone goes by itself",
+            name: "a note under the pointer stays in sight, and on its way out it is still the note",
             run: () => {
                 preview.speak("idle");
+                island.near = true;
+                Dictation.say("Nothing to undo");
+            },
+            wait: 1400,
+            expect: "dictation",
+            holds: () => Dictation.words === "Nothing to undo"
+        },
+        {
+            name: "it has left",
+            run: () => {},
+            wait: 3400,
+            expect: "hidden",
+            holds: () => Dictation.words === "Nothing to undo"
+        },
+        {
+            name: "a note over a cancelled dictation, then Restore is back",
+            run: () => {
+                island.near = false;
+                Dictation.cancelledTyped = false;
+                Dictation.cancelledKept = true;
+                Dictation.restorable = true;
+                Dictation.cancelled = true;
+                Dictation.say("Nothing to undo");
+            },
+            wait: 5000,
+            expect: "dictation",
+            holds: () => Dictation.offersRestore && island.rowOfKind("dictation")?.look.text === "Dictation cancelled"
+        },
+        {
+            name: "a note left alone goes by itself",
+            run: () => {
+                Dictation.cancelled = false;
+                Dictation.cancelledKept = false;
+                Dictation.restorable = false;
                 Dictation.say("Nothing to undo");
             },
             wait: 5400,
