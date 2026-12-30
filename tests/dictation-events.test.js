@@ -49,6 +49,12 @@ test.describe("dictation events", () => {
         assert.strictEqual(Events.read(listening).restoring, false);
     });
 
+    test.it("passes on what the daemon has to say, and nothing that is not words", () => {
+        assert.strictEqual(Events.read('{"phase": "idle", "notice": " Nothing to undo "}').note, "Nothing to undo");
+        assert.strictEqual(Events.read('{"phase": "idle", "notice": 4}').note, "");
+        assert.strictEqual(Events.read(listening).note, "");
+    });
+
     test.it("withdraws cancel when the daemon says it cannot", () => {
         assert.strictEqual(Events.read(chrome).canCancel, false);
     });

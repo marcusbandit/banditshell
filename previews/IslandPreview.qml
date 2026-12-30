@@ -276,6 +276,36 @@ ShellRoot {
             expect: "hidden"
         },
         {
+            name: "an undo with nothing to swap: the island says why",
+            run: () => Dictation.say("That text is gone"),
+            wait: 1400,
+            expect: "dictation",
+            holds: () => island.rowOfKind("dictation")?.look.text === "That text is gone"
+        },
+        {
+            name: "speaking again takes its place at once",
+            run: () => preview.speak("listening"),
+            wait: 400,
+            expect: "dictation",
+            holds: () => island.rowOfKind("dictation")?.look.bars === true
+        },
+        {
+            name: "no sound while listening: it says so, then the bars are back",
+            run: () => Dictation.say("No microphone sound"),
+            wait: 4600,
+            expect: "dictation",
+            holds: () => island.rowOfKind("dictation")?.look.bars === true
+        },
+        {
+            name: "a note left alone goes by itself",
+            run: () => {
+                preview.speak("idle");
+                Dictation.say("Nothing to undo");
+            },
+            wait: 5400,
+            expect: "hidden"
+        },
+        {
             name: "an older daemon: no Cancel even with the island open",
             run: () => {
                 Dictation.canCancel = false;

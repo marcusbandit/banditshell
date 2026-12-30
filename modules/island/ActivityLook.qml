@@ -32,6 +32,19 @@ QtObject {
                 trailing: "beat"
             };
         case "dictation":
+            if (Dictation.note)
+                return {
+                    icon: "mic",
+                    tone: Appearance.colour.text,
+                    text: Dictation.note,
+                    trailing: root.lit && Dictation.cancellable ? "actions" : "",
+                    actions: [
+                        {
+                            name: "cancel",
+                            label: "Cancel"
+                        }
+                    ]
+                };
             if (Dictation.cancelled)
                 return Object.assign(Dictation.cancelledTyped === true ? {
                     icon: "short_text",

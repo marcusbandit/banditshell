@@ -26,6 +26,9 @@ Singleton {
 
     readonly property bool live: root.phase !== "idle"
 
+    property string note: ""
+    readonly property bool shown: root.live || root.cancelled || root.note !== ""
+
     property bool canCancel: false
     property bool cancelled: false
     property var cancelledTyped: null
@@ -43,6 +46,12 @@ Singleton {
         name: "dictation"
         owner: root
         keys: ["lang"]
+    }
+
+    function say(note: string): void {
+        root.cancelled = false;
+        root.note = note;
+        noteTimer.restart();
     }
 
     function cancel(): void {
@@ -96,6 +105,13 @@ Singleton {
         onTriggered: root.cancelled = false
     }
 
+    Timer {
+        id: noteTimer
+
+        interval: 4000
+        onTriggered: root.note = ""
+    }
+
     readonly property string langTag: root.lang === "auto" ? "" : root.lang.startsWith("en") ? "EN" : root.lang.startsWith("da") ? "DK" : root.lang.startsWith("ja") ? "JP" : root.lang.split(/[-_]/)[0].toUpperCase()
 
     readonly property int levelCount: 128
@@ -115,8 +131,10 @@ Singleton {
     }
 
     onPhaseChanged: {
-        if (root.phase !== "idle")
+        if (root.phase !== "idle") {
             root.cancelled = false;
+            root.note = "";
+        }
         if (root.phase === "listening")
             root.quiet();
     }
@@ -157,6 +175,7 @@ Singleton {
                     root.restorable = e.restorable;
                     root.restoring = e.restoring;
                     if (e.cancelled) {
+                        root.note = "";
                         root.cancelledTyped = e.typed;
                         root.cancelledKept = e.kept;
                         root.cancelled = true;
@@ -165,6 +184,8 @@ Singleton {
                         root.phase = e.phase;
                     if (e.lang !== null)
                         root.lang = e.lang;
+                    if (e.note)
+                        root.say(e.note);
                     if (e.level !== null && root.phase === "listening")
                         root.heard(e.level);
                 }

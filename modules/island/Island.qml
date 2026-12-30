@@ -77,7 +77,7 @@ Item {
         return out;
     }
 
-    readonly property bool voice: root.focused && (Dictation.live || Dictation.cancelled)
+    readonly property bool voice: root.focused && Dictation.shown
     readonly property var voiceActivity: ({
             key: "dictation",
             kind: "dictation"
