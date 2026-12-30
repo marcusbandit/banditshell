@@ -769,11 +769,16 @@ function buildCommand(projectPath, target, title) {
     return cmd;
 }
 
+function failureReason(text) {
+    const lines = String(text || "").split("\n").filter(line => line.trim() && !/^\s+at\s/.test(line));
+    return lines.join("\n").trim().replace(/^\[[\d:.]+\]\s+[A-Z]+\s+\(#\d+\):\s*/, "").replace(/^\w*Error:\s*/, "");
+}
+
 function parseLaunchResult(stdout, stderr, exitCode) {
     const out = String(stdout || "").trim();
     const err = String(stderr || "").trim();
     if (exitCode !== 0)
-        return { ok: false, threadId: "", link: "", error: err || out || `t3 exited with status ${exitCode}` };
+        return { ok: false, threadId: "", link: "", error: failureReason(err) || failureReason(out) || `t3 exited with status ${exitCode}` };
     const missing = { ok: false, threadId: "", link: "", error: "T3 Code did not return a thread" };
     if (!out)
         return missing;

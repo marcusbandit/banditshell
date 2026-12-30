@@ -8,6 +8,11 @@
           "type": "bugs",
           "severity": "minor",
           "text": "The build queue shows each project's own icon"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "A widget edit that fails says why instead of listing code"
         }
       ]
     },
