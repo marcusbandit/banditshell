@@ -47,6 +47,7 @@ function row(job, now) {
         repo: String(job.repo || ""),
         checkout: String(job.checkout || ""),
         slug: String(job.slug || ""),
+        threadId: String(job.thread || ""),
         queued,
         progress: building && isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0,
         elapsed: since > 0 ? Math.max(0, now - since) : -1,

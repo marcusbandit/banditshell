@@ -74,6 +74,7 @@ Singleton {
                 id: r.id,
                 checkout: r.checkout,
                 slug: r.slug,
+                threadId: r.threadId,
                 queued: r.queued
             });
         }

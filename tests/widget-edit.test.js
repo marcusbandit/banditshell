@@ -190,6 +190,8 @@ test("parseLaunchResult handles JSON output, plain output and failures", () => {
         Edit.parseLaunchResult("", "server not running\n", 1),
         { ok: false, threadId: "", link: "", error: "server not running" }
     );
+    const traced = "[21:09:51.923] ERROR (#1): MigrationError: This build is too old. Update it.\n    at file:///x/a.mjs:1:2\n    at run (definition) (file:///x/b.mjs:3:4)\n";
+    assert.strictEqual(Edit.parseLaunchResult("", traced, 1).error, "This build is too old. Update it.");
 });
 
 test("a launch without a usable thread id fails instead of tracking nothing", () => {

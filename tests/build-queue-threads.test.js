@@ -85,6 +85,40 @@ test("a job carries its project's icon, from the thread's project or the folder 
     assert.equal(Logic.describe(null, { checkout: "/work/app" }).project, "");
 });
 
+test("a job that names its thread takes that thread and its project", () => {
+    const named = Logic.parse(JSON.stringify(Object.assign({}, FOUND, {
+        threads: FOUND.threads.concat([
+            { id: "t-9", title: "Named thread", worktree: "", root: "/work/site", updated: at(1), running: false, child: false, project: "p-app" },
+            { id: "t-8", title: "Loose thread", worktree: "", root: "/work/.t3/scratch", updated: at(1), running: false, child: false, project: "p-none" }
+        ]),
+        projects: FOUND.projects.concat([{ id: "p-none", title: "No project", root: "/work/.t3/scratch", favicon: "", icon: { kind: "lucide", name: "x", color: "gray" } }])
+    })));
+    const own = Logic.describe(named, { checkout: "/work/elsewhere", slug: "elsewhere", threadId: "t-9", queued: 900 });
+    assert.deepEqual([own.thread, own.icon], ["Named thread", "/work/app/icon.png"]);
+    const loose = Logic.describe(named, { checkout: "/work/app", slug: "app", threadId: "t-8", queued: 900 });
+    assert.deepEqual([loose.thread, loose.project], ["Loose thread", "Example App"]);
+    const elsewhere = Logic.describe(named, { checkout: "/work/site", slug: "site", threadId: "t-9", queued: 900 });
+    assert.deepEqual([elsewhere.thread, elsewhere.project], ["Named thread", "Example Site"]);
+    const agent = Logic.describe(named, { checkout: "/work/app/.claude/worktrees/agent-abc123", slug: "agent-abc123", threadId: "t-9", queued: 900 });
+    assert.equal(agent.thread, "Agent task");
+});
+
+test("a worktree or copy finds its project by its main checkout, then by its name", () => {
+    const more = Logic.parse(JSON.stringify(Object.assign({}, FOUND, {
+        folders: [
+            { path: "/wt/odd", home: "/work/app", icon: "" },
+            { path: "/repos/app-store", home: "/repos/app-store", icon: "/repos/app-store/icon.svg" },
+            { path: "/copy/thing", home: "", icon: "/copy/thing/icon.svg" }
+        ]
+    })));
+    const icon = (checkout, slug) => Logic.describe(more, { checkout, slug, queued: 900 }).icon;
+    assert.equal(icon("/wt/odd", "odd"), "/work/app/icon.png");
+    assert.equal(icon("/wt/app-new-look", "app-new-look"), "/work/app/icon.png");
+    assert.equal(icon("/wt/apple", "apple"), "");
+    assert.equal(icon("/repos/app-store", "app-store"), "/repos/app-store/icon.svg");
+    assert.equal(icon("/copy/thing", "thing"), "/copy/thing/icon.svg");
+});
+
 test("a T3 colour name becomes one of the theme's hues", () => {
     assert.equal(Logic.hue("sky"), "cyan");
     assert.equal(Logic.hue("Fuchsia"), "magenta");
@@ -96,8 +130,9 @@ test("lookups ask for each level up to the repo once, and every agent id", () =>
     const l = plain(Logic.lookups([
         { checkout: "/work/app/.claude/worktrees/agent-abc123/sub", slug: "agent-abc123", queued: 900 },
         { checkout: "/work/app", slug: "app", queued: 700 },
-        { checkout: "relative/path", slug: "path", queued: 0 }
+        { checkout: "relative/path", slug: "path", threadId: "t-9", queued: 0 }
     ]));
+    assert.deepEqual(l.threads, ["t-9"]);
     assert.deepEqual(l.paths, ["/work/app/.claude/worktrees/agent-abc123/sub", "/work/app/.claude/worktrees/agent-abc123", "/work/app"]);
     assert.deepEqual(l.agents, ["abc123"]);
     assert.equal(l.since, at(700 - 120));
@@ -168,6 +203,34 @@ test("the reader script finds threads and agents in a T3 database without changi
         assert.equal(Logic.describe(out, { checkout: "/work/wt/one", slug: "one", queued: 0 }).project, "Example App");
         assert.deepEqual(fs.readFileSync(db), before);
         assert.equal(Logic.pick(out, { checkout: "/work/wt/one", slug: "one", queued: 0 }), "Worktree thread");
+    } finally {
+        fs.rmSync(home, { recursive: true, force: true });
+    }
+});
+
+test("the reader script finds the icon file in a copy and in a worktree's main checkout", { skip: !hasSqlite }, () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "bq-icons-"));
+    const put = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
+        fs.writeFileSync(path.join(home, file), text);
+    };
+    try {
+        put("tool-copy/.github/assets/tool.svg", "");
+        put("tool-copy/.idea/icon.svg", "");
+        put("site/public/favicon.svg", "");
+        put("wt/.git", `gitdir: ${home}/site/.git/worktrees/wt\n`);
+        put("plain/readme.md", "");
+        const ask = { paths: ["tool-copy", "wt", "plain", "missing"].map(p => path.join(home, p)), agents: [], threads: [] };
+        const run = spawnSync("python3", ["-I", path.resolve("scripts/build-queue-threads.py"), JSON.stringify(ask)], {
+            encoding: "utf8",
+            env: { PATH: process.env.PATH, HOME: home },
+            timeout: 20000
+        });
+        assert.equal(run.status, 0, run.stderr);
+        assert.deepEqual(plain(Logic.parse(run.stdout).folders), [
+            { path: `${home}/tool-copy`, home: "", icon: `${home}/tool-copy/.github/assets/tool.svg` },
+            { path: `${home}/wt`, home: `${home}/site`, icon: `${home}/site/public/favicon.svg` }
+        ]);
     } finally {
         fs.rmSync(home, { recursive: true, force: true });
     }

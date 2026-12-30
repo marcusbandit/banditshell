@@ -38,7 +38,7 @@ test("parse measures time left, time running and time waiting from the server cl
     const [building, next] = plain(Logic.parse(JSON.stringify(STATUS)).rows);
     assert.deepEqual(building, {
         id: "10", building: true, title: "feat/7-example", thread: "", project: "", icon: "", glyph: "", tint: "", repo: "app",
-        checkout: "/work/app-feat-7", slug: "app-feat-7", queued: 880, progress: 0.25, elapsed: 100, remaining: 300, guessed: false
+        checkout: "/work/app-feat-7", slug: "app-feat-7", threadId: "", queued: 880, progress: 0.25, elapsed: 100, remaining: 300, guessed: false
     });
     assert.equal(next.title, "app-main");
     assert.equal(next.remaining, 400);
