@@ -97,12 +97,17 @@ test("a job that names its thread takes that thread and its project", () => {
     assert.deepEqual([own.thread, own.icon], ["Named thread", "/work/app/icon.png"]);
     const loose = Logic.describe(named, { checkout: "/work/app", slug: "app", threadId: "t-8", queued: 900 });
     assert.deepEqual([loose.thread, loose.project], ["Loose thread", "Example App"]);
+    const elsewhere = Logic.describe(named, { checkout: "/work/site", slug: "site", threadId: "t-9", queued: 900 });
+    assert.deepEqual([elsewhere.thread, elsewhere.project], ["Named thread", "Example Site"]);
+    const agent = Logic.describe(named, { checkout: "/work/app/.claude/worktrees/agent-abc123", slug: "agent-abc123", threadId: "t-9", queued: 900 });
+    assert.equal(agent.thread, "Agent task");
 });
 
 test("a worktree or copy finds its project by its main checkout, then by its name", () => {
     const more = Logic.parse(JSON.stringify(Object.assign({}, FOUND, {
         folders: [
             { path: "/wt/odd", home: "/work/app", icon: "" },
+            { path: "/repos/app-store", home: "/repos/app-store", icon: "/repos/app-store/icon.svg" },
             { path: "/copy/thing", home: "", icon: "/copy/thing/icon.svg" }
         ]
     })));
@@ -110,6 +115,7 @@ test("a worktree or copy finds its project by its main checkout, then by its nam
     assert.equal(icon("/wt/odd", "odd"), "/work/app/icon.png");
     assert.equal(icon("/wt/app-new-look", "app-new-look"), "/work/app/icon.png");
     assert.equal(icon("/wt/apple", "apple"), "");
+    assert.equal(icon("/repos/app-store", "app-store"), "/repos/app-store/icon.svg");
     assert.equal(icon("/copy/thing", "thing"), "/copy/thing/icon.svg");
 });
 

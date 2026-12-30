@@ -159,15 +159,15 @@ function best(list, queued, strict) {
 function threadFor(found, job) {
     if (!found || !job)
         return null;
+    const ups = levels(job.checkout, job.slug);
+    const agent = found.agents.find(a => a.title && ups.some(p => agentOf(p) === a.native));
+    if (agent)
+        return agent;
     const named = job.threadId ? found.threads.find(t => t.id === job.threadId) : null;
     if (named)
         return named;
     const at = Number(job.queued) > 0 ? Number(job.queued) : 0;
-    for (const p of levels(job.checkout, job.slug)) {
-        const a = agentOf(p);
-        const hit = a ? found.agents.find(x => x.native === a && x.title) : null;
-        if (hit)
-            return hit;
+    for (const p of ups) {
         const own = found.threads.filter(t => t.worktree === p);
         if (own.length)
             return best(own, at, false);
@@ -186,17 +186,12 @@ function pick(found, job) {
 function projectFor(found, job, thread) {
     if (!found || !job)
         return null;
-    const own = thread && thread.project ? found.projects.find(p => p.id === thread.project) : null;
-    if (own && !own.root.endsWith(SCRATCH))
-        return own;
     const ups = levels(job.checkout, job.slug);
-    for (const p of ups) {
-        const folder = found.folders.find(f => f.path === p);
-        const hit = found.projects.find(x => x.root === p || (folder && folder.home && x.root === folder.home));
-        if (hit)
-            return hit;
-    }
-    return namesake(found.projects, base(ups[ups.length - 1]));
+    const at = roots => found.projects.find(p => p.root && roots.indexOf(p.root) >= 0) || null;
+    const own = thread && thread.project ? found.projects.find(p => p.id === thread.project) : null;
+    const homes = found.folders.filter(f => f.home && ups.indexOf(f.path) >= 0).map(f => f.home);
+    return at(ups) || (own && !own.root.endsWith(SCRATCH) ? own : null) || at(homes)
+        || (homes.length ? null : namesake(found.projects, base(ups[ups.length - 1])));
 }
 
 function base(path) {

@@ -80,6 +80,8 @@ def find_icon(folder):
 
 
 def main_checkout(folder):
+    if os.path.isdir(os.path.join(folder, ".git")):
+        return folder
     try:
         with open(os.path.join(folder, ".git"), encoding="utf-8") as f:
             line = f.readline().strip()
@@ -89,7 +91,7 @@ def main_checkout(folder):
         return ""
     gitdir = os.path.normpath(os.path.join(folder, line[len("gitdir:"):].strip()))
     root, found, _ = gitdir.partition("/.git/worktrees/")
-    return root if found else ""
+    return root if found else folder
 
 
 def folders(paths):
