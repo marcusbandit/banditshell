@@ -2,6 +2,7 @@
 
 const NESTED = "/.claude/worktrees/";
 const AGENT = /\/\.claude\/worktrees\/agent-([A-Za-z0-9]+)$/;
+const SCRATCH = "/.t3/scratch";
 const SLACK = 120;
 
 function clean(path) {
@@ -39,12 +40,18 @@ function levels(checkout, slug) {
 function lookups(jobs) {
     const paths = [];
     const agents = [];
+    const threads = [];
     const seen = Object.create(null);
     let first = 0;
     for (const j of jobs || []) {
         const q = Number(j.queued);
         if (q > 0 && (!first || q < first))
             first = q;
+        const id = String(j.threadId || "");
+        if (id && !seen["t" + id]) {
+            seen["t" + id] = true;
+            threads.push(id);
+        }
         for (const p of levels(j.checkout, j.slug)) {
             if (!seen["p" + p]) {
                 seen["p" + p] = true;
@@ -57,7 +64,7 @@ function lookups(jobs) {
             }
         }
     }
-    return { paths, agents, since: first ? new Date((first - SLACK) * 1000).toISOString() : "" };
+    return { paths, agents, threads, since: first ? new Date((first - SLACK) * 1000).toISOString() : "" };
 }
 
 function key(jobs) {
@@ -120,6 +127,7 @@ function parse(text) {
     return {
         host: String(data.host || ""),
         threads: data.threads.filter(t => t && String(t.title || "").trim()).map(t => ({
+                    id: String(t.id || ""),
                     title: String(t.title).trim(),
                     worktree: clean(t.worktree),
                     root: clean(t.root),
@@ -133,7 +141,12 @@ function parse(text) {
                     title: String(a.title || "").trim() || String(a.parent || "").trim(),
                     project: String(a.project || "")
                 })),
-        projects: (Array.isArray(data.projects) ? data.projects : []).filter(p => p && p.id).map(project)
+        projects: (Array.isArray(data.projects) ? data.projects : []).filter(p => p && p.id).map(project),
+        folders: (Array.isArray(data.folders) ? data.folders : []).filter(f => f && f.path).map(f => ({
+                    path: clean(f.path),
+                    home: clean(f.home),
+                    icon: clean(f.icon)
+                }))
     };
 }
 
@@ -146,6 +159,9 @@ function best(list, queued, strict) {
 function threadFor(found, job) {
     if (!found || !job)
         return null;
+    const named = job.threadId ? found.threads.find(t => t.id === job.threadId) : null;
+    if (named)
+        return named;
     const at = Number(job.queued) > 0 ? Number(job.queued) : 0;
     for (const p of levels(job.checkout, job.slug)) {
         const a = agentOf(p);
@@ -171,14 +187,37 @@ function projectFor(found, job, thread) {
     if (!found || !job)
         return null;
     const own = thread && thread.project ? found.projects.find(p => p.id === thread.project) : null;
-    if (own)
+    if (own && !own.root.endsWith(SCRATCH))
         return own;
-    for (const p of levels(job.checkout, job.slug)) {
-        const hit = found.projects.find(x => x.root === p);
+    const ups = levels(job.checkout, job.slug);
+    for (const p of ups) {
+        const folder = found.folders.find(f => f.path === p);
+        const hit = found.projects.find(x => x.root === p || (folder && folder.home && x.root === folder.home));
         if (hit)
             return hit;
     }
-    return null;
+    return namesake(found.projects, base(ups[ups.length - 1]));
+}
+
+function base(path) {
+    return String(path || "").replace(/^.*\//, "");
+}
+
+function namesake(projects, folder) {
+    const fits = projects.filter(p => base(p.root) && folder.startsWith(base(p.root) + "-"));
+    fits.sort((a, b) => base(b.root).length - base(a.root).length);
+    return fits[0] || null;
+}
+
+function folderIcon(found, job) {
+    if (!found || !job)
+        return "";
+    for (const p of levels(job.checkout, job.slug)) {
+        const hit = found.folders.find(f => f.path === p && f.icon);
+        if (hit)
+            return hit.icon;
+    }
+    return "";
 }
 
 function describe(found, job) {
@@ -187,7 +226,7 @@ function describe(found, job) {
     return {
         thread: thread ? thread.title : "",
         project: p ? p.title : "",
-        icon: p ? p.icon : "",
+        icon: (p ? p.icon : "") || (p && p.glyph ? "" : folderIcon(found, job)),
         glyph: p ? p.glyph : "",
         tint: p ? p.tint : ""
     };

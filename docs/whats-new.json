@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-30",
+      "date": "2026-12-30",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "The build queue shows each project's own icon"
+        }
+      ]
+    },
+    {
       "id": "2026-12-24-2",
       "date": "2026-12-24",
       "changes": [
