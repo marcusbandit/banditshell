@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/launcher/placement.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Placement = new Function(`${src}\nreturn { searchAt, restTop };`)();
+const Placement = new Function(`${src}\nreturn { searchAt, restTop, pageWidth };`)();
 
 const BAR_OFFSET = 30;
 const MARGIN = 12 + 34;
@@ -52,5 +52,13 @@ test.describe("launcher placement", () => {
         const row = catalogue.split("\n").find(line => line.includes('cfg: "launcher.list.searchAt"'));
         assert.match(row, /min: 0, max: 1,/);
         assert.match(row, /ends: \["top", "bottom"\]/);
+    });
+
+    test.it("makes a wide page half of a 16:9 screen, however far the monitor stretches", () => {
+        assert.equal(Placement.pageWidth(825, true, 2560, 1440, 2400), 1280);
+        assert.equal(Placement.pageWidth(825, true, 5120, 1440, 5000), 1280);
+        assert.equal(Placement.pageWidth(825, true, 1080, 1920, 1000), 825);
+        assert.equal(Placement.pageWidth(825, true, 1280, 720, 1200), 825);
+        assert.equal(Placement.pageWidth(825, false, 5120, 1440, 5000), 825);
     });
 });

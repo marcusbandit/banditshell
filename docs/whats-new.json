@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-31-2",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Clipboard history is wider, half of a 16:9 screen",
+          "go": "panel clipboard open"
+        }
+      ]
+    },
+    {
       "id": "2026-12-31",
       "date": "2026-12-31",
       "changes": [

@@ -73,6 +73,7 @@ QtObject {
             name: "clipboard",
             text: "Clipboard history",
             filters: true,
+            wide: true,
             placeholder: "Filter what you copied",
             filter: root.asked.term,
             restore: root.search.query.trim().split(/\s+/)[0] ?? "",

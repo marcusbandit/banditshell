@@ -30,7 +30,9 @@ LauncherConcept {
     readonly property string scrollInfo: `row ${root.selected} of ${root.results.length}, at ${Math.round(list.contentY)}/${Math.round(list.maxScroll)}`
 
     readonly property real viewWiden: 0.25
-    readonly property real panelWidth: Math.round(Appearance.sizes.launcherWidth * (1 + root.viewWiden * widen.value))
+    property bool viewWide: false
+    readonly property real viewWidth: Placement.pageWidth(Appearance.sizes.launcherWidth * (1 + root.viewWiden), root.viewWide, QsWindow.window?.screen?.width ?? root.width, QsWindow.window?.screen?.height ?? root.height, root.width - (root.inset + Appearance.sizes.melt) * 2)
+    readonly property real panelWidth: Math.round(Appearance.sizes.launcherWidth + (root.viewWidth - Appearance.sizes.launcherWidth) * widen.value)
     readonly property real switchWidth: Math.round(Appearance.font.size.normal * Appearance.sizes.toggleWidth / Appearance.sizes.toggleHeight)
 
 
@@ -272,6 +274,7 @@ LauncherConcept {
         if (view.filters)
             root.queryBeforeView = view.restore ?? query.text;
         root.viewWord = view.text ?? "";
+        root.viewWide = !!view.wide;
         root.viewComponent = view.component;
         root.shownView = root.pageChoice ? Object.assign({}, view, {
             choice: root.pageChoice
@@ -1665,7 +1668,7 @@ LauncherConcept {
                         id: viewLoader
 
                         y: (1 - viewIn.viewShown) * Appearance.padding.large
-                        width: Math.round(Appearance.sizes.launcherWidth * (1 + root.viewWiden)) - Appearance.padding.large * 2
+                        width: root.viewWidth - Appearance.padding.large * 2
                         height: parent.height
                         active: !!root.shownView || viewIn.value > 0
                         visible: viewIn.viewShown > 0
