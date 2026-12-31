@@ -427,14 +427,28 @@ Item {
         if (!root.ready || root.arranging)
             return;
         root.arranging = true;
+        try {
+            root.settleWindow();
+            root.hand();
+        } finally {
+            root.arranging = false;
+        }
+        trim.restart();
+    }
+
+    function settleWindow(): void {
         for (let round = 0; round < 3; round++) {
             root.layOut();
             const next = root.wanted();
             if (next.length === root.windowed.length && next.every((e, i) => e === root.windowed[i]))
-                break;
+                return;
             root.windowed = next;
             root.slotted++;
         }
+        root.layOut();
+    }
+
+    function hand(): void {
         const placed = [];
         for (const row of root.plan.rows) {
             const body = root.bodies.get(row.entry);
@@ -449,8 +463,6 @@ Item {
                 });
         }
         root.placed = placed;
-        root.arranging = false;
-        trim.restart();
     }
 
     Component.onCompleted: {
