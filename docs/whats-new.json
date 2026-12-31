@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-31-3",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "type": "issues",
+          "severity": "minor",
+          "text": "The island stays smooth with 50 or more notifications"
+        }
+      ]
+    },
+    {
       "id": "2026-12-31-2",
       "date": "2026-12-31",
       "changes": [

@@ -15,6 +15,7 @@ Item {
     property var holders: []
     property bool watched: false
     property bool built: true
+    property bool kept: false
     property real maxHeight: 100000
     property real contentLead: Appearance.padding.card
 
@@ -27,7 +28,10 @@ Item {
     readonly property var sections: Sections.split(root.groups, root.holders.length)
     property var picked: null
     readonly property var opened: root.picked === "none" ? null : root.picked && !root.picked.leaving ? root.picked : Sections.newest(root.groups)
-    readonly property var drawn: root.placed.filter(p => p.entry && p.top - scroller.contentY < root.viewHeight && p.top + p.height - scroller.contentY > 0).map(p => p.entry)
+
+    function drawn(): var {
+        return root.placed.filter(p => p.entry && p.top - scroller.contentY < root.viewHeight && p.top + p.height - scroller.contentY > 0).map(p => p.entry);
+    }
 
     readonly property real markSize: Appearance.font.line.small + Appearance.padding.small
     readonly property real barHeight: root.markSize + Appearance.padding.small * 2
@@ -78,6 +82,9 @@ Item {
     property bool relayOpen: false
     property var openThreads: []
 
+    onBuiltChanged: if (root.built)
+        root.kept = true
+
     onWatchedChanged: {
         if (root.watched) {
             settle.stop();
@@ -121,24 +128,19 @@ Item {
     function remeasure(): void {
         if (!root.watched)
             return;
-        measuring.running = true;
+        Qt.callLater(root.locate);
         quiet.restart();
     }
 
-    FrameAnimation {
-        id: measuring
-
-        onTriggered: root.placed = root.measurePlaced()
+    function locate(): void {
+        root.placed = root.measurePlaced();
     }
 
     Timer {
         id: quiet
 
         interval: 150
-        onTriggered: {
-            measuring.running = false;
-            root.placed = root.measurePlaced();
-        }
+        onTriggered: root.locate()
     }
 
     Component.onCompleted: quiet.restart()
@@ -156,6 +158,7 @@ Item {
                     out.push({
                         key: `holder:${row.modelData.key}`,
                         holder: row.modelData,
+                        item: row,
                         top: section.y + section.rowsTop + row.y,
                         height: row.height
                     });
@@ -164,6 +167,7 @@ Item {
                 section.freshDeck.placed.forEach((p, n) => out.push({
                         key: `entry:${p.entry.id || `fresh:${n}`}`,
                         entry: p.entry,
+                        item: p.item,
                         top: section.y + section.freshDeck.y + p.top,
                         height: p.height
                     }));
@@ -171,6 +175,7 @@ Item {
                 out.push({
                     key: "relay",
                     entry: section.digest.newest,
+                    item: section.digest,
                     top: section.y + section.relayBlock.y + section.digest.y,
                     height: section.digest.height
                 });
@@ -179,6 +184,7 @@ Item {
                     deck.placed.forEach((p, n) => out.push({
                             key: `entry:${p.entry.id || `${section.modelData.key}:${n}`}`,
                             entry: p.entry,
+                            item: p.item,
                             top: section.y + (deck === section.relayDeck ? section.relayBlock.y + deck.parent.y : 0) + deck.y + p.top,
                             height: p.height
                         }));
@@ -186,9 +192,25 @@ Item {
         return out;
     }
 
-    readonly property var below: root.overflows ? root.placed.map(p => Object.assign({}, p, {
-                shown: 1 - Sections.seen(p.top - scroller.contentY, p.height, 0, root.viewHeight)
-            })).filter(p => p.shown > 0.001) : []
+    readonly property int chipMax: Math.ceil(root.width / Math.max(1, root.markSize + Appearance.padding.small)) + 1
+    readonly property var below: {
+        const out = [];
+        if (!root.overflows)
+            return out;
+        for (const p of root.placed) {
+            const shown = 1 - Sections.seen(p.top - scroller.contentY, p.height, 0, root.viewHeight);
+            if (shown > 0.001)
+                out.push({
+                    key: p.key,
+                    entry: p.entry,
+                    holder: p.holder,
+                    shown: shown
+                });
+            if (out.length >= root.chipMax)
+                break;
+        }
+        return out;
+    }
 
     Flickable {
         id: scroller
@@ -209,41 +231,20 @@ Item {
         readonly property var footCut: {
             if (!root.overflows || !root.watched)
                 return null;
-            list.implicitHeight;
-            root.placed;
             const bottom = scroller.contentY + root.viewHeight;
-            const items = [];
-            for (let i = 0; i < sectionRepeater.count; i++) {
-                const section = sectionRepeater.itemAt(i);
-                if (!section)
-                    continue;
-                items.push(...section.freshDeck.placed.map(p => p.item));
-                if (section.modelData.relayed.length > 0) {
-                    items.push(section.digest);
-                    if (root.relayOpen)
-                        items.push(...section.relayDeck.placed.map(p => p.item));
-                }
-                for (let h = 0; h < section.rows.count; h++)
-                    items.push(section.rows.itemAt(h));
-                items.push(...section.deck.placed.map(p => p.item));
-            }
-            let groupTop = -1;
+            const cut = root.placed.find(p => p.item && p.height > 0.5 && p.top < bottom && p.top + p.height > bottom);
+            if (!cut)
+                return null;
+            let groupTop = cut.top;
             for (let i = 0; i < sectionRepeater.count; i++) {
                 const section = sectionRepeater.itemAt(i);
                 if (section && section.y < bottom && section.y + section.height > bottom)
                     groupTop = section.y;
             }
-            for (const item of items) {
-                if (!item || item.height <= 0.5)
-                    continue;
-                const top = item.mapToItem(list, 0, 0).y;
-                if (top < bottom && top + item.height > bottom)
-                    return {
-                        item: item,
-                        radius: Math.max(0, Math.min(Appearance.rounding.normal, (bottom - (groupTop >= 0 ? groupTop : top)) / 2))
-                    };
-            }
-            return null;
+            return {
+                item: cut.item,
+                radius: Math.max(0, Math.min(Appearance.rounding.normal, (bottom - groupTop) / 2))
+            };
         }
         readonly property real headCorner: {
             if (!root.overflows || !root.watched || scroller.contentY < 0.5)
@@ -294,7 +295,7 @@ Item {
                 id: sectionRepeater
 
                 model: ScriptModel {
-                    values: root.built || root.handling ? root.sections : []
+                    values: root.built || root.kept || root.handling ? root.sections : []
                     objectProp: "key"
                 }
 
@@ -314,6 +315,8 @@ Item {
 
                     width: list.width
                     spacing: Appearance.stroke.line
+
+                    onYChanged: root.remeasure()
 
                     PictureOffer {
                         width: parent.width
@@ -338,11 +341,12 @@ Item {
                         fades: false
                         contentLead: root.contentLead
                         liftsAway: false
-                        warm: root.watched
                         unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller
+                        viewFrom: scroller.contentY - section.y - freshDeck.y
+                        viewSpan: root.maxHeight
 
                         onDismissed: entry => Notifications.forget(entry)
                         onKept: entry => Notifications.forget(entry)
@@ -416,12 +420,14 @@ Item {
                                     fades: false
                                     contentLead: root.contentLead
                                     liftsAway: false
-                                    warm: root.watched
-                                    unseen: !root.watched
+                                                unseen: !root.watched
                                     briefRest: true
                                     opened: root.opened
                                     scroller: scroller
+                                    viewFrom: scroller.contentY - section.y - relayBlock.y - digest.height
+                                    viewSpan: root.maxHeight
                                     hideMarks: digest.moving || !root.relayOpen
+                                    pinned: digest.moving ? digest.flying : []
                                 tileless: true
                                 threads: true
                                 messageReveal: Math.max(0, Math.min(1, (digest.opening - 0.55) / 0.45))
@@ -456,7 +462,10 @@ Item {
 
                                     readonly property real t: flyers.t
                                     readonly property Item line: digest.lineFor(flight.modelData)
-                                    readonly property Item card: relayDeck.slotFor(flight.modelData)?.cardItem ?? null
+                                    readonly property Item card: {
+                                        relayDeck.slotted;
+                                        return relayDeck.slotFor(flight.modelData)?.cardItem ?? null;
+                                    }
 
                                     function from(item: Item): point {
                                         if (!item)
@@ -583,11 +592,13 @@ Item {
                         fades: false
                         contentLead: root.contentLead
                         liftsAway: false
-                        warm: root.watched
+                        warm: root.watched || root.kept
                         unseen: !root.watched
                         briefRest: true
                         opened: root.opened
                         scroller: scroller
+                        viewFrom: scroller.contentY - section.y - deck.y
+                        viewSpan: root.maxHeight
 
                         onDismissed: entry => Notifications.forget(entry)
                         onKept: entry => Notifications.forget(entry)

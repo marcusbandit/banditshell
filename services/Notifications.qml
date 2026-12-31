@@ -567,23 +567,30 @@ Singleton {
         root.beginLeave(entry, false);
     }
 
-    function drop(entry: var): void {
-        const popup = root.popups.indexOf(entry);
-        root.leaving = root.leaving.filter(e => e !== entry);
-        root.popups = root.popups.filter(e => e !== entry);
+    function dropAll(gone: var): void {
+        const binned = gone.filter(e => e.forget && !e.answered);
+        let popups = root.popups.filter(e => binned.includes(e) || !gone.includes(e));
+        const records = binned.map(entry => {
+            const popup = popups.indexOf(entry);
+            popups = popups.filter(e => e !== entry);
+            return root.shelfRecord(entry, popup);
+        });
+        root.leaving = root.leaving.filter(e => !gone.includes(e));
+        root.popups = root.popups.filter(e => !gone.includes(e));
+        if (records.length > 0)
+            root.shelve(records);
+        for (const entry of gone)
+            if (!binned.includes(entry))
+                root.putAway(entry);
+    }
 
-        if (entry.forget && !entry.answered) {
-            root.shelve([root.shelfRecord(entry, popup)]);
-            return;
-        }
-
+    function putAway(entry: var): void {
         if (!entry.forget && root.history.includes(entry)) {
             entry.answered = false;
             entry.leaving = false;
             entry.leaveElapsed = 0;
             return;
         }
-
         root.finish(entry);
     }
 
@@ -921,8 +928,8 @@ Singleton {
                 if (entry.leaveElapsed >= root.exitMs)
                     gone.push(entry);
             }
-            for (const entry of gone)
-                root.drop(entry);
+            if (gone.length > 0)
+                root.dropAll(gone);
         }
     }
 

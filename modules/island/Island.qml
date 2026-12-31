@@ -808,7 +808,7 @@ Item {
         if (root.expanded)
             Media.sync();
         else
-            Notifications.markSeenOf([...root.deckEntries, ...overview.drawn]);
+            Notifications.markSeenOf([...root.deckEntries, ...overview.drawn()]);
     }
 
     onUpgradeOpenChanged: SystemUpgrade.watchers += root.upgradeOpen ? 1 : -1
@@ -1331,7 +1331,7 @@ Item {
                     radius: root.pillRadius
                     power: root.pillPower
                     backdrop: behind
-                    origin: Qt.point(root.surfaceX + layer.x, root.y + layer.y)
+                    origin: layer.visible ? Qt.point(root.surfaceX + layer.x, root.y + layer.y) : Qt.point(0, 0)
                     raise: Math.min(1, root.restRaise + 0.2 * layer.depth)
                     fallback: Appearance.blend(Appearance.colour.island, Appearance.colour.paper, layer.depth < 1 ? 0.06 * layer.depth : 0.09 - 0.03 * layer.depth)
                     opacity: Math.max(layer.shown * layer.kept, layer.ghostness)
@@ -1408,7 +1408,7 @@ Item {
                             height: width
                             pill: "object"
                             backdrop: behind
-                            origin: Qt.point(root.surfaceX + shell.x, root.y + shell.y)
+                            origin: shell.visible ? Qt.point(root.surfaceX + shell.x, root.y + shell.y) : Qt.point(0, 0)
                             raise: Math.min(1, root.restRaise + 0.2 * shell.d)
                             fallback: Appearance.blend(Appearance.colour.island, Appearance.colour.paper, 0.06 * shell.d)
                             opacity: (under?.fade ?? 0) * behindShown.value
@@ -1556,7 +1556,7 @@ Item {
                     holders: root.offStage ? Privacy.holders : []
                     room: root.overviewRoom
                     watched: overviewFade.value > 0.01 && taskFade.value < 0.99
-                    open: root.expanded || zone.pressed || glide.moving || overviewFade.value > 0
+                    open: root.attending || root.expanded || zone.pressed || glide.moving || overviewFade.value > 0
                     arrivals: root.deckEntries.length > 0 ? deck.implicitHeight : 0
                     carried: root.stackKeys
                     carriedOpacity: 1

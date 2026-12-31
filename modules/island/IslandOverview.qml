@@ -83,7 +83,10 @@ Item {
     readonly property real rowPitch: Appearance.font.line.small + Appearance.padding.small * 2 + rows.spacing
 
     readonly property var live: root.activities.filter(a => a.kind !== "notifications" && a.kind !== "privacy")
-    readonly property var drawn: root.hasNotices ? notices.drawn : []
+
+    function drawn(): var {
+        return root.hasNotices ? notices.drawn() : [];
+    }
 
     readonly property bool mediaHovered: media.visible && media.hovered
 

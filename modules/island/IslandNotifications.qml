@@ -170,6 +170,7 @@ Item {
             maxHeight: root.deckRoom
             liftsAway: false
             footedAlone: true
+            warm: root.watched
             clearQuiet: Notifications.undoable
 
             onDismissed: entry => Notifications.forget(entry)

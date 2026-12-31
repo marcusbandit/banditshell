@@ -6,7 +6,7 @@ import qs.config
 import qs.components
 import qs.modules.notifications
 import qs.services
-import "deck-fit.js" as DeckFit
+import "deck-layout.js" as Layout
 
 Item {
     id: root
@@ -16,23 +16,15 @@ Item {
     property var groups: null
     property var unfolded: []
     property var folding: []
-    property bool warm: false
     property bool unseen: false
-    property var warmed: []
+    property bool warm: false
 
     readonly property bool grouped: root.groups !== null
-    readonly property var cards: {
-        if (!root.grouped)
-            return root.entries;
-        const out = [];
-        for (const group of root.groups) {
-            const open = root.unfolded.includes(group.key);
-            for (const entry of group.entries)
-                if (entry === group.entries[0] || open || root.folding.includes(entry) || root.warmed.includes(entry))
-                    out.push(entry);
-        }
-        return out;
-    }
+    readonly property var plan: Layout.plan(root.groups, root.entries, root.unfolded, root.folding, root.spare)
+    readonly property var cards: root.plan.rows.filter(row => !row.shut).map(row => row.entry)
+    readonly property int spare: root.warm ? 12 : 0
+    property var stoked: null
+    property var pinned: []
 
     property real fanned: 0
 
@@ -40,8 +32,6 @@ Item {
 
     property bool footed: true
     property bool footedAlone: false
-
-    property bool wholeCards: false
 
     property real contentLead: -1
 
@@ -52,6 +42,8 @@ Item {
     property bool briefRest: false
     property var opened: null
     property var scroller: null
+    property real viewFrom: 0
+    property real viewSpan: 0
     property bool hideMarks: false
     property bool tileless: false
     property bool fades: true
@@ -89,11 +81,11 @@ Item {
         if (!group)
             return;
         if (root.unfolded.includes(group.key)) {
-            root.folding = [...root.folding, ...group.entries.slice(1).filter(e => !root.folding.includes(e))];
+            root.folding = [...root.folding.filter(k => k !== group.key), group.key];
             root.unfolded = root.unfolded.filter(k => k !== group.key);
         } else {
             root.unfolded = [...root.unfolded, group.key];
-            root.folding = root.folding.filter(e => !group.entries.includes(e));
+            root.folding = root.folding.filter(k => k !== group.key);
         }
     }
 
@@ -114,12 +106,7 @@ Item {
     }
 
     function slotFor(entry: var): Item {
-        for (let i = 0; i < slots.count; i++) {
-            const s = slots.itemAt(i);
-            if (s?.modelData === entry)
-                return s;
-        }
-        return null;
+        return root.slotByEntry.get(entry) ?? null;
     }
 
     function flick(entry: var, direction: int): void {
@@ -129,7 +116,7 @@ Item {
         if (slot)
             slot.fling(direction);
         else
-            root.dismissed(entry);
+            root.part(entry, false);
     }
 
     function dismissFront(direction: int): void {
@@ -148,7 +135,7 @@ Item {
             if (slot?.onScreen)
                 shown.push(slot);
             else
-                root.flick(e, 1);
+                root.part(e, false);
         }
         shown.sort((a, b) => a.y - b.y);
         root.clearing = shown.map(s => s.modelData);
@@ -295,117 +282,265 @@ Item {
     readonly property real footerHeight: clearButton.implicitHeight + Appearance.padding.card
     readonly property real footerShown: footer.height
 
-    property int reshaped: 0
+    property var slotByEntry: new Map()
+    property var bodies: new Map()
+    property var openings: ({})
+    property var knownHeights: ({})
+    property var windowed: []
+    property int slotted: 0
 
-    readonly property var tops: {
-        root.reshaped;
-        const out = [0];
-        for (let i = 0; i < slots.count; i++)
-            out.push(out[i] + (slots.itemAt(i)?.room ?? 0));
-        return out;
-    }
-
-    readonly property real listHeight: root.tops[root.tops.length - 1]
-
-    readonly property var placed: {
-        root.reshaped;
-        const out = [];
-        for (let i = 0; i < slots.count; i++) {
-            const slot = slots.itemAt(i);
-            if (slot && !slot.leaving && !slot.tucks && slot.height > 0.5)
-                out.push({
-                    entry: slot.modelData,
-                    item: slot,
-                    top: slot.y,
-                    height: slot.height
-                });
-        }
-        return out;
-    }
-
-    readonly property real foldedHeight: {
-        root.reshaped;
-        for (let i = 0; i < slots.count; i++) {
-            const slot = slots.itemAt(i);
-            if (slot?.isFront)
-                return slot.cardHeight;
-        }
-        return slots.itemAt(0)?.cardHeight ?? 0;
-    }
+    property real listHeight: 0
+    property real reachList: 0
+    property real settledFull: 0
+    property real settledReach: 0
+    property real foldedHeight: 0
+    property real naturalFull: 0
+    property var placed: []
 
     readonly property var frontLead: {
-        root.reshaped;
-        for (let i = 0; i < slots.count; i++) {
-            const slot = slots.itemAt(i);
-            if (slot?.isFront)
-                return slot.lead;
-        }
-        return slots.itemAt(0)?.lead ?? null;
+        root.slotted;
+        return (root.slotFor(root.front) ?? root.slotFor(root.windowed[0]))?.lead ?? null;
     }
 
-    readonly property var settledTops: {
-        root.reshaped;
-        const out = [0];
-        for (let i = 0; i < slots.count; i++)
-            out.push(out[i] + (slots.itemAt(i)?.settledRoom ?? 0));
-        return out;
-    }
-    readonly property bool trimmed: root.wholeCards && root.unfolded.length === 0
-    readonly property int fits: DeckFit.wholeCards(root.settledTops, root.maxHeight - (root.footed ? root.footerHeight : 0), root.cards.length)
-    readonly property var hiddenCards: root.trimmed ? root.cards.slice(root.fits) : []
-    readonly property var drawn: root.cards.filter(e => !e.leaving && !root.hiddenCards.includes(e))
-    readonly property real viewMax: Math.max(root.foldedHeight, root.trimmed ? root.settledTops[root.fits] : root.maxHeight - root.footerHeight)
-    readonly property real settledFull: {
-        root.reshaped;
-        return root.sumOf("settledRoom");
-    }
-    readonly property real settledReach: {
-        root.reshaped;
-        return root.sumOf("settledReachRoom");
-    }
-    readonly property real reachList: {
-        root.reshaped;
-        return root.sumOf("reachRoom");
-    }
-
-    function sumOf(name: string): real {
-        let sum = 0;
-        for (let i = 0; i < slots.count; i++)
-            sum += slots.itemAt(i)?.[name] ?? 0;
-        return sum;
-    }
+    readonly property real viewMax: Math.max(root.foldedHeight, root.maxHeight - root.footerHeight)
 
     property real lockedList: 0
     property real lockedView: 0
 
-    onSettledFullChanged: {
-        root.lockedView = root.spreadHeight;
-        root.lockedList = root.reachList;
-    }
-
     readonly property real settledView: Math.min(root.settledFull, root.viewMax)
     readonly property real spreadProgress: Math.abs(root.settledReach - root.lockedList) < 0.5 ? 1 : Math.max(0, Math.min(1, (root.reachList - root.lockedList) / (root.settledReach - root.lockedList)))
-    readonly property real spreadHeight: Math.min(root.listHeight, root.lockedView + (root.settledView - root.lockedView) * root.spreadProgress)
-    readonly property real scrollMax: root.trimmed ? 0 : Math.max(0, root.listHeight - root.spreadHeight)
+    readonly property real spreadHeight: root.scroller ? root.listHeight : Math.min(root.listHeight, root.lockedView + (root.settledView - root.lockedView) * root.spreadProgress)
+    readonly property real scrollMax: Math.max(0, root.listHeight - root.spreadHeight)
     readonly property real scrolled: Math.min(scroll.value, root.scrollMax)
 
-    readonly property real fullHeight: {
-        root.reshaped;
-        let sum = 0;
-        for (let i = 0; i < slots.count; i++) {
-            const slot = slots.itemAt(i);
-            if (slot && !slot.leaving)
-                sum += slot.cardHeight + Math.max(slot.gapTarget, slot.gapShown);
-        }
-        return Math.min(sum, root.trimmed ? root.viewMax : Math.max(0, root.maxHeight - root.footerHeight)) + (root.footShown ? root.footerHeight : 0);
-    }
+    readonly property real fullHeight: Math.min(root.naturalFull, Math.max(0, root.maxHeight - root.footerHeight)) + (root.footShown ? root.footerHeight : 0)
 
     readonly property bool handling: {
-        root.reshaped;
+        root.slotted;
         for (let i = 0; i < slots.count; i++)
             if (slots.itemAt(i)?.handling)
                 return true;
         return false;
+    }
+
+    readonly property real viewTop: root.scroller ? root.viewFrom : root.scrolled
+    readonly property real viewFloor: root.scroller ? root.viewFrom + root.viewSpan : root.viewMax + scroll.value
+    readonly property real ahead: Appearance.padding.huge * 6
+
+    onViewTopChanged: {
+        root.cold = true;
+        root.later();
+    }
+    onViewFloorChanged: root.later()
+    onPlanChanged: {
+        root.cold = true;
+        root.settle();
+    }
+    onSweepingChanged: root.later()
+    onPinnedChanged: root.arrange()
+
+    function later(): void {
+        Qt.callLater(root.arrange);
+    }
+
+    function pace(): var {
+        return {
+            travel: Appearance.animation.travelSpeed,
+            reveal: Appearance.animation.revealSpeed,
+            snap: Appearance.animation.snapSpeed,
+            gap: Appearance.padding.small,
+            still: Appearance.still
+        };
+    }
+
+    function settle(): void {
+        if (!root.ready)
+            return;
+        const rows = root.plan.rows;
+        const next = new Map();
+        const openings = {};
+        for (const row of rows) {
+            const gap = row.apart ? Appearance.padding.small : 0;
+            const body = root.bodies.get(row.entry) ?? {
+                height: 0,
+                expanded: false,
+                collapsedHeight: 0,
+                kind: null,
+                arrival: root.unseen || row.tucks ? 1 : 0,
+                departure: 0,
+                gap: { value: gap, velocity: 0, target: gap },
+                step: { value: 0, velocity: 0, target: 0 }
+            };
+            next.set(row.entry, body);
+            if (row.group && (row.spread || row.folding)) {
+                const key = row.group.key;
+                const opening = openings[key] ?? root.openings[key] ?? { value: 0, velocity: 0, target: 0, wanted: 0 };
+                opening.wanted = row.spread ? 1 : 0;
+                openings[key] = opening;
+            }
+        }
+        root.bodies = next;
+        root.openings = openings;
+        root.arrange();
+        motion.running = true;
+    }
+
+    function wanted(): var {
+        if (!root.grouped)
+            return root.cards;
+        const out = [];
+        for (const row of root.plan.rows) {
+            const slot = root.slotFor(row.entry);
+            if (Layout.inside(row, root.bodies.get(row.entry), root.viewTop, root.viewFloor) || slot || row.entry === root.stoked || root.pinned.includes(row.entry))
+                out.push(row.entry);
+        }
+        return out;
+    }
+
+    function expandedRow(row: var): bool {
+        return row.entry === root.opened || root.threads && row.head && root.openThreads.includes(row.group.key);
+    }
+
+    function measure(): void {
+        for (const row of root.plan.rows) {
+            const body = root.bodies.get(row.entry);
+            const slot = root.slotFor(row.entry);
+            const kind = Layout.kindOf(row.entry);
+            if (slot) {
+                body.height = slot.cardHeight;
+                body.expanded = !slot.typical;
+                if (slot.typical) {
+                    body.collapsedHeight = slot.cardHeight;
+                    body.kind = kind;
+                    root.knownHeights[kind] = slot.cardHeight;
+                }
+            } else if (!body.expanded || !root.expandedRow(row)) {
+                body.height = Layout.unseenHeight(body, kind, root.knownHeights, Appearance.sizes.notificationBadge + Appearance.padding.normal * 2);
+            }
+        }
+    }
+
+    function layOut(): void {
+        root.measure();
+        const front = root.bodies.get(root.front) ?? root.bodies.get(root.cards[0]);
+        root.foldedHeight = front?.height ?? 0;
+        const sums = Layout.place(root.plan.rows, root.bodies, root.openings, {
+            fanned: root.fanned,
+            sweeping: root.sweeping,
+            gap: Appearance.padding.small,
+            floor: root.viewFloor
+        });
+        if (Math.abs(sums.settled - root.settledFull) > 0.01) {
+            root.lockedView = root.spreadHeight;
+            root.lockedList = sums.reach;
+        }
+        root.reachList = sums.reach;
+        root.settledReach = sums.settledReach;
+        root.settledFull = sums.settled;
+        root.naturalFull = sums.full;
+        root.listHeight = sums.list;
+    }
+
+    property bool ready: false
+    property bool arranging: false
+
+    function arrange(): void {
+        if (!root.ready || root.arranging)
+            return;
+        root.arranging = true;
+        try {
+            root.settleWindow();
+            root.hand();
+        } finally {
+            root.arranging = false;
+        }
+        if (root.grouped)
+            trim.restart();
+    }
+
+    function settleWindow(): void {
+        for (let round = 0; round < 3; round++) {
+            root.layOut();
+            const next = root.wanted();
+            if (next.length === root.windowed.length && next.every((e, i) => e === root.windowed[i]))
+                return;
+            root.windowed = next;
+            root.slotted++;
+        }
+        root.layOut();
+    }
+
+    function hand(): void {
+        const placed = [];
+        for (const row of root.plan.rows) {
+            const body = root.bodies.get(row.entry);
+            const slot = root.slotFor(row.entry);
+            slot?.take(body);
+            if (!row.leaving && !row.tucks && body.high > 0.5)
+                placed.push({
+                    entry: row.entry,
+                    item: slot,
+                    top: body.top,
+                    height: body.high
+                });
+        }
+        root.placed = placed;
+    }
+
+    Component.onCompleted: {
+        root.ready = true;
+        root.settle();
+    }
+
+    FrameAnimation {
+        id: motion
+
+        onTriggered: {
+            const moving = Layout.advance(root.plan.rows, root.bodies, root.openings, root.front, root.pace(), motion.frameTime);
+            root.arrange();
+            if (moving)
+                return;
+            motion.running = false;
+            const shut = root.folding.filter(k => (root.openings[k]?.value ?? 0) > 0.001);
+            if (shut.length !== root.folding.length)
+                root.folding = shut;
+        }
+    }
+
+    Timer {
+        id: trim
+
+        interval: 600
+        onTriggered: {
+            if (motion.running || root.handling)
+                return trim.restart();
+            const kept = root.plan.rows.filter(row => row.shut || root.nearby(row) || root.pinned.includes(row.entry)).map(row => row.entry).filter(e => root.slotFor(e));
+            if (kept.length === root.windowed.length)
+                return;
+            root.windowed = kept;
+            root.slotted++;
+        }
+    }
+
+    Timer {
+        interval: 60
+        repeat: true
+        running: root.warm && root.grouped && !motion.running && root.cold
+        onTriggered: {
+            const bare = root.plan.rows.filter(row => !root.slotFor(row.entry));
+            const next = bare.find(row => root.nearby(row)) ?? bare.find(row => row.shut);
+            root.stoked = next?.entry ?? null;
+            root.cold = !!next;
+            if (next)
+                root.arrange();
+            root.stoked = null;
+        }
+    }
+
+    property bool cold: true
+
+    function nearby(row: var): bool {
+        return Layout.inside(row, root.bodies.get(row.entry), root.viewTop - root.ahead, root.viewFloor + root.ahead);
     }
 
     property int moreShown: 0
@@ -418,6 +553,7 @@ Item {
         root.facesShown = root.behindMarks
 
     onFrontChanged: {
+        motion.running = true;
         const previous = root.lastFront;
         const recalled = root.recalled;
         root.lastFront = root.front;
@@ -439,9 +575,6 @@ Item {
             rise.snap();
         }
         root.outgoing = root.outgoing.filter(e => root.cards.includes(e) && !e.leaving);
-        const folding = root.folding.filter(e => root.cards.includes(e) && !e.leaving);
-        if (folding.length !== root.folding.length)
-            Qt.callLater(() => root.folding = root.folding.filter(e => root.cards.includes(e) && !e.leaving));
         if (root.sweeping && root.swept.every(e => !root.cards.includes(e)))
             root.sweeping = false;
     }
@@ -456,9 +589,12 @@ Item {
         }
     }
 
-    onFannedChanged: if (root.fanned === 0) {
-        scroll.target = 0;
-        scroll.snap();
+    onFannedChanged: {
+        root.later();
+        if (root.fanned === 0) {
+            scroll.target = 0;
+            scroll.snap();
+        }
     }
 
     implicitHeight: view.height + footer.height
@@ -494,51 +630,6 @@ Item {
             root.clearing = next.slice(1);
             root.flick(next[0], 1);
         }
-    }
-
-    Timer {
-        id: warming
-
-        interval: 300
-        running: root.warm && root.grouped
-
-        onTriggered: warmer.start()
-    }
-
-    onGroupsChanged: if (root.warm && !warming.running)
-        warmer.start()
-
-    Timer {
-        id: warmer
-
-        interval: 16
-        repeat: true
-
-        onTriggered: {
-            if (!root.warm || !root.grouped) {
-                warmer.stop();
-                return;
-            }
-            const next = [];
-            for (const group of root.groups) {
-                for (const entry of group.entries.slice(1))
-                    if (!entry.leaving && !root.cards.includes(entry) && next.length < 2)
-                        next.push(entry);
-                if (next.length >= 2)
-                    break;
-            }
-            if (next.length === 0)
-                warmer.stop();
-            else
-                root.warmed = [...root.warmed.filter(e => !e.leaving), ...next];
-        }
-    }
-
-    Timer {
-        interval: 1500
-        running: !root.warm && root.warmed.length > 0
-
-        onTriggered: root.warmed = []
     }
 
     Follow {
@@ -588,222 +679,172 @@ Item {
             }
         }
 
-        Repeater {
-            id: slots
+        Item {
+            id: sheet
 
-            model: ScriptModel {
-                values: root.cards
-            }
+            y: -(root.fanned > 0 ? root.scrolled : 0) - root.raised
+            width: view.width
 
-            onItemAdded: root.reshaped++
-            onItemRemoved: root.reshaped++
+            Repeater {
+                id: slots
 
-            Item {
-                id: slot
-
-                required property var modelData
-                required property int index
-
-                function fling(direction: int): void {
-                    card.fling(direction);
+                model: ScriptModel {
+                    values: root.windowed
                 }
 
-                function settle(): void {
-                    promotion.snap();
+                onItemAdded: (index, item) => root.slotByEntry.set(item.modelData, item)
+                onItemRemoved: (index, item) => {
+                    if (root.slotByEntry.get(item.modelData) === item)
+                        root.slotByEntry.delete(item.modelData);
                 }
 
-                readonly property bool leaving: slot.modelData?.leaving ?? false
-                readonly property Item markItem: card.markItem
-                readonly property Item cardItem: card
-                readonly property bool isFront: slot.modelData === root.front
-                readonly property var group: root.groupOf(slot.modelData)
-                readonly property bool head: !!slot.group && slot.group.entries[0] === slot.modelData
-                readonly property bool spread: !!slot.group && root.unfolded.includes(slot.group.key)
-                readonly property bool folding: root.folding.includes(slot.modelData)
-                readonly property bool shut: slot.tucks && !slot.spread
-                readonly property bool seen: !slot.windowed || slot.tailRoom > 0.5
-                readonly property Item belowSeen: !slot.below ? null : slot.below.seen ? slot.below : slot.below.belowSeen
-                readonly property bool apart: root.grouped && !!slot.above && slot.above.group !== slot.group && (slot.spread || slot.above.spread)
-                readonly property real gapTarget: slot.apart ? Appearance.padding.small : 0
-                readonly property real gapShown: gap.value
-                readonly property int tally: slot.head ? slot.group.entries.filter(e => !e.leaving).length : 1
-                readonly property bool loose: card.loose
-                readonly property real pull: card.pull
-                readonly property Item above: {
-                    root.reshaped;
-                    return slot.index > 0 ? slots.itemAt(slot.index - 1) : null;
-                }
-                readonly property Item below: {
-                    root.reshaped;
-                    return slots.itemAt(slot.index + 1);
-                }
-                readonly property bool handling: card.handling
-                readonly property bool outgoing: card.flinging
-                readonly property real open: slot.tucks ? unfold.value : Math.max(0, arrival.value - departure.value)
-                readonly property real cardHeight: card.implicitHeight
-                readonly property var lead: ({
-                        axis: card.tileInset + card.pad + card.markSize / 2,
-                        text: card.textX
-                    })
-                readonly property real room: slot.tucks && !root.sweeping ? Math.max(0, Math.min(slot.cardHeight + gap.value, slot.tailReveal - slot.fullBefore)) : (slot.cardHeight + gap.value) * (root.sweeping ? 1 : slot.open)
-                readonly property bool tucks: root.grouped && !!slot.group && !slot.head && !slot.leaving
-                readonly property Item tailFirst: !slot.tucks ? null : slot.above?.tucks && slot.above.group === slot.group ? slot.above.tailFirst : slot
-                readonly property Item tailLast: !slot.tucks ? null : slot.below?.tucks && slot.below.group === slot.group ? slot.below.tailLast : slot
-                readonly property real fullBefore: slot.tucks && slot.tailFirst !== slot ? slot.above.fullBefore + slot.above.cardHeight + slot.above.gapShown : 0
-                readonly property real tailTop: {
-                    root.reshaped;
-                    let sum = 0;
-                    for (let i = 0; slot.tucks && i < slot.tailFirst.index; i++)
-                        sum += slots.itemAt(i)?.room ?? 0;
-                    return sum;
-                }
-                readonly property real tailRoom: slot.tucks ? (root.tops[slot.tailLast.index + 1] ?? 0) - slot.tailTop : 0
-                readonly property real tailFull: slot.tucks ? slot.tailLast.fullBefore + slot.tailLast.cardHeight + slot.tailLast.gapShown : 0
-                readonly property real tailReach: Math.min(slot.tailFull, Math.max(0, root.viewMax - slot.tailTop + scroll.value))
-                readonly property real tailReveal: slot.open >= 1 ? slot.tailFull : slot.tailReach * slot.open
-                readonly property real reachRoom: slot.tucks && !root.sweeping ? Math.max(0, Math.min(slot.cardHeight + gap.value, Math.min(slot.tailReveal, slot.tailReach) - slot.fullBefore)) : slot.room
-                readonly property real settledRoom: slot.leaving || slot.folding || slot.shut ? 0 : slot.cardHeight + slot.gapTarget
-                readonly property real settledReachRoom: slot.leaving || slot.folding || slot.shut ? 0 : slot.tucks ? Math.max(0, Math.min(slot.cardHeight + slot.gapTarget, slot.tailReach - slot.fullBefore)) : slot.cardHeight + slot.gapTarget
-                readonly property bool windowed: slot.tucks && root.fanned > 0 && !root.sweeping
+                Item {
+                    id: slot
 
-                property real leftAt: 0
+                    required property var modelData
 
-                readonly property real step: slot.leaving ? slot.leftAt : promotion.value
-                readonly property real away: 1 - slot.step
-
-                readonly property real spreadTop: root.tops[slot.index] ?? 0
-                readonly property real spreadY: slot.spreadTop - root.scrolled
-                readonly property bool inView: slot.windowed ? slot.y + Math.max(0, card.y) < view.height && slot.y + Math.min(slot.height, card.y + card.height) > 0 && card.y + card.height > 0 : slot.y < view.height && slot.y + slot.height > 0
-                readonly property bool onScreen: slot.inView && slot.opacity > 0.005
-
-                onOutgoingChanged: {
-                    if (slot.outgoing && !root.outgoing.includes(slot.modelData)) {
-                        root.outgoing = [...root.outgoing, slot.modelData];
-                    } else if (!slot.outgoing && !slot.leaving && root.outgoing.includes(slot.modelData)) {
-                        root.recalled = slot.modelData;
-                        root.outgoing = root.outgoing.filter(e => e !== slot.modelData);
-                        Qt.callLater(() => root.recalled = null);
+                    function fling(direction: int): void {
+                        card.fling(direction);
                     }
-                }
-                onLeavingChanged: if (slot.leaving)
-                    slot.leftAt = promotion.value
 
-                width: view.width
-                height: slot.windowed ? slot.tailRoom : root.fanned > 0 ? slot.room : slot.cardHeight
-                y: (slot.windowed ? slot.tailTop - root.scrolled : root.fanned > 0 ? slot.spreadY : slot.away * Appearance.padding.normal) - root.raised
-                z: root.fanned > 0 ? 0 : slot.step
-                visible: slot.seen
-                clip: slot.windowed ? slot.tailRoom < slot.tailFull - 0.5 : root.fanned > 0 && slot.height < slot.cardHeight + gap.value - 0.5
-                scale: root.fanned > 0 ? 1 : 1 - 0.06 * slot.away
-                transformOrigin: Item.Bottom
-                opacity: !slot.inView ? 0 : root.fanned > 0 ? (slot.tucks ? 1 : slot.open) : slot.step * slot.step * slot.open
+                    function settle(): void {
+                        const body = root.bodies.get(slot.modelData);
+                        if (!body)
+                            return;
+                        body.step.value = body.step.target = slot.isFront ? 1 : 0;
+                        body.step.velocity = 0;
+                        root.later();
+                    }
 
-                Travel {
-                    id: promotion
+                    function take(body: var): void {
+                        slot.spot = body.top;
+                        slot.room = body.high;
+                        slot.cardTop = body.cardTop;
+                        slot.clipped = body.cut;
+                        slot.open = slot.fact?.tucks ? 1 : Layout.openOf(body);
+                        if (!slot.leaving)
+                            slot.step = body.step.value;
+                    }
 
-                    epsilon: 0.004
-                    target: slot.isFront ? 1 : 0
-                }
+                    readonly property var fact: root.plan.byEntry.get(slot.modelData) ?? null
+                    readonly property bool leaving: slot.modelData?.leaving ?? false
+                    readonly property Item markItem: card.markItem
+                    readonly property Item cardItem: card
+                    readonly property bool isFront: slot.modelData === root.front
+                    readonly property var group: slot.fact?.group ?? null
+                    readonly property bool spread: slot.fact?.spread ?? false
+                    readonly property bool apart: slot.fact?.apart ?? false
+                    readonly property int tally: slot.fact?.tally ?? 1
+                    readonly property int index: slot.fact?.index ?? 0
+                    readonly property var next: slot.fact?.next ?? null
+                    readonly property bool loose: card.loose
+                    readonly property real pull: card.pull
+                    readonly property bool typical: card.collapsed || !root.briefRest
 
-                Follow {
-                    id: arrival
+                    function near(row: var): Item {
+                        root.slotted;
+                        return root.slotFor(row?.entry ?? null);
+                    }
 
-                    speed: Appearance.animation.revealSpeed
-                    epsilon: 0.004
-                    Component.onCompleted: {
-                        arrival.target = 1;
-                        if (root.unseen) {
-                            arrival.snap();
-                            card.settle();
+                    readonly property Item above: slot.near(slot.fact?.above)
+                    readonly property Item below: slot.near(slot.next)
+                    readonly property bool handling: card.handling
+                    readonly property bool outgoing: card.flinging
+                    readonly property real cardHeight: card.implicitHeight
+                    readonly property var lead: ({
+                            axis: card.tileInset + card.pad + card.markSize / 2,
+                            text: card.textX
+                        })
+
+                    property real spot: 0
+                    property real room: 0
+                    property real cardTop: 0
+                    property bool clipped: false
+                    property real open: 0
+                    property real step: 0
+
+                    readonly property real away: 1 - slot.step
+                    readonly property bool inView: slot.y + sheet.y < view.height && slot.y + sheet.y + slot.height > 0
+                    readonly property bool onScreen: slot.inView && slot.opacity > 0.005
+
+                    onCardHeightChanged: root.later()
+
+                    onOutgoingChanged: {
+                        if (slot.outgoing && !root.outgoing.includes(slot.modelData)) {
+                            root.outgoing = [...root.outgoing, slot.modelData];
+                        } else if (!slot.outgoing && !slot.leaving && root.outgoing.includes(slot.modelData)) {
+                            root.recalled = slot.modelData;
+                            root.outgoing = root.outgoing.filter(e => e !== slot.modelData);
+                            Qt.callLater(() => root.recalled = null);
                         }
                     }
-                }
 
-                Travel {
-                    id: gap
+                    width: sheet.width
+                    height: slot.room
+                    y: root.fanned > 0 ? slot.spot : slot.away * Appearance.padding.normal
+                    z: root.fanned > 0 ? 0 : slot.step
+                    clip: slot.clipped
+                    visible: !(slot.fact?.shut ?? false)
+                    scale: root.fanned > 0 ? 1 : 1 - 0.06 * slot.away
+                    transformOrigin: Item.Bottom
+                    opacity: !slot.inView ? 0 : root.fanned > 0 ? slot.open : slot.step * slot.step * slot.open
 
-                    epsilon: 0.25
-                    target: slot.gapTarget
-                    Component.onCompleted: gap.snap()
-                    onTargetChanged: gap.velocity = 0
-                }
+                    Component.onCompleted: if (root.grouped)
+                        card.settle()
 
-                Travel {
-                    id: unfold
+                    NotificationCard {
+                        id: card
 
-                    epsilon: 0.004
-                    target: slot.folding || slot.shut ? 0 : 1
+                        y: slot.cardTop
+                        width: slot.width
+                        contentLead: root.contentLead
+                        entry: slot.modelData
+                        readonly property bool threaded: root.threads && (slot.fact?.head ?? false) && slot.tally > 1
+                        readonly property bool threadShown: card.threaded && root.openThreads.includes(slot.group.key)
 
-                    onTargetChanged: {
-                        unfold.velocity = 0;
-                        if (slot.folding && unfold.value <= 0.001)
-                            root.folding = root.folding.filter(e => e !== slot.modelData);
+                        count: slot.tally
+                        countOpen: card.threaded ? card.threadShown : slot.spread
+                        folded: !card.threaded && slot.tally > 1 && !slot.spread
+                        collapsed: root.briefRest && slot.modelData !== root.opened && !card.threadShown
+                        thread: card.threaded ? slot.group.entries.filter(e => !e.leaving).slice().reverse() : []
+                        threadOpen: card.threadShown
+                        passesWheel: !!root.scroller
+                        expandsOnTap: root.briefRest
+                        markHidden: root.hideMarks
+                        cutRound: slot === root.cutSlot ? root.cutRound : -1
+                        wordsHidden: root.hideMarks
+                        messageReveal: root.messageReveal
+                        tileless: root.tileless
+                        onExpandAsked: root.expandAsked(slot.modelData)
+                        onCollapseAsked: root.collapseAsked(slot.modelData)
+                        tiled: root.grouped
+                        joinedAbove: root.grouped && (slot.index > 0 ? !slot.apart : root.joinedTop)
+                        joinedBelow: root.grouped && (slot.next ? !slot.next.apart : root.joinedBottom)
+                        aboveLoose: slot.above?.loose ?? false
+                        belowLoose: slot.below?.loose ?? false
+                        tug: root.grouped ? ((slot.above?.pull ?? 0) + (slot.below?.pull ?? 0)) * root.tugNear + ((slot.above?.above?.pull ?? 0) + (slot.below?.below?.pull ?? 0)) * root.tugFar : 0
+
+                        onCountTapped: card.threaded ? root.threadToggled(slot.group.key) : root.toggle(slot.group)
+                        onReleased: root.part(slot.modelData, false)
+                        onKept: root.part(slot.modelData, true)
+                        onScrolled: by => {
+                            if (!root.scroller || rise.held || !root.scroller.nudge(by))
+                                root.dragBy(by);
+                        }
+                        onScrollEnded: speed => {
+                            if (root.scroller && !rise.held)
+                                root.scroller.glide(speed);
+                            else
+                                root.dragEnd(speed);
+                        }
                     }
 
-                    onValueChanged: if (slot.folding && unfold.value <= 0.001)
-                        root.folding = root.folding.filter(e => e !== slot.modelData)
-                }
-
-                Follow {
-                    id: departure
-
-                    speed: Appearance.animation.snapSpeed
-                    epsilon: 0.004
-                    target: slot.leaving ? 1 : 0
-                }
-
-                NotificationCard {
-                    id: card
-
-                    y: slot.windowed ? slot.fullBefore + gap.value - Math.max(0, slot.tailReach - slot.tailRoom) : gap.value
-                    width: slot.width
-                    contentLead: root.contentLead
-                    entry: slot.modelData
-                    readonly property bool threaded: root.threads && slot.head && slot.tally > 1
-                    readonly property bool threadShown: card.threaded && root.openThreads.includes(slot.group.key)
-
-                    count: slot.tally
-                    countOpen: card.threaded ? card.threadShown : slot.spread
-                    folded: !card.threaded && slot.tally > 1 && !slot.spread
-                    collapsed: root.briefRest && slot.modelData !== root.opened && !card.threadShown
-                    thread: card.threaded ? slot.group.entries.filter(e => !e.leaving).slice().reverse() : []
-                    threadOpen: card.threadShown
-                    passesWheel: !!root.scroller
-                    expandsOnTap: root.briefRest
-                    markHidden: root.hideMarks
-                    cutRound: slot === root.cutSlot ? root.cutRound : -1
-                    wordsHidden: root.hideMarks
-                    messageReveal: root.messageReveal
-                    tileless: root.tileless
-                    onExpandAsked: root.expandAsked(slot.modelData)
-                    onCollapseAsked: root.collapseAsked(slot.modelData)
-                    tiled: root.grouped
-                    joinedAbove: root.grouped && (slot.above ? !slot.apart : root.joinedTop)
-                    joinedBelow: root.grouped && (slot.belowSeen ? !slot.belowSeen.apart : root.joinedBottom)
-                    aboveLoose: slot.above?.loose ?? false
-                    belowLoose: slot.below?.loose ?? false
-                    tug: root.grouped ? ((slot.above?.pull ?? 0) + (slot.below?.pull ?? 0)) * root.tugNear + ((slot.above?.above?.pull ?? 0) + (slot.below?.below?.pull ?? 0)) * root.tugFar : 0
-
-                    onCountTapped: card.threaded ? root.threadToggled(slot.group.key) : root.toggle(slot.group)
-                    onReleased: root.part(slot.modelData, false)
-                    onKept: root.part(slot.modelData, true)
-                    onScrolled: by => {
-                        if (!root.scroller || rise.held || !root.scroller.nudge(by))
-                            root.dragBy(by);
+                    Separator {
+                        x: card.side
+                        width: slot.width - card.side * 2
+                        visible: slot.index > 0 && root.fanned > 0.01 && !root.grouped
+                        opacity: root.fanned * (1 - card.shiftFade)
                     }
-                    onScrollEnded: speed => {
-                        if (root.scroller && !rise.held)
-                            root.scroller.glide(speed);
-                        else
-                            root.dragEnd(speed);
-                    }
-                }
-
-                Separator {
-                    x: card.side
-                    width: slot.width - card.side * 2
-                    visible: slot.index > 0 && root.fanned > 0.01 && !root.grouped
-                    opacity: root.fanned * (1 - card.shiftFade)
                 }
             }
         }

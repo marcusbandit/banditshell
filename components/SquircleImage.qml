@@ -72,6 +72,6 @@ Item {
         property vector4d crop: root.crop
         property vector4d notch: Qt.vector4d(root.notchX - x, root.notchY - y, root.notchRadius, root.notchRadius * 0.5)
 
-        fragmentShader: Qt.resolvedUrl("cutoutsquircle.frag.qsb")
+        fragmentShader: "cutoutsquircle.frag.qsb"
     }
 }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Services.Notifications
 import qs.config
@@ -80,12 +82,17 @@ Item {
         opacity: root.badgeLevel
         scale: 0.5 + 0.5 * root.badgeLevel
 
-        AppMark {
+        Loader {
             anchors.centerIn: parent
-            spec: root.spec
-            size: root.badgeSize
-            color: Appearance.colour.text
-            fits: AppIcons.fits
+            active: corner.visible
+
+            sourceComponent: AppMark {
+                spec: root.spec
+                size: root.badgeSize
+                color: Appearance.colour.text
+                fits: AppIcons.fits
+                onMeasured: (path, box) => AppIcons.recordFit(path, box)
+            }
         }
     }
 }
