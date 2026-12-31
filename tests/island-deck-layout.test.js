@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/island/deck-layout.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Layout = new Function(`${src}\nreturn { plan, advance, place, inside, guess, kindOf };`)();
+const Layout = new Function(`${src}\nreturn { plan, advance, place, inside, guess, kindOf, unseenHeight };`)();
 
 const PACE = { travel: 22, reveal: 16, snap: 24, gap: 8, still: false };
 
@@ -86,4 +86,11 @@ test("an unseen card is guessed from cards of its own kind first", () => {
     assert.strictEqual(Layout.guess({ body: 60, "": 40 }, "body", 10), 60);
     assert.strictEqual(Layout.guess({ body: 60, "": 40 }, "body meter", 10), 50);
     assert.strictEqual(Layout.guess({}, "body", 10), 10);
+});
+
+test("a card that was expanded out of view comes back at its collapsed height", () => {
+    const body = { height: 240, collapsedHeight: 52, kind: "body" };
+    assert.strictEqual(Layout.unseenHeight(body, "body", { body: 60 }, 10), 52);
+    assert.strictEqual(Layout.unseenHeight(body, "body meter", { "body meter": 70 }, 10), 70);
+    assert.strictEqual(Layout.unseenHeight({ collapsedHeight: 0, kind: null }, "body", { body: 60 }, 10), 60);
 });

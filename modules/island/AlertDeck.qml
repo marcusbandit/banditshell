@@ -24,6 +24,7 @@ Item {
     readonly property var cards: root.plan.rows.filter(row => !row.shut).map(row => row.entry)
     readonly property int spare: root.warm ? 12 : 0
     property var stoked: null
+    property var pinned: []
 
     property real fanned: 0
 
@@ -336,6 +337,7 @@ Item {
         root.settle();
     }
     onSweepingChanged: root.later()
+    onPinnedChanged: root.arrange()
 
     function later(): void {
         Qt.callLater(root.arrange);
@@ -361,7 +363,9 @@ Item {
             const gap = row.apart ? Appearance.padding.small : 0;
             const body = root.bodies.get(row.entry) ?? {
                 height: 0,
-                measured: false,
+                expanded: false,
+                collapsedHeight: 0,
+                kind: null,
                 arrival: root.unseen || row.tucks ? 1 : 0,
                 departure: 0,
                 gap: { value: gap, velocity: 0, target: gap },
@@ -387,23 +391,31 @@ Item {
         const out = [];
         for (const row of root.plan.rows) {
             const slot = root.slotFor(row.entry);
-            if (Layout.inside(row, root.bodies.get(row.entry), root.viewTop, root.viewFloor) || slot || row.entry === root.stoked)
+            if (Layout.inside(row, root.bodies.get(row.entry), root.viewTop, root.viewFloor) || slot || row.entry === root.stoked || root.pinned.includes(row.entry))
                 out.push(row.entry);
         }
         return out;
+    }
+
+    function expandedRow(row: var): bool {
+        return row.entry === root.opened || root.threads && row.head && root.openThreads.includes(row.group.key);
     }
 
     function measure(): void {
         for (const row of root.plan.rows) {
             const body = root.bodies.get(row.entry);
             const slot = root.slotFor(row.entry);
+            const kind = Layout.kindOf(row.entry);
             if (slot) {
                 body.height = slot.cardHeight;
-                body.measured = true;
-                if (slot.typical)
-                    root.knownHeights[Layout.kindOf(row.entry)] = slot.cardHeight;
-            } else if (!body.measured) {
-                body.height = Layout.guess(root.knownHeights, Layout.kindOf(row.entry), Appearance.sizes.notificationBadge + Appearance.padding.normal * 2);
+                body.expanded = !slot.typical;
+                if (slot.typical) {
+                    body.collapsedHeight = slot.cardHeight;
+                    body.kind = kind;
+                    root.knownHeights[kind] = slot.cardHeight;
+                }
+            } else if (!body.expanded || !root.expandedRow(row)) {
+                body.height = Layout.unseenHeight(body, kind, root.knownHeights, Appearance.sizes.notificationBadge + Appearance.padding.normal * 2);
             }
         }
     }
@@ -442,7 +454,8 @@ Item {
         } finally {
             root.arranging = false;
         }
-        trim.restart();
+        if (root.grouped)
+            trim.restart();
     }
 
     function settleWindow(): void {
@@ -499,9 +512,9 @@ Item {
 
         interval: 600
         onTriggered: {
-            if (!root.grouped || motion.running || root.handling)
+            if (motion.running || root.handling)
                 return trim.restart();
-            const kept = root.plan.rows.filter(row => row.shut || root.nearby(row)).map(row => row.entry).filter(e => root.slotFor(e));
+            const kept = root.plan.rows.filter(row => row.shut || root.nearby(row) || root.pinned.includes(row.entry)).map(row => row.entry).filter(e => root.slotFor(e));
             if (kept.length === root.windowed.length)
                 return;
             root.windowed = kept;

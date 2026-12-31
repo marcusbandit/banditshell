@@ -569,7 +569,7 @@ Singleton {
 
     function dropAll(gone: var): void {
         const binned = gone.filter(e => e.forget && !e.answered);
-        let popups = root.popups;
+        let popups = root.popups.filter(e => binned.includes(e) || !gone.includes(e));
         const records = binned.map(entry => {
             const popup = popups.indexOf(entry);
             popups = popups.filter(e => e !== entry);

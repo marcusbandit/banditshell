@@ -192,6 +192,10 @@ function kindOf(entry) {
     return `${entry.shownBody ?? entry.body ? "body" : ""}${(entry.progress ?? -1) >= 0 ? " meter" : ""}`;
 }
 
+function unseenHeight(body, kind, known, fallback) {
+    return body.kind === kind ? body.collapsedHeight : guess(known, kind, fallback);
+}
+
 function guess(known, kind, fallback) {
     if (known[kind] !== undefined)
         return known[kind];

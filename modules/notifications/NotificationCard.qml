@@ -572,8 +572,8 @@ Item {
                         id: headline
 
                         width: headRow.room
-                        active: root.page
-                        visible: root.page
+                        active: root.page && (root.wordless || !!root.entry?.summary)
+                        visible: headline.active
 
                         sourceComponent: FoldedText {
                             full: root.wordless ? "(no message)" : (root.entry?.summary ?? "")

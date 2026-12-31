@@ -427,6 +427,7 @@ Item {
                                     viewFrom: scroller.contentY - section.y - relayBlock.y - digest.height
                                     viewSpan: root.maxHeight
                                     hideMarks: digest.moving || !root.relayOpen
+                                    pinned: digest.moving ? digest.flying : []
                                 tileless: true
                                 threads: true
                                 messageReveal: Math.max(0, Math.min(1, (digest.opening - 0.55) / 0.45))
@@ -461,7 +462,10 @@ Item {
 
                                     readonly property real t: flyers.t
                                     readonly property Item line: digest.lineFor(flight.modelData)
-                                    readonly property Item card: relayDeck.slotFor(flight.modelData)?.cardItem ?? null
+                                    readonly property Item card: {
+                                        relayDeck.slotted;
+                                        return relayDeck.slotFor(flight.modelData)?.cardItem ?? null;
+                                    }
 
                                     function from(item: Item): point {
                                         if (!item)
