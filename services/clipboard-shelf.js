@@ -8,6 +8,15 @@ function identity(e) {
     return "text:" + (e.text || "");
 }
 
+function recopied(entry, had) {
+    entry.id = had.id;
+    entry.pinned = had.pinned;
+    entry.app = had.app || entry.app;
+    if (had.html && !entry.html)
+        entry.html = had.html;
+    return entry;
+}
+
 function shelve(entries) {
     var all = entries || [];
     return {

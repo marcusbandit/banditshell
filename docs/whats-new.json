@@ -1,6 +1,40 @@
 {
   "entries": [
     {
+      "id": "2026-12-31-2",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "Clipboard history is wider, half of a 16:9 screen",
+          "go": "panel clipboard open"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Copied rich text and Markdown show with their formatting",
+          "go": "panel clipboard open"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The launcher glass is properly frosted",
+          "go": "panel launcher open"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Glass no longer shows the wallpaper through open windows"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Emoji sit in the middle of notification buttons"
+        }
+      ]
+    },
+    {
       "id": "2026-12-31",
       "date": "2026-12-31",
       "changes": [

@@ -26,3 +26,7 @@ function reaches(x, y, w, h, region, clear, reach, everywhere) {
         return true;
     return !inside(x, y, w, h, kept);
 }
+
+function retryAfter(misses) {
+    return Math.min(30000, 250 * Math.pow(2, Math.min(misses, 10)));
+}

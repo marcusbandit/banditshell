@@ -274,6 +274,8 @@ Singleton {
             app: app,
             pinned: false
         };
+        if (ev.html)
+            entry.html = ev.html;
         entry.kind = root.classify(entry);
 
         root.push(entry);
@@ -283,11 +285,8 @@ Singleton {
         const key = root.identity(entry);
         const had = root.entries.find(e => root.identity(e) === key);
 
-        if (had) {
-            entry.id = had.id;
-            entry.pinned = had.pinned;
-            entry.app = had.app || entry.app;
-        }
+        if (had)
+            Shelf.recopied(entry, had);
 
         const rest = root.entries.filter(e => root.identity(e) !== key);
         root.entries = [entry, ...rest];

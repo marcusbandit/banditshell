@@ -44,6 +44,11 @@ var SHAPES = {
         icon: "notes",
         filter: "text"
     },
+    rich: {
+        title: "Rich text",
+        icon: "article",
+        filter: "text"
+    },
     speech: {
         title: "Dictation",
         icon: "mic",
@@ -115,7 +120,7 @@ function swatchOf(c) {
     return "#" + (c.a < 1 ? two(c.a * 255) : "") + two(c.r) + two(c.g) + two(c.b);
 }
 
-function shapeOf(entry, parseColour) {
+function shapeOf(entry, parseColour, form) {
     var kind = entry.kind || "text";
     var text = String(entry.text || "").trim();
     var paths = entry.paths || [];
@@ -131,6 +136,8 @@ function shapeOf(entry, parseColour) {
         return "link";
     if (kind === "json")
         return "json";
+    if (form)
+        return "rich";
     if (kind === "code")
         return "code";
     if (kind === "speech")

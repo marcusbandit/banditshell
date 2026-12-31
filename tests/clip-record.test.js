@@ -7,7 +7,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const RECORD = path.join(ROOT, "scripts/clip-record.sh");
-const CORE = ["jq", "timeout", "mkdir", "head", "tr", "stat", "cat", "sha256sum", "cut", "file", "sed", "mv", "rm"];
+const CORE = ["jq", "timeout", "mkdir", "head", "tr", "stat", "cat", "sha256sum", "cut", "file", "sed", "mv", "rm", "dirname"];
 
 function record(offer) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clip-record-"));
@@ -69,5 +69,12 @@ test.describe("clip-record.sh", () => {
         assert.strictEqual(event.paths.length, 2000);
         assert.strictEqual(event.paths[1999], names[1999]);
         assert.strictEqual(event.mimes.length, 2000);
+    });
+
+    test.it("keeps a copy's formatting beside its text", () => {
+        const { event } = record({ types: ["text/html", "text/plain"], body: "<b>hi</b>" });
+        assert.strictEqual(event.text, "<b>hi</b>");
+        assert.strictEqual(event.html, "<b>hi</b>");
+        assert.strictEqual("html" in record({ types: ["text/plain"], body: "hi" }).event, false);
     });
 });

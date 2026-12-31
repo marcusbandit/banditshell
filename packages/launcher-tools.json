@@ -5,6 +5,7 @@
   "owns": {
     "qml": [
       "modules/launcher/sources/ClipboardPage.qml",
+      "modules/launcher/sources/ClipboardRichText.qml",
       "modules/launcher/sources/ClipboardSource.qml",
       "modules/launcher/sources/ColourSource.qml",
       "modules/launcher/sources/DevSource.qml",

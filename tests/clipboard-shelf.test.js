@@ -7,9 +7,16 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "services/clipboard-shelf.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const Shelf = new Function(src + "\nreturn { identity, shelve, removal, kept, restored, salvage, seen, stamp, backupCommand };")();
+const Shelf = new Function(src + "\nreturn { identity, recopied, shelve, removal, kept, restored, salvage, seen, stamp, backupCommand };")();
 
 const entry = (id, text, extra) => Object.assign({ id, recorded: Number(id), text, pinned: false }, extra);
+
+test("using an entry again keeps its place, pin and formatting", () => {
+    const had = entry("1", "hi", { pinned: true, app: "browser", html: "<b>hi</b>" });
+    assert.deepStrictEqual(Shelf.recopied(entry("9", "hi", { app: "" }), had), { id: "1", recorded: 9, text: "hi", pinned: true, app: "browser", html: "<b>hi</b>" });
+    assert.strictEqual(Shelf.recopied(entry("9", "hi", { html: "<i>hi</i>" }), had).html, "<i>hi</i>");
+    assert.strictEqual("html" in Shelf.recopied(entry("9", "hi"), entry("1", "hi")), false);
+});
 
 test.describe("clipboard clear and undo", () => {
     const history = [entry("5", "five"), entry("4", "four", { pinned: true }), entry("3", "three"), entry("2", "two", { pinned: true }), entry("1", "one")];
