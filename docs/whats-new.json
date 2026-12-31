@@ -26,6 +26,11 @@
           "type": "bugs",
           "severity": "minor",
           "text": "Glass no longer shows the wallpaper through open windows"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Emoji sit in the middle of notification buttons"
         }
       ]
     },
