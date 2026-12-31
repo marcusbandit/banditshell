@@ -274,6 +274,8 @@ Singleton {
             app: app,
             pinned: false
         };
+        if (ev.html)
+            entry.html = ev.html;
         entry.kind = root.classify(entry);
 
         root.push(entry);

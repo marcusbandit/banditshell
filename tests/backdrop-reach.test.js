@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const src = fs.readFileSync(path.join(ROOT, "modules/wallpaper/backdrop-reach.js"), "utf8").replace(/^\.pragma .*$/m, "");
-const { reaches } = new Function(src + "\nreturn { reaches };")();
+const { reaches, retryAfter } = new Function(src + "\nreturn { reaches, retryAfter };")();
 
 const none = { x: 0, y: 0, width: 0, height: 0 };
 const hole = { x: 80, y: 20, width: 1800, height: 1040 };
@@ -35,5 +35,9 @@ test.describe("which windows the glass can see", () => {
 
     test.it("skips a window that has no size yet", () => {
         assert.strictEqual(reaches(100, 100, 0, 0, none, none, 144, true), false);
+    });
+
+    test.it("asks again for a window that failed to show, less and less often", () => {
+        assert.deepStrictEqual([0, 1, 2, 7, 500].map(retryAfter), [250, 500, 1000, 30000, 30000]);
     });
 });

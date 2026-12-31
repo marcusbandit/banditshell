@@ -9,6 +9,23 @@
           "severity": "minor",
           "text": "Clipboard history is wider, half of a 16:9 screen",
           "go": "panel clipboard open"
+        },
+        {
+          "type": "features",
+          "severity": "minor",
+          "text": "Copied rich text and Markdown show with their formatting",
+          "go": "panel clipboard open"
+        },
+        {
+          "type": "ui",
+          "severity": "minor",
+          "text": "The launcher is properly frosted, so its text is easy to read",
+          "go": "panel launcher open"
+        },
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Glass no longer shows the wallpaper through open windows"
         }
       ]
     },

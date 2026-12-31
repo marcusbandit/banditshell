@@ -11,6 +11,7 @@ import "../../../services/clipboard-page.js" as Page
 import "../../../services/colours.js" as Colours
 import "../../../services/dictation-events.js" as DictationEvents
 import "../../../services/link-facts.js" as Links
+import "../../../services/rich-text.js" as Rich
 
 Item {
     id: root
@@ -96,7 +97,7 @@ Item {
     readonly property var found: root.query.trim() ? ClipboardSearch.find(root.indexed, root.query, true, 500) : root.pool
     readonly property var shaped: root.found.map(e => ({
                 entry: e,
-                shape: root.dictating ? "speech" : Page.shapeOf(e, Colours.parseColour)
+                shape: root.dictating ? "speech" : Page.shapeOf(e, Colours.parseColour, Rich.formOf(e))
             })).filter(it => root.dictating || Page.passes(it.shape, root.filterKey))
     readonly property var rows: Page.sections(root.shaped, root.now)
 
@@ -647,7 +648,7 @@ Item {
                 mark: line.swatch ? swatchMark : null
                 inlineDetail: true
                 detail: line.info ? line.info.host : ""
-                label: line.shaped?.shape === "image" ? `Image${line.shaped.entry.w > 0 ? ` (${line.shaped.entry.w}×${line.shaped.entry.h})` : ""}` : line.info ? Links.bestTitle(line.info, line.site) : line.made?.label ?? ""
+                label: line.shaped?.shape === "image" ? `Image${line.shaped.entry.w > 0 ? ` (${line.shaped.entry.w}×${line.shaped.entry.h})` : ""}` : line.info ? Links.bestTitle(line.info, line.site) : line.shaped?.shape === "rich" && !line.made?.armed && !line.shaped.entry.html ? Rich.titleOf(line.made?.label) : line.made?.label ?? ""
                 selected: line.index === root.selected
                 askable: true
                 tips: false
@@ -914,15 +915,24 @@ Item {
                 id: textCard
 
                 anchors.fill: parent
-                visible: !root.masked && ["text", "speech", "code", "json"].includes(root.shape)
+                visible: !root.masked && ["text", "rich", "speech", "code", "json"].includes(root.shape)
                 radius: Appearance.rounding.normal
                 color: Appearance.colour.tile
+
+                ClipboardRichText {
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.normal
+                    visible: root.shape === "rich"
+                    entry: textCard.visible && visible ? root.entry : null
+                    onFollowed: link => root.openOut(link)
+                }
 
                 CodeBlock {
                     anchors.fill: parent
                     anchors.margins: Appearance.padding.normal
+                    visible: root.shape !== "rich"
                     secret: root.secret
-                    text: textCard.visible ? root.body.slice(0, 20000) : ""
+                    text: textCard.visible && visible ? root.body.slice(0, 20000) : ""
                     language: root.shape === "json" ? "json" : ""
                     wrap: root.shape === "text" || root.shape === "speech"
                     gutter: root.shape === "code" || root.shape === "json"

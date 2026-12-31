@@ -40,6 +40,7 @@ Item {
     property var panels: []
     property Item backdrop: null
     property bool readable: false
+    property bool frosted: false
     property real melt: 0
     property real dim: 0
 
@@ -54,6 +55,14 @@ Item {
         id: readableShown
 
         target: root.readable ? 1 : 0
+        speed: Appearance.animation.revealSpeed
+        epsilon: 0.002
+    }
+
+    Follow {
+        id: frostShown
+
+        target: root.frosted ? 1 : 0
         speed: Appearance.animation.revealSpeed
         epsilon: 0.002
     }
@@ -87,5 +96,6 @@ Item {
 
         frameOn: Appearance.sizes.roundOuter && !root.bare ? 1 : 0
         dim: root.dim
+        veil: frostShown.value
     }
 }

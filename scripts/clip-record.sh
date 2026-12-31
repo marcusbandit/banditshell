@@ -162,7 +162,11 @@ if txt=$(firstLike "text/plain") || txt=$(firstLike "text/") || has "UTF8_STRING
         text=$(printf '%s' "$text" | dehtml)
         ;;
     esac
-    emit "$state" "$types" "$(printf '%s' "$text" | jq -Rsc '{text: .}')"
+    rich=""
+    if has "text/html"; then
+        rich=$(clip -n -t text/html 2>/dev/null | head -c "$maxText" | python3 "$(dirname "$0")/rich-text.py" 2>/dev/null)
+    fi
+    emit "$state" "$types" "$(printf '%s' "$text" | jq -Rsc --rawfile rich <(printf '%s' "$rich") '{text: .} + (if $rich == "" then {} else {html: $rich} end)')"
     exit 0
 fi
 

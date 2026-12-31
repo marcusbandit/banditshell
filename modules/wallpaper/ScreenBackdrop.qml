@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.config
 import qs.components
 import qs.services
 import "backdrop-reach.js" as Reach
@@ -84,6 +85,9 @@ GlassSource {
             readonly property string title: view.modelData.title ?? ""
             readonly property bool focused: Hyprland.activeToplevel === view.modelData
             property bool born: false
+            property bool reopening: false
+            property int misses: 0
+            readonly property bool missing: view.wanted && !view.hasContent
 
             function retake(): void {
                 settling.stop();
@@ -107,9 +111,30 @@ GlassSource {
             width: view.across
             height: view.down
             visible: view.wanted
-            captureSource: view.wanted ? (view.modelData.wayland ?? null) : null
+            captureSource: view.wanted && !view.reopening ? (view.modelData.wayland ?? null) : null
             live: root.capturing
             paintCursor: false
+
+            onHasContentChanged: if (view.hasContent)
+                view.misses = 0
+            onLiveChanged: view.misses = 0
+
+            Rectangle {
+                anchors.fill: parent
+                visible: !view.hasContent
+                color: Appearance.colour.surfaceSolid
+            }
+
+            Timer {
+                interval: Reach.retryAfter(view.misses)
+                running: view.missing
+                repeat: true
+                onTriggered: {
+                    view.misses++;
+                    view.reopening = true;
+                    view.reopening = false;
+                }
+            }
 
             onWidthChanged: view.settle(120)
             onHeightChanged: view.settle(120)

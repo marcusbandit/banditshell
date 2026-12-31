@@ -55,7 +55,7 @@ layout(std140, binding = 0) uniform buf {
 
     float sheenWidth;
     float dim;
-    float pad3;
+    float veil;
 
     vec4 sheenColour;
 
@@ -157,32 +157,45 @@ vec4 glassBody(vec2 p, float d, float shell, float cover) {
     }
 
     float raised = mix(restRaise, openRaise, smoothstep(0.0, max(openReach, 1.0), shell));
-    float frosting = 0.85 * raised;
+    float milk = veil * raised;
+    float frosting = mix(0.85 * raised, raised, veil);
     float ceiling = 0.5 - 0.15 * raised;
     float saturation = 0.9 - 0.2 * raised;
     float lift = 0.025 + 0.035 * raised;
     float sheen = 0.14 + 0.1 * raised;
 
     vec2 at = origin + p;
-    vec3 colour;
+    vec3 body = colour.rgb / max(colour.a, 0.001);
+    vec3 tone;
     if (spread > 0.0 && x < 1.0)
-        colour = vec3(seen(at + shift * (1.0 - spread), frosting).r, seen(at + shift, frosting).g, seen(at + shift * (1.0 + spread), frosting).b);
+        tone = vec3(seen(at + shift * (1.0 - spread), frosting).r, seen(at + shift, frosting).g, seen(at + shift * (1.0 + spread), frosting).b);
     else
-        colour = seen(at + shift, frosting);
+        tone = seen(at + shift, frosting);
+
+    if (milk > 0.0) {
+        vec3 deep = vec3(0.0);
+        for (int i = 0; i < 16; i++) {
+            float turn = float(i) * 2.39996;
+            float away = 110.0 * sqrt((float(i) + 0.5) / 16.0);
+            deep += seen(at + shift + away * vec2(cos(turn), sin(turn)), 1.0);
+        }
+        tone = mix(tone, deep / 16.0, milk);
+    }
 
     const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-    float light = dot(colour, luma);
+    float light = dot(tone, luma);
     float broad = dot(texture(frost, clamp(at / view, vec2(0.0), vec2(1.0))).rgb, luma);
-    colour = mix(vec3(light), colour, saturation);
-    colour *= min(1.0, ceiling / max(broad, 0.0001));
-    colour = colour * shade + lift;
+    tone = mix(vec3(light), tone, saturation);
+    tone *= min(1.0, ceiling / max(broad, 0.0001));
+    tone = tone * shade + lift;
+    tone = mix(tone, body, 0.6 * milk);
 
     float lit = litFrom(normal);
     float edge = clamp(1.0 + d / 1.25, 0.0, 1.0);
     float inner = (1.0 - x) * (1.0 - x);
-    colour += sheen * (edge * (0.3 + 0.7 * lit) + inner * 0.22 * lit);
+    tone += sheen * (edge * (0.3 + 0.7 * lit) + inner * 0.22 * lit);
 
-    return vec4(colour, 1.0) * cover;
+    return vec4(tone, 1.0) * cover;
 }
 
 void main() {
