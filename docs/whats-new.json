@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-31-4",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "type": "bugs",
+          "severity": "minor",
+          "text": "Diablo answers in the launcher offline with his new core too"
+        }
+      ]
+    },
+    {
       "id": "2026-12-31-3",
       "date": "2026-12-31",
       "changes": [

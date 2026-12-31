@@ -16,6 +16,7 @@ esac
 core=http://127.0.0.1:8766
 state=${XDG_STATE_HOME:-$HOME/.local/state}/banditshell
 remembered=$state/diablo-local-session
+token=$HOME/.local/state/diablo/core/token
 snapshot=${DIABLO_OFFLINE_SNAPSHOT:-${XDG_DATA_HOME:-$HOME/.local/share}/diablo/offline.json}
 bin=$(command -v diablo-core || echo "$HOME/.local/bin/diablo-core")
 
@@ -31,7 +32,9 @@ fi
 
 mkdir -p "$state"
 
-up() { curl -sf -m 2 "$core/sessions" >/dev/null; }
+auth() { [ -r "$token" ] && printf 'Authorization: Bearer %s\n' "$(<"$token")"; }
+
+up() { curl -sf -m 2 -H @<(auth) "$core/sessions" >/dev/null; }
 
 if ! up; then
     [ -x "$bin" ] || fail "diablo-core is not installed"
@@ -50,7 +53,7 @@ except Exception:
     print(0)' "$snapshot")
 { read -r session kept_made <"$remembered"; } 2>/dev/null || session=
 known() {
-    curl -sf -m 10 "$core/sessions/$1" | python3 -c 'import json,sys; sys.exit("error" in json.load(sys.stdin))'
+    curl -sf -m 10 -H @<(auth) "$core/sessions/$1" | python3 -c 'import json,sys; sys.exit("error" in json.load(sys.stdin))'
 }
 
 if [ -z "$session" ] || [ "${kept_made:-}" != "$made" ] || ! known "$session"; then
@@ -61,7 +64,7 @@ try:
 except Exception:
     pass
 print(json.dumps(body))' "$snapshot" |
-        curl -sf -m 60 -H 'Content-Type: application/json' --data-binary @- "$core/sessions" |
+        curl -sf -m 60 -H @<(auth) -H 'Content-Type: application/json' --data-binary @- "$core/sessions" |
         python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])') || fail "Diablo's local core could not start a session"
     printf '%s %s\n' "$session" "$made" >"$remembered"
 fi
@@ -70,4 +73,4 @@ python3 -c 'import json,socket,sys,time
 said = sys.stdin.read()
 when = time.strftime("%A %d %B %Y, %H:%M")
 print(json.dumps({"text": f"[{when}, typed in the launcher on {socket.gethostname()}, the hub is unreachable]\n{said}"}))' |
-    exec curl -sS -N -w '\n@@status %{http_code}\n' -H 'Content-Type: application/json' --data-binary @- "$core/sessions/$session/turn/stream"
+    exec curl -sS -N -w '\n@@status %{http_code}\n' -H @<(auth) -H 'Content-Type: application/json' --data-binary @- "$core/sessions/$session/turn/stream"
