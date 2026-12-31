@@ -17,10 +17,13 @@ Item {
     property var unfolded: []
     property var folding: []
     property bool unseen: false
+    property bool warm: false
 
     readonly property bool grouped: root.groups !== null
-    readonly property var plan: Layout.plan(root.groups, root.entries, root.unfolded, root.folding)
-    readonly property var cards: root.plan.rows.map(row => row.entry)
+    readonly property var plan: Layout.plan(root.groups, root.entries, root.unfolded, root.folding, root.spare)
+    readonly property var cards: root.plan.rows.filter(row => !row.shut).map(row => row.entry)
+    readonly property int spare: root.warm ? 12 : 0
+    property var stoked: null
 
     property real fanned: 0
 
@@ -325,7 +328,10 @@ Item {
 
     onViewTopChanged: root.later()
     onViewFloorChanged: root.later()
-    onPlanChanged: root.settle()
+    onPlanChanged: {
+        root.cold = true;
+        root.settle();
+    }
     onSweepingChanged: root.later()
 
     function later(): void {
@@ -378,7 +384,7 @@ Item {
         const out = [];
         for (const row of root.plan.rows) {
             const slot = root.slotFor(row.entry);
-            if (Layout.inside(row, root.bodies.get(row.entry), root.viewTop, root.viewFloor) || slot)
+            if (Layout.inside(row, root.bodies.get(row.entry), root.viewTop, root.viewFloor) || slot || row.entry === root.stoked)
                 out.push(row.entry);
         }
         return out;
@@ -492,13 +498,29 @@ Item {
         onTriggered: {
             if (!root.grouped || motion.running || root.handling)
                 return trim.restart();
-            const kept = root.plan.rows.filter(row => Layout.inside(row, root.bodies.get(row.entry), root.viewTop - root.ahead, root.viewFloor + root.ahead)).map(row => row.entry).filter(e => root.slotFor(e));
+            const kept = root.plan.rows.filter(row => row.shut || Layout.inside(row, root.bodies.get(row.entry), root.viewTop - root.ahead, root.viewFloor + root.ahead)).map(row => row.entry).filter(e => root.slotFor(e));
             if (kept.length === root.windowed.length)
                 return;
             root.windowed = kept;
             root.slotted++;
         }
     }
+
+    Timer {
+        interval: 60
+        repeat: true
+        running: root.warm && root.grouped && !motion.running && root.plan.rows.some(row => row.shut) && root.cold
+        onTriggered: {
+            const next = root.plan.rows.find(row => row.shut && !root.slotFor(row.entry));
+            root.stoked = next?.entry ?? null;
+            root.cold = !!next;
+            if (next)
+                root.arrange();
+            root.stoked = null;
+        }
+    }
+
+    property bool cold: true
 
     property int moreShown: 0
     property var facesShown: []
@@ -693,18 +715,18 @@ Item {
                     readonly property bool apart: slot.fact?.apart ?? false
                     readonly property int tally: slot.fact?.tally ?? 1
                     readonly property int index: slot.fact?.index ?? 0
-                    readonly property var next: root.plan.rows[slot.index + 1] ?? null
+                    readonly property var next: slot.fact?.next ?? null
                     readonly property bool loose: card.loose
                     readonly property real pull: card.pull
                     readonly property bool typical: card.collapsed || !root.briefRest
 
-                    function near(by: int): Item {
+                    function near(row: var): Item {
                         root.slotted;
-                        return root.slotFor(root.plan.rows[slot.index + by]?.entry ?? null);
+                        return root.slotFor(row?.entry ?? null);
                     }
 
-                    readonly property Item above: slot.near(-1)
-                    readonly property Item below: slot.near(1)
+                    readonly property Item above: slot.near(slot.fact?.above)
+                    readonly property Item below: slot.near(slot.next)
                     readonly property bool handling: card.handling
                     readonly property bool outgoing: card.flinging
                     readonly property real cardHeight: card.implicitHeight
@@ -741,6 +763,7 @@ Item {
                     y: root.fanned > 0 ? slot.spot : slot.away * Appearance.padding.normal
                     z: root.fanned > 0 ? 0 : slot.step
                     clip: slot.clipped
+                    visible: !(slot.fact?.shut ?? false)
                     scale: root.fanned > 0 ? 1 : 1 - 0.06 * slot.away
                     transformOrigin: Item.Bottom
                     opacity: !slot.inView ? 0 : root.fanned > 0 ? slot.open : slot.step * slot.step * slot.open

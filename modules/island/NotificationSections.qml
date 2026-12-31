@@ -15,6 +15,7 @@ Item {
     property var holders: []
     property bool watched: false
     property bool built: true
+    property bool kept: false
     property real maxHeight: 100000
     property real contentLead: Appearance.padding.card
 
@@ -80,6 +81,9 @@ Item {
 
     property bool relayOpen: false
     property var openThreads: []
+
+    onBuiltChanged: if (root.built)
+        root.kept = true
 
     onWatchedChanged: {
         if (root.watched) {
@@ -291,7 +295,7 @@ Item {
                 id: sectionRepeater
 
                 model: ScriptModel {
-                    values: root.built || root.handling ? root.sections : []
+                    values: root.built || root.kept || root.handling ? root.sections : []
                     objectProp: "key"
                 }
 
@@ -584,6 +588,7 @@ Item {
                         fades: false
                         contentLead: root.contentLead
                         liftsAway: false
+                        warm: root.watched || root.kept
                         unseen: !root.watched
                         briefRest: true
                         opened: root.opened

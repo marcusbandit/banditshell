@@ -104,7 +104,7 @@ Item {
     readonly property real thumbSize: root.markSize * 1.5
     readonly property bool attached: root.attachment !== "" && root.alert
     readonly property int parts: (root.attachment !== "" ? 1 : 0) + ((root.entry?.shownBody ?? root.entry?.body ?? "") !== "" ? 1 : 0)
-    readonly property real chipRoom: headChip.visible ? headChip.width + Appearance.padding.small - root.closeRoom : 0
+    readonly property real chipRoom: root.chipped ? headChip.width + Appearance.padding.small - root.closeRoom : 0
     readonly property real thumbRoom: root.attached ? (root.thumbSize + root.gap + Math.max(0, root.chipRoom)) * (1 - openness.value) : 0
     readonly property real textWidth: root.width - root.textX - root.side - root.tileInset - root.closeRoom - root.thumbRoom
 
@@ -215,6 +215,9 @@ Item {
     height: root.collapses ? implicitHeight * root.open : implicitHeight
 
     readonly property bool compact: root.row || root.line
+    readonly property bool headed: root.alert && (!!root.entry?.summary || !root.entry?.body)
+    readonly property bool chipped: root.headed && (root.count > 1 || root.expandsOnTap)
+    readonly property bool metered: (root.entry?.progress ?? -1) >= 0
 
     clip: root.collapses && root.open < 0.999 || root.expandsOnTap && !grow.settled
     opacity: root.open * (1 - swipe.fade * 0.9)
@@ -463,12 +466,12 @@ Item {
                 Item {
                     id: headRow
 
-                    readonly property bool inline: root.alert && heading.visible
+                    readonly property bool inline: root.headed
                     readonly property real ageRoom: headRow.inline ? Math.max(0, headChip.room - root.thumbRoom) : Math.max(ageText.text ? ageText.implicitWidth : 0, root.roomy ? root.closeSize : 0)
                     readonly property real room: headRow.width - (headRow.ageRoom ? headRow.ageRoom + Appearance.padding.small : 0) - (pinMark.visible ? pinMark.width + Appearance.padding.small : 0)
 
                     width: parent.width
-                    height: Math.max(Appearance.font.line.small, headline.visible ? headline.implicitHeight : 0, heading.visible ? heading.implicitHeight : 0)
+                    height: Math.max(Appearance.font.line.small, root.page ? headline.implicitHeight : 0, root.headed ? heading.implicitHeight : 0)
 
                     StyledText {
                         id: ageText
@@ -502,14 +505,14 @@ Item {
                                 root.collapseAsked();
                         }
 
-                        readonly property real room: headChip.visible ? headChip.width : 0
+                        readonly property real room: root.chipped ? headChip.width : 0
 
                         anchors.right: parent.right
                         anchors.rightMargin: -root.closeRoom - root.thumbRoom + glow.value * (root.closeSize * 2 + Appearance.padding.small * 1.5)
                         anchors.top: parent.top
                         width: (chipCount.text !== "" ? chipCount.implicitWidth : 0) + chipMark.width + Appearance.padding.small * (chipCount.text !== "" ? 2 : 1)
                         height: Appearance.font.line.small
-                        visible: headRow.inline && (root.count > 1 || root.expandsOnTap)
+                        visible: root.chipped
 
                         SquircleRect {
                             anchors.fill: parent
@@ -590,7 +593,7 @@ Item {
                         opacity: root.wordsHidden ? 0 : 1
 
                         width: headRow.inline ? Math.max(0, headRow.room - ageText.implicitWidth) : headRow.room
-                        visible: root.alert && text !== ""
+                        visible: root.headed
                         text: root.entry?.summary || (!root.entry?.body ? "(no message)" : "")
                         font.family: root.family
                         wrapMode: Text.Wrap
@@ -617,8 +620,8 @@ Item {
                     readonly property real pct: root.entry?.progress ?? -1
 
                     width: parent.width
-                    visible: pct >= 0
-                    height: visible ? gaugeRow.implicitHeight + Appearance.padding.small : 0
+                    visible: root.metered
+                    height: root.metered ? gaugeRow.implicitHeight + Appearance.padding.small : 0
 
                     Follow {
                         id: chase
@@ -635,7 +638,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        active: meter.visible
+                        active: root.metered
 
                         sourceComponent: Item {
                             implicitHeight: Math.max(gauge.implicitHeight, figure.implicitHeight)

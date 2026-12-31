@@ -70,6 +70,18 @@ test("a dismissed card closes its room and motion comes to rest", () => {
     assert.strictEqual(Layout.place(after, bodies, {}, view()).list, 50);
 });
 
+test("spare cards of a folded group take no room and never stand between groups", () => {
+    const plan = Layout.plan([group("a", 32), group("b", 1)], [], [], [], 4);
+    const bodies = bodiesFor(plan.rows, 50);
+    const sums = Layout.place(plan.rows, bodies, {}, view());
+    assert.strictEqual(plan.rows.filter(r => r.shut).length, 4);
+    assert.strictEqual(sums.list, 100);
+    assert.strictEqual(sums.settled, 100);
+    assert.strictEqual(plan.rows[0].next.group.key, "b");
+    assert.strictEqual(plan.rows[5].above, plan.rows[0]);
+    assert.strictEqual(plan.rows.filter(r => Layout.inside(r, bodies.get(r.entry), 0, 800)).length, 2);
+});
+
 test("an unseen card is guessed from cards of its own kind first", () => {
     assert.strictEqual(Layout.guess({ body: 60, "": 40 }, "body", 10), 60);
     assert.strictEqual(Layout.guess({ body: 60, "": 40 }, "body meter", 10), 50);

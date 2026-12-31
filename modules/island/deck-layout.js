@@ -2,9 +2,9 @@
 
 const LONGEST_STEP = 1 / 30;
 
-function plan(groups, entries, unfolded, folding) {
+function plan(groups, entries, unfolded, folding, spare) {
     const rows = [];
-    const add = (entry, group, head, spread, closing) => {
+    const add = (entry, group, head, spread, closing, shut) => {
         const above = rows[rows.length - 1];
         rows.push({
             index: rows.length,
@@ -14,6 +14,7 @@ function plan(groups, entries, unfolded, folding) {
             spread: spread,
             folding: closing && !head,
             leaving: !!entry.leaving,
+            shut: shut && !head,
             tucks: !!group && !head && !entry.leaving,
             tally: 1,
             apart: !!group && !!above && above.group !== group && (spread || above.spread)
@@ -21,14 +22,15 @@ function plan(groups, entries, unfolded, folding) {
     };
     if (!groups) {
         for (const entry of entries || [])
-            add(entry, null, false, false, false);
+            add(entry, null, false, false, false, false);
     } else {
         for (const group of groups) {
             const spread = unfolded.includes(group.key);
             const closing = !spread && folding.includes(group.key);
             const first = rows.length;
-            const shown = spread || closing ? group.entries : group.entries.slice(0, 1);
-            shown.forEach((entry, i) => add(entry, group, i === 0, spread, closing));
+            const shut = !spread && !closing;
+            const listed = shut ? group.entries.filter((e, i) => i === 0 || i <= (spare || 0) && !e.leaving) : group.entries;
+            listed.forEach((entry, i) => add(entry, group, i === 0, spread, closing, shut));
             if (rows[first])
                 rows[first].tally = group.entries.filter(e => !e.leaving).length;
         }
@@ -36,6 +38,18 @@ function plan(groups, entries, unfolded, folding) {
     const byEntry = new Map();
     for (const row of rows)
         byEntry.set(row.entry, row);
+    let next = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+        rows[i].next = next;
+        if (!rows[i].shut)
+            next = rows[i];
+    }
+    let above = null;
+    for (const row of rows) {
+        row.above = above;
+        if (!row.shut)
+            above = row;
+    }
     return { rows: rows, byEntry: byEntry };
 }
 
@@ -128,7 +142,7 @@ function place(rows, bodies, openings, view) {
         }
         const top = out.list;
         const opening = openings[row.group.key];
-        const open = opening ? opening.value : 1;
+        const open = row.shut ? 0 : opening ? opening.value : 1;
         const closing = row.folding;
         let end = i;
         let whole = 0;
@@ -153,11 +167,12 @@ function place(rows, bodies, openings, view) {
             each.room = Math.max(0, Math.min(full, shown - each.before));
             each.cardTop = from + each.gap.value - head;
             each.cut = each.high < full - 0.5;
-            out.full += full;
+            if (!row.shut)
+                out.full += full;
         }
         out.list += shown;
         out.reach += Math.min(shown, reach);
-        if (!closing) {
+        if (!closing && !row.shut) {
             out.settled += whole;
             out.settledReach += reach;
         }
@@ -166,6 +181,8 @@ function place(rows, bodies, openings, view) {
 }
 
 function inside(row, body, from, to) {
+    if (row.shut)
+        return false;
     if (row.tucks)
         return body.rest < to && body.rest + body.height > from;
     return body.top < to && body.top + Math.max(1, body.room) > from;
