@@ -326,7 +326,10 @@ Item {
     readonly property real viewFloor: root.scroller ? root.viewFrom + root.viewSpan : root.viewMax + scroll.value
     readonly property real ahead: Appearance.padding.huge * 6
 
-    onViewTopChanged: root.later()
+    onViewTopChanged: {
+        root.cold = true;
+        root.later();
+    }
     onViewFloorChanged: root.later()
     onPlanChanged: {
         root.cold = true;
@@ -498,7 +501,7 @@ Item {
         onTriggered: {
             if (!root.grouped || motion.running || root.handling)
                 return trim.restart();
-            const kept = root.plan.rows.filter(row => row.shut || Layout.inside(row, root.bodies.get(row.entry), root.viewTop - root.ahead, root.viewFloor + root.ahead)).map(row => row.entry).filter(e => root.slotFor(e));
+            const kept = root.plan.rows.filter(row => row.shut || root.nearby(row)).map(row => row.entry).filter(e => root.slotFor(e));
             if (kept.length === root.windowed.length)
                 return;
             root.windowed = kept;
@@ -509,9 +512,10 @@ Item {
     Timer {
         interval: 60
         repeat: true
-        running: root.warm && root.grouped && !motion.running && root.plan.rows.some(row => row.shut) && root.cold
+        running: root.warm && root.grouped && !motion.running && root.cold
         onTriggered: {
-            const next = root.plan.rows.find(row => row.shut && !root.slotFor(row.entry));
+            const bare = root.plan.rows.filter(row => !root.slotFor(row.entry));
+            const next = bare.find(row => root.nearby(row)) ?? bare.find(row => row.shut);
             root.stoked = next?.entry ?? null;
             root.cold = !!next;
             if (next)
@@ -521,6 +525,10 @@ Item {
     }
 
     property bool cold: true
+
+    function nearby(row: var): bool {
+        return Layout.inside(row, root.bodies.get(row.entry), root.viewTop - root.ahead, root.viewFloor + root.ahead);
+    }
 
     property int moreShown: 0
     property var facesShown: []
