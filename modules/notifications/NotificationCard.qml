@@ -82,7 +82,7 @@ Item {
     readonly property bool appMuted: root.appMutedLabel !== ""
 
     property double hushAt: Date.now()
-    readonly property var hushChoices: Notifications.hushChoices(root.hushAt)
+    readonly property var hushChoices: root.hushing ? Notifications.hushChoices(root.hushAt) : []
 
     readonly property real tileInset: root.tiled ? Appearance.padding.small : 0
     readonly property real tileGap: root.tiled ? Appearance.stroke.line : 0
@@ -319,19 +319,23 @@ Item {
             visible: root.tileless && root.joinedAbove
         }
 
-        SquircleRect {
+        Loader {
             x: root.tiled ? root.tileInset : root.alert ? Appearance.padding.small : 0
             y: root.tiled ? root.tileGap : root.alert ? Appearance.padding.small : 0
             width: root.width - x * 2
             height: (root.tiled ? root.tileBottom : root.height) - y * (root.tiled ? 1 : 2)
-            radius: root.radius
-            topLeftRadius: root.tiled ? root.topRound : root.radius
-            topRightRadius: root.tiled ? root.topRound : root.radius
-            bottomLeftRadius: root.tiled ? root.bottomRound : root.radius
-            bottomRightRadius: root.tiled ? root.bottomRound : root.radius
-            color: swipe.pressed && !swipe.moved || root.pinned ? Appearance.colour.fillStrong : Appearance.colour.fill
             opacity: root.page ? 1 : glow.value
             visible: root.interactive && opacity > 0.01
+            active: visible
+
+            sourceComponent: SquircleRect {
+                radius: root.radius
+                topLeftRadius: root.tiled ? root.topRound : root.radius
+                topRightRadius: root.tiled ? root.topRound : root.radius
+                bottomLeftRadius: root.tiled ? root.bottomRound : root.radius
+                bottomRightRadius: root.tiled ? root.bottomRound : root.radius
+                color: swipe.pressed && !swipe.moved || root.pinned ? Appearance.colour.fillStrong : Appearance.colour.fill
+            }
         }
 
         Item {
@@ -343,42 +347,49 @@ Item {
             height: root.markSize
             visible: root.compact
 
-            NotificationMark {
-                id: slimMark
+            Loader {
+                anchors.fill: parent
+                active: root.compact
 
-                size: root.markSize
-                radius: Appearance.rounding.small
-                entry: root.entry
-            }
+                sourceComponent: Item {
+                    NotificationMark {
+                        id: slimMark
 
-            StyledText {
-                id: slimTail
+                        size: root.markSize
+                        radius: Appearance.rounding.small
+                        entry: root.entry
+                    }
 
-                Accessible.ignored: true
+                    StyledText {
+                        id: slimTail
 
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.row
-                text: root.entry?.appName ? (root.age ? `${root.entry.appName} · ${root.age}` : root.entry.appName) : root.age
-                color: Appearance.colour.textFaint
-                font.family: root.family
-                elide: Text.ElideRight
-                width: Math.min(implicitWidth, parent.width / 3)
-                horizontalAlignment: Text.AlignRight
-            }
+                        Accessible.ignored: true
 
-            StyledText {
-                Accessible.ignored: true
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.row
+                        text: root.entry?.appName ? (root.age ? `${root.entry.appName} · ${root.age}` : root.entry.appName) : root.age
+                        color: Appearance.colour.textFaint
+                        font.family: root.family
+                        elide: Text.ElideRight
+                        width: Math.min(implicitWidth, parent.width / 3)
+                        horizontalAlignment: Text.AlignRight
+                    }
 
-                anchors.left: slimMark.right
-                anchors.leftMargin: root.gap
-                anchors.right: slimTail.visible ? slimTail.left : parent.right
-                anchors.rightMargin: slimTail.visible ? root.gap : 0
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.wordless ? "(no message)" : (root.entry?.summary || root.entry?.body || "")
-                color: root.wordless ? Appearance.colour.textFaint : Appearance.colour.text
-                font.family: root.family
-                elide: Text.ElideRight
+                    StyledText {
+                        Accessible.ignored: true
+
+                        anchors.left: slimMark.right
+                        anchors.leftMargin: root.gap
+                        anchors.right: slimTail.visible ? slimTail.left : parent.right
+                        anchors.rightMargin: slimTail.visible ? root.gap : 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.wordless ? "(no message)" : (root.entry?.summary || root.entry?.body || "")
+                        color: root.wordless ? Appearance.colour.textFaint : Appearance.colour.text
+                        font.family: root.family
+                        elide: Text.ElideRight
+                    }
+                }
             }
         }
 
@@ -401,17 +412,21 @@ Item {
                 scale: 1 + 0.06 * glow.value
             }
 
-            Expander {
+            Loader {
                 id: fold
 
                 anchors.horizontalCenter: mark.horizontalCenter
                 anchors.top: mark.bottom
                 anchors.topMargin: Appearance.padding.small
 
-                visible: root.page && (message.foldable || headline.foldable)
-                open: root.unfolded
+                active: root.page
+                visible: root.page && (message.foldable || (headline.item?.foldable ?? false))
 
-                onToggled: root.unfold(!root.unfolded)
+                sourceComponent: Expander {
+                    open: root.unfolded
+
+                    onToggled: root.unfold(!root.unfolded)
+                }
             }
 
             SquircleImage {
@@ -550,17 +565,21 @@ Item {
                         visible: opacity > 0.01
                     }
 
-                    FoldedText {
+                    Loader {
                         id: headline
 
                         width: headRow.room
-                        visible: root.page && !!full
-                        full: root.wordless ? "(no message)" : (root.entry?.summary ?? "")
-                        color: root.wordless ? Appearance.colour.textFaint : Appearance.colour.text
-                        font.pixelSize: Appearance.font.size.normal
-                        font.family: root.family
-                        unfolded: root.unfolded
-                        lines: 4
+                        active: root.page
+                        visible: root.page
+
+                        sourceComponent: FoldedText {
+                            full: root.wordless ? "(no message)" : (root.entry?.summary ?? "")
+                            color: root.wordless ? Appearance.colour.textFaint : Appearance.colour.text
+                            font.pixelSize: Appearance.font.size.normal
+                            font.family: root.family
+                            unfolded: root.unfolded
+                            lines: 4
+                        }
                     }
 
                     StyledText {
@@ -610,35 +629,38 @@ Item {
 
                     Component.onCompleted: chase.snap()
 
-                    Item {
+                    Loader {
                         id: gaugeRow
 
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        implicitHeight: Math.max(gauge.implicitHeight, figure.implicitHeight)
-                        height: implicitHeight
+                        active: meter.visible
 
-                        Gauge {
-                            id: gauge
+                        sourceComponent: Item {
+                            implicitHeight: Math.max(gauge.implicitHeight, figure.implicitHeight)
 
-                            anchors.left: parent.left
-                            anchors.right: figure.left
-                            anchors.rightMargin: Appearance.padding.small
-                            anchors.verticalCenter: parent.verticalCenter
+                            Gauge {
+                                id: gauge
 
-                            value: chase.value / 100
-                        }
+                                anchors.left: parent.left
+                                anchors.right: figure.left
+                                anchors.rightMargin: Appearance.padding.small
+                                anchors.verticalCenter: parent.verticalCenter
 
-                        StyledText {
-                            id: figure
+                                value: chase.value / 100
+                            }
 
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
+                            StyledText {
+                                id: figure
 
-                            text: `${Math.round(meter.pct)}%`
-                            color: Appearance.colour.textDim
-                            font.family: root.family
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                text: `${Math.round(meter.pct)}%`
+                                color: Appearance.colour.textDim
+                                font.family: root.family
+                            }
                         }
                     }
                 }
@@ -773,48 +795,59 @@ Item {
 
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        width: tally.visible ? tallyCount.implicitWidth + tallyMark.width + Appearance.padding.small * 2 : 0
+                        width: tally.visible ? tallyLoader.item?.implicitWidth ?? 0 : 0
                         height: Appearance.font.line.small
                         visible: root.count > 1 && !headRow.inline
 
-                        SquircleRect {
-                            anchors.fill: parent
-                            pill: "object"
-                            color: tallyArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-                        }
-
-                        StyledText {
-                            id: tallyCount
-
-                            Accessible.ignored: true
-
-                            x: Appearance.padding.small
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.count
-                            font.family: root.family
-                        }
-
-                        Icon {
-                            id: tallyMark
-
-                            anchors.left: tallyCount.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "expand_more"
-                            size: Appearance.font.size.small
-                            rotation: root.countOpen ? 180 : 0
-                            color: Appearance.colour.textDim
-                        }
-
-                        MouseArea {
-                            id: tallyArea
-
-                            Accessible.ignored: true
+                        Loader {
+                            id: tallyLoader
 
                             anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            active: tally.visible
 
-                            onClicked: root.countTapped()
+                            sourceComponent: Item {
+                                implicitWidth: tallyCount.implicitWidth + tallyMark.width + Appearance.padding.small * 2
+
+                                SquircleRect {
+                                    anchors.fill: parent
+                                    pill: "object"
+                                    color: tallyArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+                                }
+
+                                StyledText {
+                                    id: tallyCount
+
+                                    Accessible.ignored: true
+
+                                    x: Appearance.padding.small
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.count
+                                    font.family: root.family
+                                }
+
+                                Icon {
+                                    id: tallyMark
+
+                                    anchors.left: tallyCount.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "expand_more"
+                                    size: Appearance.font.size.small
+                                    rotation: root.countOpen ? 180 : 0
+                                    color: Appearance.colour.textDim
+                                }
+
+                                MouseArea {
+                                    id: tallyArea
+
+                                    Accessible.ignored: true
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    onClicked: root.countTapped()
+                                }
+                            }
                         }
                     }
 
@@ -860,85 +893,98 @@ Item {
 
                     readonly property bool shown: root.page && root.live && (root.entry?.canReply ?? false)
 
-                    function submit(): void {
-                        const said = input.text.trim();
-                        if (said && Notifications.reply(root.entry, said))
-                            input.text = "";
-                    }
-
                     width: parent.width + root.closeRoom
                     visible: reply.shown
-                    height: reply.shown ? send.height + Appearance.padding.normal : 0
+                    height: reply.shown ? (replyBox.item?.implicitHeight ?? 0) + Appearance.padding.normal : 0
 
-                    SquircleRect {
-                        anchors.left: parent.left
-                        anchors.right: send.left
-                        anchors.rightMargin: Appearance.padding.small
-                        anchors.bottom: parent.bottom
-                        height: send.height
-                        radius: Appearance.rounding.small
-                        color: Appearance.colour.fillStrong
+                    Loader {
+                        id: replyBox
 
-                        TextInput {
-                            id: input
+                        anchors.fill: parent
+                        active: reply.shown
 
-                            Accessible.role: Accessible.EditableText
-                            Accessible.name: replyHint.text
-                            Accessible.editable: true
-                            Accessible.focusable: true
+                        sourceComponent: Item {
+                            id: composer
 
-                            anchors.fill: parent
-                            anchors.leftMargin: Appearance.padding.normal
-                            anchors.rightMargin: Appearance.padding.normal
-                            verticalAlignment: TextInput.AlignVCenter
-                            clip: true
+                            implicitHeight: send.height
 
-                            font.family: root.family
-                            font.pixelSize: Appearance.font.size.small
-                            renderType: Text.NativeRendering
-                            color: Appearance.colour.text
-                            selectionColor: Appearance.colour.chosen
-                            selectedTextColor: Appearance.colour.onChosen
-
-                            onAccepted: reply.submit()
-                            onActiveFocusChanged: if (!input.activeFocus)
-                                Prompts.release(input)
-                            Keys.onEscapePressed: input.focus = false
-                            Component.onDestruction: Prompts.release(input)
-
-                            StyledText {
-                                id: replyHint
-
-                                Accessible.ignored: true
-
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: !input.text && !input.activeFocus
-                                text: root.entry?.replyPlaceholder ?? "Reply"
-                                color: Appearance.colour.textFaint
-                                font.family: root.family
+                            function submit(): void {
+                                const said = input.text.trim();
+                                if (said && Notifications.reply(root.entry, said))
+                                    input.text = "";
                             }
 
-                            TapHandler {
-                                onTapped: {
-                                    Prompts.request(input);
-                                    Qt.callLater(input.forceActiveFocus);
+                            SquircleRect {
+                                anchors.left: parent.left
+                                anchors.right: send.left
+                                anchors.rightMargin: Appearance.padding.small
+                                anchors.bottom: parent.bottom
+                                height: send.height
+                                radius: Appearance.rounding.small
+                                color: Appearance.colour.fillStrong
+
+                                TextInput {
+                                    id: input
+
+                                    Accessible.role: Accessible.EditableText
+                                    Accessible.name: replyHint.text
+                                    Accessible.editable: true
+                                    Accessible.focusable: true
+
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Appearance.padding.normal
+                                    anchors.rightMargin: Appearance.padding.normal
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    clip: true
+
+                                    font.family: root.family
+                                    font.pixelSize: Appearance.font.size.small
+                                    renderType: Text.NativeRendering
+                                    color: Appearance.colour.text
+                                    selectionColor: Appearance.colour.chosen
+                                    selectedTextColor: Appearance.colour.onChosen
+
+                                    onAccepted: composer.submit()
+                                    onActiveFocusChanged: if (!input.activeFocus)
+                                        Prompts.release(input)
+                                    Keys.onEscapePressed: input.focus = false
+                                    Component.onDestruction: Prompts.release(input)
+
+                                    StyledText {
+                                        id: replyHint
+
+                                        Accessible.ignored: true
+
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !input.text && !input.activeFocus
+                                        text: root.entry?.replyPlaceholder ?? "Reply"
+                                        color: Appearance.colour.textFaint
+                                        font.family: root.family
+                                    }
+
+                                    TapHandler {
+                                        onTapped: {
+                                            Prompts.request(input);
+                                            Qt.callLater(input.forceActiveFocus);
+                                        }
+                                    }
                                 }
                             }
+
+                            Button {
+                                id: send
+
+                                Accessible.name: "Send reply"
+
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                size: 0
+                                icon: "send"
+                                interactive: input.text.trim() !== ""
+
+                                onClicked: composer.submit()
+                            }
                         }
-                    }
-
-                    Button {
-                        id: send
-
-                        Accessible.name: "Send reply"
-
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        size: 0
-                        icon: "send"
-                        interactive: input.text.trim() !== ""
-
-                        onClicked: reply.submit()
                     }
                 }
 
@@ -951,7 +997,7 @@ Item {
                     spacing: Appearance.padding.small
 
                     Repeater {
-                        model: [
+                        model: !root.hushing ? [] : [
                             {
                                 label: "Remind me",
                                 timed: root.hushChoices.map(c => ["snooze", c.until, c.text, c.detail]),
@@ -1031,52 +1077,55 @@ Item {
 
         signal clicked
 
-        Follow {
-            id: cornerScale
-
-            speed: Appearance.animation.revealSpeed * 1.5
-            epsilon: 0.001
-            target: cornerArea.pressed ? Appearance.press.ring : cornerArea.containsMouse ? Appearance.press.ringHover : 1
-        }
-
-        Component.onCompleted: cornerScale.snap()
-
-        Item {
+        Loader {
             anchors.fill: parent
             opacity: corner.shown
             visible: opacity > 0.01
+            active: visible
 
-            SquircleRect {
-                anchors.fill: parent
-                pill: "object"
-                color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
-                scale: cornerScale.value
-            }
+            sourceComponent: Item {
+                Follow {
+                    id: cornerScale
 
-            Icon {
-                anchors.centerIn: parent
-                name: corner.icon
-                size: Appearance.font.size.small
-                color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
-            }
+                    speed: Appearance.animation.revealSpeed * 1.5
+                    epsilon: 0.001
+                    target: cornerArea.pressed ? Appearance.press.ring : cornerArea.containsMouse ? Appearance.press.ringHover : 1
+                }
 
-            MouseArea {
-                id: cornerArea
+                Component.onCompleted: cornerScale.snap()
 
-                Accessible.ignored: true
+                SquircleRect {
+                    anchors.fill: parent
+                    pill: "object"
+                    color: corner.on ? Appearance.colour.chosen : cornerArea.containsMouse ? Appearance.colour.fillStronger : Appearance.colour.fillStrong
+                    scale: cornerScale.value
+                }
 
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                Icon {
+                    anchors.centerIn: parent
+                    name: corner.icon
+                    size: Appearance.font.size.small
+                    color: corner.on ? Appearance.colour.onChosen : cornerArea.containsMouse ? Appearance.colour.text : Appearance.colour.textDim
+                }
 
-                onClicked: corner.clicked()
-            }
+                MouseArea {
+                    id: cornerArea
 
-            FloatingTooltip {
-                x: corner.width - width
-                y: corner.height + gap
-                text: corner.title
-                shown: cornerArea.containsMouse
+                    Accessible.ignored: true
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: corner.clicked()
+                }
+
+                FloatingTooltip {
+                    x: corner.width - width
+                    y: corner.height + gap
+                    text: corner.title
+                    shown: cornerArea.containsMouse
+                }
             }
         }
     }

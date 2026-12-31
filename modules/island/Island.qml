@@ -808,7 +808,7 @@ Item {
         if (root.expanded)
             Media.sync();
         else
-            Notifications.markSeenOf([...root.deckEntries, ...overview.drawn]);
+            Notifications.markSeenOf([...root.deckEntries, ...overview.drawn()]);
     }
 
     onUpgradeOpenChanged: SystemUpgrade.watchers += root.upgradeOpen ? 1 : -1
