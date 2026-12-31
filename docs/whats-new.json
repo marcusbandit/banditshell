@@ -19,7 +19,7 @@
         {
           "type": "ui",
           "severity": "minor",
-          "text": "The launcher is properly frosted, so its text is easy to read",
+          "text": "The launcher glass is properly frosted",
           "go": "panel launcher open"
         },
         {

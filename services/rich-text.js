@@ -26,12 +26,14 @@ function looksMarkdown(text, code) {
     return strong > 0 || weak > 1 || WEAK[1].test(prose) || WEAK[2].test(prose);
 }
 
+var PROSE = /<(?:h[1-6]|p|li|blockquote)>/;
+
 var seen = Object.create(null);
 
 function formOf(entry) {
     if (!entry || entry.file || (entry.paths || []).length)
         return "";
-    if (entry.html)
+    if (entry.html && (entry.kind !== "code" || PROSE.test(entry.html)))
         return "html";
     if (entry.kind !== "text" && entry.kind !== "code")
         return "";

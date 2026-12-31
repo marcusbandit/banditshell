@@ -4,7 +4,9 @@ import re
 import sys
 from html.parser import HTMLParser
 
-LIMIT = 200000
+SOURCE = 1048576
+LIMIT = 40000
+CELLS = 400
 
 DROP = {"script", "style", "head", "title", "template", "noscript", "svg", "iframe", "object", "canvas",
         "audio", "video", "select", "textarea", "button"}
@@ -19,6 +21,9 @@ FORMAT = KEEP - {"p", "pre", "tr", "td", "th"} | {"a"}
 SAFE_LINK = re.compile(r"^(https?://|mailto:)", re.I)
 MONO = re.compile(r"font-family\s*:[^;]*(mono|consolas|menlo|courier|code)", re.I)
 PRE = re.compile(r"white-space\s*:\s*pre\b(?!-)", re.I)
+SPACE = re.compile(r"white-space(?:-collapse)?\s*:\s*([\w-]+)", re.I)
+GRID = {"ul", "ol", "table", "thead", "tbody", "tfoot", "tr"}
+BREAKS = {"pre", "pre-wrap", "pre-line", "break-spaces", "preserve", "preserve-breaks"}
 
 
 def styles(style):
@@ -48,7 +53,10 @@ class Cleaner(HTMLParser):
         self.rich = False
 
     def inside(self, tag):
-        return any(tag in made for _, made in self.open)
+        return any(tag in made for _, made, _ in self.open)
+
+    def keeps_breaks(self):
+        return bool(self.open) and self.open[-1][2]
 
     def start(self, tag, attributes=""):
         self.parts.append(f"<{tag}{attributes}>")
@@ -98,10 +106,12 @@ class Cleaner(HTMLParser):
             for extra in styles(style):
                 self.start(extra)
                 made.append(extra)
-        self.open.append((tag, made))
+        space = SPACE.findall(style)
+        breaks = space[-1].lower() in BREAKS if space else self.keeps_breaks()
+        self.open.append((tag, made, breaks))
 
     def close_last(self):
-        _, made = self.open.pop()
+        _, made, _ = self.open.pop()
         for tag in reversed(made):
             self.parts.append(f"</{tag}>")
 
@@ -111,15 +121,20 @@ class Cleaner(HTMLParser):
                 while self.dropping.pop() != tag:
                     pass
             return
-        if all(tag != name for name, _ in self.open):
+        if all(tag != name for name, _, _ in self.open):
             return
         while self.open[-1][0] != tag:
             self.close_last()
         self.close_last()
 
     def handle_data(self, data):
-        if not self.dropping:
-            self.parts.append(html.escape(data, quote=False))
+        if self.dropping:
+            return
+        text = html.escape(data, quote=False)
+        between = bool(self.open) and self.open[-1][0] in GRID and not data.strip()
+        if self.keeps_breaks() and not between and not self.inside("pre"):
+            text = re.sub(r"\r\n?|\n", "<br>", text)
+        self.parts.append(text)
 
     def result(self):
         while self.open:
@@ -132,11 +147,13 @@ def clean(source):
     cleaner.feed(source)
     cleaner.close()
     made = cleaner.result()
-    return made if len(made) <= LIMIT else ""
+    return made if len(made) <= LIMIT and len(re.findall(r"<t[dh][ >]", made)) <= CELLS else ""
 
 
 if __name__ == "__main__":
-    raw = sys.stdin.buffer.read()
+    raw = sys.stdin.buffer.read(SOURCE + 1)
+    if len(raw) > SOURCE:
+        sys.exit()
     wide = raw[:2] in (b"\xff\xfe", b"\xfe\xff")
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write(clean(raw.decode("utf-16" if wide else "utf-8", "replace").replace("\x00", "")))

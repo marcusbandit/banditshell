@@ -923,6 +923,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Appearance.padding.normal
                     visible: root.shape === "rich"
+                    secret: root.secret
                     entry: textCard.visible && visible ? root.entry : null
                     onFollowed: link => root.openOut(link)
                 }

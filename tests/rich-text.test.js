@@ -38,6 +38,21 @@ test.describe("copied HTML", () => {
     });
 });
 
+test.describe("copied HTML as it was laid out", () => {
+    test.it("keeps the line breaks a page asked to keep", () => {
+        for (const style of ["white-space: pre-wrap", "white-space:pre-line", "white-space-collapse: preserve"])
+            assert.strictEqual(clean(`<span style="${style}"><b>Hi</b> team\nline two</span>`), "<b>Hi</b> team<br>line two");
+        assert.strictEqual(clean('<div style="white-space: pre-wrap"><p style="white-space: normal"><b>a</b>\nb</p></div>'), "<div><p><b>a</b>\nb</p></div>");
+        assert.strictEqual(clean('<div style="white-space: pre-wrap"><ul>\n<li>a</li>\n</ul></div>'), "<div><ul>\n<li>a</li>\n</ul></div>");
+    });
+
+    test.it("is left out whole when it is too big, never cut short", () => {
+        assert.strictEqual(clean(`<b>hi</b><p style="color:${"x".repeat(1048576)}">end</p>`), "");
+        assert.strictEqual(clean(`<b>${"x".repeat(40000)}</b>`), "");
+        assert.strictEqual(clean(`<table>${"<tr><td>1</td></tr>".repeat(401)}</table>`), "");
+    });
+});
+
 test.describe("copied Markdown", () => {
     test.it("is seen by its syntax", () => {
         for (const text of ["# Title\n\n- one\n- two", "Some **bold** words", "see [the site](https://example.com)", "a | b\n--- | ---\n1 | 2", "1. first\n2. second", "run this:\n```sh\nls\n```"])
@@ -70,6 +85,8 @@ test("a title drops its Markdown marks", () => {
 
 test("only text is ever rich, and stored HTML wins", () => {
     assert.strictEqual(Rich.formOf({ id: "1", kind: "text", text: "x", html: "<b>x</b>" }), "html");
+    assert.strictEqual(Rich.formOf({ id: "5", kind: "code", text: "let x = 1;", html: "<table><tr><td>let x = 1;</td></tr></table>" }), "");
+    assert.strictEqual(Rich.formOf({ id: "6", kind: "code", text: "Run\nlet x = 1;", html: "<p>Run</p><code>let x = 1;</code>" }), "html");
     assert.strictEqual(Rich.formOf({ id: "2", kind: "text", text: "**x**" }), "markdown");
     assert.strictEqual(Rich.formOf({ id: "3", kind: "image", text: "**x**", file: "/a.png" }), "");
     assert.strictEqual(Rich.formOf({ id: "4", kind: "json", text: "[\"**x**\"]" }), "");

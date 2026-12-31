@@ -9,17 +9,22 @@ Flickable {
 
     property var entry: null
 
+    property bool secret: false
+
     readonly property string form: Rich.formOf(root.entry)
+    readonly property Item words: root.form === "html" ? page : notes
     readonly property string link: String(Appearance.colour.accentBright)
 
     signal followed(string link)
 
     clip: true
-    contentHeight: root.form === "html" ? page.implicitHeight : notes.implicitHeight
+    contentWidth: Math.max(root.width, root.words.contentWidth)
+    contentHeight: root.words.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
 
     onEntryChanged: {
         wheel.stop();
+        root.contentX = 0;
         root.contentY = 0;
     }
 
@@ -32,8 +37,9 @@ Flickable {
     component Words: Text {
         id: words
 
+        Accessible.ignored: root.secret
         Accessible.role: Accessible.StaticText
-        Accessible.name: words.visible ? root.entry?.text ?? "" : ""
+        Accessible.name: words.visible && !root.secret ? root.entry?.text ?? "" : ""
 
         width: root.width
         wrapMode: Text.Wrap

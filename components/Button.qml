@@ -58,7 +58,7 @@ Item {
     readonly property real markGap: Math.round(Appearance.button.iconGap(root.size) * root.zoom)
 
     readonly property bool hasText: root.text !== ""
-    readonly property bool emojiOnly: /^(?:[\u200d\u20e3\u2190-\u2bff\u3030\u303d\u3297\u3299\ufe0f\s]|[\ud83c-\ud83e][\udc00-\udfff])+$/.test(root.text)
+    readonly property bool emojiOnly: /^(?:[0-9#*]\ufe0f?\u20e3|[\u200d\u20e3\u2190-\u2bff\u3030\u303d\u3297\u3299\ufe0f\s]|[\ud83c-\ud83e][\udc00-\udfff])+$/.test(root.text)
     readonly property bool hasIcon: root.icon !== ""
     readonly property real markSpan: root.hasIcon ? markSize + (root.hasText ? markGap : 0) : 0
     readonly property real detailSpan: root.hasText && root.detail !== "" ? detailLabel.implicitWidth : 0
